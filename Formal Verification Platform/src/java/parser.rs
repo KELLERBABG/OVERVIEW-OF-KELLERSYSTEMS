@@ -885,9 +885,15 @@ impl Parser {
     fn parse_modifiers(&mut self) -> Vec<String> {
         let mut mods = Vec::new();
         loop {
-            // Annotations: @Foo or @Foo(...)
+            // Annotations: @Foo or @Foo(...). The name is kept as a modifier string so
+            // later stages can use framework contracts (JUnit's @BeforeEach, ...).
             if self.match_tok(&Tok::At) {
-                let _name = self.parse_qualified_name();
+                let name = self.parse_qualified_name();
+                if !name.is_empty() {
+                    // Keep the simple name: @org.junit.jupiter.api.BeforeEach -> @BeforeEach.
+                    let simple = name.rsplit('.').next().unwrap_or(&name).to_string();
+                    mods.push(format!("@{simple}"));
+                }
                 if self.match_tok(&Tok::LParen) {
                     let mut depth = 1;
                     while depth > 0 && !self.check(&Tok::Eof) {
@@ -1209,7 +1215,7 @@ impl Parser {
                 }
 
                 // Generic method/constructor: <T> ReturnType method(...)
-                let _member_tparams = self.skip_type_parameters();
+                let member_tparams = self.skip_type_parameters();
 
                 // Now either Constructor or Method or Field
                 let member_line = self.line();
@@ -1268,6 +1274,7 @@ impl Parser {
                         params,
                         body,
                         line: member_line,
+                        type_params: member_tparams,
                     });
                 } else {
                     // Field
@@ -1521,23 +1528,31 @@ impl Parser {
 
         // Variable declaration or expression statement
         if self.is_var_decl_start() {
+            let save_pos = self.pos;
             let _mods = self.parse_modifiers();
-            let ty = self.parse_type()?;
-            let mut vars = Vec::new();
-            loop {
-                let name = self.expect_ident()?;
-                let init = if self.match_tok(&Tok::Assign) {
-                    Some(self.parse_expr()?)
-                } else {
-                    None
-                };
-                vars.push((name, init));
-                if !self.match_tok(&Tok::Comma) {
-                    break;
+            if let Ok(ty) = self.parse_type() {
+                if let Ok(first_name) = self.expect_ident() {
+                    let mut vars = Vec::new();
+                    let first_init = if self.match_tok(&Tok::Assign) {
+                        Some(self.parse_expr()?)
+                    } else {
+                        None
+                    };
+                    vars.push((first_name, first_init));
+                    while self.match_tok(&Tok::Comma) {
+                        let name = self.expect_ident()?;
+                        let init = if self.match_tok(&Tok::Assign) {
+                            Some(self.parse_expr()?)
+                        } else {
+                            None
+                        };
+                        vars.push((name, init));
+                    }
+                    let _ = self.match_tok(&Tok::Semicolon);
+                    return Ok(Stmt::VarDecl { ty, vars, line });
                 }
             }
-            let _ = self.match_tok(&Tok::Semicolon);
-            return Ok(Stmt::VarDecl { ty, vars, line });
+            self.pos = save_pos;
         }
 
         // Expression statement

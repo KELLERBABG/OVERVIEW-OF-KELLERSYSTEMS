@@ -1,0 +1,999 @@
+{
+  "language": "bash",
+  "root": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/bash",
+  "files_scanned": 85,
+  "files_unparsed": 0,
+  "functions_lowered": 498,
+  "obligations_total": 4527,
+  "obligations_proved_safe": 4386,
+  "findings": [
+    {
+      "file": "asdf\\test\\test_helpers.bash",
+      "line": 16,
+      "class": "bash-unchecked-exit",
+      "verdict": "proved",
+      "message": "Exit status of critical command not checked: mkdir \"$BASE_DIR\""
+    },
+    {
+      "file": "asdf\\test\\test_helpers.bash",
+      "line": 22,
+      "class": "bash-unchecked-exit",
+      "verdict": "proved",
+      "message": "Exit status of critical command not checked: mkdir -p \"$ASDF_DIR/plugins\""
+    },
+    {
+      "file": "asdf\\test\\test_helpers.bash",
+      "line": 23,
+      "class": "bash-unchecked-exit",
+      "verdict": "proved",
+      "message": "Exit status of critical command not checked: mkdir -p \"$ASDF_DIR/installs\""
+    },
+    {
+      "file": "asdf\\test\\test_helpers.bash",
+      "line": 24,
+      "class": "bash-unchecked-exit",
+      "verdict": "proved",
+      "message": "Exit status of critical command not checked: mkdir -p \"$ASDF_DIR/shims\""
+    },
+    {
+      "file": "asdf\\test\\test_helpers.bash",
+      "line": 25,
+      "class": "bash-unchecked-exit",
+      "verdict": "proved",
+      "message": "Exit status of critical command not checked: mkdir -p \"$ASDF_DIR/tmp\""
+    },
+    {
+      "file": "asdf\\test\\test_helpers.bash",
+      "line": 40,
+      "class": "bash-unchecked-exit",
+      "verdict": "proved",
+      "message": "Exit status of critical command not checked: cp -r \"$BATS_TEST_DIRNAME/fixtures/dummy_plugin\" \"$plugin_dir\""
+    },
+    {
+      "file": "asdf\\test\\test_helpers.bash",
+      "line": 47,
+      "class": "bash-unchecked-exit",
+      "verdict": "proved",
+      "message": "Exit status of critical command not checked: cp -r \"$BATS_TEST_DIRNAME/fixtures/dummy_plugin_no_download\" \"$location/plugins/$plugin_name\""
+    },
+    {
+      "file": "asdf\\test\\test_helpers.bash",
+      "line": 54,
+      "class": "bash-unchecked-exit",
+      "verdict": "proved",
+      "message": "Exit status of critical command not checked: cp -r \"$BATS_TEST_DIRNAME/fixtures/dummy_legacy_plugin\" \"$plugin_dir\""
+    },
+    {
+      "file": "asdf\\test\\test_helpers.bash",
+      "line": 61,
+      "class": "bash-unchecked-exit",
+      "verdict": "proved",
+      "message": "Exit status of critical command not checked: cp -r \"$BATS_TEST_DIRNAME/fixtures/dummy_broken_plugin\" \"$location/plugins/$plugin_name\""
+    },
+    {
+      "file": "asdf\\test\\test_helpers.bash",
+      "line": 67,
+      "class": "bash-unchecked-exit",
+      "verdict": "proved",
+      "message": "Exit status of critical command not checked: cp -r \"$BATS_TEST_DIRNAME/fixtures/dummy_plugin\" \"${location}\""
+    },
+    {
+      "file": "asdf\\test\\test_helpers.bash",
+      "line": 86,
+      "class": "bash-unchecked-exit",
+      "verdict": "proved",
+      "message": "Exit status of critical command not checked: mkdir -p \"$location/installs/$plugin_name/$plugin_version\""
+    },
+    {
+      "file": "asdf\\test\\test_helpers.bash",
+      "line": 117,
+      "class": "bash-unchecked-exit",
+      "verdict": "proved",
+      "message": "Exit status of critical command not checked: mkdir \"$custom_dir\""
+    },
+    {
+      "file": "asdf\\test\\test_helpers.bash",
+      "line": 125,
+      "class": "bash-unchecked-exit",
+      "verdict": "proved",
+      "message": "Exit status of critical command not checked: rm -rf \"$BASE_DIR\""
+    },
+    {
+      "file": "asdf\\test\\test_helpers.bash",
+      "line": 131,
+      "class": "bash-unchecked-exit",
+      "verdict": "proved",
+      "message": "Exit status of critical command not checked: cp -r \"$BATS_TEST_DIRNAME/fixtures/dummy_plugins_repo\" \"$ASDF_DIR/plugin-index\""
+    },
+    {
+      "file": "asdf\\test\\test_helpers.bash",
+      "line": 132,
+      "class": "bash-unchecked-exit",
+      "verdict": "proved",
+      "message": "Exit status of critical command not checked: cp -r \"$BATS_TEST_DIRNAME/fixtures/dummy_plugins_repo\" \"$ASDF_DIR/plugin-index-2\""
+    },
+    {
+      "file": "bats-core\\.github\\workflows\\check_pr_label.sh",
+      "line": 4,
+      "class": "bash-unchecked-exit",
+      "verdict": "proved",
+      "message": "Exit status of critical command not checked: curl -s -H \"Accept: application/vnd.github.v3+json\" \"https://api.github.com/repos/bats-core/bats-core/pulls/$1\""
+    },
+    {
+      "file": "bats-core\\contrib\\release.sh",
+      "line": 120,
+      "class": "bash-unchecked-exit",
+      "verdict": "proved",
+      "message": "Exit status of critical command not checked: cp \"${FILE}\" \"${FILE}.new\""
+    },
+    {
+      "file": "bats-core\\contrib\\release.sh",
+      "line": 123,
+      "class": "bash-unchecked-exit",
+      "verdict": "proved",
+      "message": "Exit status of critical command not checked: mv \"${FILE}.new\" \"${FILE}\""
+    },
+    {
+      "file": "bats-core\\docker\\install_libs.sh",
+      "line": 23,
+      "class": "bash-unchecked-exit",
+      "verdict": "proved",
+      "message": "Exit status of critical command not checked: mkdir -p \"${TMPDIR}/${1}\""
+    },
+    {
+      "file": "bats-core\\docker\\install_libs.sh",
+      "line": 25,
+      "class": "bash-unchecked-exit",
+      "verdict": "proved",
+      "message": "Exit status of critical command not checked: mkdir -p \"${DESTDIR}/bats-${1}/src\""
+    },
+    {
+      "file": "bats-core\\docker\\install_libs.sh",
+      "line": 32,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: wget -qO- ${BASEURL}/bats-\"${1}\"/archive/refs/tags/v\"${2}\".tar.gz | tar xz -C \"${TMPDIR}/${1}\" --strip-components 1"
+    },
+    {
+      "file": "bats-core\\docker\\install_libs.sh",
+      "line": 32,
+      "class": "bash-unchecked-exit",
+      "verdict": "proved",
+      "message": "Exit status of critical command not checked: wget -qO- ${BASEURL}/bats-\"${1}\"/archive/refs/tags/v\"${2}\".tar.gz | tar xz -C \"${TMPDIR}/${1}\" --strip-components 1"
+    },
+    {
+      "file": "bats-core\\lib\\bats-core\\common.bash",
+      "line": 71,
+      "class": "bash-command-injection",
+      "verdict": "proved",
+      "message": "Command injection via dynamic shell execution: eval \"local -ri array_length=\\${#${array_name}[@]}\""
+    },
+    {
+      "file": "bats-core\\lib\\bats-core\\common.bash",
+      "line": 74,
+      "class": "bash-command-injection",
+      "verdict": "proved",
+      "message": "Command injection via dynamic shell execution: eval \"local value=\\\"\\${${array_name}[i]}\\\"\""
+    },
+    {
+      "file": "bats-core\\lib\\bats-core\\common.bash",
+      "line": 96,
+      "class": "bash-command-injection",
+      "verdict": "proved",
+      "message": "Command injection via dynamic shell execution: eval \"end=\\${#${array_name}[@]}\""
+    },
+    {
+      "file": "bats-core\\lib\\bats-core\\common.bash",
+      "line": 101,
+      "class": "bash-command-injection",
+      "verdict": "proved",
+      "message": "Command injection via dynamic shell execution: eval \"mid_value=\\${${array_name}[$mid]}\""
+    },
+    {
+      "file": "bats-core\\lib\\bats-core\\common.bash",
+      "line": 128,
+      "class": "bash-command-injection",
+      "verdict": "proved",
+      "message": "Command injection via dynamic shell execution: eval \"$result_name=()\""
+    },
+    {
+      "file": "bats-core\\lib\\bats-core\\common.bash",
+      "line": 149,
+      "class": "bash-command-injection",
+      "verdict": "proved",
+      "message": "Command injection via dynamic shell execution: eval \"$result_name=(\\\"\\${sorted_array[@]}\\\")\""
+    },
+    {
+      "file": "bats-core\\lib\\bats-core\\common.bash",
+      "line": 159,
+      "class": "bash-command-injection",
+      "verdict": "proved",
+      "message": "Command injection via dynamic shell execution: eval \"local -r haystack_length=\\${#${haystack_array}[@]}\""
+    },
+    {
+      "file": "bats-core\\lib\\bats-core\\common.bash",
+      "line": 167,
+      "class": "bash-command-injection",
+      "verdict": "proved",
+      "message": "Command injection via dynamic shell execution: eval \"local haystack_value=\\${${haystack_array}[$haystack_index]}\""
+    },
+    {
+      "file": "bats-core\\lib\\bats-core\\common.bash",
+      "line": 189,
+      "class": "bash-command-injection",
+      "verdict": "proved",
+      "message": "Command injection via dynamic shell execution: eval \"local -r haystack_length=\\${#${haystack_array}[@]}\""
+    },
+    {
+      "file": "bats-core\\lib\\bats-core\\common.bash",
+      "line": 197,
+      "class": "bash-command-injection",
+      "verdict": "proved",
+      "message": "Command injection via dynamic shell execution: eval \"local haystack_value=\\${${haystack_array}[$haystack_index]}\""
+    },
+    {
+      "file": "bats-core\\lib\\bats-core\\common.bash",
+      "line": 214,
+      "class": "bash-command-injection",
+      "verdict": "proved",
+      "message": "Command injection via dynamic shell execution: eval \"$1=\\$bats_trim_trimmed\""
+    },
+    {
+      "file": "bats-core\\lib\\bats-core\\common.bash",
+      "line": 225,
+      "class": "bash-command-injection",
+      "verdict": "proved",
+      "message": "Command injection via dynamic shell execution: eval \"trailing_args+=(\\\"\\${${array}[@]}\\\")\""
+    },
+    {
+      "file": "bats-core\\lib\\bats-core\\semaphore.bash",
+      "line": 33,
+      "class": "bash-unchecked-exit",
+      "verdict": "proved",
+      "message": "Exit status of critical command not checked: mkdir -p \"$output_dir\""
+    },
+    {
+      "file": "bats-core\\lib\\bats-core\\semaphore.bash",
+      "line": 46,
+      "class": "bash-unchecked-exit",
+      "verdict": "proved",
+      "message": "Exit status of critical command not checked: mkdir -p \"$BATS_SEMAPHORE_DIR\""
+    },
+    {
+      "file": "bats-core\\lib\\bats-core\\test_functions.bash",
+      "line": 179,
+      "class": "bash-command-injection",
+      "verdict": "proved",
+      "message": "Command injection via dynamic shell execution: eval \"${output_array_name}=(\\\"\\${bats_separate_lines_lines[@]}\\\")\""
+    },
+    {
+      "file": "bats-core\\lib\\bats-core\\test_functions.bash",
+      "line": 497,
+      "class": "bash-command-injection",
+      "verdict": "proved",
+      "message": "Command injection via dynamic shell execution: eval \"printf -v test_description '%s' \\\"$2\\\"\""
+    },
+    {
+      "file": "nvm\\.github\\scripts\\docker-image.sh",
+      "line": 26,
+      "class": "bash-unchecked-exit",
+      "verdict": "proved",
+      "message": "Exit status of critical command not checked: curl -fsSL --retry 5 --retry-all-errors -H \"Accept: ${ACCEPT}\" -o \"$2\" \"$1\""
+    },
+    {
+      "file": "nvm\\.github\\scripts\\docker-image.sh",
+      "line": 57,
+      "class": "bash-unchecked-exit",
+      "verdict": "proved",
+      "message": "Exit status of critical command not checked: cp \"${WORK}/index.json\" \"${WORK}/manifest.json\""
+    },
+    {
+      "file": "nvm\\.github\\scripts\\docker-image.sh",
+      "line": 85,
+      "class": "bash-unchecked-exit",
+      "verdict": "proved",
+      "message": "Exit status of critical command not checked: rm -f \"${TARBALL}\""
+    },
+    {
+      "file": "nvm\\nvm.sh",
+      "line": 1489,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: ${NVM_LS_REMOTE_POST_MERGED_OUTPUT}\" | nvm_grep -v \"N/A\" | command sed '/^ *$/d')\""
+    },
+    {
+      "file": "nvm\\nvm.sh",
+      "line": 4036,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: command \"${tar}\" -x${tar_compression_flag}f \"${TARBALL}\" -C \"${STAGING}\""
+    },
+    {
+      "file": "nvm\\nvm.sh",
+      "line": 4039,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: command \"${tar}\" -x${tar_compression_flag}f \"${TARBALL}\" -C \"${STAGING}\" --no-same-owner"
+    },
+    {
+      "file": "nvm\\nvm.sh",
+      "line": 4227,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: nvm_echo '$>'./configure --prefix=\"${VERSION_PATH}\" $ADDITIONAL_PARAMETERS'<'"
+    },
+    {
+      "file": "nvm\\nvm.sh",
+      "line": 4228,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: ./configure --prefix=\"${VERSION_PATH}\" $ADDITIONAL_PARAMETERS"
+    },
+    {
+      "file": "ohmyzsh\\oh-my-zsh.sh",
+      "line": 21,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: Linux) ps -o ppid,pid,command -f -p $pids 2>/dev/null"
+    },
+    {
+      "file": "ohmyzsh\\oh-my-zsh.sh",
+      "line": 22,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: Darwin|*) ps -o ppid,pid,command -p $pids 2>/dev/null"
+    },
+    {
+      "file": "ohmyzsh\\oh-my-zsh.sh",
+      "line": 84,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: builtin test -f $base_dir/plugins/$name/$name.plugin.zsh \\"
+    },
+    {
+      "file": "ohmyzsh\\oh-my-zsh.sh",
+      "line": 85,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: builtin test -f $base_dir/plugins/$name/_$name"
+    },
+    {
+      "file": "ohmyzsh\\oh-my-zsh.sh",
+      "line": 316,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: for plugin ($plugins)"
+    },
+    {
+      "file": "ohmyzsh\\oh-my-zsh.sh",
+      "line": 331,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: builtin test -f $base_dir/$name.zsh-theme"
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 77,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: local x i=${#COMPREPLY[@]}"
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 255,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: git ${__git_C_args:+\"${__git_C_args[@]}\"} \\"
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 383,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: --exclude-standard $2 -- \"${3//\\\\/\\\\\\\\}*\""
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 620,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: $match*|$umatch*)"
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 654,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: $match*|$umatch*)\techo \"${pfx}HEAD$sfx\""
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 665,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: __git ls-remote \"$remote\" $query_symref \\"
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 1005,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: local cur=$1 last list= word cmdline"
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 1086,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: local word c=$cword show_idx"
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 1433,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: __git_complete_refs $dwim_opt --mode=\"heads\""
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 1461,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: __git_complete_refs $dwim_opt --mode=\"refs\""
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 1540,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: \" \"\" \"${cur##--cleanup=}\""
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 1610,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: $__git_diff_common_options\""
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 1730,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: /^${1//\\//\\\\/}/"
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 1731,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: \" \"$2\""
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 1804,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: \" \"\" \"${cur##--shared=}\""
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 1902,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: \" \"\" \"${cur#*=}\""
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 2047,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: __gitcomp_builtin notes_$subcommand"
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 2209,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: \" \"\" \"${cur##--confirm=}\""
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 2215,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: \" \"\" \"${cur##--suppress-cc=}\""
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 2265,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: \" \"\" \"${cur##--column=}\""
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 2305,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: __git_complete_refs $dwim_opt --mode=\"heads\""
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 2339,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: __git_complete_refs $dwim_opt --mode=\"heads\""
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 2347,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: local prevword word config_file= c=$cword"
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 2364,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: __git config $config_file --name-only --list"
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 2450,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: --format='%(refname):%(refname)' refs/heads)\" \"\" \"$cur_\""
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 2466,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: \" \"\" \"$cur_\""
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 2548,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: \" \"$pfx\" \"$cur_\" \"$sfx\""
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 2582,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: \" \"$pfx\" \"$cur_\" \"$sfx\""
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 2836,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: \" \"\" \"${cur#*=}\""
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 2897,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: done < <(git ls-tree -z -d --name-only HEAD $_tmp_dir)"
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 2917,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: __gitcomp_builtin sparse-checkout_$subcommand \"\" \"--\""
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 3042,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: --ignore-paths= --include-paths= $remote_opts"
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 3048,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: --rewrite-root= --prefix= $remote_opts"
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 3068,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: --revision --interactive $cmt_opts $fc_opts"
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 3088,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: --fetch-all --dry-run $fc_opts"
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 3187,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: __gitcomp_builtin worktree_$subcommand"
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 3275,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: if ! __git_have_func $completion_func"
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 3280,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: if __git_have_func $completion_func"
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 3381,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: __gitcomp_nl \"$(__git --list-cmds=$list_cmds)\""
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 3528,
+      "class": "bash-command-injection",
+      "verdict": "proved",
+      "message": "Command injection via dynamic shell execution: eval \"$wrapper () { __git_func_wrap $2 ; }\""
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 3529,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: complete -o bashdefault -o default -o nospace -F $wrapper $1 2>/dev/null \\"
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 3530,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: complete -o default -o nospace -F $wrapper $1"
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 3540,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: if __git_have_func $2"
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 3542,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: elif __git_have_func __$2_main"
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 3544,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: elif __git_have_func _$2"
+    },
+    {
+      "file": "ohmyzsh\\plugins\\gitfast\\git-completion.bash",
+      "line": 3550,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: ___git_complete $1 $func"
+    },
+    {
+      "file": "ohmyzsh\\plugins\\wd\\_wd.sh",
+      "line": 30,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: done < $WD_CONFIG"
+    },
+    {
+      "file": "ohmyzsh\\plugins\\wd\\wd.sh",
+      "line": 35,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: printf $prompt"
+    },
+    {
+      "file": "ohmyzsh\\plugins\\wd\\wd.sh",
+      "line": 53,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: return ${RETVAL}"
+    },
+    {
+      "file": "ohmyzsh\\plugins\\wd\\wd.sh",
+      "line": 148,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: cd -$n > /dev/null"
+    },
+    {
+      "file": "ohmyzsh\\plugins\\wd\\wd.sh",
+      "line": 155,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: cd ${points[$point]/#\\~/$HOME}/$sub"
+    },
+    {
+      "file": "ohmyzsh\\plugins\\wd\\wd.sh",
+      "line": 158,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: cd ${points[$point]/#\\~/$HOME}"
+    },
+    {
+      "file": "ohmyzsh\\plugins\\wd\\wd.sh",
+      "line": 308,
+      "class": "bash-unchecked-exit",
+      "verdict": "proved",
+      "message": "Exit status of critical command not checked: rm -f \"$wd_remove_output\""
+    },
+    {
+      "file": "ohmyzsh\\plugins\\wd\\wd.sh",
+      "line": 314,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: wd $selected_point"
+    },
+    {
+      "file": "ohmyzsh\\plugins\\wd\\wd.sh",
+      "line": 468,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: wd_tmp=$wd_tmp\"\\n\"`echo \"$line\"`"
+    },
+    {
+      "file": "ohmyzsh\\tools\\changelog.sh",
+      "line": 64,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: echo $type"
+    },
+    {
+      "file": "ohmyzsh\\tools\\changelog.sh",
+      "line": 306,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: printf \"\\e]8;;%s\\a%s\\e]8;;\\a\" \"https://github.com/ohmyzsh/ohmyzsh/commit/$hash\" $text"
+    },
+    {
+      "file": "ohmyzsh\\tools\\changelog.sh",
+      "line": 308,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: echo $text"
+    },
+    {
+      "file": "ohmyzsh\\tools\\changelog.sh",
+      "line": 322,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: 1) printf '%s\\n%s\\n\\n' \"$header\" \"$(printf '%.0s=' {1..${#header}})\""
+    },
+    {
+      "file": "ohmyzsh\\tools\\changelog.sh",
+      "line": 323,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: 2) printf '%s\\n%s\\n\\n' \"$header\" \"$(printf '%.0s-' {1..${#header}})\""
+    },
+    {
+      "file": "ohmyzsh\\tools\\changelog.sh",
+      "line": 331,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: md) printf '%s %s\\n\\n' \"$(printf '%.0s#' {1..${level}})\" \"$header\""
+    },
+    {
+      "file": "ohmyzsh\\tools\\changelog.sh",
+      "line": 519,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: version=$(command git describe --tags $until 2>/dev/null) \\"
+    },
+    {
+      "file": "ohmyzsh\\tools\\changelog.sh",
+      "line": 520,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: version=$(command git symbolic-ref --quiet --short $until 2>/dev/null) \\"
+    },
+    {
+      "file": "ohmyzsh\\tools\\changelog.sh",
+      "line": 521,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: version=$(command git name-rev --no-undefined --name-only --exclude=\"remotes/*\" $until 2>/dev/null) \\"
+    },
+    {
+      "file": "ohmyzsh\\tools\\changelog.sh",
+      "line": 537,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: --no-merges --first-parent $range)\"})"
+    },
+    {
+      "file": "ohmyzsh\\tools\\check_for_upgrade.sh",
+      "line": 77,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: LANG= git fetch --quiet $remote $branch)"
+    },
+    {
+      "file": "ohmyzsh\\tools\\check_for_upgrade.sh",
+      "line": 113,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: curl --connect-timeout 2 -fsSL -H 'Accept: application/vnd.github.v3.sha' $api_url 2>/dev/null"
+    },
+    {
+      "file": "ohmyzsh\\tools\\check_for_upgrade.sh",
+      "line": 113,
+      "class": "bash-unchecked-exit",
+      "verdict": "proved",
+      "message": "Exit status of critical command not checked: curl --connect-timeout 2 -fsSL -H 'Accept: application/vnd.github.v3.sha' $api_url 2>/dev/null"
+    },
+    {
+      "file": "ohmyzsh\\tools\\check_for_upgrade.sh",
+      "line": 115,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: wget -T 2 -O- --header='Accept: application/vnd.github.v3.sha' $api_url 2>/dev/null"
+    },
+    {
+      "file": "ohmyzsh\\tools\\check_for_upgrade.sh",
+      "line": 115,
+      "class": "bash-unchecked-exit",
+      "verdict": "proved",
+      "message": "Exit status of critical command not checked: wget -T 2 -O- --header='Accept: application/vnd.github.v3.sha' $api_url 2>/dev/null"
+    },
+    {
+      "file": "ohmyzsh\\tools\\check_for_upgrade.sh",
+      "line": 117,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: HTTP_ACCEPT='Accept: application/vnd.github.v3.sha' fetch -T 2 -o - $api_url 2>/dev/null"
+    },
+    {
+      "file": "ohmyzsh\\tools\\check_for_upgrade.sh",
+      "line": 163,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: LANG= ZSH=\"$ZSH\" zsh -f \"$ZSH/tools/upgrade.sh\" -i -v $verbose_mode -c $cooldown_days"
+    },
+    {
+      "file": "ohmyzsh\\tools\\check_for_upgrade.sh",
+      "line": 199,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: stty $termios"
+    },
+    {
+      "file": "ohmyzsh\\tools\\install.sh",
+      "line": 519,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: printf '%s         %s__      %s           %s        %s       %s     %s__   %s\\n'      $FMT_RAINBOW $FMT_RESET"
+    },
+    {
+      "file": "ohmyzsh\\tools\\install.sh",
+      "line": 520,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: printf '%s  ____  %s/ /_    %s ____ ___  %s__  __  %s ____  %s_____%s/ /_  %s\\n'      $FMT_RAINBOW $FMT_RESET"
+    },
+    {
+      "file": "ohmyzsh\\tools\\install.sh",
+      "line": 521,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: printf '%s / __ \\\\%s/ __ \\\\  %s / __ `__ \\\\%s/ / / / %s /_  / %s/ ___/%s __ \\\\ %s\\n'  $FMT_RAINBOW $FMT_RESET"
+    },
+    {
+      "file": "ohmyzsh\\tools\\install.sh",
+      "line": 522,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: printf '%s/ /_/ /%s / / / %s / / / / / /%s /_/ / %s   / /_%s(__  )%s / / / %s\\n'      $FMT_RAINBOW $FMT_RESET"
+    },
+    {
+      "file": "ohmyzsh\\tools\\install.sh",
+      "line": 523,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: printf '%s\\\\____/%s_/ /_/ %s /_/ /_/ /_/%s\\\\__, / %s   /___/%s____/%s_/ /_/  %s\\n'    $FMT_RAINBOW $FMT_RESET"
+    },
+    {
+      "file": "ohmyzsh\\tools\\install.sh",
+      "line": 524,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: printf '%s    %s        %s           %s /____/ %s       %s     %s          %s....is now installed!%s\\n' $FMT_RAINBOW $FMT_GREEN $FMT_RESET"
+    },
+    {
+      "file": "ohmyzsh\\tools\\install.sh",
+      "line": 536,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: printf '%s\\n' $FMT_RESET"
+    },
+    {
+      "file": "ohmyzsh\\tools\\theme_chooser.sh",
+      "line": 24,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: THEME_NAME=`echo $THEME | sed s/\\.zsh-theme$//`"
+    },
+    {
+      "file": "ohmyzsh\\tools\\theme_chooser.sh",
+      "line": 52,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: THEME_NAME=`echo $THEME | sed s/\\.zsh-theme$//`"
+    },
+    {
+      "file": "ohmyzsh\\tools\\theme_chooser.sh",
+      "line": 53,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: echo $THEME_NAME"
+    },
+    {
+      "file": "ohmyzsh\\tools\\theme_chooser.sh",
+      "line": 58,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: if grep -q \"$THEME_NAME\" $FAVLIST 2> /dev/null"
+    },
+    {
+      "file": "ohmyzsh\\tools\\theme_chooser.sh",
+      "line": 61,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: echo $THEME_NAME >> $FAVLIST"
+    },
+    {
+      "file": "ohmyzsh\\tools\\theme_chooser.sh",
+      "line": 70,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: theme_preview $THEME"
+    },
+    {
+      "file": "ohmyzsh\\tools\\theme_chooser.sh",
+      "line": 74,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: insert_favlist $THEME_NAME"
+    },
+    {
+      "file": "ohmyzsh\\tools\\upgrade.sh",
+      "line": 249,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: LANG= git fetch --quiet $remote $branch"
+    },
+    {
+      "file": "ohmyzsh\\tools\\upgrade.sh",
+      "line": 263,
+      "class": "bash-unquoted-var",
+      "verdict": "proved",
+      "message": "Unquoted variable expansion: LANG= git pull --quiet --rebase $remote $branch"
+    }
+  ],
+  "notes": []
+}

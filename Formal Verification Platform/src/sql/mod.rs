@@ -371,4 +371,233 @@ mod tests {
         assert!(f.is_empty(), "expected DELETE with WHERE to be safe");
         assert!(v.obligations_proved_safe >= 1);
     }
+
+    #[test]
+    fn test_vir_smt_discharge_in_sql() {
+        // 1. Verify Keller-VIR lowering + optimize_function for SQL statements
+        let mut p = parser::Parser::from_src("SELECT a / b FROM items WHERE b > 0;");
+        let stmt = p.next_statement().expect("expected SELECT statement");
+        let vir_fn = verifier::statement_to_vir_function(&stmt);
+        assert_eq!(vir_fn.name, "sql_select");
+        assert!(!vir_fn.blocks.is_empty());
+        assert!(vir_fn.blocks[0].statements.iter().any(|s| matches!(
+            s,
+            crate::vir::ast::VirStatement::Assert(_, crate::vir::ast::DiagnosticKind::DivisionByZero)
+        )));
+
+        // 2. WHERE predicate bounds
+        let v_where_safe = verify_sql(
+            "SELECT a / b FROM items WHERE b BETWEEN 1 AND 10;",
+            &verifier::SchemaContext::new(),
+        );
+        let f_where_safe: Vec<_> = v_where_safe
+            .findings
+            .iter()
+            .filter(|x| x.class == "sql-division-by-zero")
+            .collect();
+        assert!(f_where_safe.is_empty(), "WHERE BETWEEN 1 AND 10 should prove safe: {:?}", f_where_safe);
+        assert!(v_where_safe.obligations_proved_safe >= 1);
+
+        let v_where_unsafe = verify_sql(
+            "SELECT a / b FROM items WHERE b >= 0 AND b <= 10;",
+            &verifier::SchemaContext::new(),
+        );
+        let f_where_unsafe: Vec<_> = v_where_unsafe
+            .findings
+            .iter()
+            .filter(|x| x.class == "sql-division-by-zero")
+            .collect();
+        assert_eq!(f_where_unsafe.len(), 1);
+        assert_eq!(f_where_unsafe[0].verdict, "proved-defect");
+        assert!(
+            f_where_unsafe[0].message.contains("Z3 witness") && f_where_unsafe[0].message.contains("b=0"),
+            "expected Z3 witness b=0, got: {}",
+            f_where_unsafe[0].message
+        );
+
+        // 3. CASE WHEN bounds (both divisor CASE and enclosing CASE)
+        let v_case_safe = verify_sql(
+            "SELECT a / CASE WHEN b > 0 THEN b ELSE 1 END FROM items;",
+            &verifier::SchemaContext::new(),
+        );
+        let f_case_safe: Vec<_> = v_case_safe
+            .findings
+            .iter()
+            .filter(|x| x.class == "sql-division-by-zero")
+            .collect();
+        assert!(f_case_safe.is_empty(), "CASE WHEN b > 0 divisor should be proved safe: {:?}", f_case_safe);
+        assert!(v_case_safe.obligations_proved_safe >= 1);
+
+        let v_case_unsafe = verify_sql(
+            "SELECT a / CASE WHEN b >= 0 THEN b ELSE 1 END FROM items;",
+            &verifier::SchemaContext::new(),
+        );
+        let f_case_unsafe: Vec<_> = v_case_unsafe
+            .findings
+            .iter()
+            .filter(|x| x.class == "sql-division-by-zero")
+            .collect();
+        assert_eq!(f_case_unsafe.len(), 1);
+        assert_eq!(f_case_unsafe[0].verdict, "proved-defect");
+        assert!(f_case_unsafe[0].message.contains("b=0"));
+
+        let v_case_else_safe = verify_sql(
+            "SELECT CASE WHEN b <= 0 THEN 1 ELSE a / b END FROM items;",
+            &verifier::SchemaContext::new(),
+        );
+        assert!(
+            v_case_else_safe
+                .findings
+                .iter()
+                .all(|x| x.class != "sql-division-by-zero"),
+            "CASE WHEN b <= 0 ELSE branch should refine b >= 1"
+        );
+
+        // 4. NULLIF with bounded columns
+        let v_nullif_safe = verify_sql(
+            "SELECT a / NULLIF(b, 0) FROM items WHERE b >= 0 AND b <= 10;",
+            &verifier::SchemaContext::new(),
+        );
+        assert!(
+            v_nullif_safe
+                .findings
+                .iter()
+                .all(|x| x.class != "sql-division-by-zero")
+        );
+        assert!(v_nullif_safe.obligations_proved_safe >= 1);
+
+        let v_nullif_unsafe = verify_sql(
+            "SELECT a / NULLIF(b, 1) FROM items WHERE b >= 0 AND b <= 10;",
+            &verifier::SchemaContext::new(),
+        );
+        let f_nullif_unsafe: Vec<_> = v_nullif_unsafe
+            .findings
+            .iter()
+            .filter(|x| x.class == "sql-division-by-zero")
+            .collect();
+        assert_eq!(f_nullif_unsafe.len(), 1);
+        assert_eq!(f_nullif_unsafe[0].verdict, "proved-defect");
+        assert!(f_nullif_unsafe[0].message.contains("b=0"));
+
+        // 5. CHECK constraint bounds via SchemaContext
+        let schema_src = "CREATE TABLE metrics_safe (a INT, b INT CHECK (b > 0));\nCREATE TABLE metrics_unsafe (a INT, b INT, CHECK (b >= 0 AND b <= 5));";
+        let mut schema = verifier::SchemaContext::new();
+        let mut sp = parser::Parser::from_src(schema_src);
+        while let Some(s) = sp.next_statement() {
+            if let ast::Statement::CreateTable(ct) = s {
+                schema.add_table("test.sql", ct);
+            }
+        }
+
+        let v_check_safe = verify_sql("SELECT a / b FROM metrics_safe;", &schema);
+        assert!(
+            v_check_safe
+                .findings
+                .iter()
+                .all(|x| x.class != "sql-division-by-zero")
+        );
+        assert!(v_check_safe.obligations_proved_safe >= 1);
+
+        let v_check_unsafe = verify_sql("SELECT a / b FROM metrics_unsafe;", &schema);
+        let f_check_unsafe: Vec<_> = v_check_unsafe
+            .findings
+            .iter()
+            .filter(|x| x.class == "sql-division-by-zero")
+            .collect();
+        assert_eq!(f_check_unsafe.len(), 1);
+        assert_eq!(f_check_unsafe[0].verdict, "proved-defect");
+        assert!(f_check_unsafe[0].message.contains("b=0"));
+    }
+
+    #[test]
+    fn test_sql_z3_witness_and_bitwise_vir_lowering() {
+        let schema = verifier::SchemaContext::new();
+
+        // 1. Bounded arithmetic division proved-defect attaches [Z3 witness: ...]
+        let v_arith_defect = verify_sql(
+            "SELECT a / (b - 3) FROM items WHERE b >= 1 AND b <= 5;",
+            &schema,
+        );
+        let f_arith: Vec<_> = v_arith_defect
+            .findings
+            .iter()
+            .filter(|x| x.class == "sql-division-by-zero")
+            .collect();
+        assert_eq!(f_arith.len(), 1);
+        assert_eq!(f_arith[0].verdict, "proved-defect");
+        assert!(
+            f_arith[0].message.contains("[Z3 witness: b=3]"),
+            "expected [Z3 witness: b=3], got: {}",
+            f_arith[0].message
+        );
+
+        // 2. Bitwise & + 1 is strictly positive [1, 8] under 64-bit QF_BV -> proved safe
+        let v_bitand_safe = verify_sql("SELECT a / ((b & 7) + 1) FROM items;", &schema);
+        assert_eq!(
+            v_bitand_safe
+                .findings
+                .iter()
+                .filter(|x| x.class == "sql-division-by-zero")
+                .count(),
+            0
+        );
+
+        // 3. Bitwise | with non-zero mask is never 0 under 64-bit QF_BV -> proved safe
+        let v_bitor_safe = verify_sql("SELECT a / (b | 1) FROM items;", &schema);
+        assert_eq!(
+            v_bitor_safe
+                .findings
+                .iter()
+                .filter(|x| x.class == "sql-division-by-zero")
+                .count(),
+            0
+        );
+
+        // 4. Bitwise & mask can be 0 when b=8 in [1, 8] -> proved-defect with Z3 witness
+        let v_bitand_defect = verify_sql(
+            "SELECT a / (b & 7) FROM items WHERE b >= 1 AND b <= 8;",
+            &schema,
+        );
+        let f_bitand: Vec<_> = v_bitand_defect
+            .findings
+            .iter()
+            .filter(|x| x.class == "sql-division-by-zero")
+            .collect();
+        assert_eq!(f_bitand.len(), 1);
+        assert_eq!(f_bitand[0].verdict, "proved-defect");
+        assert!(
+            f_bitand[0].message.contains("[Z3 witness: b="),
+            "expected [Z3 witness: b=...], got: {}",
+            f_bitand[0].message
+        );
+
+        // 5. Bitwise shift right (b >> 1) == 0 when b=1 in [1, 4] -> proved-defect with Z3 witness
+        let v_shr_defect = verify_sql(
+            "SELECT a / (b >> 1) FROM items WHERE b >= 1 AND b <= 4;",
+            &schema,
+        );
+        let f_shr: Vec<_> = v_shr_defect
+            .findings
+            .iter()
+            .filter(|x| x.class == "sql-division-by-zero")
+            .collect();
+        assert_eq!(f_shr.len(), 1);
+        assert_eq!(f_shr[0].verdict, "proved-defect");
+        assert!(
+            f_shr[0].message.contains("[Z3 witness: b="),
+            "expected [Z3 witness: b=...], got: {}",
+            f_shr[0].message
+        );
+
+        // 6. Bitwise shift left (1 << 2) is constant non-zero -> proved safe
+        let v_shl_safe = verify_sql("SELECT a / (1 << 2) FROM items;", &schema);
+        assert_eq!(
+            v_shl_safe
+                .findings
+                .iter()
+                .filter(|x| x.class == "sql-division-by-zero")
+                .count(),
+            0
+        );
+    }
 }

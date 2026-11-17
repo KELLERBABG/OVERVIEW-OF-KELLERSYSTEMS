@@ -30,6 +30,72 @@ pub enum InductiveProofResult {
     Unknown { reason: String },
 }
 
+/// Comparison operator in a monotonic loop guard.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LoopGuardOp {
+    Lt,
+    Le,
+    Gt,
+    Ge,
+}
+
+/// Fast in-process inductive loop invariant fact derived from a `LoopDescriptor`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoopInvariantFact {
+    pub counter_var: String,
+    /// Guaranteed lower bound on `counter_var` inside the loop body and at exit.
+    pub lower_bound: i128,
+    /// Optional symbolic upper bound variable (e.g. `n` or `arr.length`).
+    pub upper_bound_var: Option<String>,
+    /// Optional constant exclusive upper bound inside the body (`counter < ub`).
+    pub upper_bound_const_excl: Option<i128>,
+    /// True when `0 <= counter < upper_bound` holds inside the loop body.
+    pub strictly_below_upper: bool,
+}
+
+/// Verify a monotonic loop's base case and inductive step in-process (O(1), no subprocess).
+///
+/// Proves:
+/// - Ascending (`step_val > 0`, `Lt`/`Le`): `counter >= init_val` is inductive; inside body
+///   `counter < upper` (for `Lt`) or `counter <= upper` (for `Le`).
+/// - Descending (`step_val < 0`, `Gt`/`Ge`): `counter >= 0` inside body when guard is `counter > 0`
+///   (`Gt` with `upper_bound_const == Some(0)`) or `counter >= 0` (`Ge` with `Some(0)`).
+pub fn verify_monotonic_loop_invariant(
+    desc: &LoopDescriptor,
+    guard_op: LoopGuardOp,
+) -> Option<LoopInvariantFact> {
+    if desc.step_val > 0 && matches!(guard_op, LoopGuardOp::Lt | LoopGuardOp::Le) {
+        let strictly_below = matches!(guard_op, LoopGuardOp::Lt);
+        let ub_const_excl = desc.upper_bound_const.map(|c| {
+            if strictly_below { c } else { c.saturating_add(1) }
+        });
+        return Some(LoopInvariantFact {
+            counter_var: desc.counter_var.clone(),
+            lower_bound: desc.init_val,
+            upper_bound_var: desc.upper_bound_var.clone(),
+            upper_bound_const_excl: ub_const_excl,
+            strictly_below_upper: strictly_below,
+        });
+    }
+    if desc.step_val < 0 && matches!(guard_op, LoopGuardOp::Gt | LoopGuardOp::Ge) {
+        if let Some(ub_c) = desc.upper_bound_const {
+            let min_in_body = if matches!(guard_op, LoopGuardOp::Gt) {
+                ub_c.saturating_add(1)
+            } else {
+                ub_c
+            };
+            return Some(LoopInvariantFact {
+                counter_var: desc.counter_var.clone(),
+                lower_bound: min_in_body,
+                upper_bound_var: desc.upper_bound_var.clone(),
+                upper_bound_const_excl: Some(desc.init_val.saturating_add(1)),
+                strictly_below_upper: false,
+            });
+        }
+    }
+    None
+}
+
 /// Synthesize a candidate loop invariant bounding the loop counter.
 ///
 /// For a counter initialized at `init` with positive step, generates candidate:

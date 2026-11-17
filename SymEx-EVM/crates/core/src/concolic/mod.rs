@@ -17,10 +17,7 @@
 //! This is the standard concolic (concrete + symbolic) testing loop.
 
 use crate::evm::parser::ParsedBytecode;
-use crate::path_constraints::PathConstraint;
-use crate::types::{
-    ExecutionError, ExecutionState, ExecutionStatus, SymbolicValue, U256,
-};
+use crate::types::{ExecutionError, ExecutionState, ExecutionStatus, SymbolicValue, U256};
 
 /// A concrete execution trace — the sequence of program counters and jumps taken.
 #[derive(Debug, Clone)]
@@ -110,19 +107,23 @@ impl ConcreteEVM {
 
         while state.status == ExecutionStatus::Running {
             let step_pc = state.pc;
-            let instr = self.bytecode.instruction_at(state.pc).ok_or(
-                ExecutionError::Internal("no instruction at pc".into()),
-            )?;
+            let instr = self
+                .bytecode
+                .instruction_at(state.pc)
+                .ok_or(ExecutionError::Internal("no instruction at pc".into()))?;
             let opcode = instr.instruction.opcode;
-            let depth_before = state.stack.len();
+            if steps.len() >= 1024 {
+                return Err(ExecutionError::Unsupported(
+                    "concrete execution step limit exceeded".into(),
+                ));
+            }
 
-            let result = executor.step(&mut state)?;
+            executor.step(&mut state)?;
             let depth_after = state.stack.len();
 
             let branch_taken = if opcode == 0x57 {
                 // JUMPI — record which branch was taken
-                Some(result.branch_constraints.is_some())
-                // In concrete execution we always take the computed jump
+                Some(state.pc != step_pc + 1)
             } else {
                 None
             };
@@ -155,11 +156,15 @@ pub fn generate_seeds(count: usize) -> Vec<Vec<u8>> {
 
     for _ in 0..count {
         // Simple LCG-based random seed generation
-        rng = rng.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        rng = rng
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
         let len = (rng % 32 + 4) as usize; // 4..36 bytes calldata
         let mut calldata = Vec::with_capacity(len);
         for _ in 0..len {
-            rng = rng.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            rng = rng
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
             calldata.push((rng >> 40) as u8);
         }
         seeds.push(calldata);

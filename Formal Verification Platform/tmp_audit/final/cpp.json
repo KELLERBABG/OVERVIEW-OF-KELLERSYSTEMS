@@ -1,0 +1,1449 @@
+{
+  "language": "cpp",
+  "root": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp",
+  "files_scanned": 372,
+  "files_unparsed": 0,
+  "functions_lowered": 2285,
+  "obligations_total": 1285,
+  "obligations_proved_safe": 1080,
+  "findings": [
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\ciphers\\elliptic_curve_key_exchange.cpp",
+      "line": 122,
+      "class": "cpp-div-by-zero",
+      "verdict": "proved-defect",
+      "message": "Division by zero: divisor 'mod' can evaluate to 0 [Z3 witness: mod=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\ciphers\\elliptic_curve_key_exchange.cpp",
+      "line": 217,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'b' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\ciphers\\elliptic_curve_key_exchange.cpp",
+      "line": 218,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'b' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\ciphers\\hill_cipher.cpp",
+      "line": 171,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'L' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\ciphers\\hill_cipher.cpp",
+      "line": 218,
+      "class": "cpp-div-by-zero",
+      "verdict": "proved-defect",
+      "message": "Division by zero: divisor 'key_len' can evaluate to 0 [Z3 witness: key_len=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\ciphers\\hill_cipher.cpp",
+      "line": 220,
+      "class": "cpp-div-by-zero",
+      "verdict": "proved-defect",
+      "message": "Division by zero: divisor 'key_len' can evaluate to 0 [Z3 witness: key_len=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\ciphers\\hill_cipher.cpp",
+      "line": 300,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'divisor' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\ciphers\\hill_cipher.cpp",
+      "line": 301,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'divisor' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\ciphers\\hill_cipher.cpp",
+      "line": 316,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'b' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\ciphers\\hill_cipher.cpp",
+      "line": 356,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'L' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\ciphers\\hill_cipher.cpp",
+      "line": 379,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'L' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\ciphers\\uint128_t.hpp",
+      "line": 537,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'uint128_t(p)' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\data_structures\\bloom_filter.cpp",
+      "line": 72,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'blockSize' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\data_structures\\bloom_filter.cpp",
+      "line": 76,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'blockSize' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\data_structures\\bloom_filter.cpp",
+      "line": 87,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'blockSize' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\data_structures\\bloom_filter.cpp",
+      "line": 91,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'blockSize' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\data_structures\\bloom_filter.cpp",
+      "line": 136,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'sizeof(std::size_t) * set.size()' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\data_structures\\rb_tree.cpp",
+      "line": 64,
+      "class": "cpp-null-deref",
+      "verdict": "proved-defect",
+      "message": "Null pointer dereference: pointer 'q' is null"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\data_structures\\rb_tree.cpp",
+      "line": 66,
+      "class": "cpp-null-deref",
+      "verdict": "proved-defect",
+      "message": "Null pointer dereference: pointer 'q' is null"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\dynamic_programming\\bellman_ford.cpp",
+      "line": 61,
+      "class": "cpp-vector-oob",
+      "verdict": "proved-defect",
+      "message": "Vector out of bounds: index 'i' may violate bounds [0, 0) on vector 'dist' [Z3 witness: i=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\dynamic_programming\\bellman_ford.cpp",
+      "line": 62,
+      "class": "cpp-vector-oob",
+      "verdict": "possible-defect",
+      "message": "Potential vector out of bounds: index 'src' without bounds check against 'dist'"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\dynamic_programming\\bellman_ford.cpp",
+      "line": 73,
+      "class": "cpp-vector-oob",
+      "verdict": "possible-defect",
+      "message": "Potential vector out of bounds: index 'v' without bounds check against 'dist'"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\dynamic_programming\\catalan_numbers.cpp",
+      "line": 43,
+      "class": "cpp-vector-oob",
+      "verdict": "possible-defect",
+      "message": "Potential vector out of bounds: index 'n' without bounds check against 'known'"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\dynamic_programming\\partition_problem.cpp",
+      "line": 72,
+      "class": "cpp-vector-oob",
+      "verdict": "proved-defect",
+      "message": "Vector out of bounds: index 'it' may violate bounds [0, 6) on vector 'arr' [Z3 witness: it=6]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\dynamic_programming\\partition_problem.cpp",
+      "line": 76,
+      "class": "cpp-vector-oob",
+      "verdict": "possible-defect",
+      "message": "Potential vector out of bounds: index 'it2' without bounds check against 'part'"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\dynamic_programming\\partition_problem.cpp",
+      "line": 80,
+      "class": "cpp-vector-oob",
+      "verdict": "possible-defect",
+      "message": "Potential vector out of bounds: index 'sum / 2' without bounds check against 'part'"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\games\\memory_game.cpp",
+      "line": 102,
+      "class": "cpp-vector-oob",
+      "verdict": "proved-defect",
+      "message": "Vector out of bounds: index 'i' may violate bounds [0, 2) on vector 'pairs' [Z3 witness: i=2]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\geometry\\jarvis_algorithm.cpp",
+      "line": 95,
+      "class": "cpp-vector-oob",
+      "verdict": "possible-defect",
+      "message": "Potential vector out of bounds: index 'p' without bounds check against 'points'"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\geometry\\jarvis_algorithm.cpp",
+      "line": 102,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'size' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\graph\\connected_components_with_dsu.cpp",
+      "line": 45,
+      "class": "cpp-vector-oob",
+      "verdict": "proved-defect",
+      "message": "Vector out of bounds: index 'i' may violate bounds [0, 0) on vector 'parent' [Z3 witness: i=1]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\graph\\connected_components_with_dsu.cpp",
+      "line": 46,
+      "class": "cpp-vector-oob",
+      "verdict": "proved-defect",
+      "message": "Vector out of bounds: index 'i' may violate bounds [0, 0) on vector 'connected_set_size' [Z3 witness: i=1]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\graph\\connected_components_with_dsu.cpp",
+      "line": 56,
+      "class": "cpp-vector-oob",
+      "verdict": "possible-defect",
+      "message": "Potential vector out of bounds: index 'val' without bounds check against 'parent'"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\graph\\connected_components_with_dsu.cpp",
+      "line": 57,
+      "class": "cpp-vector-oob",
+      "verdict": "possible-defect",
+      "message": "Potential vector out of bounds: index 'val' without bounds check against 'parent'"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\graph\\connected_components_with_dsu.cpp",
+      "line": 76,
+      "class": "cpp-vector-oob",
+      "verdict": "possible-defect",
+      "message": "Potential vector out of bounds: index 'node2' without bounds check against 'parent'"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\graph\\connected_components_with_dsu.cpp",
+      "line": 77,
+      "class": "cpp-vector-oob",
+      "verdict": "possible-defect",
+      "message": "Potential vector out of bounds: index 'node1' without bounds check against 'connected_set_size'"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\graph\\connected_components_with_dsu.cpp",
+      "line": 78,
+      "class": "cpp-vector-oob",
+      "verdict": "possible-defect",
+      "message": "Potential vector out of bounds: index 'node2' without bounds check against 'connected_set_size'"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\graphics\\spirograph.cpp",
+      "line": 82,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'k' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\graphics\\spirograph.cpp",
+      "line": 83,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'k' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\greedy_algorithms\\dijkstra_greedy.cpp",
+      "line": 86,
+      "class": "cpp-vector-oob",
+      "verdict": "proved-defect",
+      "message": "Vector out of bounds: index 'i' may violate bounds [0, 0) on vector 'mdist' [Z3 witness: i=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\greedy_algorithms\\dijkstra_greedy.cpp",
+      "line": 131,
+      "class": "cpp-vector-oob",
+      "verdict": "proved-defect",
+      "message": "Vector out of bounds: index 'i' may violate bounds [0, 0) on vector 'mdist' [Z3 witness: i=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\greedy_algorithms\\dijkstra_greedy.cpp",
+      "line": 132,
+      "class": "cpp-vector-oob",
+      "verdict": "proved-defect",
+      "message": "Vector out of bounds: index 'i' may violate bounds [0, 0) on vector 'vset' [Z3 witness: i=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\greedy_algorithms\\dijkstra_greedy.cpp",
+      "line": 135,
+      "class": "cpp-vector-oob",
+      "verdict": "possible-defect",
+      "message": "Potential vector out of bounds: index 'src' without bounds check against 'mdist'"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\greedy_algorithms\\dijkstra_greedy.cpp",
+      "line": 141,
+      "class": "cpp-vector-oob",
+      "verdict": "possible-defect",
+      "message": "Potential vector out of bounds: index 'u' without bounds check against 'vset'"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\greedy_algorithms\\dijkstra_greedy.cpp",
+      "line": 144,
+      "class": "cpp-vector-oob",
+      "verdict": "proved-defect",
+      "message": "Vector out of bounds: index 'v' may violate bounds [0, 0) on vector 'vset' [Z3 witness: v=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\greedy_algorithms\\dijkstra_greedy.cpp",
+      "line": 145,
+      "class": "cpp-vector-oob",
+      "verdict": "possible-defect",
+      "message": "Potential vector out of bounds: index 'u' without bounds check against 'mdist'"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\greedy_algorithms\\dijkstra_greedy.cpp",
+      "line": 146,
+      "class": "cpp-vector-oob",
+      "verdict": "proved-defect",
+      "message": "Vector out of bounds: index 'v' may violate bounds [0, 0) on vector 'mdist' [Z3 witness: v=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\greedy_algorithms\\knapsack.cpp",
+      "line": 9,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'x.weight' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\hashing\\chaining.cpp",
+      "line": 91,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor '_mod' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\hashing\\double_hash_hash_table.cpp",
+      "line": 77,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'totalSize' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\hashing\\double_hash_hash_table.cpp",
+      "line": 217,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'totalSize' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\hashing\\double_hash_hash_table.cpp",
+      "line": 232,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'totalSize' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\hashing\\linear_probing_hash_table.cpp",
+      "line": 60,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'totalSize' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\hashing\\linear_probing_hash_table.cpp",
+      "line": 191,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'totalSize' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\hashing\\linear_probing_hash_table.cpp",
+      "line": 206,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'totalSize' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\hashing\\quadratic_probing_hash_table.cpp",
+      "line": 212,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'totalSize' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\hashing\\quadratic_probing_hash_table.cpp",
+      "line": 227,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'totalSize' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\machine_learning\\a_star_search.cpp",
+      "line": 126,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'N * N' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\machine_learning\\a_star_search.cpp",
+      "line": 506,
+      "class": "cpp-iterator-invalidation",
+      "verdict": "proved-defect",
+      "message": "Iterator invalidation: iterator 'iter' on 'open_list' used after container mutation"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\machine_learning\\a_star_search.cpp",
+      "line": 520,
+      "class": "cpp-iterator-invalidation",
+      "verdict": "proved-defect",
+      "message": "Iterator invalidation: iterator 'iter' on 'open_list' used after container mutation"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\machine_learning\\k_nearest_neighbors.cpp",
+      "line": 108,
+      "class": "cpp-vector-oob",
+      "verdict": "proved-defect",
+      "message": "Vector out of bounds: index 'i' may violate bounds [0, 0) on vector 'Y_' [Z3 witness: i=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\machine_learning\\kohonen_som_topology.cpp",
+      "line": 253,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor '2.f * alpha * alpha' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\machine_learning\\kohonen_som_topology.cpp",
+      "line": 301,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'past_dmin' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\machine_learning\\neural_network.cpp",
+      "line": 60,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor '1.0 + std::exp(-x)' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\machine_learning\\neural_network.cpp",
+      "line": 88,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor '1 + std::exp(-2 * x)' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\machine_learning\\neural_network.cpp",
+      "line": 546,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'batch_size' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\machine_learning\\ordinary_least_squares_regressor.cpp",
+      "line": 279,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'divisor' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\machine_learning\\ordinary_least_squares_regressor.cpp",
+      "line": 280,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'divisor' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\machine_learning\\vector_ops.hpp",
+      "line": 149,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'A.size()' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\machine_learning\\vector_ops.hpp",
+      "line": 294,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'max - min' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\approximate_pi.cpp",
+      "line": 54,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'pts.size()' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\complex_numbers.cpp",
+      "line": 238,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'num2' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\complex_numbers.cpp",
+      "line": 239,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'cnum2' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\factorial_memoization.cpp",
+      "line": 40,
+      "class": "cpp-vector-oob",
+      "verdict": "possible-defect",
+      "message": "Potential vector out of bounds: index 'n' without bounds check against 'known_values'"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\fast_power.cpp",
+      "line": 29,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'fast_power_recursive(a, -b)' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\fast_power.cpp",
+      "line": 53,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'fast_power_linear(a, -b)' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\fibonacci_matrix_exponentiation.cpp",
+      "line": 48,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'mod' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\fibonacci_matrix_exponentiation.cpp",
+      "line": 49,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'mod' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\fibonacci_matrix_exponentiation.cpp",
+      "line": 49,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'mod' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\fibonacci_matrix_exponentiation.cpp",
+      "line": 68,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'mod' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\fibonacci_matrix_exponentiation.cpp",
+      "line": 68,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'mod' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\fibonacci_matrix_exponentiation.cpp",
+      "line": 69,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'mod' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\fibonacci_matrix_exponentiation.cpp",
+      "line": 83,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'mod' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\fibonacci_matrix_exponentiation.cpp",
+      "line": 83,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'mod' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\fibonacci_matrix_exponentiation.cpp",
+      "line": 83,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'mod' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\fibonacci_matrix_exponentiation.cpp",
+      "line": 84,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'mod' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\fibonacci_matrix_exponentiation.cpp",
+      "line": 84,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'mod' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\fibonacci_matrix_exponentiation.cpp",
+      "line": 84,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'mod' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\integral_approximation.cpp",
+      "line": 46,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'delta' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\integral_approximation.cpp",
+      "line": 120,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'x * x' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\integral_approximation2.cpp",
+      "line": 82,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'pdf(x_t)' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\integral_approximation2.cpp",
+      "line": 120,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'pdf(sample)' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\integral_approximation2.cpp",
+      "line": 123,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'samples.size()' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\integral_approximation2.cpp",
+      "line": 199,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'M_PI * x' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\integral_approximation2.cpp",
+      "line": 202,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'std::sqrt(2.0 * M_PI)' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\inv_sqrt.cpp",
+      "line": 61,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'squareRoot' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\least_common_multiple.cpp",
+      "line": 44,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'gcd(x, y)' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\linear_recurrence_matrix.cpp",
+      "line": 65,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'mod' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\linear_recurrence_matrix.cpp",
+      "line": 66,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'mod' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\linear_recurrence_matrix.cpp",
+      "line": 66,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'mod' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\linear_recurrence_matrix.cpp",
+      "line": 66,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'mod' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\miller_rabin.cpp",
+      "line": 57,
+      "class": "cpp-div-by-zero",
+      "verdict": "proved-defect",
+      "message": "Division by zero: divisor 'mod' can evaluate to 0 [Z3 witness: mod=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\miller_rabin.cpp",
+      "line": 59,
+      "class": "cpp-div-by-zero",
+      "verdict": "proved-defect",
+      "message": "Division by zero: divisor 'mod' can evaluate to 0 [Z3 witness: mod=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\miller_rabin.cpp",
+      "line": 92,
+      "class": "cpp-div-by-zero",
+      "verdict": "proved-defect",
+      "message": "Division by zero: divisor 'num' can evaluate to 0 [Z3 witness: num=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\modular_division.cpp",
+      "line": 52,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'c' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\modular_division.cpp",
+      "line": 59,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'c' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\modular_division.cpp",
+      "line": 59,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'c' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\modular_division.cpp",
+      "line": 59,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'c' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\modular_division.cpp",
+      "line": 63,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'c' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\modular_division.cpp",
+      "line": 63,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'c' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\modular_division.cpp",
+      "line": 63,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'c' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\modular_division.cpp",
+      "line": 76,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'p' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\modular_division.cpp",
+      "line": 78,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'p' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\modular_division.cpp",
+      "line": 78,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'p' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\modular_division.cpp",
+      "line": 78,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'p' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\modular_exponentiation.cpp",
+      "line": 37,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'c' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\modular_exponentiation.cpp",
+      "line": 44,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'c' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\modular_exponentiation.cpp",
+      "line": 44,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'c' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\modular_exponentiation.cpp",
+      "line": 44,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'c' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\modular_exponentiation.cpp",
+      "line": 48,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'c' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\modular_exponentiation.cpp",
+      "line": 48,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'c' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\modular_exponentiation.cpp",
+      "line": 48,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'c' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\modular_inverse_simple.cpp",
+      "line": 30,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'x' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\ncr_modulo_p.cpp",
+      "line": 72,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'm' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\ncr_modulo_p.cpp",
+      "line": 97,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'mod' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\ncr_modulo_p.cpp",
+      "line": 122,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'p' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\ncr_modulo_p.cpp",
+      "line": 128,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'p' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\ncr_modulo_p.cpp",
+      "line": 133,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'p' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\prime_factorization.cpp",
+      "line": 53,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'prime_numbers' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\realtime_stats.cpp",
+      "line": 42,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'n' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\realtime_stats.cpp",
+      "line": 45,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'n' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\realtime_stats.cpp",
+      "line": 45,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'n - 1' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\realtime_stats.cpp",
+      "line": 80,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'n' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\realtime_stats.cpp",
+      "line": 89,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'n' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\math\\sqrt_double.cpp",
+      "line": 18,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'Sqrt(1 / a)' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\numerical_methods\\babylonian_method.cpp",
+      "line": 41,
+      "class": "cpp-div-by-zero",
+      "verdict": "proved-defect",
+      "message": "Division by zero: divisor variable 'x0' is 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\numerical_methods\\babylonian_method.cpp",
+      "line": 45,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'x1' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\numerical_methods\\brent_method_extrema.cpp",
+      "line": 82,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'q' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\numerical_methods\\brent_method_extrema.cpp",
+      "line": 170,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'x' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\numerical_methods\\composite_simpson_rule.cpp",
+      "line": 201,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'N' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\numerical_methods\\durand_kerner_roots.cpp",
+      "line": 161,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'denominator' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\numerical_methods\\false_position.cpp",
+      "line": 74,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'y1 - y2' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\numerical_methods\\fast_fourier_transform.cpp",
+      "line": 50,
+      "class": "cpp-div-by-zero",
+      "verdict": "proved-defect",
+      "message": "Division by zero: divisor 'n' can evaluate to 0 [Z3 witness: n=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\numerical_methods\\fast_fourier_transform.cpp",
+      "line": 50,
+      "class": "cpp-div-by-zero",
+      "verdict": "proved-defect",
+      "message": "Division by zero: divisor 'n' can evaluate to 0 [Z3 witness: n=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\numerical_methods\\gaussian_elimination.cpp",
+      "line": 62,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'x[i][i]' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\numerical_methods\\golden_search_extrema.cpp",
+      "line": 51,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'M_GOLDEN_RATIO' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\numerical_methods\\golden_search_extrema.cpp",
+      "line": 105,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'x' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\numerical_methods\\inverse_fast_fourier_transform.cpp",
+      "line": 43,
+      "class": "cpp-div-by-zero",
+      "verdict": "proved-defect",
+      "message": "Division by zero: divisor 'n' can evaluate to 0 [Z3 witness: n=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\numerical_methods\\inverse_fast_fourier_transform.cpp",
+      "line": 43,
+      "class": "cpp-div-by-zero",
+      "verdict": "proved-defect",
+      "message": "Division by zero: divisor 'n' can evaluate to 0 [Z3 witness: n=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\numerical_methods\\inverse_fast_fourier_transform.cpp",
+      "line": 45,
+      "class": "cpp-div-by-zero",
+      "verdict": "proved-defect",
+      "message": "Division by zero: divisor 'n' can evaluate to 0 [Z3 witness: n=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\numerical_methods\\inverse_fast_fourier_transform.cpp",
+      "line": 46,
+      "class": "cpp-div-by-zero",
+      "verdict": "proved-defect",
+      "message": "Division by zero: divisor 'n' can evaluate to 0 [Z3 witness: n=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\numerical_methods\\lu_decomposition.h",
+      "line": 73,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'U' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\numerical_methods\\midpoint_integral_method.cpp",
+      "line": 194,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'N' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\numerical_methods\\newton_raphson_method.cpp",
+      "line": 58,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'n' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\numerical_methods\\qr_decompose.h",
+      "line": 115,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'deno' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\numerical_methods\\qr_decompose.h",
+      "line": 185,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'mag' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\numerical_methods\\rungekutta.cpp",
+      "line": 67,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'h' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\operations_on_datastructures\\array_left_rotation.cpp",
+      "line": 132,
+      "class": "cpp-vector-oob",
+      "verdict": "proved-defect",
+      "message": "Vector out of bounds: index 'i' may violate bounds [0, 1) on vector 'arr' [Z3 witness: i=17]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\operations_on_datastructures\\array_right_rotation.cpp",
+      "line": 134,
+      "class": "cpp-vector-oob",
+      "verdict": "proved-defect",
+      "message": "Vector out of bounds: index 'i' may violate bounds [0, 1) on vector 'arr' [Z3 witness: i=32]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\operations_on_datastructures\\selectionsortlinkedlist.cpp",
+      "line": 40,
+      "class": "cpp-null-deref",
+      "verdict": "proved-defect",
+      "message": "Null pointer dereference: pointer 't' is null"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\others\\iterative_tree_traversals.cpp",
+      "line": 222,
+      "class": "cpp-vector-oob",
+      "verdict": "proved-defect",
+      "message": "Vector out of bounds: index 'i' may violate bounds [0, 5) on vector 'actual_result' [Z3 witness: i=5]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\others\\iterative_tree_traversals.cpp",
+      "line": 249,
+      "class": "cpp-vector-oob",
+      "verdict": "proved-defect",
+      "message": "Vector out of bounds: index 'i' may violate bounds [0, 5) on vector 'actual_result' [Z3 witness: i=5]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\others\\iterative_tree_traversals.cpp",
+      "line": 276,
+      "class": "cpp-vector-oob",
+      "verdict": "proved-defect",
+      "message": "Vector out of bounds: index 'i' may violate bounds [0, 5) on vector 'actual_result' [Z3 witness: i=5]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\others\\iterative_tree_traversals.cpp",
+      "line": 303,
+      "class": "cpp-vector-oob",
+      "verdict": "proved-defect",
+      "message": "Vector out of bounds: index 'i' may violate bounds [0, 5) on vector 'actual_result' [Z3 witness: i=5]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\others\\iterative_tree_traversals.cpp",
+      "line": 331,
+      "class": "cpp-vector-oob",
+      "verdict": "proved-defect",
+      "message": "Vector out of bounds: index 'i' may violate bounds [0, 5) on vector 'actual_result' [Z3 witness: i=5]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\others\\iterative_tree_traversals.cpp",
+      "line": 358,
+      "class": "cpp-vector-oob",
+      "verdict": "proved-defect",
+      "message": "Vector out of bounds: index 'i' may violate bounds [0, 5) on vector 'actual_result' [Z3 witness: i=5]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\others\\postfix_evaluation.cpp",
+      "line": 70,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'b' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\physics\\ground_to_ground_projectile_motion.cpp",
+      "line": 54,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'gravity' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\physics\\ground_to_ground_projectile_motion.cpp",
+      "line": 79,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor '2.0 * gravity' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\probability\\bayes_theorem.cpp",
+      "line": 15,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'B' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\probability\\bayes_theorem.cpp",
+      "line": 21,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'A' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\probability\\binomial_dist.cpp",
+      "line": 59,
+      "class": "cpp-div-by-zero",
+      "verdict": "proved-defect",
+      "message": "Division by zero: divisor 'denominator' can evaluate to 0 [Z3 witness: denominator=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\probability\\conditional_probability.cpp",
+      "line": 60,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'p_given' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\probability\\exponential_dist.cpp",
+      "line": 52,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'pow(lambda, 2)' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\probability\\geometric_dist.cpp",
+      "line": 71,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'p' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\probability\\geometric_dist.cpp",
+      "line": 77,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'p * p' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\probability\\geometric_dist.cpp",
+      "line": 117,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'std::log(1.0f - p)' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\probability\\poisson_dist.cpp",
+      "line": 18,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'timeframe' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\range_queries\\fenwick_tree.cpp",
+      "line": 53,
+      "class": "cpp-vector-oob",
+      "verdict": "proved-defect",
+      "message": "Vector out of bounds: index 'i' may violate bounds [0, 5) on vector 'arr' [Z3 witness: i=5]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\range_queries\\fenwick_tree.cpp",
+      "line": 78,
+      "class": "cpp-vector-oob",
+      "verdict": "possible-defect",
+      "message": "Potential vector out of bounds: index 'id' without bounds check against 'bit'"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\range_queries\\fenwick_tree.cpp",
+      "line": 94,
+      "class": "cpp-vector-oob",
+      "verdict": "proved-defect",
+      "message": "Vector out of bounds: index 'id' may violate bounds [0, 0) on vector 'bit' [Z3 witness: id=1]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\range_queries\\heavy_light_decomposition.cpp",
+      "line": 546,
+      "class": "cpp-vector-oob",
+      "verdict": "proved-defect",
+      "message": "Vector out of bounds: index 'i' may violate bounds [0, 1) on vector 'code_result' [Z3 witness: i=1]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\range_queries\\heavy_light_decomposition.cpp",
+      "line": 590,
+      "class": "cpp-vector-oob",
+      "verdict": "proved-defect",
+      "message": "Vector out of bounds: index 'i' may violate bounds [0, 1) on vector 'code_result' [Z3 witness: i=4]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\range_queries\\heavy_light_decomposition.cpp",
+      "line": 633,
+      "class": "cpp-vector-oob",
+      "verdict": "proved-defect",
+      "message": "Vector out of bounds: index 'i' may violate bounds [0, 1) on vector 'code_result' [Z3 witness: i=4]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\range_queries\\persistent_seg_tree_lazy_prop.cpp",
+      "line": 110,
+      "class": "cpp-vector-oob",
+      "verdict": "possible-defect",
+      "message": "Potential vector out of bounds: index 'i' without bounds check against 'vec'"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\range_queries\\prefix_sum_array.cpp",
+      "line": 54,
+      "class": "cpp-vector-oob",
+      "verdict": "possible-defect",
+      "message": "Potential vector out of bounds: index 'end' without bounds check against 'PSA'"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\range_queries\\segtree.cpp",
+      "line": 41,
+      "class": "cpp-vector-oob",
+      "verdict": "possible-defect",
+      "message": "Potential vector out of bounds: index 'low' without bounds check against 'arr'"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\range_queries\\sparse_table_range_queries.cpp",
+      "line": 65,
+      "class": "cpp-vector-oob",
+      "verdict": "proved-defect",
+      "message": "Vector out of bounds: index 'j' may violate bounds [0, 5) on vector 'A' [Z3 witness: j=BitVec]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\search\\fibonacci_search.cpp",
+      "line": 110,
+      "class": "cpp-vector-oob",
+      "verdict": "possible-defect",
+      "message": "Potential vector out of bounds: index 'index' without bounds check against 'arr'"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\search\\interpolation_search.cpp",
+      "line": 75,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'arr[high] - arr[low]' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\search\\interpolation_search2.cpp",
+      "line": 19,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'A[high] - A[low]' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\search\\longest_increasing_subsequence_using_binary_search.cpp",
+      "line": 75,
+      "class": "cpp-vector-oob",
+      "verdict": "possible-defect",
+      "message": "Potential vector out of bounds: index 'idx' without bounds check against 'ans'"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\search\\median_search.cpp",
+      "line": 75,
+      "class": "cpp-vector-oob",
+      "verdict": "possible-defect",
+      "message": "Potential vector out of bounds: index '(sz- 1) / 2' without bounds check against 'm'"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\search\\sublist_search.cpp",
+      "line": 87,
+      "class": "cpp-null-deref",
+      "verdict": "proved-defect",
+      "message": "Null pointer dereference: pointer 'tail' is null"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\search\\sublist_search.cpp",
+      "line": 88,
+      "class": "cpp-null-deref",
+      "verdict": "proved-defect",
+      "message": "Null pointer dereference: pointer 'tail' is null"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\sorting\\cycle_sort.cpp",
+      "line": 42,
+      "class": "cpp-vector-oob",
+      "verdict": "proved-defect",
+      "message": "Vector out of bounds: loop condition '<=' causes index 'cycle_start' to reach size of 'arr'"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\sorting\\quick_sort.cpp",
+      "line": 136,
+      "class": "cpp-vector-oob",
+      "verdict": "proved-defect",
+      "message": "Vector out of bounds: index 'i' may violate bounds [0, 10) on vector 'arr' [Z3 witness: i=10]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\sorting\\radix_sort.cpp",
+      "line": 25,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor '10 * t' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\sorting\\radix_sort.cpp",
+      "line": 25,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 't' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\sorting\\radix_sort2.cpp",
+      "line": 57,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'cur_digit' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\sorting\\radix_sort2.cpp",
+      "line": 68,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'cur_digit' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\sorting\\radix_sort2.cpp",
+      "line": 71,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'cur_digit' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\sorting\\radix_sort2.cpp",
+      "line": 86,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'i' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\sorting\\random_pivot_quick_sort.cpp",
+      "line": 90,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'end - start + 1' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\sorting\\random_pivot_quick_sort.cpp",
+      "line": 166,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'to - from + 1' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/cpp\\sorting\\wiggle_sort.cpp",
+      "line": 121,
+      "class": "cpp-vector-oob",
+      "verdict": "proved-defect",
+      "message": "Vector out of bounds: index 'j + 1' may violate bounds [0, 100) on vector 'data1' [Z3 witness: j=99]"
+    }
+  ],
+  "notes": [
+    "C++ frontend with Keller-VIR SSA hypergraph invariant verification (iterator invalidation, pure virtual calls, use-after-delete, double-delete, null dereference, vector bounds, div-by-zero)"
+  ]
+}

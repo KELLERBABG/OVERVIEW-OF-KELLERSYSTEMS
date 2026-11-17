@@ -1,0 +1,75 @@
+{
+  "language": "java",
+  "root": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat4",
+  "files_scanned": 3,
+  "files_unparsed": 0,
+  "functions_lowered": 3,
+  "obligations_total": 9,
+  "obligations_proved_safe": 0,
+  "findings": [
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat4\\R1.java",
+      "line": 1,
+      "class": "java-npe",
+      "verdict": "possible-defect",
+      "message": "Null pointer dereference: 'a' dereferenced without preceding null check"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat4\\R1.java",
+      "line": 1,
+      "class": "java-array-oob",
+      "verdict": "possible-defect",
+      "message": "Array index into 'a' with an index expression that is not bounded by a.length"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat4\\R1.java",
+      "line": 1,
+      "class": "java-npe",
+      "verdict": "possible-defect",
+      "message": "Null pointer dereference: 'a' dereferenced without preceding null check"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat4\\R2.java",
+      "line": 1,
+      "class": "java-npe",
+      "verdict": "possible-defect",
+      "message": "Null pointer dereference: 'a' dereferenced without preceding null check"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat4\\R2.java",
+      "line": 1,
+      "class": "java-array-oob",
+      "verdict": "possible-defect",
+      "message": "Array index into 'a' with an index expression that is not bounded by a.length"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat4\\R2.java",
+      "line": 1,
+      "class": "java-npe",
+      "verdict": "possible-defect",
+      "message": "Null pointer dereference: 'a' dereferenced without preceding null check"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat4\\R3.java",
+      "line": 1,
+      "class": "java-npe",
+      "verdict": "possible-defect",
+      "message": "Null pointer dereference: 'a' dereferenced without preceding null check"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat4\\R3.java",
+      "line": 1,
+      "class": "java-array-oob",
+      "verdict": "possible-defect",
+      "message": "Array index into 'a' with an index expression that is not bounded by a.length"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat4\\R3.java",
+      "line": 1,
+      "class": "java-npe",
+      "verdict": "possible-defect",
+      "message": "Null pointer dereference: 'a' dereferenced without preceding null check"
+    }
+  ],
+  "notes": []
+}

@@ -1,0 +1,124 @@
+{
+  "language": "java",
+  "root": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat2",
+  "files_scanned": 1,
+  "files_unparsed": 0,
+  "functions_lowered": 10,
+  "obligations_total": 33,
+  "obligations_proved_safe": 17,
+  "findings": [
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat2\\P.java",
+      "line": 7,
+      "class": "java-array-oob",
+      "verdict": "proved-defect",
+      "message": "Array index out of bounds on 'this.data' [Z3 witness: i=0, this.data.length=0, this.n=1]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat2\\P.java",
+      "line": 12,
+      "class": "java-array-oob",
+      "verdict": "proved-defect",
+      "message": "Array index out of bounds on 'this.data' [Z3 witness: i=0, this.data.length=0, this.n=1]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat2\\P.java",
+      "line": 16,
+      "class": "java-npe",
+      "verdict": "possible-defect",
+      "message": "Null pointer dereference: 'src' dereferenced without preceding null check"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat2\\P.java",
+      "line": 17,
+      "class": "java-npe",
+      "verdict": "possible-defect",
+      "message": "Null pointer dereference: 'src' dereferenced without preceding null check"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat2\\P.java",
+      "line": 17,
+      "class": "java-array-oob",
+      "verdict": "proved-defect",
+      "message": "Array index out of bounds on 'local' [Z3 witness: i=0, local.length=0, src.length=1]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat2\\P.java",
+      "line": 18,
+      "class": "java-npe",
+      "verdict": "possible-defect",
+      "message": "Null pointer dereference: 'src' dereferenced without preceding null check"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat2\\P.java",
+      "line": 21,
+      "class": "java-npe",
+      "verdict": "possible-defect",
+      "message": "Null pointer dereference: 'a' dereferenced without preceding null check"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat2\\P.java",
+      "line": 25,
+      "class": "java-npe",
+      "verdict": "possible-defect",
+      "message": "Null pointer dereference: 'a' dereferenced without preceding null check"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat2\\P.java",
+      "line": 25,
+      "class": "java-array-oob",
+      "verdict": "possible-defect",
+      "message": "Array index 'a[i]' without bounds check '0 <= i < a.length'"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat2\\P.java",
+      "line": 28,
+      "class": "java-npe",
+      "verdict": "possible-defect",
+      "message": "Null pointer dereference: 'a' dereferenced without preceding null check"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat2\\P.java",
+      "line": 28,
+      "class": "java-npe",
+      "verdict": "possible-defect",
+      "message": "Null pointer dereference: 'a' dereferenced without preceding null check"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat2\\P.java",
+      "line": 31,
+      "class": "java-npe",
+      "verdict": "possible-defect",
+      "message": "Null pointer dereference: 'a' dereferenced without preceding null check"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat2\\P.java",
+      "line": 31,
+      "class": "java-npe",
+      "verdict": "possible-defect",
+      "message": "Null pointer dereference: 'a' dereferenced without preceding null check"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat2\\P.java",
+      "line": 31,
+      "class": "java-array-oob",
+      "verdict": "proved-defect",
+      "message": "Array index out of bounds on 'a' [Z3 witness: a.length=0, i=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat2\\P.java",
+      "line": 41,
+      "class": "java-npe",
+      "verdict": "possible-defect",
+      "message": "Null pointer dereference: 'l' dereferenced without preceding null check"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat2\\P.java",
+      "line": 4,
+      "class": "java-negative-array-size",
+      "verdict": "possible-defect",
+      "message": "Array allocation 'new Type[n]' where n < 0 is possible without non-negative check"
+    }
+  ],
+  "notes": []
+}

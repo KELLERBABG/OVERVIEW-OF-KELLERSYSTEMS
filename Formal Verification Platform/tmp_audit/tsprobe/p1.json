@@ -1,0 +1,33 @@
+{
+  "language": "ts",
+  "root": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/tsprobe/p1.ts",
+  "files_scanned": 1,
+  "files_unparsed": 0,
+  "functions_lowered": 6,
+  "obligations_total": 19,
+  "obligations_proved_safe": 16,
+  "findings": [
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/tsprobe/p1.ts",
+      "line": 10,
+      "class": "ts-null-undefined-deref",
+      "verdict": "possible-defect",
+      "message": "Property access on 'options' without null or undefined guard"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/tsprobe/p1.ts",
+      "line": 13,
+      "class": "ts-null-undefined-deref",
+      "verdict": "possible-defect",
+      "message": "Property access on 'req' without null or undefined guard"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/tsprobe/p1.ts",
+      "line": 13,
+      "class": "ts-null-undefined-deref",
+      "verdict": "possible-defect",
+      "message": "Property access on 'req' without null or undefined guard"
+    }
+  ],
+  "notes": []
+}

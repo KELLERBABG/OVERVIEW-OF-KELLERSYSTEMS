@@ -1,0 +1,3 @@
+[keller-audit] ts: 6063 files (0 unparsed), 9765 functions, 404607/413349 obligations proved safe, 8742 findings (608 proved, 8134 possible)
+[keller-audit] report: C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/ts2.json
+TS_EXIT=0

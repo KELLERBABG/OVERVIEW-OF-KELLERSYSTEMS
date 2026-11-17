@@ -132,9 +132,117 @@ impl Default for ObligationSet {
     }
 }
 
+fn expr_uses_bitwise(expr: &crate::vir::ast::VirExpr) -> bool {
+    use crate::vir::ast::{VirBinaryOp, VirExpr};
+    match expr {
+        VirExpr::Binary(op, l, r) => {
+            matches!(
+                op,
+                VirBinaryOp::BitAnd
+                    | VirBinaryOp::BitOr
+                    | VirBinaryOp::BitXor
+                    | VirBinaryOp::Shl
+                    | VirBinaryOp::Shr
+            ) || expr_uses_bitwise(l)
+                || expr_uses_bitwise(r)
+        }
+        VirExpr::Unary(_, inner) | VirExpr::Load { address: inner, .. } => {
+            expr_uses_bitwise(inner)
+        }
+        VirExpr::Ite(c, t, e) => {
+            expr_uses_bitwise(c) || expr_uses_bitwise(t) || expr_uses_bitwise(e)
+        }
+        VirExpr::Call { args, .. } => args.iter().any(expr_uses_bitwise),
+        _ => false,
+    }
+}
+
+/// Discharges a VIR verification obligation over fixed-width bitvectors (`QF_BV`).
+///
+/// Used automatically by [`discharge_vir_obligation`] when expressions contain
+/// bitwise operators (`&`, `|`, `^`, `<<`, `>>`), and directly when fixed-width
+/// two's-complement wraparound semantics are required.
+pub fn discharge_vir_obligation_bv(
+    assumptions: &[crate::vir::ast::VirExpr],
+    violation_cond: &crate::vir::ast::VirExpr,
+    bv_vars: &[String],
+    bv_bits: u32,
+    signed: bool,
+    timeout_ms: u64,
+) -> crate::python::solver::SolverVerdict {
+    let bits = bv_bits.max(1);
+    let mut emitter = if signed {
+        crate::vir::smt::SmtEmitter::new_signed_bv(bits)
+    } else {
+        crate::vir::smt::SmtEmitter::new("QF_BV")
+    };
+    let sort = format!("(_ BitVec {})", bits);
+    for var in bv_vars {
+        let clean = crate::python::solver::sanitize_ident(var);
+        emitter.declare_const(&clean, &sort);
+    }
+    for assumption in assumptions {
+        let smt = emitter.lower_expr(assumption);
+        if !smt.is_empty() && smt != "true" {
+            emitter.assert_formula(&smt);
+        }
+    }
+    let violation_smt = emitter.lower_expr(violation_cond);
+    if !violation_smt.is_empty() {
+        emitter.assert_formula(&violation_smt);
+    }
+    let solvers = crate::vir::portfolio::discover_portfolio_solvers();
+    crate::vir::portfolio::solve_racing_portfolio(&emitter.emit_script(), &solvers, timeout_ms)
+}
+
+/// Discharges a VIR verification obligation through the SMT-LIB emitter and the
+/// competitive multi-solver portfolio (Z3 / CVC5 / Bitwuzla).
+///
+/// Automatically selects `QF_BV` (64-bit signed bitvectors) when bitwise
+/// operators appear in the formula, and `QF_LIA` otherwise:
+/// - `SolverVerdict::Pass` (`unsat`): the violation is unreachable under assumptions.
+/// - `SolverVerdict::Fail { model }` (`sat`): concrete witness triggers the violation.
+/// - `SolverVerdict::Warn { reason }`: solver unavailable or timed out.
+pub fn discharge_vir_obligation(
+    assumptions: &[crate::vir::ast::VirExpr],
+    violation_cond: &crate::vir::ast::VirExpr,
+    int_vars: &[String],
+    timeout_ms: u64,
+) -> crate::python::solver::SolverVerdict {
+    if expr_uses_bitwise(violation_cond) || assumptions.iter().any(expr_uses_bitwise) {
+        return discharge_vir_obligation_bv(
+            assumptions,
+            violation_cond,
+            int_vars,
+            64,
+            true,
+            timeout_ms,
+        );
+    }
+    let mut emitter = crate::vir::smt::SmtEmitter::new("QF_LIA");
+    for var in int_vars {
+        let clean = crate::python::solver::sanitize_ident(var);
+        emitter.declare_const(&clean, "Int");
+    }
+    for assumption in assumptions {
+        let smt = emitter.lower_expr(assumption);
+        if !smt.is_empty() && smt != "true" {
+            emitter.assert_formula(&smt);
+        }
+    }
+    let violation_smt = emitter.lower_expr(violation_cond);
+    if !violation_smt.is_empty() {
+        emitter.assert_formula(&violation_smt);
+    }
+    let solvers = crate::vir::portfolio::discover_portfolio_solvers();
+    crate::vir::portfolio::solve_racing_portfolio(&emitter.emit_script(), &solvers, timeout_ms)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::python::solver::SolverVerdict;
+    use crate::vir::ast::{VirBinaryOp, VirExpr};
 
     #[test]
     fn test_spatial_obligation_display() {
@@ -170,5 +278,105 @@ mod tests {
             temporal: vec![],
         };
         assert_eq!(set.total_count(), 1);
+    }
+
+    #[test]
+    fn test_discharge_vir_obligation_unsat_is_safe() {
+        let i_var = VirExpr::Var("i".to_string());
+        let assumption = VirExpr::Binary(
+            VirBinaryOp::And,
+            Box::new(VirExpr::Binary(
+                VirBinaryOp::Ge,
+                Box::new(i_var.clone()),
+                Box::new(VirExpr::ConstInt(0, 0)),
+            )),
+            Box::new(VirExpr::Binary(
+                VirBinaryOp::Lt,
+                Box::new(i_var.clone()),
+                Box::new(VirExpr::ConstInt(10, 0)),
+            )),
+        );
+        let violation = VirExpr::Binary(
+            VirBinaryOp::Ge,
+            Box::new(i_var),
+            Box::new(VirExpr::ConstInt(10, 0)),
+        );
+        let verdict = discharge_vir_obligation(&[assumption], &violation, &["i".to_string()], 3000);
+        assert_eq!(verdict, SolverVerdict::Pass);
+    }
+
+    #[test]
+    fn test_discharge_vir_obligation_sat_finds_witness() {
+        let i_var = VirExpr::Var("i".to_string());
+        let assumption = VirExpr::Binary(
+            VirBinaryOp::And,
+            Box::new(VirExpr::Binary(
+                VirBinaryOp::Ge,
+                Box::new(i_var.clone()),
+                Box::new(VirExpr::ConstInt(0, 0)),
+            )),
+            Box::new(VirExpr::Binary(
+                VirBinaryOp::Le,
+                Box::new(i_var.clone()),
+                Box::new(VirExpr::ConstInt(10, 0)),
+            )),
+        );
+        let violation = VirExpr::Binary(
+            VirBinaryOp::Ge,
+            Box::new(i_var),
+            Box::new(VirExpr::ConstInt(10, 0)),
+        );
+        let verdict = discharge_vir_obligation(&[assumption], &violation, &["i".to_string()], 3000);
+        match verdict {
+            SolverVerdict::Fail { model } => {
+                assert_eq!(model.get("i").map(String::as_str), Some("10"));
+            }
+            other => panic!("Expected SolverVerdict::Fail witness, got {:?}", other),
+        }
+    }
+
+    #[test]
+    fn test_discharge_vir_obligation_bv_bitwise_mask_unsat() {
+        let x = VirExpr::Var("x".to_string());
+        let masked = VirExpr::Binary(
+            VirBinaryOp::BitAnd,
+            Box::new(x),
+            Box::new(VirExpr::ConstInt(7, 64)),
+        );
+        let lt_zero = VirExpr::Binary(
+            VirBinaryOp::Lt,
+            Box::new(masked.clone()),
+            Box::new(VirExpr::ConstInt(0, 64)),
+        );
+        let ge_eight = VirExpr::Binary(
+            VirBinaryOp::Ge,
+            Box::new(masked),
+            Box::new(VirExpr::ConstInt(8, 64)),
+        );
+        let violation = VirExpr::Binary(VirBinaryOp::Or, Box::new(lt_zero), Box::new(ge_eight));
+        let verdict = discharge_vir_obligation(&[], &violation, &["x".to_string()], 3000);
+        assert_eq!(verdict, SolverVerdict::Pass);
+    }
+
+    #[test]
+    fn test_discharge_vir_obligation_bv_bitwise_overflow_sat() {
+        let x = VirExpr::Var("x".to_string());
+        let masked = VirExpr::Binary(
+            VirBinaryOp::BitAnd,
+            Box::new(x),
+            Box::new(VirExpr::ConstInt(7, 64)),
+        );
+        let violation = VirExpr::Binary(
+            VirBinaryOp::Ge,
+            Box::new(masked),
+            Box::new(VirExpr::ConstInt(7, 64)),
+        );
+        let verdict = discharge_vir_obligation(&[], &violation, &["x".to_string()], 3000);
+        match verdict {
+            SolverVerdict::Fail { model } => {
+                assert!(model.contains_key("x"), "expected witness for x, got {:?}", model);
+            }
+            other => panic!("expected Fail with witness, got {:?}", other),
+        }
     }
 }

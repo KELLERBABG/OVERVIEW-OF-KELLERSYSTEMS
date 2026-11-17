@@ -1,14 +1,47 @@
 //! Counter-Example Generation
 //!
-//! When a vulnerability is found, synthesizes exact transaction inputs
-//! (calldata, callvalue) that trigger the exploit. Uses SMT solver models
-//! to extract concrete values for all symbolic variables along the
-//! exploit path.
+//! Reconstructs concrete inputs from SMT models. A model establishes path
+//! feasibility under the engine's assumptions, not exploitability by itself.
 
-use crate::smt::{SmtModelValue, SmtSolver, SmtResult};
+use crate::smt::{SmtModelValue, SmtSolver};
+use crate::types::U256;
+use std::collections::BTreeMap;
 
-/// A synthesized exploit input that triggers a vulnerability.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize)]
+pub struct ConcreteModel {
+    pub variables: BTreeMap<u64, U256>,
+}
+impl ConcreteModel {
+    pub fn parse(entries: &[SmtModelValue]) -> Result<Self, String> {
+        let mut variables = BTreeMap::new();
+        for entry in entries {
+            let id = entry
+                .variable
+                .strip_prefix("sym_")
+                .and_then(|id| id.parse().ok())
+                .ok_or_else(|| format!("Unsupported model symbol {}", entry.variable))?;
+            let digits = entry
+                .value
+                .strip_prefix("#x")
+                .ok_or_else(|| format!("Expected hexadecimal value for {}", entry.variable))?;
+            if digits.is_empty()
+                || digits.len() > 64
+                || !digits.bytes().all(|b| b.is_ascii_hexdigit())
+            {
+                return Err(format!("Invalid 256-bit value for {}", entry.variable));
+            }
+            let bytes = hex::decode(format!("{digits:0>64}")).map_err(|e| e.to_string())?;
+            let value = U256::from_be_bytes(&bytes.try_into().unwrap());
+            if variables.insert(id, value).is_some() {
+                return Err(format!("Duplicate model assignment {}", entry.variable));
+            }
+        }
+        Ok(Self { variables })
+    }
+}
+
+/// A synthesized path input, subject to the reported world-state assumptions.
+#[derive(Debug, Clone, serde::Serialize)]
 pub struct CounterExample {
     /// The calldata (ABI-encoded function call with arguments).
     pub calldata: Vec<u8>,
@@ -43,29 +76,29 @@ impl CounterExampleGenerator {
         function_selector: Option<[u8; 4]>,
     ) -> CounterExample {
         let mut calldata = Vec::new();
-
-        // Prepend function selector if known
-        if let Some(sel) = function_selector {
-            calldata.extend_from_slice(&sel);
-        }
-
-        // Extract calldata values from the model, ABI-encode them
-        for entry in model {
-            if entry.variable.starts_with("sym_") {
-                // Parse the hex value and append as 32-byte word
-                if let Ok(decoded) = hex::decode(entry.value.trim_start_matches("#x")) {
-                    let mut word = vec![0u8; 32];
-                    let len = decoded.len().min(32);
-                    word[32 - len..].copy_from_slice(&decoded[..len]);
-                    calldata.extend_from_slice(&word);
+        let mut callvalue = vec![0; 32];
+        if let Ok(model) = ConcreteModel::parse(model) {
+            for (id, value) in model.variables {
+                if id < 4096 {
+                    let id = id as usize;
+                    calldata.resize(calldata.len().max(id + 1), 0);
+                    calldata[id] = value.to_be_bytes()[31];
+                } else if id == 20_000 {
+                    callvalue.copy_from_slice(&value.to_be_bytes());
                 }
             }
+        }
+        if let Some(selector) = function_selector {
+            calldata.resize(calldata.len().max(4), 0);
+            calldata[..4].copy_from_slice(&selector);
         }
 
         CounterExample {
             calldata,
-            callvalue: vec![0u8; 32], // default: 0 wei
-            description: "Automatically generated exploit input".to_string(),
+            callvalue,
+            description:
+                "Feasible path input; external-world and storage assumptions require validation"
+                    .to_string(),
             gas_limit: 1_000_000,
         }
     }

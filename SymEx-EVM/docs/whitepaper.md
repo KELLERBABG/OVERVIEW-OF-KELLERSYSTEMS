@@ -141,20 +141,31 @@ vulnerabilities      taint              gas
 
 **Problem**: EVM storage mapping keys are computed as `keccak256(key ∥ slot)`. When `key` is symbolic, expanding the full Keccak-256 bit-vector circuit in Z3 is intractable — tens of thousands of gates per hash.
 
-**Solution**: Model Keccak-256 as an **uninterpreted function** with an explicit `SymbolicHashTable`:
+**Solution**: Model Keccak-256 as an **uninterpreted function** with an explicit `SymbolicHashTable`, and recognize the Solidity mapping preimage shape so symbolic keys resolve to structured, comparable slots:
 
-- **Concrete preimages**: Real Keccak-256 hash computed via `sha3` crate, stored in a lookup table
-- **Symbolic preimages**: Fresh symbolic variable assigned as the hash result, with an injectivity constraint in SMT-LIB
-- **Storage slot generation**: `generate_storage_slot(key, slot)` computes `keccak256(key ∥ slot)` according to Solidity layout rules
+- **Concrete preimages**: Real Keccak-256 hash computed via the `sha3` crate, recorded in a lookup table (`hash_concrete`).
+- **Symbolic 32-byte preimages**: An opaque `SymExpr::Keccak256(word)` term over the uninterpreted `keccak256` function.
+- **Symbolic 64-byte preimages**: Recognized as a Solidity mapping slot `keccak256(key ∥ base)` and modeled as `SymExpr::MappingSlot(key, base)` — an injective binary uninterpreted function. The term is *deterministic*: the same `(key, base)` always yields the same slot (aliasing), and it folds to the real Keccak output when both operands are concrete.
+- **Storage slot generation**: `generate_storage_slot(key, slot)` folds a concrete key to the real hash and yields `MappingSlot(key, slot)` for a symbolic key.
+
+**Alias reasoning** (`hash::structural_relation`, `slot_relation`, `provably_disjoint`): two slots are compared without bit-blasting Keccak.
+
+- *Structural fast path*: identical terms `Alias`; distinct concrete slots `Disjoint`; two mapping slots with distinct concrete bases, or a shared base and distinct concrete keys, `Disjoint` by injectivity; everything else `MayAlias` (including a plain concrete slot versus a mapping slot, whose non-collision is a Solidity layout convention, not a proof).
+- *Solver path*: by injectivity, two mapping slots are equal exactly when their preimages `(key, base)` are equal, so the slot question reduces to plain bitvector (dis)equality of keys and bases under the path constraints — `Alias` if the negation of preimage equality is UNSAT, `Disjoint` if preimage equality itself is UNSAT, else `MayAlias`. No quantified hash axioms are asserted and no Keccak circuit is bit-blasted.
+
+The executor uses this relation to **reduce** the `symbolic storage aliasing` limitation: it is raised only when a stored slot and an accessed slot are `MayAlias`, not when they are provably disjoint.
 
 **SMT-LIB encoding**:
 ```smt
-(declare-fun keccak256 (Word) Word)                    ;; uninterpreted function
-(assert (forall ((a Word) (b Word))                     ;; injectivity (optional)
+(declare-fun keccak256 (Word) Word)                     ;; opaque 32-byte preimage hash
+(declare-fun mapping_slot (Word Word) Word)             ;; injective keccak256(key ‖ base)
+;; Optional quantified injectivity (smt_keccak_injectivity); the reasoning layer
+;; instead reduces slot equality to key/base bitvector equality, avoiding axioms.
+(assert (forall ((a Word) (b Word))
   (=> (= (keccak256 a) (keccak256 b)) (= a b))))
 ```
 
-**Benefits**: Avoids bit-blasting the Keccak circuit entirely. Z3 reasons about storage layout using function application and injectivity rather than bit-level constraints. Reduces solver time from hours to seconds for contracts with symbolic mapping keys.
+**Benefits**: Avoids bit-blasting the Keccak circuit entirely. Z3 reasons about storage layout using function application and injectivity rather than bit-level constraints, so contracts with symbolic mapping keys stay tractable. Regression tests cover deterministic/base-sensitive slot generation, structural alias/disjointness, solver-proved disjoint and colliding symbolic keys, and real-bytecode `MSTORE/SHA3(64)/SLOAD` mapping access at distinct and shared bases.
 
 #### 2.3.3 Dual Z3 Backend (`z3_backend/`)
 
@@ -209,8 +220,8 @@ SymExpr ::= Add(e,e) | Sub(e,e) | Mul(e,e) | Div(e,e) | Mod(e,e)
            | And(e,e) | Or(e,e) | Xor(e,e) | Not(e)
            | Eq(e,e) | Lt(e,e) | Gt(e,e)
            | Shl(e,e) | Shr(e,e)
-           | Byte(n,e) | Keccak256(e)
-           | Sload(e) | CalldataLoad(e)
+           | Byte(n,e) | Keccak256(e) | MappingSlot(k,b)
+           | Sload(e) | CalldataLoad(e) | Ite(e,e,e)
 ```
 
 ### 3.2 EVM State Model
@@ -293,11 +304,19 @@ trait VulnerabilityDetector {
 | Detector | Pattern | SWC | Severity |
 |----------|---------|-----|----------|
 | Reentrancy | External call before state update | SWC-107 | Critical |
+| Read-Only Reentrancy | View returns a slot left live across a re-enterable call | — | High |
 | Integer Overflow | ADD/SUB/MUL wrapping | SWC-101 | High |
 | Tx.Origin Auth | ORIGIN used for auth checks | SWC-115 | Medium |
 | Unchecked Call Return | CALL return unchecked | SWC-104 | Medium |
-| Access Control | Missing authorization checks | SWC-110 | High |
+| Access Control (Arbitrary Delegatecall) | `DELEGATECALL` target address depends on calldata | SWC-112 | Critical |
 | Timestamp Dependency | TIMESTAMP in sensitive logic | SWC-116 | Low |
+| Strict Ether Balance Equality | Exact ether-balance equality gating a branch | SWC-132 | Medium |
+| Access Control Bypass | Sensitive write/delegatecall on a path with no caller branch | SWC-105 | High |
+| Signature Replay | ecrecover before a branch with no nonce/chain-id binding | SWC-121 | High |
+| Uninitialized Storage Pointer | Calldata written to slot 0 without a prior read | SWC-109 | Medium |
+| Flash Loan Price Manipulation | Unguarded spot-price ratio of external words reaching a sensitive sink | — | Critical |
+
+These are pattern-matching signals over observed feasible paths, not confirmed exploits. Several (notably Access Control Bypass, Uninitialized Storage Pointer, and Flash Loan Price Manipulation) are low-confidence heuristics that require manual confirmation of modifiers, other paths, and Solidity-level context. The Flash Loan Price Manipulation detector is a bytecode heuristic; the rigorous price-move proof is provided separately by the `flash_loan` analyzer (§4.5). Block Gas Limit DoS (SWC-128) is not a trait detector: it is emitted as `GasExhaustionDoS` by the loop-induction gas analysis when a recognized loop schema can exceed the block gas limit (§6.4).
 
 ### 4.3 Taint Analysis
 
@@ -308,6 +327,29 @@ Taint analysis tracks dataflow from untrusted sources to sensitive sinks:
 - **Sinks**: `SSTORE`, `CALL`, `SELFDESTRUCT`
 
 Taint propagates through all symbolic expressions. A value is tainted if any of its constituent operands are tainted. The taint analyzer recursively walks `SymExpr` trees, combining statuses via OR semantics.
+
+### 4.4 DeFi/ERC Interface Summaries
+
+Exploring every external token, oracle, or AMM bytecode explodes the state space; returning unconstrained values invents false positives. The `summaries` module encodes the mathematical interface contracts as 256-bit SMT constraints (Pillar 3):
+
+- **ERC-20/ERC-721 transfer:** `sender_after = sender_before - amount`, `recipient_after = recipient_before + amount`, `success = true`, guarded by sufficient sender balance.
+- **Chainlink `latestRoundData`:** `answer > 0`, `updatedAt <= block.timestamp`, `answeredInRound >= roundId`.
+- **Uniswap V2 constant product:** `reserve0_before * reserve1_before = reserve0_after * reserve1_after` (idealized, fee-free).
+
+A `SummaryRegistry` maps concrete call targets to an `InterfaceKind` (CLI: `--summary ADDR:KIND`). During exploration the executor reconstructs the call's return words and asserts the interface's per-call return bounds; the same registry is supplied to witness replay so summarized return data is concretized from the model and replays verified. The `x*y=k` relational generator is consumed by the flash-loan analyzer (§4.5); ERC-20 balance-delta reasoning across a victim transaction is exposed for interprocedural reasoning but not yet wired into a victim-contract analyzer.
+
+These are axiomatic models of *conforming* interfaces, not the deployed counterparty bytecode. Registering an address is an explicit analyst assertion; a symbolic target stays opaque. Each summarized call records an explicit limitation.
+
+### 4.5 Flash-Loan Price-Manipulation Analysis
+
+A constant-product AMM reports a spot price `reserve1/reserve0`. Because a single swap moves the reserves along `x*y=k`, a sufficiently large trade (e.g. a flash loan) can push the spot price arbitrarily far from a trusted reference within one transaction; a victim that acts on that spot price without a TWAP/oracle guard is exposed. The `flash_loan` module models this mathematically and verifies it with native Z3 (masterplan Task 05):
+
+- **Model:** `ConstantProductPool` is the fee-free Uniswap V2 idealization with exact integer reserve/price math and an integer-square-root helper.
+- **Existence query:** `manipulation_constraints` asserts that a single token0-in swap preserves `x'*y' = k` (the same invariant as `uniswap_constant_product`), stays within a flash-loan budget `1 <= dx <= max_trade`, and crashes the spot price past a threshold. The price bound `spot' < reference * num/den` is cross-multiplied to `y' * price_scale * den < reference * num * x'`, so no division is encoded. Native Z3 decides the non-linear bitvector query (SAT witness / UNSAT / timeout).
+- **Closed-form bound:** `min_crash_trade` derives the minimum trade from `spot'/spot0 = (x/(x+dx))^2`, giving `dx > x*(sqrt(den/num) - 1)`. `analyze` combines this bound with the SMT cross-check and returns `Feasible`, `Infeasible`, or `Inconclusive`.
+- **CLI:** `symex flashloan --reserve0 .. --reserve1 .. --reference-price .. --max-trade .. [--threshold-bps ..]` exits 1 (feasible), 0 (infeasible), or 2 (inconclusive).
+
+Boundaries: this is a fee-free axiomatic model of a *conforming* pair (real fees make `k` non-decreasing and manipulation harder), and a feasible price move is not a confirmed end-to-end exploit — a victim must still consume the manipulated price. The companion bytecode detector (§4.2) is a separate low-confidence heuristic.
 
 ---
 
@@ -357,24 +399,59 @@ GasAnalysisResult {
 
 ## 6. Formal Verification
 
-### 6.1 Property Types
+The `verification` module is a general, solver-backed **inductive** prover implementing the Keller tri-clause (masterplan Pillar 1). It is not a single hard-coded loop schema: the caller supplies a symbolic model and the engine discharges three obligations with native Z3.
 
-| Property | Description | Example |
-|----------|-------------|---------|
-| `Assertion` | Condition must hold at a program point | `require(balance >= 0)` |
-| `InductiveInvariant` | Holds on entry and preserved by all operations | `totalSupply = Σ balances` |
-| `NoRevert` | Function must never throw | `transfer(address,uint256)` |
-| `NoOverflow` | Arithmetic must not wrap | `a + b >= a` |
-| `AccessControl` | Only authorized callers | `onlyOwner` modifier |
+### 6.1 The Inductive Model
 
-### 6.2 Verification Procedure
+An `InductionProblem` carries:
 
-1. Symbolically execute all reachable paths through the target function
-2. At each program point relevant to the property, emit the invariant condition
-3. Translate the condition to an SMT-LIB formula (or native Z3 AST)
-4. Assert the negation of the invariant: check if a violation is possible
-5. If SAT → counter-example exists (violated)
-6. If UNSAT → invariant holds (proven)
+| Field | Role |
+|-------|------|
+| `init` | Precondition `P` constraining the initial state (conjoined) |
+| `invariant` | Candidate inductive invariant `I` (nonzero = true) |
+| `guard` | Loop continuation condition (nonzero = iterate) |
+| `transitions` | Simultaneous next-state assignments `var ↦ expr` for the loop body |
+| `goal` | Safety property that must hold on loop exit |
+
+### 6.2 The Tri-Clause Obligations
+
+Each implication is checked by asking whether its **negation** is satisfiable:
+
+| Obligation | Implication | Negation queried |
+|------------|-------------|------------------|
+| Base | `P ⟹ I` | `P ∧ ¬I` |
+| Step | `I ∧ guard ⟹ I[next]` | `I ∧ guard ∧ ¬I[next]` |
+| Safety | `I ∧ ¬guard ⟹ goal` | `I ∧ ¬guard ∧ ¬goal` |
+
+`I[next]` is produced by `substitute`, a single structural pass that replaces every updated variable with its next-state expression *simultaneously* (replacement expressions are not re-substituted), so all updates evaluate against the same pre-state.
+
+- **UNSAT** on every obligation → `Proven`.
+- **SAT** on any obligation → `Violated` with the concrete counter-example valuation and the failing obligation(s).
+- **Unknown/error/timeout** (and no SAT) → `Inconclusive`.
+
+### 6.3 Honesty Boundary
+
+`Proven` is a genuine Hoare-style inductive proof **relative to the supplied symbolic model**. It is not a claim about arbitrary deployed bytecode: faithfully extracting `init`/`guard`/`transitions`/`goal` from bytecode is the job of the loop-induction pipeline, and an unfaithful model proves nothing about the contract. The engine never fabricates a proof when the solver is unavailable. Regression tests prove a bounded counter and a multiplicative accumulator invariant (`s = i·c ∧ i ≤ n`), and refute weak invariants at the base, step, and safety obligations respectively.
+
+### 6.4 The Loop-Induction Pipeline
+
+`ir::loops` supplies general structural loop detection over the control-flow graph, independent of any instruction layout:
+
+- `strongly_connected_components` — iterative Tarjan SCCs over reachable blocks; a component with more than one block (or a self-edge) is cyclic.
+- `dominators` — iterative dominator dataflow (`dom[n]` = blocks on every entry→`n` path, including `n`).
+- `natural_loops` — back-edges `(latch, header)` where the header dominates the latch, expanded to every block reaching the latch without passing through the header. Irreducible SCCs without a dominating header are **not** reported as natural loops and remain inconclusive for induction.
+
+`analysis::loop_induction` then matches observed trace cycles against a **monotonic up-counter** schema semantically rather than by a fixed instruction sequence:
+
+1. Reject side-effecting cycles (`SSTORE`, `TSTORE`, `CREATE`, `CREATE2`, `CALL`, `CALLCODE`, `DELEGATECALL`, `STATICCALL`, `SELFDESTRUCT`) — these are inconclusive.
+2. Require a prior observation of the same header/latch with an equal-length stack; identify the single changing slot as the counter and confirm the remaining slots (including the bound) are invariant.
+3. Recover a concrete positive `stride` from an `ADD` input, and corroborate via Z3 that the counter advances by exactly `stride` across the iteration (`state.counter == previous.counter + stride`) while the bound is unchanged. The cycle is the *previous* iteration's body, so its `LT` guard is matched against the pre-body counter.
+4. Recover the entry value: concrete counters fold during execution, so subtract `(iterations − 1)·stride`; symbolic counters keep their `Add` chain, so peel the stride layers.
+5. Discharge `prove_monotonic_counter` with the invariant `counter ≤ bound + (stride − 1)` conjoined with the non-overflow precondition `bound ≤ MAX − (stride − 1)`, guard `counter < bound`, and exit goal `counter ≥ bound`. `stride == 1` reduces to the classic unit-stride proof; `stride == 0` is never proven.
+
+A parallel recognizer handles counters held in **storage** rather than on the stack: the cycle must contain exactly one `SSTORE` to a *concrete* slot, the stack and every other storage slot must be invariant across iterations (no aliasing writes), and Z3 must corroborate `storage[slot]_now == storage[slot]_prev + stride` with the guard `LT` reading the pre-body slot value. The same strided invariant is then discharged. Symbolic mapping slots (`keccak(key ‖ slot)`) require array/alias reasoning and are deliberately left inconclusive here; calls, creates, transient stores, and selfdestruct in the cycle are rejected outright.
+
+On a proven counter, the gas-exhaustion defect `bound > init + stride·⌊block_gas_limit / cycle_cost⌋` is queried for SAT; a satisfying model is a feasible out-of-gas input (SWC-128). Pure fixed-state cycles (identical machine state across iterations, no `JUMPI`) are separately proven non-terminating under their path precondition. Everything else is reported **inconclusive** — the pipeline never asserts a proof for an unrecognized schema. Regression tests cover unit and arbitrary strides/inits, stack and concrete-slot storage counters, a small loop that correctly avoids a false DoS, side-effecting bodies (an extra `SSTORE`, an external `CALL`) that stay inconclusive, and natural loops extracted from real bytecode CFGs.
 
 ---
 
@@ -396,6 +473,16 @@ Generation process:
 2. Each symbolic variable's assigned value is extracted from the model
 3. Values are ABI-encoded into calldata (4-byte selector + 32-byte word arguments)
 4. An optional function selector is prepended
+
+### 7.1 Witness Replay and Foundry Harness Verification (Pillar 2)
+
+A model is only a *candidate* exploit. The `testgen` module re-executes it against the analyzed bytecode (`replay_witness`) to confirm the path is concretely reproducible: it reconstructs calldata/callvalue/caller/storage from the model, steps the symbolic executor concretely, and checks that every trace operand, output, branch decision, and terminal status matches the finding. A replay is `Verified` only when the concrete execution reproduces the successful path (or exhausts gas in the proved loop); divergence is `PathMismatch`, an unparseable model is `InvalidModel`, and anything the replayer cannot interpret is `Unsupported`. External-call results remain model-selected assumptions, not proof about an arbitrary deployed counterparty.
+
+For verified witnesses, `testgen::foundry::generate` emits a **standalone** Solidity test contract (`SymExWitnessTest`, pragma `^0.8.20`, inline `Vm` cheatcode interface — no forge-std import). Each `testWitnessN` etches the analyzed runtime at a fixed target, applies the model's storage/caller/value, and issues the witness call with the replay gas budget, asserting `require(ok)` for a successful path or `require(!ok)` for a proved gas-exhaustion loop. The `testgen` CLI writes a harness only when at least one witness verifies (exit 0); otherwise it reports inconclusive (exit 2) and writes nothing.
+
+**Compile/run verification path.** The Rust engine does not compile Solidity. `scripts/verify-foundry.sh` closes the loop where Foundry is installed: it generates a harness from a checked-in fixture (`tests/fixtures/reentrancy.hex`), scaffolds a minimal Foundry project (pinned solc 0.8.20 / Shanghai EVM to match the PUSH0-bearing runtime), and runs `forge test --match-contract SymExWitnessTest`. Its exit codes are honest — `0` only when forge actually compiled and ran the harness and every witness test passed, `2` when no witness verifies (inconclusive), and `3` when forge is absent (SKIPPED, harness written but **not** compile-verified). It never fabricates a pass. The `foundry-verify` CI job (`.github/workflows/ci.yml`) installs Foundry and runs this script, so harnesses are compile- and run-verified in CI.
+
+**Honesty boundary.** forge/solc are absent in this repository's development environment, so the forge step is *not* executed locally; only the harness-generation step is verified here. Nonzero initial storage setup is unsupported by the replayer (it requires native state setup via the Rust API). A passing harness reproduces a model-selected path against the analyzed bytecode under stated external-call assumptions; it is not a confirmed end-to-end exploit against a deployed contract.
 
 ---
 
@@ -454,11 +541,14 @@ The engine makes the following soundness guarantees:
 
 ### 10.2 Limitations
 
-- **Path explosion**: Real-world contracts with unbounded loops may exceed exploration limits (mitigated by concolic execution and state merging, but not eliminated)
-- **Z3 dependency**: Solver timeouts produce UNKNOWN results (mitigated by native backend's 10-100x speed improvement)
-- **Storage coarseness**: External contract storage is modeled as symbolic variables
+- **Path explosion**: Real-world contracts with unbounded loops may exceed exploration limits (mitigated by concolic execution, state merging, and loop induction, but not eliminated)
+- **Z3 dependency**: Solver timeouts produce UNKNOWN results (mitigated by the native Z3 backend and per-query timeouts; exploration then terminates early and reports inconclusive)
+- **Symbolic division branches**: A `JUMPI` condition that is a symbolic `DIV`/`MOD` result is expensive for Z3 bit-vector division. On a minimal 13-byte fixture (`CALLDATALOAD/CALLDATALOAD/DIV/JUMPI`) exploration grinds (~27s wall) and terminates early/inconclusive even with `--timeout 20`. A prior session observed a stack overflow (`STATUS_STACK_BUFFER_OVERRUN`) when such a branch combined with `scan_bytecode` callback re-exploration on a deeply-nested fixture; minimal `CALL`+`DIV`-branch+`SSTORE` fixtures now terminate inconclusive rather than crash. This is a pre-existing robustness limitation of symbolic division, **not** caused by the flash-loan analyzer; the per-query timeout bounds the grind, and a recursion-depth bound on expression walking is deferred as out-of-scope risk.
+- **Storage coarseness**: External contract storage is modeled as symbolic variables. Solidity mapping slots (`keccak256(key ‖ base)`) now have injective alias/disjointness reasoning (§2.3.2), but array induction quantified over symbolic mapping keys remains inconclusive.
+- **Transient lifetimes (EIP-1153)**: Transient storage is a separate region, cleared at transaction boundaries (`begin_transaction`) and restored on frame revert. A dedicated cross-transaction transient-leak detector and multi-transaction sequence exploration are not implemented.
 - **Gas model**: EIP-2200 net gas metering is simplified; full implementation requires tracking original/current/new values per slot
-- **Cross-contract**: CALL operations modeled but not deeply analyzed in Phase 1
+- **Cross-contract**: CALL operations are modeled opaquely, with bounded callback re-exploration for reentrancy and axiomatic ERC/DeFi interface summaries (§4.4) for registered targets. Deployed counterparty bytecode is not executed; external-call results remain model-selected assumptions, not proofs about an arbitrary counterparty.
+- **Foundry compile/run is CI-only**: forge/solc are absent in this development environment, so generated harnesses are not compile- or run-verified locally (only the generation step is); the `foundry-verify` CI job exercises `forge test`. Nonzero initial storage setup is unsupported by the replayer.
 
 ---
 
@@ -474,11 +564,13 @@ The engine makes the following soundness guarantees:
 | State space exploration + state merging | ✅ Implemented |
 | SMT solver integration (Z3 dual backend) | ✅ Implemented |
 | Concolic execution engine | ✅ Implemented |
-| Keccak symbolic hash table | ✅ Implemented |
-| Z3 native Rust bindings | ✅ Scaffolded (requires `z3` crate) |
-| Formal verification | ✅ Scaffolded |
+| Keccak symbolic hash table | ✅ Implemented (mapping-slot alias/disjointness reasoning) |
+| Z3 native Rust bindings | ✅ Implemented (native C API via `libloading`) |
+| Formal verification | ✅ Implemented (inductive tri-clause prover) |
+| Loop induction (SCC/dominator headers + monotonic counter) | ✅ Implemented (general stride/init; inconclusive otherwise) |
 | Counter-example generation | ✅ Implemented |
-| Vulnerability pattern matching | ✅ Scaffolded (6 detectors) |
+| Witness replay + Foundry harness generation | ✅ Implemented (forge-test path in CI; not compile-verified locally — no forge/solc) |
+| Vulnerability pattern matching | ✅ Implemented (12 detectors + loop gas) |
 | Gas consumption analysis (post-London) | ✅ Implemented |
 | Taint analysis | ✅ Implemented |
 | Automated specification generation | ✅ Implemented |

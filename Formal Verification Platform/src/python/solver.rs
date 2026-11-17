@@ -641,6 +641,7 @@ impl PythonObligation {
         Self { raw, smt_content }
     }
 
+    #[allow(dead_code)]
     pub fn to_vir(&self, extra_guards: &[PyExpr]) -> (crate::vir::VirFunction, crate::vir::SmtEmitter) {
         crate::vir::lower_obligation_to_vir(&self.raw, extra_guards)
     }

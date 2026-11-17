@@ -1,0 +1,366 @@
+   Compiling keller-verify v1.1.1 (C:\Users\lukas\Downloads\SYSTEMS & CREATIONS\Formal Verification Platform\tmp_audit\wt)
+warning: unused import: `PathBuf`
+ --> src\bash\mod.rs:2:23
+  |
+2 | use std::path::{Path, PathBuf};
+  |                       ^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unreachable expression
+    --> src\go\lower.rs:2491:29
+     |
+2490 |   ...                   return Interval::new(0, INTERVAL_MAX);
+     |                         ------------------------------------- any code following this expression is unreachable
+2491 | / ...                   if let Some(len_iv) = env.len_intervals.get(&s_key) {
+2492 | | ...                       return len_iv.clone();
+2493 | | ...                   }
+     | |_______________________^ unreachable expression
+     |
+     = note: `#[warn(unreachable_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> src\csharp\lower.rs:557:13
+    |
+557 |         let mut seed = |params: &[Param], type_env: &Env| {
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `l`
+    --> src\dart\mod.rs:1609:22
+     |
+1609 |         if let Some((l, r)) = e.split_once(" % ") {
+     |                      ^ help: if this is intentional, prefix it with an underscore: `_l`
+     |
+     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `depth` is never read
+   --> src\r\mod.rs:284:21
+    |
+284 |                     depth -= 1;
+    |                     ^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `j` is never read
+   --> src\r\mod.rs:285:21
+    |
+285 |                     j += 1;
+    |                     ^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: value assigned to `j` is never read
+   --> src\r\mod.rs:296:17
+    |
+296 |                 j += 1; break;
+    |                 ^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: unused variable: `n`
+   --> src\r\mod.rs:418:33
+    |
+418 |                     if let Some(n) = parse_integer(arg_trimmed) {
+    |                                 ^ help: if this is intentional, prefix it with an underscore: `_n`
+
+warning: unused variable: `inner`
+   --> src\r\mod.rs:436:21
+    |
+436 |                 let inner = inner.trim();
+    |                     ^^^^^ help: if this is intentional, prefix it with an underscore: `_inner`
+
+warning: value assigned to `then_env` is never read
+   --> src\scala\mod.rs:566:44
+    |
+566 |                         let mut then_env = env.clone();
+    |                                            ^^^^^^^^^^^ this value is reassigned later and never used
+567 |                         let mut else_env = env.clone();
+568 |                         then_env = self.check_condition(cond_part, &env, ln);
+    |                         -------- `then_env` is overwritten here before the previous value is read
+
+warning: unreachable pattern
+    --> src\typescript\lower.rs:2018:21
+     |
+2018 |                     _ => {}
+     |                     ^ no value can reach this
+     |
+note: multiple earlier patterns match some of the same values
+    --> src\typescript\lower.rs:2018:21
+     |
+1976 |                     Some(NullState::DefinitelyNonNull) => {
+     |                     ---------------------------------- matches some of the same values
+...
+1982 |                     Some(NullState::DefinitelyNull) => {
+     |                     ------------------------------- matches some of the same values
+...
+1991 |                     Some(NullState::DefinitelyUndefined) => {
+     |                     ------------------------------------ matches some of the same values
+...
+2002 |                     None => {
+     |                     ---- matches some of the same values
+...
+2018 |                     _ => {}
+     |                     ^ ...and 1 other patterns collectively make this unreachable
+     = note: `#[warn(unreachable_patterns)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `name`
+  --> src\zig\mod.rs:81:17
+   |
+81 | ...   let name = line.trim_start().trim_start_matches("pub ").trim_start_matches("fn ").split_whitespace().next().unwrap_or("").to_s...
+   |           ^^^^ help: if this is intentional, prefix it with an underscore: `_name`
+
+warning: variable does not need to be mutable
+   --> src\bash\mod.rs:161:13
+    |
+161 |         let mut in_multiline_double = false;
+    |             ----^^^^^^^^^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: unused variable: `in_multiline_double`
+   --> src\bash\mod.rs:161:13
+    |
+161 |         let mut in_multiline_double = false;
+    |             ^^^^^^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_in_multiline_double`
+
+warning: variable does not need to be mutable
+  --> src\vir\portfolio.rs:59:9
+   |
+59 |     let mut push = |p: PathBuf, roots: &mut Vec<PathBuf>| {
+   |         ----^^^^
+   |         |
+   |         help: remove this `mut`
+
+warning: type `RFunction` is more private than the item `RAnalyzer::analyze_function`
+   --> src\r\mod.rs:335:5
+    |
+335 |     pub fn analyze_function(&mut self, func: &RFunction) {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method `RAnalyzer::analyze_function` is reachable at visibility `pub(crate)`
+    |
+note: but type `RFunction` is only usable at visibility `pub(self)`
+   --> src\r\mod.rs:86:1
+    |
+ 86 | struct RFunction {
+    | ^^^^^^^^^^^^^^^^
+    = note: `#[warn(private_interfaces)]` on by default
+
+warning: type `REnv` is more private than the item `RAnalyzer::analyze_block`
+   --> src\r\mod.rs:344:5
+    |
+344 |     pub fn analyze_block(&mut self, lines: &[(usize, String)], mut env: REnv) {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method `RAnalyzer::analyze_block` is reachable at visibility `pub(crate)`
+    |
+note: but type `REnv` is only usable at visibility `pub(self)`
+   --> src\r\mod.rs:77:1
+    |
+ 77 | struct REnv {
+    | ^^^^^^^^^^^
+
+warning: type `REnv` is more private than the item `RAnalyzer::update_state`
+   --> src\r\mod.rs:398:5
+    |
+398 |     pub fn update_state(&self, stmt: &str, env: &mut REnv) {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method `RAnalyzer::update_state` is reachable at visibility `pub(crate)`
+    |
+note: but type `REnv` is only usable at visibility `pub(self)`
+   --> src\r\mod.rs:77:1
+    |
+ 77 | struct REnv {
+    | ^^^^^^^^^^^
+
+warning: type `REnv` is more private than the item `RAnalyzer::eval_interval`
+   --> src\r\mod.rs:472:5
+    |
+472 |     pub fn eval_interval(&self, expr: &str, env: &REnv) -> Interval {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method `RAnalyzer::eval_interval` is reachable at visibility `pub(crate)`
+    |
+note: but type `REnv` is only usable at visibility `pub(self)`
+   --> src\r\mod.rs:77:1
+    |
+ 77 | struct REnv {
+    | ^^^^^^^^^^^
+
+warning: type `r::Interval` is more private than the item `RAnalyzer::eval_interval`
+   --> src\r\mod.rs:472:5
+    |
+472 |     pub fn eval_interval(&self, expr: &str, env: &REnv) -> Interval {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method `RAnalyzer::eval_interval` is reachable at visibility `pub(crate)`
+    |
+note: but type `r::Interval` is only usable at visibility `pub(self)`
+   --> src\r\mod.rs:22:1
+    |
+ 22 | struct Interval {
+    | ^^^^^^^^^^^^^^^
+
+warning: type `ZigFunction` is more private than the item `ZigAnalyzer::analyze_function`
+   --> src\zig\mod.rs:137:5
+    |
+137 |     pub fn analyze_function(&mut self, func: &ZigFunction) {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method `ZigAnalyzer::analyze_function` is reachable at visibility `pub(crate)`
+    |
+note: but type `ZigFunction` is only usable at visibility `pub(self)`
+   --> src\zig\mod.rs:42:1
+    |
+ 42 | struct ZigFunction {
+    | ^^^^^^^^^^^^^^^^^^
+
+warning: type `ZigEnv` is more private than the item `ZigAnalyzer::analyze_block`
+   --> src\zig\mod.rs:156:5
+    |
+156 |     pub fn analyze_block(&mut self, lines: &[(usize, String)], mut env: ZigEnv) {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method `ZigAnalyzer::analyze_block` is reachable at visibility `pub(crate)`
+    |
+note: but type `ZigEnv` is only usable at visibility `pub(self)`
+   --> src\zig\mod.rs:32:1
+    |
+ 32 | struct ZigEnv {
+    | ^^^^^^^^^^^^^
+
+warning: type `ZigEnv` is more private than the item `ZigAnalyzer::update_state`
+   --> src\zig\mod.rs:212:5
+    |
+212 |     pub fn update_state(&self, stmt: &str, env: &mut ZigEnv) {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method `ZigAnalyzer::update_state` is reachable at visibility `pub(crate)`
+    |
+note: but type `ZigEnv` is only usable at visibility `pub(self)`
+   --> src\zig\mod.rs:32:1
+    |
+ 32 | struct ZigEnv {
+    | ^^^^^^^^^^^^^
+
+warning: type `ZigEnv` is more private than the item `ZigAnalyzer::eval_interval`
+   --> src\zig\mod.rs:275:5
+    |
+275 |     pub fn eval_interval(&self, expr: &str, env: &ZigEnv) -> Interval {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method `ZigAnalyzer::eval_interval` is reachable at visibility `pub(crate)`
+    |
+note: but type `ZigEnv` is only usable at visibility `pub(self)`
+   --> src\zig\mod.rs:32:1
+    |
+ 32 | struct ZigEnv {
+    | ^^^^^^^^^^^^^
+
+warning: type `zig::Interval` is more private than the item `ZigAnalyzer::eval_interval`
+   --> src\zig\mod.rs:275:5
+    |
+275 |     pub fn eval_interval(&self, expr: &str, env: &ZigEnv) -> Interval {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method `ZigAnalyzer::eval_interval` is reachable at visibility `pub(crate)`
+    |
+note: but type `zig::Interval` is only usable at visibility `pub(self)`
+   --> src\zig\mod.rs:17:1
+    |
+ 17 | struct Interval { min: i64, max: i64 }
+    | ^^^^^^^^^^^^^^^
+
+warning: field `name` is never read
+  --> src\r\mod.rs:87:5
+   |
+86 | struct RFunction {
+   |        --------- field in this struct
+87 |     name: String,
+   |     ^^^^
+   |
+   = note: `RFunction` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: associated function `new` is never used
+   --> src\r\mod.rs:312:12
+    |
+311 | impl RAnalyzer {
+    | -------------- associated function in this implementation
+312 |     pub fn new(file: String) -> Self {
+    |            ^^^
+
+warning: variants `DefinitelyNull` and `Unknown` are never constructed
+  --> src\zig\mod.rs:14:18
+   |
+14 | enum NullState { DefinitelyNull, Nullable, NonNull, Unknown }
+   |      ---------   ^^^^^^^^^^^^^^                     ^^^^^^^
+   |      |
+   |      variants in this enum
+   |
+   = note: `NullState` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: function `strip_zig_comments` is never used
+  --> src\zig\mod.rs:66:4
+   |
+66 | fn strip_zig_comments(src: &str) -> Vec<(usize, String)> {
+   |    ^^^^^^^^^^^^^^^^^^
+
+warning: associated function `new` is never used
+   --> src\zig\mod.rs:114:12
+    |
+113 | impl ZigAnalyzer {
+    | ---------------- associated function in this implementation
+114 |     pub fn new(file: &str) -> Self {
+    |            ^^^
+
+warning: method `is_non_negative` is never used
+  --> src\lua\mod.rs:32:12
+   |
+12 | impl Interval {
+   | ------------- method in this implementation
+...
+32 |     pub fn is_non_negative(&self) -> bool {
+   |            ^^^^^^^^^^^^^^^
+
+warning: variant `Unknown` is never constructed
+  --> src\lua\mod.rs:39:5
+   |
+38 | pub enum NullState {
+   |          --------- variant in this enum
+39 |     Unknown,
+   |     ^^^^^^^
+   |
+   = note: `NullState` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: variants `Unknown` and `Table` are never constructed
+  --> src\lua\mod.rs:46:5
+   |
+45 | pub enum LuaType {
+   |          ------- variants in this enum
+46 |     Unknown,
+   |     ^^^^^^^
+...
+50 |     Table,
+   |     ^^^^^
+   |
+   = note: `LuaType` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: fields `name` and `start_line` are never read
+  --> src\lua\mod.rs:62:9
+   |
+61 | pub struct LuaFunc {
+   |            ------- fields in this struct
+62 |     pub name: String,
+   |         ^^^^
+63 |     pub start_line: usize,
+   |         ^^^^^^^^^^
+
+warning: fields `name` and `start_line` are never read
+ --> src\bash\mod.rs:7:9
+  |
+6 | pub struct BashFunc {
+  |            -------- fields in this struct
+7 |     pub name: String,
+  |         ^^^^
+8 |     pub start_line: usize,
+  |         ^^^^^^^^^^
+
+warning: field `start_line` is never read
+ --> src\powershell\mod.rs:9:9
+  |
+7 | pub struct PsFunc {
+  |            ------ field in this struct
+8 |     pub name: String,
+9 |     pub start_line: usize,
+  |         ^^^^^^^^^^
+
+warning: `keller-verify` (bin "keller-verify") generated 36 warnings (run `cargo fix --bin "keller-verify" -p keller-verify` to apply 9 suggestions)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 13.26s
+BUILD_EXIT=0

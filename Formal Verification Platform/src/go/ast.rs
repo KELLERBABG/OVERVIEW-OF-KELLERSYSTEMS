@@ -5,6 +5,9 @@ pub struct Package {
     pub name: String,
     pub imports: Vec<Import>,
     pub functions: Vec<Function>,
+    /// Package-level variables whose initialiser fixes a constant slice length, e.g.
+    /// `var r0 = []string{"", "I", "II"}`.  The element count is the length.
+    pub globals: Vec<(String, usize)>,
 }
 
 #[derive(Debug, Clone)]
@@ -70,6 +73,7 @@ pub struct AssignStmt {
     pub lhs: Vec<Expr>,
     pub rhs: Vec<Expr>,
     pub is_define: bool, // true if :=
+    pub op: Option<BinOp>,
     pub line: usize,
 }
 
@@ -227,7 +231,7 @@ pub struct BinaryExpr {
     pub line: usize,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum BinOp {
     Add, Sub, Mul, Div, Mod,
     Lt, Gt, Le, Ge, Eq, Ne,

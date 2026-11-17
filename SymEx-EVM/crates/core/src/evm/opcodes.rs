@@ -148,6 +148,10 @@ const fn make_table() -> [Instruction; 256] {
     table[0x5a] = instr(0x5a, "GAS", 0, 1, 2);
     table[0x5b] = instr_jd(0x5b, "JUMPDEST", 0, 0, 1);
 
+    table[0x5c] = instr(0x5c, "TLOAD", 1, 1, 100);
+    table[0x5d] = instr(0x5d, "TSTORE", 2, 0, 100);
+    table[0x5f] = instr(0x5f, "PUSH0", 0, 1, 2);
+
     // ---- Push Operations ----
     table[0x60] = instr(0x60, "PUSH1", 0, 1, 3);
     table[0x61] = instr(0x61, "PUSH2", 0, 1, 3);

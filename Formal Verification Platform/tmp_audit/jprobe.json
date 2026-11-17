@@ -1,0 +1,47 @@
+{
+  "language": "java",
+  "root": "tmp_audit/jprobe",
+  "files_scanned": 1,
+  "files_unparsed": 0,
+  "functions_lowered": 5,
+  "obligations_total": 14,
+  "obligations_proved_safe": 9,
+  "findings": [
+    {
+      "file": "tmp_audit/jprobe\\T.java",
+      "line": 3,
+      "class": "java-npe",
+      "verdict": "possible-defect",
+      "message": "Null pointer dereference: 'a' dereferenced without preceding null check"
+    },
+    {
+      "file": "tmp_audit/jprobe\\T.java",
+      "line": 14,
+      "class": "java-npe",
+      "verdict": "possible-defect",
+      "message": "Null pointer dereference: 'c' dereferenced without preceding null check"
+    },
+    {
+      "file": "tmp_audit/jprobe\\T.java",
+      "line": 15,
+      "class": "java-array-oob",
+      "verdict": "possible-defect",
+      "message": "Array index 'c[i]' without bounds check '0 <= i < c.length'"
+    },
+    {
+      "file": "tmp_audit/jprobe\\T.java",
+      "line": 19,
+      "class": "java-npe",
+      "verdict": "possible-defect",
+      "message": "Null pointer dereference: 'd' dereferenced without preceding null check"
+    },
+    {
+      "file": "tmp_audit/jprobe\\T.java",
+      "line": 20,
+      "class": "java-array-oob",
+      "verdict": "proved-defect",
+      "message": "Array index out of bounds on 'd' [Z3 witness: d.length=0, i=0]"
+    }
+  ],
+  "notes": []
+}

@@ -132,6 +132,10 @@ pub enum TokenKind {
     Star,
     Slash,
     Percent,
+    Ampersand,
+    Pipe,
+    Shl,
+    Shr,
     Eq,
     NotEq,
     Lt,
@@ -143,6 +147,7 @@ pub enum TokenKind {
     DoubleColon,
     Colon,
     Question,
+    PgOp,
 
     Eof,
 }
@@ -369,7 +374,7 @@ impl<'a> Lexer<'a> {
                 }
                 let mut content = String::new();
                 while self.pos < self.bytes.len() {
-                    if self.src[self.pos..].starts_with(&full_tag) {
+                    if self.bytes[self.pos..].starts_with(full_tag.as_bytes()) {
                         for _ in 0..full_tag.len() {
                             self.advance_byte();
                         }
@@ -420,7 +425,20 @@ impl<'a> Lexer<'a> {
             b'+' => Token::new(TokenKind::Plus, line, col),
             b'-' => Token::new(TokenKind::Minus, line, col),
             b'*' => Token::new(TokenKind::Star, line, col),
-            b'%' => Token::new(TokenKind::Percent, line, col),
+            b'%' => {
+                if self.peek_byte() == Some(b'>') {
+                    self.advance_byte();
+                    if self.peek_byte() == Some(b'>') {
+                        self.advance_byte();
+                    }
+                    Token::new(TokenKind::PgOp, line, col)
+                } else if self.peek_byte() == Some(b'%') || self.peek_byte() == Some(b'#') {
+                    self.advance_byte();
+                    Token::new(TokenKind::PgOp, line, col)
+                } else {
+                    Token::new(TokenKind::Percent, line, col)
+                }
+            }
             b'?' => Token::new(TokenKind::Question, line, col),
             b'/' => {
                 // In Oracle SQL*Plus, `/` alone on a line acts as a statement delimiter!
@@ -449,6 +467,17 @@ impl<'a> Lexer<'a> {
                 } else if self.peek_byte() == Some(b'>') {
                     self.advance_byte();
                     Token::new(TokenKind::NotEq, line, col)
+                } else if self.peek_byte() == Some(b'<') {
+                    self.advance_byte();
+                    if self.peek_byte() == Some(b'%') {
+                        self.advance_byte();
+                        Token::new(TokenKind::PgOp, line, col)
+                    } else {
+                        Token::new(TokenKind::Shl, line, col)
+                    }
+                } else if self.peek_byte() == Some(b'%') {
+                    self.advance_byte();
+                    Token::new(TokenKind::PgOp, line, col)
                 } else {
                     Token::new(TokenKind::Lt, line, col)
                 }
@@ -457,6 +486,9 @@ impl<'a> Lexer<'a> {
                 if self.peek_byte() == Some(b'=') {
                     self.advance_byte();
                     Token::new(TokenKind::GtEq, line, col)
+                } else if self.peek_byte() == Some(b'>') {
+                    self.advance_byte();
+                    Token::new(TokenKind::Shr, line, col)
                 } else {
                     Token::new(TokenKind::Gt, line, col)
                 }
@@ -474,9 +506,10 @@ impl<'a> Lexer<'a> {
                     self.advance_byte();
                     Token::new(TokenKind::Concat, line, col)
                 } else {
-                    Token::new(TokenKind::Ident("|".to_string()), line, col)
+                    Token::new(TokenKind::Pipe, line, col)
                 }
             }
+            b'&' => Token::new(TokenKind::Ampersand, line, col),
             b':' => {
                 if self.peek_byte() == Some(b':') {
                     self.advance_byte();

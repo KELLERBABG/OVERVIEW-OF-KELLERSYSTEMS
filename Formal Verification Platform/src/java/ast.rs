@@ -93,6 +93,8 @@ pub struct MethodDecl {
     pub params: Vec<Param>,
     pub body: Option<Block>,
     pub line: usize,
+    /// `<T, ...>` declared by the method itself (generic method).
+    pub type_params: Vec<String>,
 }
 
 #[derive(Debug, Clone)]

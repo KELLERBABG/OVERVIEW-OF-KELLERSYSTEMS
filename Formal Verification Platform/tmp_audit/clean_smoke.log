@@ -1,0 +1,61 @@
+[keller-audit] ts: 2 files (0 unparsed), 32 functions, 35/50 obligations proved safe, 15 findings (12 proved, 3 possible)
+[keller-audit] report: C:\Users\lukas\AppData\Local\Temp\keller_lang_audit_77a33af6743b48539f02a3c8b93b93d8\ts_report.json
+PASS ts : 2 files, 15 findings
+[keller-audit] sql: 2 files (0 unparsed), 21 functions, 15/24 obligations proved safe, 9 findings (8 proved, 1 possible)
+[keller-audit] report: C:\Users\lukas\AppData\Local\Temp\keller_lang_audit_77a33af6743b48539f02a3c8b93b93d8\sql_report.json
+PASS sql : 2 files, 9 findings
+[keller-audit] c: 2 files (0 unparsed), 12 functions, 15/24 obligations proved safe, 9 findings (9 proved, 0 possible)
+[keller-audit] report: C:\Users\lukas\AppData\Local\Temp\keller_lang_audit_77a33af6743b48539f02a3c8b93b93d8\c_report.json
+PASS c : 2 files, 9 findings
+[keller-audit] cpp: 2 files (0 unparsed), 28 functions, 14/28 obligations proved safe, 14 findings (14 proved, 0 possible)
+[keller-audit] report: C:\Users\lukas\AppData\Local\Temp\keller_lang_audit_77a33af6743b48539f02a3c8b93b93d8\cpp_report.json
+PASS cpp : 2 files, 14 findings
+[keller-audit] asm: 2 files (0 unparsed), 15 functions, 29/39 obligations proved safe, 10 findings (9 proved, 1 possible)
+[keller-audit] report: C:\Users\lukas\AppData\Local\Temp\keller_lang_audit_77a33af6743b48539f02a3c8b93b93d8\asm_report.json
+PASS asm : 2 files, 10 findings
+[keller-audit] go: 2 files (0 unparsed), 21 functions, 9/20 obligations proved safe, 11 findings (7 proved, 4 possible)
+[keller-audit] report: C:\Users\lukas\AppData\Local\Temp\keller_lang_audit_77a33af6743b48539f02a3c8b93b93d8\go_report.json
+PASS go : 2 files, 11 findings
+[keller-audit] java: 2 files (0 unparsed), 32 functions, 31/46 obligations proved safe, 15 findings (6 proved, 9 possible)
+[keller-audit] report: C:\Users\lukas\AppData\Local\Temp\keller_lang_audit_77a33af6743b48539f02a3c8b93b93d8\java_report.json
+PASS java : 2 files, 15 findings
+[keller-audit] kotlin: 2 files (0 unparsed), 8 functions, 2/7 obligations proved safe, 5 findings (2 proved, 3 possible)
+[keller-audit] report: C:\Users\lukas\AppData\Local\Temp\keller_lang_audit_77a33af6743b48539f02a3c8b93b93d8\kotlin_report.json
+PASS kotlin : 2 files, 5 findings
+[keller-audit] php: 2 files (0 unparsed), 8 functions, 3/7 obligations proved safe, 4 findings (3 proved, 1 possible)
+[keller-audit] report: C:\Users\lukas\AppData\Local\Temp\keller_lang_audit_77a33af6743b48539f02a3c8b93b93d8\php_report.json
+PASS php : 2 files, 4 findings
+[keller-audit] swift: 2 files (0 unparsed), 7 functions, 2/6 obligations proved safe, 4 findings (4 proved, 0 possible)
+[keller-audit] report: C:\Users\lukas\AppData\Local\Temp\keller_lang_audit_77a33af6743b48539f02a3c8b93b93d8\swift_report.json
+PASS swift : 2 files, 4 findings
+[keller-audit] scala: 2 files (0 unparsed), 8 functions, 3/7 obligations proved safe, 4 findings (4 proved, 0 possible)
+[keller-audit] report: C:\Users\lukas\AppData\Local\Temp\keller_lang_audit_77a33af6743b48539f02a3c8b93b93d8\scala_report.json
+PASS scala : 2 files, 4 findings
+[keller-audit] ruby: 2 files (0 unparsed), 7 functions, 3/7 obligations proved safe, 4 findings (4 proved, 0 possible)
+[keller-audit] report: C:\Users\lukas\AppData\Local\Temp\keller_lang_audit_77a33af6743b48539f02a3c8b93b93d8\ruby_report.json
+PASS ruby : 2 files, 4 findings
+[keller-audit] dart: 2 files (0 unparsed), 7 functions, 2/6 obligations proved safe, 4 findings (4 proved, 0 possible)
+[keller-audit] report: C:\Users\lukas\AppData\Local\Temp\keller_lang_audit_77a33af6743b48539f02a3c8b93b93d8\dart_report.json
+PASS dart : 2 files, 4 findings
+[keller-audit] r: 2 files (0 unparsed), 7 functions, 2/3 obligations proved safe, 1 findings (1 proved, 0 possible)
+[keller-audit] report: C:\Users\lukas\AppData\Local\Temp\keller_lang_audit_77a33af6743b48539f02a3c8b93b93d8\r_report.json
+PASS r : 2 files, 1 findings
+[keller-audit] zig: 2 files (0 unparsed), 7 functions, 1/5 obligations proved safe, 4 findings (2 proved, 2 possible)
+[keller-audit] report: C:\Users\lukas\AppData\Local\Temp\keller_lang_audit_77a33af6743b48539f02a3c8b93b93d8\zig_report.json
+PASS zig : 2 files, 4 findings
+[keller-audit] lua: 2 files (0 unparsed), 9 functions, 1/5 obligations proved safe, 4 findings (0 proved, 0 possible)
+[keller-audit] report: C:\Users\lukas\AppData\Local\Temp\keller_lang_audit_77a33af6743b48539f02a3c8b93b93d8\lua_report.json
+PASS lua : 2 files, 4 findings
+[keller-audit] bash: 2 files (0 unparsed), 6 functions, 15/20 obligations proved safe, 5 findings (0 proved, 0 possible)
+[keller-audit] report: C:\Users\lukas\AppData\Local\Temp\keller_lang_audit_77a33af6743b48539f02a3c8b93b93d8\bash_report.json
+PASS bash : 2 files, 5 findings
+[keller-audit] powershell: 2 files (0 unparsed), 6 functions, 1/3 obligations proved safe, 2 findings (0 proved, 0 possible)
+[keller-audit] report: C:\Users\lukas\AppData\Local\Temp\keller_lang_audit_77a33af6743b48539f02a3c8b93b93d8\powershell_report.json
+PASS powershell : 2 files, 2 findings
+[keller-audit] csharp: 2 files (0 unparsed), 28 functions, 27/41 obligations proved safe, 14 findings (5 proved, 9 possible)
+[keller-audit] report: C:\Users\lukas\AppData\Local\Temp\keller_lang_audit_77a33af6743b48539f02a3c8b93b93d8\csharp_report.json
+PASS csharp : 2 files, 14 findings
+[keller-audit] unknown language 'bogus'. Expected one of: c, cpp, asm, go, java, kotlin, php, swift, scala, ruby, dart, r, zig, lua, bash, powershell, csharp, ts, sql
+[keller-audit] path does not exist: tests/does_not_exist
+[keller-audit] refusing to write the report inside the audited tree (\\?\C:\Users\lukas\Downloads\SYSTEMS & CREATIONS\Formal Verification Platform\tmp_audit\wt\tests\typescript_cases): audits never touch the source.
+SUMMARY: 19/19 passed

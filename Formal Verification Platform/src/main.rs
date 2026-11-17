@@ -17,14 +17,36 @@ mod c;
 mod cpp;
 #[cfg(feature = "lang-csharp")]
 mod csharp;
+#[cfg(feature = "lang-dart")]
+mod dart;
 #[cfg(feature = "lang-go")]
 mod go;
 #[cfg(feature = "lang-java")]
 mod java;
+#[cfg(feature = "lang-kotlin")]
+mod kotlin;
+#[cfg(feature = "lang-php")]
+mod php;
+#[cfg(feature = "lang-r")]
+mod r;
+#[cfg(feature = "lang-ruby")]
+mod ruby;
+#[cfg(feature = "lang-scala")]
+mod scala;
 #[cfg(feature = "lang-sql")]
 mod sql;
+#[cfg(feature = "lang-swift")]
+mod swift;
 #[cfg(feature = "lang-ts")]
 mod typescript;
+#[cfg(feature = "lang-zig")]
+mod zig;
+#[cfg(feature = "lang-lua")]
+mod lua;
+#[cfg(feature = "lang-bash")]
+mod bash;
+#[cfg(feature = "lang-powershell")]
+mod powershell;
 mod cache;
 mod compiler;
 #[allow(dead_code)]
@@ -193,6 +215,8 @@ pub enum Invocation {
         lang: String,
         path: PathBuf,
         out: Option<PathBuf>,
+        proved_only: bool,
+        fail_on_proved: bool,
     },
     Help,
     Version,
@@ -338,6 +362,8 @@ pub fn parse_args_with_base(args: &[String], base: VerifyOptions) -> Result<Invo
             let mut lang: Option<String> = None;
             let mut path: Option<PathBuf> = None;
             let mut out: Option<PathBuf> = None;
+            let mut proved_only = false;
+            let mut fail_on_proved = false;
             let mut cursor = index + 1;
             while let Some(arg) = rest.get(cursor) {
                 cursor += 1;
@@ -354,6 +380,8 @@ pub fn parse_args_with_base(args: &[String], base: VerifyOptions) -> Result<Invo
                     }
                     // Accepted so CI files can state the policy; audits are always audit-only.
                     "--audit-only" => {}
+                    "--proved-only" => proved_only = true,
+                    "--fail-on-proved" => fail_on_proved = true,
                     other if !other.starts_with('-') => path = Some(PathBuf::from(other)),
                     other => return Err(format!("Unknown option for audit: '{other}'")),
                 }
@@ -362,7 +390,13 @@ pub fn parse_args_with_base(args: &[String], base: VerifyOptions) -> Result<Invo
                 format!("audit expects --lang <{}>.", crate::langaudit::LANGS.join("|"))
             })?;
             let path = path.ok_or_else(|| "audit expects a path to scan.".to_string())?;
-            return Ok(Invocation::Audit { lang, path, out });
+            return Ok(Invocation::Audit {
+                lang,
+                path,
+                out,
+                proved_only,
+                fail_on_proved,
+            });
         }
         Some(&"heal") => {            let mut report = PathBuf::from("report.json");
             let mut out = None;
@@ -602,8 +636,20 @@ fn main() {
             Ok(Invocation::Schema { target }) => run_schema(&target),
             Ok(Invocation::TestGen { report, out }) => run_testgen(&report, out.as_deref()),
             Ok(Invocation::Heal { report, out }) => run_heal(&report, out.as_deref()),
-            Ok(Invocation::Audit { lang, path, out }) => {
-                std::process::exit(crate::langaudit::run_audit(&lang, &path, out.as_deref()))
+            Ok(Invocation::Audit {
+                lang,
+                path,
+                out,
+                proved_only,
+                fail_on_proved,
+            }) => {
+                std::process::exit(crate::langaudit::run_audit_with_options(
+                    &lang,
+                    &path,
+                    out.as_deref(),
+                    proved_only,
+                    fail_on_proved,
+                ))
             }
             Ok(Invocation::Reproduce { obligation, out }) => {
                 run_reproduce(&obligation, out.as_deref())
@@ -780,6 +826,27 @@ fn main() {
 /// "checked and found a counterexample" send the reader to different places.
 fn run_single_verify(options: &VerifyOptions) -> i32 {
     let current_dir = std::env::current_dir().expect("Failed to detect active working directory");
+    if let Some(lang) = options.error_format.as_deref() {
+        let lower = lang.to_ascii_lowercase();
+        if matches!(
+            lower.as_str(),
+            "c" | "cpp"
+                | "c++"
+                | "asm"
+                | "go"
+                | "java"
+                | "csharp"
+                | "cs"
+                | "c#"
+                | "ts"
+                | "js"
+                | "typescript"
+                | "javascript"
+                | "sql"
+        ) {
+            return crate::langaudit::run_audit(&lower, &current_dir, None);
+        }
+    }
     if options.error_format.as_deref() == Some("python") || crate::python::detect_python_project(&current_dir) {
         return crate::python::run_python_verify(options, &current_dir);
     }
@@ -1877,8 +1944,10 @@ fn run_obligation(path: &Path, replay: bool) {
         );
         std::process::exit(EXIT_OK);
     }
-    let discovered = host_env::discover(&std::env::current_dir().unwrap());
-    let Some(z3) = discovered.z3_bin else {
+    let z3 = host_env::discover(&std::env::current_dir().unwrap())
+        .z3_bin
+        .or_else(|| host_env::discover(Path::new(env!("CARGO_MANIFEST_DIR"))).z3_bin);
+    let Some(z3) = z3 else {
         eprintln!("No runnable Z3 found; set KELLER_Z3 or Z3_HOME.");
         std::process::exit(EXIT_SETUP);
     };

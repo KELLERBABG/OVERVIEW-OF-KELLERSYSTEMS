@@ -1,5 +1,7 @@
-# Project-local Z3 install (see README / build.rs auto-detection)
-.z3/
+# Project-local Z3 install (track .z3/current/, ignore any extra unpacked versions)
+.z3/*
+!.z3/current/
+!.z3/current/**
 
 # Proof obligations emitted by the verifier
 obligations/
@@ -36,6 +38,9 @@ __pycache__/
 *.tmp
 *.exe
 *.dll
+!.z3/current/bin/*.exe
+!.z3/current/bin/*.dll
+!.z3/current/bin/*.lib
 *.pdb
 *.rlib
 .freebuff/

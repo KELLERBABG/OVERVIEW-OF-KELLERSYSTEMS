@@ -1,0 +1,49 @@
+{
+  "language": "cpp",
+  "root": "tmp_audit/probe",
+  "files_scanned": 1,
+  "files_unparsed": 0,
+  "functions_lowered": 8,
+  "obligations_total": 8,
+  "obligations_proved_safe": 3,
+  "findings": [
+    {
+      "file": "tmp_audit/probe\\t.cpp",
+      "line": 6,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'static_cast' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "tmp_audit/probe\\t.cpp",
+      "line": 15,
+      "class": "cpp-div-by-zero",
+      "verdict": "proved-defect",
+      "message": "Division by zero: divisor 'ZERO_DIVISOR' is the constant 0"
+    },
+    {
+      "file": "tmp_audit/probe\\t.cpp",
+      "line": 18,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'static_cast' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "tmp_audit/probe\\t.cpp",
+      "line": 21,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'MOD' is unconstrained and may evaluate to 0"
+    },
+    {
+      "file": "tmp_audit/probe\\t.cpp",
+      "line": 31,
+      "class": "cpp-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor 'd' is unconstrained and may evaluate to 0"
+    }
+  ],
+  "notes": [
+    "C++ frontend with Keller-VIR SSA hypergraph invariant verification (iterator invalidation, pure virtual calls, use-after-delete, double-delete, null dereference, vector bounds, div-by-zero)"
+  ]
+}

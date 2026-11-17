@@ -1,4 +1,4 @@
-param([switch]$ValidateOnly)
+param([switch]$ValidateOnly, [switch]$RequireAllLangs)
 
 $ErrorActionPreference = 'Stop'
 
@@ -15,6 +15,17 @@ $cases = @(
     @{ Lang='asm';    Dir='asm_cases' },
     @{ Lang='go';     Dir='go_cases' },
     @{ Lang='java';   Dir='java_cases' },
+    @{ Lang='kotlin'; Dir='kotlin_cases' },
+    @{ Lang='php';    Dir='php_cases' },
+    @{ Lang='swift';  Dir='swift_cases' },
+    @{ Lang='scala';  Dir='scala_cases' },
+    @{ Lang='ruby';   Dir='ruby_cases' },
+    @{ Lang='dart';   Dir='dart_cases' },
+    @{ Lang='r';      Dir='r_cases' },
+    @{ Lang='zig';    Dir='zig_cases' },
+    @{ Lang='lua';    Dir='lua_cases' },
+    @{ Lang='bash';       Dir='bash_cases' },
+    @{ Lang='powershell'; Dir='powershell_cases' },
     @{ Lang='csharp'; Dir='csharp_cases' }
 )
 
@@ -44,24 +55,36 @@ New-Item -ItemType Directory -Path $tmpDir -Force | Out-Null
 
 $failed = $false
 $passedCount = 0
+$skippedCount = 0
 
 try {
-    # Loop over the eight language cases
+    # Loop over the language cases
     foreach ($case in $cases) {
         $lang = $case.Lang
         $dir = $case.Dir
         $fixture = Join-Path $Root ("tests/" + $dir)
         $outJson = Join-Path $tmpDir ($lang + "_report.json")
 
-        # Run the verifier audit
-        & $verifier audit --lang $lang "$fixture" --out $outJson
+        # Run the verifier audit (temporarily allow stderr without aborting under ErrorActionPreference=Stop)
+        $prevEAP = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        $auditOut = & $verifier audit --lang $lang "$fixture" --out $outJson 2>&1
         $exitCode = $LASTEXITCODE
+        $ErrorActionPreference = $prevEAP
 
         if ($exitCode -ne 0) {
+            $outText = ($auditOut | Out-String)
+            if (-not $RequireAllLangs -and $exitCode -eq 2 -and $outText -match 'is not built into this binary') {
+                $skippedCount++
+                Write-Output "SKIP $lang : gated (enable --features lang-$lang)"
+                continue
+            }
+            Write-Output $outText
             Write-Output "FAIL $lang : verifier exited with code $exitCode"
             $failed = $true
             continue
         }
+        $auditOut | ForEach-Object { Write-Output $_ }
 
         # Read and validate JSON report
         $jsonContent = Get-Content -Raw -Path $outJson
@@ -146,7 +169,11 @@ finally {
 
 # Print summary
 $totalCases = $cases.Count
-Write-Output "SUMMARY: $passedCount/$totalCases passed"
+if ($skippedCount -gt 0) {
+    Write-Output "SUMMARY: $passedCount/$totalCases passed ($skippedCount gated skipped)"
+} else {
+    Write-Output "SUMMARY: $passedCount/$totalCases passed"
+}
 
 if ($failed) {
     exit 1

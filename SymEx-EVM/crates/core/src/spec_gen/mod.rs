@@ -85,32 +85,31 @@ impl SpecGenerator {
     /// 3. Infer likely invariants (e.g., "balance >= 0", "totalSupply = sum of balances")
     /// 4. Return candidates ranked by confidence
     pub fn generate(&mut self, states: &[ExecutionState]) -> Vec<SpecificationCandidate> {
-        // Stub: produce some common default candidates as examples
-        let default_candidates = vec![
-            SpecificationCandidate {
-                name: "balance_non_negative".to_string(),
-                formula: "∀ addr: balance[addr] ≥ 0".to_string(),
-                confidence: 0.95,
-                source: SpecSource::Derived,
-                likely_intended: true,
-            },
-            SpecificationCandidate {
-                name: "total_supply_invariant".to_string(),
-                formula: "totalSupply = Σ balance[addr]".to_string(),
-                confidence: 0.8,
-                source: SpecSource::PatternMatch,
-                likely_intended: true,
-            },
-            SpecificationCandidate {
-                name: "only_owner_can_mint".to_string(),
-                formula: "mint(tx) → tx.caller = owner".to_string(),
-                confidence: 0.6,
+        let mut observed = BTreeMap::new();
+        for state in states {
+            for (key, value) in &state.storage {
+                if let (Some(key), Some(value)) = (key.as_concrete(), value.as_concrete()) {
+                    observed.entry(key).or_insert_with(Vec::new).push(value);
+                }
+            }
+        }
+        self.candidates = observed
+            .into_iter()
+            .filter(|(_, values)| {
+                values.len() == states.len() && values.iter().all(|value| value == &values[0])
+            })
+            .take(self.config.max_candidates)
+            .map(|(key, values)| SpecificationCandidate {
+                name: format!("observed_storage_{key:x}"),
+                formula: format!(
+                    "storage[0x{key:x}] = 0x{:x} on observed terminal paths only",
+                    values[0]
+                ),
+                confidence: 0.75,
                 source: SpecSource::Observed,
                 likely_intended: false,
-            },
-        ];
-
-        self.candidates = default_candidates;
+            })
+            .collect();
         self.candidates.clone()
     }
 
@@ -131,7 +130,7 @@ mod tests {
     fn test_generate_defaults() {
         let mut gen = SpecGenerator::new(SpecGenConfig::default());
         let candidates = gen.generate(&[]);
-        assert_eq!(candidates.len(), 3);
+        assert!(candidates.is_empty());
     }
 
     #[test]
@@ -139,7 +138,6 @@ mod tests {
         let mut gen = SpecGenerator::new(SpecGenConfig::default());
         gen.generate(&[]);
         let high = gen.high_confidence_candidates();
-        // Only candidates with confidence >= 0.7
-        assert_eq!(high.len(), 2);
+        assert!(high.is_empty());
     }
 }

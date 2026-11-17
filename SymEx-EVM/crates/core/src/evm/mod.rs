@@ -4,11 +4,12 @@
 //! bytecode parsing into an instruction stream, and the symbolic executor
 //! that interprets instructions over symbolic values.
 
-pub mod opcodes;
-pub mod parser;
 pub mod executor;
 pub mod gas;
+pub mod memory;
+pub mod opcodes;
+pub mod parser;
 
+pub use executor::*;
 pub use opcodes::*;
 pub use parser::*;
-pub use executor::*;

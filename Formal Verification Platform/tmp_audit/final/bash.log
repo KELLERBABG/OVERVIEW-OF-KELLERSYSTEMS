@@ -1,0 +1,2 @@
+[keller-audit] bash: 85 files (0 unparsed), 498 functions, 4386/4527 obligations proved safe, 141 findings (0 proved, 0 possible)
+[keller-audit] report: C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/final/bash.json

@@ -17,3 +17,8 @@ petgraph = { workspace = true }
 smallvec = { workspace = true }
 bimap = { workspace = true }
 sha3 = { workspace = true }
+libloading = { workspace = true }
+
+[[test]]
+name = "integration_test"
+path = "../../tests/integration_test.rs"

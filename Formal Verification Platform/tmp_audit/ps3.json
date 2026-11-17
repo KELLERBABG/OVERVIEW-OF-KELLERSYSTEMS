@@ -1,0 +1,712 @@
+{
+  "language": "powershell",
+  "root": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/powershell",
+  "files_scanned": 2159,
+  "files_unparsed": 0,
+  "functions_lowered": 2447,
+  "obligations_total": 708,
+  "obligations_proved_safe": 608,
+  "findings": [
+    {
+      "file": "dbatools\\.github\\runners\\controller\\Modules\\FleetCore\\FleetCore.psm1",
+      "line": 238,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Invoke-RestMethod @splatToken"
+    },
+    {
+      "file": "dbatools\\.github\\runners\\controller\\Modules\\FleetCore\\FleetCore.psm1",
+      "line": 1174,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $response = Invoke-WebRequest @splatInvoke -UseBasicParsing"
+    },
+    {
+      "file": "dbatools\\.github\\runners\\controller\\Modules\\FleetCore\\FleetCore.psm1",
+      "line": 1193,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $status = Invoke-RestMethod @splatStatus"
+    },
+    {
+      "file": "dbatools\\.github\\runners\\controller\\Modules\\FleetCore\\FleetCore.psm1",
+      "line": 1210,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $poll = Invoke-WebRequest @splatPoll -UseBasicParsing"
+    },
+    {
+      "file": "dbatools\\.github\\runners\\controller\\Modules\\FleetCore\\FleetCore.psm1",
+      "line": 1266,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $bootstrapLines = @(Get-Content -Path $script:Fleet.BootstrapPath)"
+    },
+    {
+      "file": "dbatools\\.github\\runners\\controller\\Modules\\FleetCore\\FleetCore.psm1",
+      "line": 1640,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $bootstrapText = Get-Content -Path $BootstrapPath -Raw"
+    },
+    {
+      "file": "dbatools\\.github\\runners\\controller\\Modules\\GitHubAppAuth\\GitHubAppAuth.psm1",
+      "line": 116,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $response = Invoke-RestMethod @splatToken"
+    },
+    {
+      "file": "dbatools\\.github\\runners\\tests\\bootstrap-runner.Tests.ps1",
+      "line": 42,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Set-Content -Path (Join-Path -Path $root -ChildPath \".bootstrapped-once\") -Value \"2026-08-03T00:00:00.0000000+00:00\""
+    },
+    {
+      "file": "dbatools\\.github\\runners\\tests\\bootstrap-runner.Tests.ps1",
+      "line": 45,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Set-Content -Path (Join-Path -Path $root -ChildPath \".runner\") -Value \"{}\""
+    },
+    {
+      "file": "dbatools\\.github\\runners\\tests\\bootstrap-runner.Tests.ps1",
+      "line": 349,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Set-Content -Path $filePath -Value $File[$relativePath]"
+    },
+    {
+      "file": "dbatools\\opt\\Expand-Archive.ps1",
+      "line": 971,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $expandedItems | ForEach-Object { Remove-Item $_ -Force -Recurse }"
+    },
+    {
+      "file": "dbatools\\private\\functions\\Invoke-DbaDiagnosticQueryScriptParser.ps1",
+      "line": 19,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $fullscript = Get-Content -Path $filename"
+    },
+    {
+      "file": "dbatools\\private\\functions\\Invoke-TlsRestMethod.ps1",
+      "line": 15,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Invoke-RestMethod @Args"
+    },
+    {
+      "file": "dbatools\\private\\functions\\Invoke-TlsWebRequest.ps1",
+      "line": 40,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Invoke-WebRequest @Args"
+    },
+    {
+      "file": "dbatools\\private\\functions\\flowcontrol\\Invoke-Parallel.ps1",
+      "line": 360,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $ScriptBlock = [scriptblock]::Create( $(Get-Content $ScriptFile | Out-String) )"
+    },
+    {
+      "file": "dbatools\\private\\scripts\\logfilescript.ps1",
+      "line": 52,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Get-ChildItem -Path \"$($Path.FullName)\\*\" -Include \"*.xml\", \"*.log\" -Filter \"*\" | Where-Object LastWriteTime -LT ((Get-Date) - ([Dataplat.Dbatools.Message.LogHost]::MaxLogFileAge)) |Remove-Item -Force -Confirm:$false"
+    },
+    {
+      "file": "dbatools\\public\\ConvertTo-DbaXESession.ps1",
+      "line": 113,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $rawsql = Get-Content $rawpath -Raw"
+    },
+    {
+      "file": "dbatools\\public\\Export-DbaPfDataCollectorSetTemplate.ps1",
+      "line": 116,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Set-Content -Path $FilePath -Value $object.Xml -Encoding Unicode"
+    },
+    {
+      "file": "dbatools\\public\\Export-DbaRegServer.ps1",
+      "line": 132,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: \"\" | Set-Content -Path $FilePath"
+    },
+    {
+      "file": "dbatools\\public\\Find-DbaCommand.ps1",
+      "line": 154,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $consolidated = Get-Content -Raw $idxFile | ConvertFrom-Json"
+    },
+    {
+      "file": "dbatools\\public\\Get-DbaBuild.ps1",
+      "line": 235,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $result = Get-Content $orig_idxfile -Raw | ConvertFrom-Json"
+    },
+    {
+      "file": "dbatools\\public\\Get-DbaFeature.ps1",
+      "line": 102,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Get-Content -Path $xmlfile"
+    },
+    {
+      "file": "dbatools\\public\\Get-DbaRegServerStore.ps1",
+      "line": 112,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Copy-Item -Path $regfile -Destination $file -Force"
+    },
+    {
+      "file": "dbatools\\public\\Install-DbaDarlingData.ps1",
+      "line": 214,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $sql = Get-Content $script.FullName -Raw"
+    },
+    {
+      "file": "dbatools\\public\\Install-DbaInstance.ps1",
+      "line": 456,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Set-Content -Path $Path -Value $output -Force"
+    },
+    {
+      "file": "dbatools\\public\\Install-DbaInstance.ps1",
+      "line": 482,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $components = Get-Content -Path $Script:PSModuleRoot\\bin\\dbatools-sqlinstallationcomponents.json -Raw | ConvertFrom-Json"
+    },
+    {
+      "file": "dbatools\\public\\Install-DbaMaintenanceSolution.ps1",
+      "line": 403,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $fileContents[$file] = Get-Content -Path $file -Raw"
+    },
+    {
+      "file": "dbatools\\public\\Install-DbaParquet.ps1",
+      "line": 236,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: [xml]$nuspec = Get-Content -Path $nuspecFile.FullName -Raw"
+    },
+    {
+      "file": "dbatools\\public\\Install-DbaParquet.ps1",
+      "line": 360,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Copy-Item -Path $file.FullName -Destination $DestinationPath -Force"
+    },
+    {
+      "file": "dbatools\\public\\Install-DbaParquet.ps1",
+      "line": 384,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Get-ChildItem -Path $libPath -Filter \"*.dll\" | Copy-Item -Destination $DestinationPath -Force"
+    },
+    {
+      "file": "dbatools\\public\\Install-DbaParquet.ps1",
+      "line": 386,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Get-ChildItem -Path $sourceRoot -Filter \"*.dll\" -Recurse | Copy-Item -Destination $DestinationPath -Force"
+    },
+    {
+      "file": "dbatools\\public\\Invoke-DbaDbAzSqlTip.ps1",
+      "line": 176,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $azTipsQuery = Get-Content (Join-DbaPath $localCachedCopy sqldb-tips 'get-sqldb-tips-compat-level-100-only.sql') -Raw"
+    },
+    {
+      "file": "dbatools\\public\\Invoke-DbaDbAzSqlTip.ps1",
+      "line": 178,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $azTipsQuery = Get-Content (Join-DbaPath $localCachedCopy sqldb-tips 'get-sqldb-tips.sql') -Raw"
+    },
+    {
+      "file": "dbatools\\public\\Invoke-DbaDbDataGenerator.ps1",
+      "line": 166,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $tables = Invoke-RestMethod -Uri $FilePath"
+    },
+    {
+      "file": "dbatools\\public\\Invoke-DbaDbDataMasking.ps1",
+      "line": 235,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $tables = Invoke-RestMethod -Uri $FilePath"
+    },
+    {
+      "file": "dbatools\\public\\Invoke-DbaXEReplay.ps1",
+      "line": 103,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Set-Content $filename -Value $null"
+    },
+    {
+      "file": "dbatools\\public\\Invoke-DbatoolsFormatter.ps1",
+      "line": 82,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $content = Get-Content -Path $realPath -Raw -Encoding UTF8"
+    },
+    {
+      "file": "dbatools\\public\\Invoke-DbatoolsRenameHelper.ps1",
+      "line": 320,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $content = ((Get-Content -Path $file -Raw) -Replace \"\\b$($name.Key)\\b\", $name.Value).Trim()"
+    },
+    {
+      "file": "dbatools\\public\\Invoke-DbatoolsRenameHelper.ps1",
+      "line": 321,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Set-Content -Path $file -Encoding $Encoding -Value $content"
+    },
+    {
+      "file": "dbatools\\public\\Invoke-DbatoolsRenameHelper.ps1",
+      "line": 334,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $content = ((Get-Content -Path $file -Raw) -Replace \"\\b$($name.Key)\\b\", $name.Value).Trim()"
+    },
+    {
+      "file": "dbatools\\public\\Invoke-DbatoolsRenameHelper.ps1",
+      "line": 335,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Set-Content -Path $file -Encoding $Encoding -Value $content"
+    },
+    {
+      "file": "dbatools\\public\\Save-DbaCommunitySoftware.ps1",
+      "line": 286,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Copy-Item -Path $LocalFile -Destination $appFile"
+    },
+    {
+      "file": "dbatools\\public\\Save-DbaCommunitySoftware.ps1",
+      "line": 294,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Copy-Item -Path $LocalFile -Destination $appFile"
+    },
+    {
+      "file": "dbatools\\public\\Save-DbaCommunitySoftware.ps1",
+      "line": 389,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Set-Content -Path \"$($sourceDirectory.FullName)\\version.txt\" -Value $sourceDirectoryName"
+    },
+    {
+      "file": "dbatools\\public\\Set-DbaTempDbConfig.ps1",
+      "line": 438,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $sql | Set-Content -Path $OutFile"
+    },
+    {
+      "file": "dbatools\\public\\Test-DbaBuild.ps1",
+      "line": 198,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $result = Get-Content $writable_idxfile -Raw | ConvertFrom-Json"
+    },
+    {
+      "file": "dbatools\\public\\Unregister-DbatoolsConfig.ps1",
+      "line": 205,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $fileConfig.Properties | ConvertTo-Json | Set-Content -Path $fileConfig.Path -Encoding UTF8"
+    },
+    {
+      "file": "dbatools\\public\\Unregister-DbatoolsConfig.ps1",
+      "line": 207,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Remove-Item $fileConfig.Path"
+    },
+    {
+      "file": "dbatools\\public\\Update-DbaBuildReference.ps1",
+      "line": 106,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $offline_time = Get-Date (Get-Content $orig_idxfile -Raw | ConvertFrom-Json).LastUpdated"
+    },
+    {
+      "file": "dbatools\\public\\Update-DbaInstance.ps1",
+      "line": 693,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $null = Remove-Item $downloadedKb.FileItem.FullName -Force"
+    },
+    {
+      "file": "dbatools\\tests\\Invoke-ManualPester.ps1",
+      "line": 187,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $testFileContent = Get-Content -Path $testFilePath -Raw"
+    },
+    {
+      "file": "dbatools\\tests\\appveyor.common.ps1",
+      "line": 18,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $testcontent = Get-Content $test -Raw"
+    },
+    {
+      "file": "dbatools\\tests\\appveyor.pester.ps1",
+      "line": 136,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $LineCount[$filename] = (Get-Content $PSItem.File -Raw | Measure-Object -Line).Lines"
+    },
+    {
+      "file": "dbatools\\tests\\appveyor.pester.ps1",
+      "line": 145,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $LineCount[$filename] = (Get-Content $PSItem.File | Measure-Object -Line).Lines"
+    },
+    {
+      "file": "dbatools\\tests\\appveyor.watchdog.Tests.ps1",
+      "line": 119,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Set-Content -Path $heartbeatFile -Value \"$heartbeatTicks|$Label\""
+    },
+    {
+      "file": "dbatools\\tests\\dbatools.CommandStructure.ps1",
+      "line": 153,
+      "class": "ps-command-injection",
+      "verdict": "proved",
+      "message": "Dynamic string evaluated as a command: $variableCommands = @(\"Set-Variable\", \"sv\", \"set\", \"New-Variable\", \"nv\", \"Remove-Variable\", \"rv\", \"Clear-Variable\", \"clv\", \"Get-Variable\", \"gv\", \"Invoke-Expression\", \"iex\")"
+    },
+    {
+      "file": "dbatools\\tests\\gha.shim.ps1",
+      "line": 155,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Set-Content -Path $global:GhaExitFlag -Value \"requested at $(Get-Date -Format o)\""
+    },
+    {
+      "file": "pester\\tst\\Pester.Mock.RSpec.ts.ps1",
+      "line": 410,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Remove-Item @params"
+    },
+    {
+      "file": "pester\\tst\\functions\\Mock.Global.Tests.ps1",
+      "line": 24,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: function Invoke-BlockedRequest { Invoke-WebRequest -Uri 'http://example.com' }"
+    },
+    {
+      "file": "pester\\tst\\functions\\Mock.Global.Tests.ps1",
+      "line": 25,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: function Read-Path { param($Path) Get-Content -Path $Path }"
+    },
+    {
+      "file": "pester\\tst\\functions\\Mock.Tests.ps1",
+      "line": 2689,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: function f { Get-Content -Path 'temp.txt' -Tail 10 }"
+    },
+    {
+      "file": "posh-git\\chocolatey\\tests\\InstallChocolatey.Tests.ps1",
+      "line": 8,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: (Set-Content $Profile -value $profileScript -Force)"
+    },
+    {
+      "file": "posh-git\\chocolatey\\tests\\InstallChocolatey.Tests.ps1",
+      "line": 13,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Remove-Item $env:ChocolateyInstall\\lib\\$packageName* -Recurse -Force"
+    },
+    {
+      "file": "posh-git\\chocolatey\\tests\\InstallChocolatey.Tests.ps1",
+      "line": 29,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Set-Content $Profile -value $currentProfileScript -Force"
+    },
+    {
+      "file": "posh-git\\src\\Utils.ps1",
+      "line": 353,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $bytes = [byte[]](Get-Content $Path -AsByteStream -ReadCount 4 -TotalCount 4)"
+    },
+    {
+      "file": "posh-git\\src\\Utils.ps1",
+      "line": 356,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $bytes = [byte[]](Get-Content $Path -Encoding byte -ReadCount 4 -TotalCount 4)"
+    },
+    {
+      "file": "posh-git\\test\\Shared.ps1",
+      "line": 39,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: 'help' { Get-Content $PSScriptRoot\\git-help.txt }"
+    },
+    {
+      "file": "posh-git\\test\\Shared.ps1",
+      "line": 41,
+      "class": "ps-command-injection",
+      "verdict": "proved",
+      "message": "Dynamic string evaluated as a command: $res = Invoke-Expression \"&$gitbin $cmdline\""
+    },
+    {
+      "file": "scoop\\lib\\commands.ps1",
+      "line": 25,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $line = ((Get-Content $shim_path) | Where-Object { $_.startswith('$path') })"
+    },
+    {
+      "file": "scoop\\lib\\commands.ps1",
+      "line": 90,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Remove-Item \"$(shimdir $false)\\scoop-$name.ps1\""
+    },
+    {
+      "file": "scoop\\lib\\commands.ps1",
+      "line": 111,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $content = Get-Content (command_path $_)"
+    },
+    {
+      "file": "scoop\\lib\\core.ps1",
+      "line": 914,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: (Get-Content -Path $ShimPath | Select-Object -First 1).Replace('path = ', '').Replace('\"', '')"
+    },
+    {
+      "file": "scoop\\lib\\core.ps1",
+      "line": 966,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Copy-Item (get_shim_path) \"$shim.exe\" -Force"
+    },
+    {
+      "file": "scoop\\lib\\decompress.ps1",
+      "line": 136,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Get-ChildItem \"$($Path -replace '\\.[^\\.]*$', '').???\" | Remove-Item -Force"
+    },
+    {
+      "file": "scoop\\lib\\decompress.ps1",
+      "line": 139,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Get-ChildItem \"$($Path -replace '\\.part(\\d+)\\.rar$', '').part*.rar\" | Remove-Item -Force"
+    },
+    {
+      "file": "scoop\\lib\\decompress.ps1",
+      "line": 142,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Remove-Item $Path -Force"
+    },
+    {
+      "file": "scoop\\lib\\decompress.ps1",
+      "line": 211,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Remove-Item $DestinationPath -Recurse -Force"
+    },
+    {
+      "file": "scoop\\lib\\decompress.ps1",
+      "line": 223,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Remove-Item $Path -Force"
+    },
+    {
+      "file": "scoop\\lib\\decompress.ps1",
+      "line": 263,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Remove-Item $Path -Force"
+    },
+    {
+      "file": "scoop\\lib\\decompress.ps1",
+      "line": 295,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Remove-Item $DestinationPath -Recurse -Force"
+    },
+    {
+      "file": "scoop\\lib\\decompress.ps1",
+      "line": 299,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Remove-Item $Path -Force"
+    },
+    {
+      "file": "scoop\\lib\\decompress.ps1",
+      "line": 350,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Remove-Item $Path -Force"
+    },
+    {
+      "file": "scoop\\lib\\download.ps1",
+      "line": 60,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Move-Item \"$cached.download\" $cached -Force"
+    },
+    {
+      "file": "scoop\\lib\\download.ps1",
+      "line": 65,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Copy-Item $cached $to"
+    },
+    {
+      "file": "scoop\\lib\\download.ps1",
+      "line": 67,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Move-Item $cached $to -Force"
+    },
+    {
+      "file": "scoop\\lib\\download.ps1",
+      "line": 497,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Remove-Item $data.$url.source -Force"
+    },
+    {
+      "file": "scoop\\lib\\help.ps1",
+      "line": 15,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: usage (Get-Content $myInvocation.PSCommandPath -raw)"
+    },
+    {
+      "file": "scoop\\lib\\install.ps1",
+      "line": 209,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Remove-Item -Path \"$shimdir\\$name.exe\""
+    },
+    {
+      "file": "scoop\\lib\\install.ps1",
+      "line": 339,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Set-Content env:\\$name $val"
+    },
+    {
+      "file": "scoop\\lib\\manifest.ps1",
+      "line": 130,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Copy-Item (manifest_path $app $bucket) \"$dir\\scoop-manifest.json\""
+    },
+    {
+      "file": "scoop\\libexec\\scoop-cache.ps1",
+      "line": 52,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Remove-Item $_.FullName"
+    },
+    {
+      "file": "scoop\\libexec\\scoop-cleanup.ps1",
+      "line": 33,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Remove-Item \"$cachedir\\$app#*\" -Exclude \"$app#$current_version#*\""
+    },
+    {
+      "file": "scoop\\libexec\\scoop-help.ps1",
+      "line": 6,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $file = Get-Content (command_path $cmd) -Raw"
+    },
+    {
+      "file": "scoop\\libexec\\scoop-help.ps1",
+      "line": 21,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $command.Summary = summary (Get-Content (command_path $command.Command))"
+    },
+    {
+      "file": "scoop\\libexec\\scoop-update.ps1",
+      "line": 88,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Remove-Item $newdir -Force -Recurse"
+    },
+    {
+      "file": "scoop\\libexec\\scoop-update.ps1",
+      "line": 367,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Move-Item \"$dir\" \"$dir/../_$version.old\""
+    },
+    {
+      "file": "scoop\\libexec\\scoop-update.ps1",
+      "line": 373,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: Move-Item \"$dir\" \"$dir/../_$version.old($i)\""
+    },
+    {
+      "file": "scoop\\libexec\\scoop-virustotal.ps1",
+      "line": 96,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $response = Invoke-WebRequest -Uri $api_url -Method GET -Headers $headers -UseBasicParsing"
+    },
+    {
+      "file": "scoop\\libexec\\scoop-virustotal.ps1",
+      "line": 168,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $response = Invoke-WebRequest -Uri $api_url -Method GET -Headers $headers -UseBasicParsing"
+    },
+    {
+      "file": "scoop\\test\\Scoop-00File.Tests.ps1",
+      "line": 33,
+      "class": "ps-unchecked-error",
+      "verdict": "proved",
+      "message": "Critical cmdlet without error handling: $contents = Get-Content -Path $scriptPath"
+    }
+  ],
+  "notes": []
+}

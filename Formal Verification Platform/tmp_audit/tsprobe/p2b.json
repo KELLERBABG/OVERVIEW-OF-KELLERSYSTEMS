@@ -1,0 +1,26 @@
+{
+  "language": "ts",
+  "root": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/tsprobe/p2.ts",
+  "files_scanned": 1,
+  "files_unparsed": 0,
+  "functions_lowered": 4,
+  "obligations_total": 9,
+  "obligations_proved_safe": 7,
+  "findings": [
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/tsprobe/p2.ts",
+      "line": 9,
+      "class": "ts-null-undefined-deref",
+      "verdict": "possible-defect",
+      "message": "Property access on 'res' without null or undefined guard"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/tsprobe/p2.ts",
+      "line": 22,
+      "class": "ts-null-undefined-deref",
+      "verdict": "possible-defect",
+      "message": "Property access on 'res' without null or undefined guard"
+    }
+  ],
+  "notes": []
+}

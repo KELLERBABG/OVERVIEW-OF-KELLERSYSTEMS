@@ -65,13 +65,11 @@ pub fn memory_expansion_cost(current_size: usize, target_size: usize) -> u64 {
         return 0;
     }
 
-    let words_current = (current_size + 31) / 32;
-    let words_target = (target_size + 31) / 32;
-
-    let cost_current = words_current * 3 + (words_current * words_current) / 512;
-    let cost_target = words_target * 3 + (words_target * words_target) / 512;
-
-    (cost_target - cost_current) as u64
+    let words_current = (current_size as u128).div_ceil(32);
+    let words_target = (target_size as u128).div_ceil(32);
+    let cost_current = words_current * 3 + words_current * words_current / 512;
+    let cost_target = words_target * 3 + words_target * words_target / 512;
+    u64::try_from(cost_target - cost_current).unwrap_or(u64::MAX)
 }
 
 /// Intrinsic gas for a transaction: 21000 base + calldata costs (EIP-2028).
@@ -106,10 +104,28 @@ pub fn sload_gas(access: AccessStatus) -> u64 {
 /// - Warm slot, non-zero to zero: 5000 (refund)
 ///
 /// Full EIP-2200 rules require tracking original/current/new values.
-pub fn sstore_gas(
+pub fn sstore_gas(cold: bool) -> u64 {
+    if cold {
+        22100
+    } else {
+        100
+    }
+}
+
+pub fn sstore_transition_gas(
+    original: crate::types::U256,
+    current: crate::types::U256,
+    new: crate::types::U256,
     cold: bool,
 ) -> u64 {
-    if cold { 22100 } else { 100 }
+    let base = if current == new || original != current {
+        100
+    } else if original == crate::types::U256::ZERO {
+        20_000
+    } else {
+        2_900
+    };
+    base + if cold { 2_100 } else { 0 }
 }
 
 /// Gas cost for a LOG opcode (0xa0..0xa4).
@@ -122,12 +138,9 @@ pub fn log_gas(num_topics: u8, data_size: u64) -> u64 {
 /// - With positive value: +9000 + 2300 caller stipend
 /// - If the target address is cold (EIP-2929): +2600
 pub fn call_gas(value_transferred: bool, target_cold: bool) -> u64 {
-    let mut gas = 100u64;
+    let mut gas = if target_cold { 2600 } else { 100 };
     if value_transferred {
-        gas += 9000 + 2300; // stipend
-    }
-    if target_cold {
-        gas += 2600; // EIP-2929 cold account access
+        gas += 9000;
     }
     gas
 }
@@ -154,7 +167,11 @@ pub fn selfdestruct_gas(target_cold: bool) -> u64 {
 
 /// Cost for accessing an account (BALANCE, EXTCODESIZE, etc.) — EIP-2929.
 pub fn account_access_gas(cold: bool) -> u64 {
-    if cold { 2600 } else { 100 }
+    if cold {
+        2600
+    } else {
+        100
+    }
 }
 
 /// Cost for TLOAD (EIP-1153 transient storage load) — 100 gas.
@@ -180,13 +197,12 @@ pub fn create2_gas() -> u64 {
 /// Cost for KECCAK256 — base cost + per-word cost.
 pub fn keccak256_gas(data_size: u64) -> u64 {
     let base = 30;
-    let word_cost = 6 * ((data_size + 31) / 32);
+    let word_cost = 6 * data_size.div_ceil(32);
     base + word_cost
 }
 
 /// Cost for a contract creation transaction.
 pub fn contract_creation_cost(code_size: usize) -> u64 {
-    // 200 gas per byte of code (EIP-3860)
     code_size as u64 * 200
 }
 
@@ -194,11 +210,7 @@ pub fn contract_creation_cost(code_size: usize) -> u64 {
 /// Returns the minimum of remaining gas and the gas limit, minus
 /// the intrinsic cost.
 pub fn accessible_gas(remaining_gas: u64, call_value_transferred: bool) -> u64 {
-    let stipend = if call_value_transferred {
-        2300
-    } else {
-        0
-    };
+    let stipend = if call_value_transferred { 2300 } else { 0 };
     remaining_gas.saturating_add(stipend)
 }
 
@@ -235,7 +247,7 @@ mod tests {
 
     #[test]
     fn test_call_gas_cold() {
-        assert_eq!(call_gas(false, true), 2700); // 100 + 2600 cold
+        assert_eq!(call_gas(false, true), 2600);
     }
 
     #[test]

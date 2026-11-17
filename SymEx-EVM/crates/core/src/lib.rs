@@ -24,43 +24,62 @@
 //! - **[`analysis`]**: Top-level analysis orchestration
 
 // Public API
-pub mod types;
-pub mod evm;
-pub mod ir;
 pub mod abstract_interpretation;
-pub mod path_constraints;
-pub mod state_explorer;
-pub mod smt;
-pub mod verification;
-pub mod counter_examples;
-pub mod vulnerabilities;
-pub mod gas;
-pub mod taint;
-pub mod spec_gen;
 pub mod analysis;
+pub mod baseline;
+pub mod counter_examples;
+pub mod disasm;
+pub mod evm;
+pub mod flash_loan;
+pub mod gas;
+pub mod ir;
+pub mod path_constraints;
+pub mod smt;
+pub mod spec_gen;
+pub mod state_explorer;
+pub mod summaries;
+pub mod taint;
+pub mod testgen;
+pub mod types;
+pub mod verification;
+pub mod vulnerabilities;
 
 // New high-value architectural modules
 pub mod concolic;
-pub mod z3_backend;
 pub mod hash;
+pub mod z3_backend;
 
 // Re-export key types for convenience
-pub use analysis::{AnalysisEngine, AnalysisConfig, AnalysisReport};
-pub use types::{
-    Address, ExecutionError, ExecutionState, ExecutionStatus,
-    SymbolicValue, SymExpr, SymVarId, U256,
+pub use analysis::{AnalysisConfig, AnalysisEngine, AnalysisReport};
+pub use baseline::{Baseline, BaselineEntry};
+pub use concolic::{ConcolicConfig, ConcolicEngine, ConcreteEVM, ConcreteTrace};
+pub use disasm::{disassemble, DisasmLine};
+pub use evm::{executor::SymbolicExecutor, opcodes::Instruction, parser::ParsedBytecode};
+pub use flash_loan::{
+    analyze as analyze_price_manipulation, ConstantProductPool, ManipulationQuery,
+    ManipulationVerdict, PriceThreshold,
 };
-pub use evm::{
-    executor::SymbolicExecutor,
-    parser::ParsedBytecode,
-    opcodes::Instruction,
+pub use hash::{
+    mapping_slot, provably_disjoint, slot_relation, structural_relation, SlotRelation,
+    SymbolicHashTable,
 };
+pub use ir::loops::{natural_loops, LoopRegion};
 pub use ir::{build_ir, ContractIR, ControlFlowGraph};
-pub use smt::{SmtSolver, SmtConfig, SmtResult};
-pub use vulnerabilities::{VulnerabilityScanner, ScanResult, Vulnerability};
-pub use hash::SymbolicHashTable;
-pub use concolic::{ConcolicEngine, ConcolicConfig, ConcreteEVM, ConcreteTrace};
-pub use z3_backend::{Z3Solver, SolverBackend, SmtLibBackend, Z3NativeBackend};
+pub use smt::{SmtConfig, SmtResult, SmtSolver};
+pub use summaries::{
+    chainlink_freshness, erc20_transfer_postconditions, uniswap_constant_product, InterfaceKind,
+    SummaryRegistry,
+};
+pub use types::{
+    Address, ExecutionError, ExecutionState, ExecutionStatus, SymExpr, SymVarId, SymbolicValue,
+    U256,
+};
+pub use verification::{
+    prove_inductive, InductionProblem, InductionProof, InvariantSeverity, Transition,
+    VerificationResult, Verifier,
+};
+pub use vulnerabilities::{ScanResult, Vulnerability, VulnerabilityScanner};
+pub use z3_backend::{SmtLibBackend, SolverBackend, Z3NativeBackend, Z3Solver};
 
 /// The current version of the symbolic execution engine.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

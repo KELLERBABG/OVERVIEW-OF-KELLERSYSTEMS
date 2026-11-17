@@ -64,6 +64,23 @@ impl<'a> Parser<'a> {
         while self.eat(TokenKind::Semi) {}
     }
 
+    /// Fast-forward at parenthesis depth 0 until any `targets` token, `;`, or EOF.
+    fn skip_until_top_level(&mut self, targets: &[TokenKind]) {
+        let mut paren_depth = 0usize;
+        while self.peek_kind() != TokenKind::Eof {
+            let k = self.peek_kind().clone();
+            if paren_depth == 0 && (k == TokenKind::Semi || targets.contains(&k)) {
+                break;
+            }
+            match k {
+                TokenKind::LParen => paren_depth += 1,
+                TokenKind::RParen => paren_depth = paren_depth.saturating_sub(1),
+                _ => {}
+            }
+            self.next_token();
+        }
+    }
+
     /// Fast-forward until a statement terminator (`;`, `GO`, `/` or EOF).
     fn skip_until_semi(&mut self) {
         let mut paren_depth = 0;
@@ -588,8 +605,13 @@ impl<'a> Parser<'a> {
         let table_name = self.parse_ident().unwrap_or_else(|_| "unknown".to_string());
         let mut assignments = Vec::new();
 
+        if self.peek_kind() != TokenKind::Set {
+            self.skip_until_top_level(&[TokenKind::Set]);
+        }
+
         if self.eat(TokenKind::Set) {
             while self.peek_kind() != TokenKind::Where
+                && self.peek_kind() != TokenKind::From
                 && self.peek_kind() != TokenKind::Semi
                 && self.peek_kind() != TokenKind::Eof
             {
@@ -605,6 +627,10 @@ impl<'a> Parser<'a> {
                     break;
                 }
             }
+        }
+
+        if self.peek_kind() == TokenKind::From {
+            self.skip_until_top_level(&[TokenKind::Where]);
         }
 
         let mut where_clause = None;
@@ -626,6 +652,10 @@ impl<'a> Parser<'a> {
         self.next_token(); // consume DELETE
         let _ = self.eat(TokenKind::From);
         let table_name = self.parse_ident().unwrap_or_else(|_| "unknown".to_string());
+
+        if self.peek_kind() != TokenKind::Where {
+            self.skip_until_top_level(&[TokenKind::Where]);
+        }
 
         let mut where_clause = None;
         if self.eat(TokenKind::Where) {
@@ -1053,7 +1083,7 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_comparison_expr(&mut self) -> Expr {
-        let mut left = self.parse_additive_expr();
+        let mut left = self.parse_bitor_expr();
 
         // Check for IS [NOT] NULL
         if self.eat(TokenKind::Is) {
@@ -1103,9 +1133,9 @@ impl<'a> Parser<'a> {
         // Check for [NOT] BETWEEN low AND high
         if self.eat(TokenKind::Between) {
             let line = self.peek().line;
-            let low = self.parse_additive_expr();
+            let low = self.parse_bitor_expr();
             let _ = self.eat(TokenKind::And);
-            let high = self.parse_additive_expr();
+            let high = self.parse_bitor_expr();
             return Expr::Between {
                 expr: Box::new(left),
                 low: Box::new(low),
@@ -1130,7 +1160,7 @@ impl<'a> Parser<'a> {
 
         if let Some(bop) = op {
             self.next_token();
-            let right = self.parse_additive_expr();
+            let right = self.parse_bitor_expr();
             left = Expr::BinaryOp {
                 left: Box::new(left),
                 op: bop,
@@ -1139,6 +1169,59 @@ impl<'a> Parser<'a> {
             };
         }
 
+        left
+    }
+
+    fn parse_bitor_expr(&mut self) -> Expr {
+        let mut left = self.parse_bitand_expr();
+        while matches!(self.peek_kind(), TokenKind::Pipe) {
+            let line = self.peek().line;
+            self.next_token();
+            let right = self.parse_bitand_expr();
+            left = Expr::BinaryOp {
+                left: Box::new(left),
+                op: BinaryOpKind::BitOr,
+                right: Box::new(right),
+                line,
+            };
+        }
+        left
+    }
+
+    fn parse_bitand_expr(&mut self) -> Expr {
+        let mut left = self.parse_shift_expr();
+        while matches!(self.peek_kind(), TokenKind::Ampersand) {
+            let line = self.peek().line;
+            self.next_token();
+            let right = self.parse_shift_expr();
+            left = Expr::BinaryOp {
+                left: Box::new(left),
+                op: BinaryOpKind::BitAnd,
+                right: Box::new(right),
+                line,
+            };
+        }
+        left
+    }
+
+    fn parse_shift_expr(&mut self) -> Expr {
+        let mut left = self.parse_additive_expr();
+        while matches!(self.peek_kind(), TokenKind::Shl | TokenKind::Shr) {
+            let line = self.peek().line;
+            let tok = self.next_token();
+            let op = match tok.kind {
+                TokenKind::Shl => BinaryOpKind::Shl,
+                TokenKind::Shr => BinaryOpKind::Shr,
+                _ => unreachable!(),
+            };
+            let right = self.parse_additive_expr();
+            left = Expr::BinaryOp {
+                left: Box::new(left),
+                op,
+                right: Box::new(right),
+                line,
+            };
+        }
         left
     }
 

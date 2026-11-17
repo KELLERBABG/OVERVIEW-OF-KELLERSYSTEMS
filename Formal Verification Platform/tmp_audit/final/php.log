@@ -1,0 +1,2 @@
+[keller-audit] php: 16533 files (0 unparsed), 100877 functions, 142209/193659 obligations proved safe, 51450 findings (969 proved, 50481 possible)
+[keller-audit] report: C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/final/php.json

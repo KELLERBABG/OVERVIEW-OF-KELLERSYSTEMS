@@ -112,12 +112,11 @@ impl TaintAnalyzer {
     /// Check if a symbolic value is tainted.
     pub fn is_tainted(&self, value: &SymbolicValue) -> TaintStatus {
         match value {
-            SymbolicValue::Symbolic(id) => {
-                self.taint_map
-                    .get(&id.0)
-                    .copied()
-                    .unwrap_or(TaintStatus::Clean)
-            }
+            SymbolicValue::Symbolic(id) => self
+                .taint_map
+                .get(&id.0)
+                .copied()
+                .unwrap_or(TaintStatus::Clean),
             SymbolicValue::Expression(expr) => {
                 // Recursively check expression operands
                 match expr.as_ref() {
@@ -138,9 +137,14 @@ impl TaintAnalyzer {
                     | crate::types::SymExpr::Sload(a)
                     | crate::types::SymExpr::CalldataLoad(a) => self.is_tainted(a),
                     crate::types::SymExpr::Byte(_, a) => self.is_tainted(a),
+                    crate::types::SymExpr::Ite(c, a, b) => self
+                        .is_tainted(c)
+                        .combine(self.is_tainted(a))
+                        .combine(self.is_tainted(b)),
                     crate::types::SymExpr::Eq(a, b)
                     | crate::types::SymExpr::Lt(a, b)
-                    | crate::types::SymExpr::Gt(a, b) => {
+                    | crate::types::SymExpr::Gt(a, b)
+                    | crate::types::SymExpr::MappingSlot(a, b) => {
                         self.is_tainted(a).combine(self.is_tainted(b))
                     }
                 }
@@ -171,7 +175,42 @@ impl TaintAnalyzer {
     /// In the full implementation, this walks all states and checks
     /// if any tainted value reaches a sink.
     pub fn analyze(&mut self, states: &[ExecutionState]) -> Vec<TaintFlow> {
-        // Stub: returns any flows already recorded.
+        for state in states {
+            for byte in &state.calldata {
+                if let SymbolicValue::Symbolic(id) = byte {
+                    self.mark_tainted(id.0);
+                }
+            }
+            if let SymbolicValue::Symbolic(id) = &state.callvalue {
+                self.mark_tainted(id.0);
+            }
+            for event in &state.trace {
+                let sink = match event.opcode {
+                    0x55 => Some(TaintSink::Sstore),
+                    0xf1 | 0xf4 => Some(TaintSink::Call),
+                    _ => None,
+                };
+                if let Some(sink) = sink {
+                    for source in [TaintSource::Calldata, TaintSource::Callvalue] {
+                        let tainted = event.inputs.iter().any(|input| match source {
+                            TaintSource::Calldata => {
+                                state.calldata.iter().any(|byte| input.contains(byte))
+                            }
+                            TaintSource::Callvalue => input.contains(&state.callvalue),
+                            _ => false,
+                        });
+                        if tainted
+                            && !self
+                                .flows
+                                .iter()
+                                .any(|f| f.pc == event.pc && f.source == source && f.sink == sink)
+                        {
+                            self.record_flow(source, sink, event.pc, "Input influences a critical sink; authorization must be assessed separately".into());
+                        }
+                    }
+                }
+            }
+        }
         self.flows.clone()
     }
 }

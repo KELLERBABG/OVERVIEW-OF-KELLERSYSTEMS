@@ -33,8 +33,7 @@ impl PathConstraint {
 
     /// Add a condition with negation (for the not-taken branch).
     pub fn add_negated(&mut self, condition: SymbolicValue) {
-        // Simplified: in a full implementation this would properly negate
-        self.conditions.push(condition);
+        self.conditions.push(condition.is_zero());
     }
 
     /// Conjoin this path constraint with another.
@@ -103,11 +102,7 @@ impl ConstraintCollector {
 
     /// Fork the current path: record the not-taken branch as a new path
     /// and keep the taken branch as the current path.
-    pub fn fork_branch(
-        &mut self,
-        taken: SymbolicValue,
-        not_taken: SymbolicValue,
-    ) {
+    pub fn fork_branch(&mut self, taken: SymbolicValue, not_taken: SymbolicValue) {
         // The new separate path (not-taken)
         let mut fork_path = self.current_path.clone();
         fork_path.add_condition(not_taken);

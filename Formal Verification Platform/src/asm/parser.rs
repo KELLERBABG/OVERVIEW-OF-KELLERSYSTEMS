@@ -37,6 +37,35 @@ impl std::fmt::Display for ParseError {
 impl std::error::Error for ParseError {}
 
 /// Parser for assembly source text.
+/// Register spellings that are valid in a GNU assembler for some other architecture and
+/// impossible in x86_64/AArch64 AT&T or Intel syntax. 16-bit x86 names (`%sp`, `%bp`,
+/// `%ip`, `%cs`, ...) are deliberately absent, so real x86 code is never rejected.
+fn is_foreign_register(reg: &str) -> bool {
+    let Some(rest) = reg.strip_prefix('%') else {
+        return false;
+    };
+    if matches!(
+        rest,
+        "rp" | "dp" | "ret0" | "ret1" | "sar" | "psw" | "htab" | "fp" | "pc" | "ctr" | "lr"
+            | "xer" | "v0" | "v1" | "ra" | "gp" | "at"
+    ) {
+        return true;
+    }
+    let mut chars = rest.chars();
+    let (Some(head), Some(digit), None) = (chars.next(), chars.next(), chars.next()) else {
+        return false;
+    };
+    if !digit.is_ascii_digit() {
+        return false;
+    }
+    match head {
+        'g' | 'o' | 'l' | 'i' | 'a' | 't' | 's' | 'd' | 'v' => true,
+        // PowerPC/PA-RISC numbered registers; x86_64 only has %r8 and above.
+        'r' => matches!(digit, '0'..='7'),
+        _ => false,
+    }
+}
+
 pub struct Parser {
     pub arch: Arch,
     aliases: HashMap<String, String>,
@@ -50,6 +79,26 @@ impl Parser {
             aliases: HashMap::new(),
             next_offset: 0,
         }
+    }
+
+    /// Evidence that the file uses the x86 stack ABI (return address pushed onto the
+    /// stack). AT&T sources spell the stack-pointer registers `%rsp`/`%esp`, Intel ones
+    /// `rsp`/`esp`; link-register ABIs (AArch64 `sp`/`x30`, MIPS `sp`/`ra`, Alpha/CSKY/
+    /// RISC-V/m68k `sp`) never name them, so the vocabulary decides without guessing.
+    pub fn stack_return_address_on_stack(content: &str) -> bool {
+        for tok in content.split(|c: char| !(c.is_ascii_alphanumeric() || c == '%' || c == '_')) {
+            if let Some(name) = tok.strip_prefix('%') {
+                if matches!(
+                    name,
+                    "rsp" | "esp" | "rbp" | "ebp" | "rax" | "eax" | "rdi" | "edi" | "rsi" | "esi"
+                ) {
+                    return true;
+                }
+            } else if matches!(tok, "rsp" | "esp") {
+                return true;
+            }
+        }
+        false
     }
 
     /// Detect architecture from file path and content.
@@ -85,6 +134,39 @@ impl Parser {
         }
     }
 
+    /// Detect a source whose register vocabulary belongs to an instruction set this
+    /// verifier does not model (PA-RISC, SPARC, MIPS, PowerPC, s390, m68k, ...). Such a
+    /// file can be tokenised as x86_64 or AArch64, but every obligation derived from it
+    /// would be an artefact of the mis-mapping, so it must not be audited.
+    pub fn unsupported_isa(content: &str) -> Option<&'static str> {
+        let mut hits = 0usize;
+        for line in content.lines() {
+            let code = match line.find(['#', ';']) {
+                Some(p) => &line[..p],
+                None => line,
+            };
+            let code = match code.find("//") {
+                Some(p) => &code[..p],
+                None => code,
+            };
+            for tok in code.split(|c: char| {
+                c.is_whitespace() || c == ',' || c == '(' || c == ')' || c == ':' || c == '=' || c == '[' || c == ']'
+            }) {
+                if !tok.starts_with('%') || tok.len() < 3 {
+                    continue;
+                }
+                let r = tok.to_ascii_lowercase();
+                if is_foreign_register(&r) {
+                    hits += 1;
+                    if hits >= 3 {
+                        return Some("non-x86_64/AArch64 instruction set");
+                    }
+                }
+            }
+        }
+        None
+    }
+
     /// Parse a complete assembly source file into a list of Functions.
     pub fn parse_file(arch: Arch, content: &str) -> (Vec<Function>, usize) {
         let mut parser = Self::new(arch);
@@ -100,6 +182,7 @@ impl Parser {
         let mut current_instructions: Vec<Instruction> = Vec::new();
         let mut current_start_line = 1;
         let mut unparsed_lines = 0;
+        let mut macro_depth: usize = 0;
 
         for (line_no, line_text) in cleaned_lines {
             let line = line_text.trim();
@@ -107,15 +190,35 @@ impl Parser {
                 continue;
             }
 
-            // Check for ENTRY(name) or ENTRY_PKEY(name)
-            if let Some(name) = Self::extract_macro_call(line, "ENTRY")
-                .or_else(|| Self::extract_macro_call(line, "ENTRY_PKEY"))
-            {
+            // Track GNU as .macro ... .endm definitions and skip their unexpanded bodies
+            let first_tok = line
+                .split(|c: char| c.is_whitespace() || c == ',' || c == ';')
+                .next()
+                .unwrap_or("");
+            if first_tok.eq_ignore_ascii_case(".macro") {
+                macro_depth += 1;
+                continue;
+            }
+            if first_tok.eq_ignore_ascii_case(".endm") {
+                macro_depth = macro_depth.saturating_sub(1);
+                continue;
+            }
+            if macro_depth > 0 {
+                continue;
+            }
+
+            // Check for function entry macros: ENTRY(name), ENTRY_PKEY(name), GLOBAL(name), EALIGN(name, ...), etc.
+            if let Some(raw_name) = Self::extract_entry_macro(line) {
+                let name = self
+                    .aliases
+                    .get(&raw_name)
+                    .cloned()
+                    .unwrap_or(raw_name);
                 // Finalize previous function if non-empty
                 if !current_instructions.is_empty() {
-                    let name = current_func_name.take().unwrap_or_else(|| "<toplevel>".into());
+                    let prev_name = current_func_name.take().unwrap_or_else(|| "<toplevel>".into());
                     functions.push(Function {
-                        name,
+                        name: prev_name,
                         instructions: std::mem::take(&mut current_instructions),
                         start_line: current_start_line,
                     });
@@ -125,8 +228,8 @@ impl Parser {
                 continue;
             }
 
-            // Check for END(name)
-            if Self::extract_macro_call(line, "END").is_some() {
+            // Check for function end macros: END(name), ENDPROC(name), SYM_FUNC_END(name), PSEUDO_END(name), etc.
+            if Self::is_end_macro(line) {
                 if !current_instructions.is_empty() {
                     let name = current_func_name.take().unwrap_or_else(|| "<toplevel>".into());
                     functions.push(Function {
@@ -140,9 +243,12 @@ impl Parser {
 
             // Check for assembler directive: .type name, @function
             if line.starts_with(".type") {
-                if let Some((name, _)) = line.strip_prefix(".type").and_then(|s| s.split_once(',')) {
+                if let Some((name, kind)) = line.strip_prefix(".type").and_then(|s| s.split_once(',')) {
                     let name = name.trim().trim_start_matches('@').trim();
-                    if !name.is_empty() && current_func_name.is_none() {
+                    if !name.is_empty()
+                        && !kind.to_ascii_lowercase().contains("object")
+                        && current_func_name.is_none()
+                    {
                         current_func_name = Some(name.to_string());
                         current_start_line = line_no;
                     }
@@ -160,10 +266,17 @@ impl Parser {
             let mut remaining_code = line;
             if let Some((label_candidate, rest)) = line.split_once(':') {
                 let lbl = label_candidate.trim();
-                // Check if label is a valid identifier
-                if !lbl.is_empty() && !lbl.contains(' ') && !lbl.contains('"') && !lbl.contains('\'') {
+                let is_macro_local = lbl.starts_with("L(") || lbl.starts_with("L (");
+                // Check if label is a valid identifier or L(name) local label macro
+                if !lbl.is_empty()
+                    && (is_macro_local || !lbl.contains(' '))
+                    && !lbl.contains('"')
+                    && !lbl.contains('\'')
+                {
                     // Check if it's a global / function label vs a local branch label
-                    let is_local = lbl.starts_with(".L") || lbl.starts_with("L(") || lbl.chars().all(|c| c.is_ascii_digit());
+                    let is_local = lbl.starts_with(".L")
+                        || is_macro_local
+                        || lbl.chars().all(|c| c.is_ascii_digit());
                     if !is_local && !lbl.starts_with('.') {
                         // Start a new function if we didn't already have one, or if previous has instructions
                         if !current_instructions.is_empty() {
@@ -188,7 +301,7 @@ impl Parser {
             // Parse one or more statements on this line (separated by ';')
             for stmt in Self::split_statements(remaining_code) {
                 let s = stmt.trim();
-                if s.is_empty() || s.starts_with('.') {
+                if s.is_empty() || s.starts_with('.') || Self::is_ignored_macro_or_directive(s) {
                     continue;
                 }
 
@@ -244,19 +357,208 @@ impl Parser {
         stmts
     }
 
-    /// Extract macro call parameter, e.g. `ENTRY (foo)` -> `foo`.
+    /// Extract macro call parameter, e.g. `ENTRY (foo)` -> `foo`, `EALIGN(strcmp, 5, 0)` -> `strcmp`.
     fn extract_macro_call(line: &str, macro_name: &str) -> Option<String> {
-        let trimmed = line.trim();
-        if let Some(rest) = trimmed.strip_prefix(macro_name) {
-            let after = rest.trim();
-            if let Some(inner) = after.strip_prefix('(').and_then(|s| s.strip_suffix(')')) {
-                let name = inner.trim().trim_matches('"');
-                if !name.is_empty() {
-                    return Some(name.to_string());
+        let trimmed = line.trim().trim_end_matches(';').trim_end_matches(':').trim();
+        let rest = trimmed.strip_prefix(macro_name)?;
+        if !rest.starts_with('(') && !rest.starts_with(char::is_whitespace) {
+            return None;
+        }
+        let after = rest.trim();
+        let inner = after.strip_prefix('(')?.strip_suffix(')')?.trim();
+        if inner.is_empty() {
+            return None;
+        }
+        if let Some((outer_fn, rest_inner)) = inner.split_once('(') {
+            if let Some(args_str) = rest_inner.strip_suffix(')') {
+                let joined: String = args_str
+                    .split(',')
+                    .map(|p| p.trim().trim_matches('"'))
+                    .collect::<Vec<_>>()
+                    .join("");
+                if !joined.is_empty() {
+                    return Some(joined);
                 }
+            }
+            let outer = outer_fn.trim();
+            if !outer.is_empty() {
+                return Some(outer.to_string());
+            }
+        }
+        let first_arg = inner
+            .split(',')
+            .next()
+            .unwrap_or(inner)
+            .trim()
+            .trim_matches('"');
+        if !first_arg.is_empty() {
+            Some(first_arg.to_string())
+        } else {
+            None
+        }
+    }
+
+    fn extract_entry_macro(line: &str) -> Option<String> {
+        for m in &[
+            "ENTRY_TOCLESS",
+            "ENTRY_PKEY",
+            "ENTRY",
+            "EALIGN",
+            "GLOBAL",
+            "LEAF",
+            "LENTRY",
+            "SYM_FUNC_START_LOCAL",
+            "SYM_FUNC_START_WEAK",
+            "SYM_FUNC_START",
+            "WEAK",
+            "DEF_FN",
+        ] {
+            if let Some(name) = Self::extract_macro_call(line, m) {
+                return Some(name);
             }
         }
         None
+    }
+
+    fn is_end_macro(line: &str) -> bool {
+        for m in &[
+            "ENDPROC",
+            "END_GEN_TB",
+            "ENTRY_END",
+            "PSEUDO_END_NOERRNO",
+            "PSEUDO_END_ERRVAL",
+            "PSEUDO_END",
+            "SYSCALL_END_LABEL",
+            "SYM_FUNC_END",
+            "END",
+        ] {
+            if Self::extract_macro_call(line, m).is_some() {
+                return true;
+            }
+        }
+        false
+    }
+
+    fn is_ignored_macro_or_directive(stmt: &str) -> bool {
+        let s = stmt.trim();
+        let first = s
+            .split(|c: char| c.is_whitespace() || c == '(' || c == ',')
+            .next()
+            .unwrap_or("");
+        if first.is_empty() {
+            return true;
+        }
+        let lower = first.to_ascii_lowercase();
+        if lower.starts_with("cfi_")
+            || lower.ends_with("_hidden_def")
+            || lower.ends_with("_hidden_builtin_def")
+            || lower.ends_with("_hidden_weak")
+            || lower.ends_with("_hidden_ver")
+            || lower.ends_with("_hidden_data_def")
+            || lower.ends_with("_hidden_proto")
+        {
+            return true;
+        }
+        matches!(
+            lower.as_str(),
+            "weak_alias"
+                | "strong_alias"
+                | "weak_extern"
+                | "hidden_def"
+                | "hidden_weak"
+                | "hidden_ver"
+                | "versioned_symbol"
+                | "compat_symbol"
+                | "symbol_version"
+                | "default_symbol_version"
+                | "asm_size_directive"
+                | "asm_type_directive"
+                | "c_symbol_name"
+                | "align"
+                | "p2align"
+                | "call_mcount"
+                | "setup_pic_reg"
+                | "load_pic_reg"
+                | "end_init"
+                | "end_fini"
+                | "object_alias"
+        )
+    }
+
+    /// Check whether a file that produced 0 parsed functions actually contains unparsed
+    /// executable assembly instructions (ignoring preprocessor directives, comments,
+    /// `.macro`..`.endm` definitions, and metadata/header-only files).
+    pub fn has_unparsed_executable_code(_arch: Arch, content: &str, unparsed_lines: usize) -> bool {
+        if unparsed_lines == 0 {
+            return false;
+        }
+        let mut dummy_aliases = HashMap::new();
+        let cleaned = Self::strip_comments_and_preprocess(content, &mut dummy_aliases);
+        let mut macro_depth: usize = 0;
+        let mut mnemonic_lines = 0usize;
+
+        for (_line_no, line_text) in cleaned {
+            let line = line_text.trim();
+            if line.is_empty() {
+                continue;
+            }
+            let first_tok = line
+                .split(|c: char| c.is_whitespace() || c == ',' || c == ';')
+                .next()
+                .unwrap_or("");
+            if first_tok.eq_ignore_ascii_case(".macro") {
+                macro_depth += 1;
+                continue;
+            }
+            if first_tok.eq_ignore_ascii_case(".endm") {
+                macro_depth = macro_depth.saturating_sub(1);
+                continue;
+            }
+            if macro_depth > 0
+                || line.starts_with('.')
+                || Self::extract_entry_macro(line).is_some()
+                || Self::is_end_macro(line)
+                || Self::is_ignored_macro_or_directive(line)
+            {
+                continue;
+            }
+            let code = match line.split_once(':') {
+                Some((_, rest)) => rest.trim(),
+                None => line,
+            };
+            if code.is_empty() {
+                continue;
+            }
+            let mnem = code
+                .split(|c: char| c.is_whitespace() || c == ',')
+                .next()
+                .unwrap_or("")
+                .to_ascii_lowercase();
+            if matches!(
+                mnem.as_str(),
+                "mov"
+                    | "movq"
+                    | "movl"
+                    | "ret"
+                    | "push"
+                    | "pushq"
+                    | "pop"
+                    | "popq"
+                    | "add"
+                    | "addq"
+                    | "sub"
+                    | "subq"
+                    | "call"
+                    | "jmp"
+                    | "stp"
+                    | "ldp"
+                    | "bl"
+            ) {
+                mnemonic_lines += 1;
+            }
+        }
+
+        mnemonic_lines > 0
     }
 
     /// Preprocess content: strips /* ... */ comments across lines, handles // and # comments,
@@ -268,6 +570,7 @@ impl Parser {
 
         for (idx, raw_line) in content.lines().enumerate() {
             let line_no = idx + 1;
+            let raw_continues = raw_line.trim_end().ends_with('\\');
             let mut line = raw_line.to_string();
 
             // Handle block comments across lines
@@ -276,6 +579,9 @@ impl Parser {
                     line = line[end_idx + 2..].to_string();
                     in_block_comment = false;
                 } else {
+                    if in_continuation && !raw_continues {
+                        // Still inside a block comment opened during a macro continuation
+                    }
                     continue;
                 }
             }
@@ -297,10 +603,12 @@ impl Parser {
             }
 
             let trimmed = line.trim();
+            let line_continues =
+                raw_continues || trimmed.ends_with('\\') || (in_continuation && in_block_comment);
 
             // Handle multi-line macro continuation
             if in_continuation {
-                if !trimmed.ends_with('\\') {
+                if !line_continues {
                     in_continuation = false;
                 }
                 continue;
@@ -308,20 +616,34 @@ impl Parser {
 
             // Check for preprocessor line starting with '#'
             if trimmed.starts_with('#') {
-                if trimmed.ends_with('\\') {
+                if raw_continues || trimmed.ends_with('\\') {
                     in_continuation = true;
                 }
 
-                // Check for `#define NAME VALUE` register alias
+                // Check for `#define NAME VALUE` or `#undef NAME`
                 let after_hash = trimmed.strip_prefix('#').unwrap().trim();
-                if let Some(rest) = after_hash.strip_prefix("define") {
-                    let parts: Vec<&str> = rest.split_whitespace().collect();
-                    if parts.len() == 2 {
-                        let name = parts[0].trim();
-                        let val = parts[1].trim();
-                        // Only record if val looks like a register (e.g. x0, %rax, rdi)
-                        if val.starts_with('%') || val.starts_with('x') || val.starts_with('w') || val.starts_with('r') {
-                            aliases.insert(name.to_string(), val.to_string());
+                if let Some(rest) = after_hash.strip_prefix("undef") {
+                    if rest.starts_with(char::is_whitespace) {
+                        let name = rest.trim();
+                        aliases.remove(name);
+                    }
+                } else if let Some(rest) = after_hash.strip_prefix("define") {
+                    if rest.starts_with(char::is_whitespace) {
+                        let clean_rest = rest.trim().trim_end_matches('\\').trim();
+                        let parts: Vec<&str> = clean_rest.split_whitespace().collect();
+                        if parts.len() == 2 && !parts[0].contains('(') {
+                            let name = parts[0].trim();
+                            let val = parts[1].trim();
+                            // Record if val looks like a register (e.g. x0, %rax, rdi, sp)
+                            if val.starts_with('%')
+                                || val.starts_with('x')
+                                || val.starts_with('w')
+                                || val.starts_with('r')
+                                || Reg::parse(Arch::X86_64, val).is_some()
+                                || Reg::parse(Arch::AArch64, val).is_some()
+                            {
+                                aliases.insert(name.to_string(), val.to_string());
+                            }
                         }
                     }
                 }
@@ -423,10 +745,17 @@ impl Parser {
             s = inner.trim();
         }
 
-        // Apply preprocessor aliases
+        // Apply preprocessor aliases (including %ALIAS in AT&T syntax)
         let resolved: String;
         let s = if let Some(alias) = self.aliases.get(s) {
             resolved = alias.clone();
+            resolved.as_str()
+        } else if let Some(alias) = s.strip_prefix('%').and_then(|bare| self.aliases.get(bare)) {
+            resolved = if alias.starts_with('%') {
+                alias.clone()
+            } else {
+                format!("%{alias}")
+            };
             resolved.as_str()
         } else {
             s
@@ -494,15 +823,23 @@ impl Parser {
         };
 
         let parts: Vec<&str> = inner.split(',').map(|p| p.trim()).collect();
+        let resolve_reg = |token: &str| -> Option<Reg> {
+            Reg::parse(self.arch, token).or_else(|| {
+                let key = token.strip_prefix('%').unwrap_or(token);
+                self.aliases
+                    .get(key)
+                    .and_then(|mapped| Reg::parse(self.arch, mapped))
+            })
+        };
         let base_reg = match parts.first() {
             Some(&b) if !b.is_empty() => {
-                Reg::parse(self.arch, b).ok_or_else(|| ParseError::BadRegister(b.to_string()))?
+                resolve_reg(b).ok_or_else(|| ParseError::BadRegister(b.to_string()))?
             }
             _ => Reg::RSP,
         };
 
         let index_reg = parts.get(1).and_then(|&idx| {
-            if idx.is_empty() { None } else { Reg::parse(self.arch, idx) }
+            if idx.is_empty() { None } else { resolve_reg(idx) }
         });
 
         let scale = parts.get(2).and_then(|&sc| {
@@ -517,57 +854,101 @@ impl Parser {
         })
     }
 
-    /// Parse bracketed memory operand: `[reg + disp]` or `[reg, #disp]`.
+    /// Parse bracketed memory operand: `[reg + disp]`, `[base + index*scale + disp]`,
+    /// or `[reg, #disp]` / `[reg, idx, lsl #shift]`.
     fn parse_bracketed_mem(&self, inner: &str) -> Result<Operand, ParseError> {
         let inner = inner.trim();
 
-        // AArch64 comma-separated format: `sp, #16` or `x29, #8`
+        // AArch64 comma-separated format: `sp, #16`, `sp, x1`, or `sp, x1, lsl #3`
         if inner.contains(',') {
             let parts: Vec<&str> = inner.split(',').map(|p| p.trim()).collect();
             let base_str = parts[0];
             let base = Reg::parse(self.arch, base_str)
                 .ok_or_else(|| ParseError::BadRegister(base_str.to_string()))?;
 
-            let disp = if parts.len() > 1 {
-                let d_str = parts[1].trim_start_matches('#');
-                Self::try_parse_int(d_str).unwrap_or(0)
-            } else {
-                0
-            };
+            let mut disp: i64 = 0;
+            let mut index: Option<Reg> = None;
+            let mut scale: i64 = 1;
+
+            if parts.len() > 1 {
+                let p1 = parts[1];
+                if let Some(d_str) = p1.strip_prefix('#') {
+                    disp = Self::try_parse_int(d_str).unwrap_or(0);
+                } else if let Ok(v) = Self::try_parse_int(p1) {
+                    disp = v;
+                } else if let Some(idx_reg) = Reg::parse(self.arch, p1) {
+                    index = Some(idx_reg);
+                }
+            }
+
+            if parts.len() > 2 {
+                let p2 = parts[2].trim();
+                let lower = p2.to_ascii_lowercase();
+                if let Some(rest) = lower.strip_prefix("lsl") {
+                    let sh_str = rest.trim().trim_start_matches('#');
+                    if let Ok(sh) = Self::try_parse_int(sh_str) {
+                        if (0..=4).contains(&sh) {
+                            scale = 1i64 << sh;
+                        }
+                    }
+                }
+            }
 
             return Ok(Operand::Mem {
                 base,
                 disp,
-                index: None,
-                scale: 1,
+                index,
+                scale,
             });
         }
 
-        // Intel format: `rsp + 16` or `rsp - 8` or `rsp` or `rax + rdx*4 + 16`
-        if let Some((base_part, rest)) = inner.split_once('+') {
-            let base_str = base_part.trim();
-            let base = Reg::parse(self.arch, base_str)
-                .ok_or_else(|| ParseError::BadRegister(base_str.to_string()))?;
-            let disp = Self::try_parse_int(rest.trim()).unwrap_or(0);
-            return Ok(Operand::Mem {
-                base,
-                disp,
-                index: None,
-                scale: 1,
-            });
-        }
+        // Intel format: `[rsp]`, `[rsp + 16]`, `[rsp - 8]`, `[rsp + rcx*8 + 8]`, `[rax + rdx*4 - 4]`
+        let normalized = inner.replace('-', "+-");
+        let terms: Vec<&str> = normalized
+            .split('+')
+            .map(|t| t.trim())
+            .filter(|t| !t.is_empty())
+            .collect();
 
-        if let Some((base_part, rest)) = inner.split_once('-') {
-            let base_str = base_part.trim();
-            let base = Reg::parse(self.arch, base_str)
-                .ok_or_else(|| ParseError::BadRegister(base_str.to_string()))?;
-            let disp = -Self::try_parse_int(rest.trim()).unwrap_or(0);
-            return Ok(Operand::Mem {
-                base,
-                disp,
-                index: None,
-                scale: 1,
-            });
+        if terms.len() > 1 || normalized.contains('*') {
+            let mut base: Option<Reg> = None;
+            let mut index: Option<Reg> = None;
+            let mut scale: i64 = 1;
+            let mut disp: i64 = 0;
+
+            for term in terms {
+                if let Some((a, b)) = term.split_once('*') {
+                    let ta = a.trim();
+                    let tb = b.trim();
+                    if let Some(r) = Reg::parse(self.arch, ta) {
+                        index = Some(r);
+                        scale = Self::try_parse_int(tb).unwrap_or(1);
+                    } else if let Some(r) = Reg::parse(self.arch, tb) {
+                        index = Some(r);
+                        scale = Self::try_parse_int(ta).unwrap_or(1);
+                    }
+                } else if let Ok(v) = Self::try_parse_int(term) {
+                    disp = disp.saturating_add(v);
+                } else if let Some(r) = Reg::parse(self.arch, term) {
+                    if base.is_none() {
+                        base = Some(r);
+                    } else if index.is_none() {
+                        index = Some(r);
+                        scale = 1;
+                    }
+                } else {
+                    return Err(ParseError::BadRegister(term.to_string()));
+                }
+            }
+
+            if let Some(b) = base {
+                return Ok(Operand::Mem {
+                    base: b,
+                    disp,
+                    index,
+                    scale,
+                });
+            }
         }
 
         // Just [reg]

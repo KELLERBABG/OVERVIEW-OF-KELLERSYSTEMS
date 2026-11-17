@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "contract_hash": "27cda0bd8e567a1f9e2358e578fefbbbec3a964a7c84fd8c6aa6c65ff4deae9f",
+  "accepted": [
+    {
+      "fingerprint": "Access Control Bypass:pc9",
+      "name": "Access Control Bypass",
+      "pc": 9,
+      "severity": "High"
+    },
+    {
+      "fingerprint": "Read-Only Reentrancy:pc26",
+      "name": "Read-Only Reentrancy",
+      "pc": 26,
+      "severity": "High"
+    },
+    {
+      "fingerprint": "Unchecked Call Return:pc21",
+      "name": "Unchecked Call Return",
+      "pc": 21,
+      "severity": "Medium"
+    }
+  ]
+}

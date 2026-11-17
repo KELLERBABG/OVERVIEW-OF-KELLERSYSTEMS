@@ -1,0 +1,19 @@
+{
+  "language": "java",
+  "root": "tmp_audit/jprobe2",
+  "files_scanned": 1,
+  "files_unparsed": 0,
+  "functions_lowered": 1,
+  "obligations_total": 3,
+  "obligations_proved_safe": 2,
+  "findings": [
+    {
+      "file": "tmp_audit/jprobe2\\BoundedVuln.java",
+      "line": 5,
+      "class": "java-array-oob",
+      "verdict": "proved-defect",
+      "message": "Array index out of bounds on 'fixed' [Z3 witness: fixed.length=5, i=5]"
+    }
+  ],
+  "notes": []
+}

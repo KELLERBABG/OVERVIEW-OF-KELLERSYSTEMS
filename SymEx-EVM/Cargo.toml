@@ -13,7 +13,7 @@ repository = "https://github.com/your-org/symbolic-execution-engine"
 description = "A formal verification engine for smart contracts using abstract interpretation, symbolic execution, SMT solving, and vulnerability detection."
 
 [workspace.dependencies]
-z3 = "0.9"
+libloading = "0.8"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 clap = { version = "4", features = ["derive"] }

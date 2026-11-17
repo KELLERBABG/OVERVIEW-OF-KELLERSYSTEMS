@@ -1,386 +1,307 @@
-//! Z3 Direct Rust Bindings Integration
-//!
-//! Provides a high-performance SMT solver backend using the Z3 C API via `z3-sys`.
-//! This replaces SMT-LIB 2 string generation with direct solver calls for:
-//! - 10-100x faster constraint checking (no process spawning or string parsing)
-//! - Incremental solving (push/pop contexts for path exploration)
-//! - Model extraction for counter-example generation
-//! - Timeout handling via Z3's built-in timer
-//!
-//! ## Architecture
-//!
-//! ```text
-//! SmtSolver (high-level)
-//!     │
-//!     ├── Z3Backend (trait)
-//!     │       ├── Z3NativeBackend  (uses z3 crate / z3-sys)
-//!     │       └── SmtLibBackend    (fallback: string-based SMT-LIB)
-//!     │
-//!     └── translates SymbolicValue → Z3 AST
-//! ```
-
 use crate::path_constraints::PathConstraint;
+use crate::smt::{SmtModelValue, SmtResult, SmtSolver};
 use crate::types::SymbolicValue;
+use libloading::Library;
+use std::ffi::{c_char, c_uint, c_void, CStr, CString};
 
-/// A Z3-backed solver result.
+type Handle = *mut c_void;
+unsafe extern "C" fn ignore_z3_error(_: Handle, _: c_uint) {}
+
+pub(crate) fn solve_native(solver: &SmtSolver, constraint: &PathConstraint) -> SmtResult {
+    match native_query(solver, constraint) {
+        Ok(result) => result,
+        Err(error) => SmtResult::Error(error),
+    }
+}
+fn native_query(solver: &SmtSolver, constraint: &PathConstraint) -> Result<SmtResult, String> {
+    let path = std::env::var_os("SYMEX_Z3_LIBRARY").unwrap_or_else(|| {
+        if cfg!(target_os = "windows") {
+            "libz3.dll".into()
+        } else if cfg!(target_os = "macos") {
+            "libz3.dylib".into()
+        } else {
+            "libz3.so".into()
+        }
+    });
+    // The library owns every function pointer and outlives the Z3 context.
+    unsafe {
+        let library = Library::new(&path).map_err(|e| {
+            format!("Z3 unavailable: {e}; set SYMEX_Z3_LIBRARY to the native Z3 library")
+        })?;
+        macro_rules! symbol {
+            ($name:literal, $signature:ty) => {
+                *library
+                    .get::<$signature>(concat!($name, "\0").as_bytes())
+                    .map_err(|e| e.to_string())?
+            };
+        }
+        let mk_config = symbol!("Z3_mk_config", unsafe extern "C" fn() -> Handle);
+        let del_config = symbol!("Z3_del_config", unsafe extern "C" fn(Handle));
+        let set_param = symbol!(
+            "Z3_set_param_value",
+            unsafe extern "C" fn(Handle, *const c_char, *const c_char)
+        );
+        let mk_context = symbol!("Z3_mk_context", unsafe extern "C" fn(Handle) -> Handle);
+        let del_context = symbol!("Z3_del_context", unsafe extern "C" fn(Handle));
+        let set_handler = symbol!(
+            "Z3_set_error_handler",
+            unsafe extern "C" fn(Handle, unsafe extern "C" fn(Handle, c_uint))
+        );
+        let eval = symbol!(
+            "Z3_eval_smtlib2_string",
+            unsafe extern "C" fn(Handle, *const c_char) -> *const c_char
+        );
+        let get_error = symbol!("Z3_get_error_code", unsafe extern "C" fn(Handle) -> c_uint);
+        let query =
+            CString::new(solver.constraint_to_smt_lib(constraint)).map_err(|e| e.to_string())?;
+        let config = mk_config();
+        let timeout = CString::new(solver.config.timeout_ms.to_string()).unwrap();
+        set_param(config, c"timeout".as_ptr(), timeout.as_ptr());
+        let context = mk_context(config);
+        del_config(config);
+        if context.is_null() {
+            return Err("Z3 context initialization failed".into());
+        }
+        set_handler(context, ignore_z3_error);
+        let output = eval(context, query.as_ptr());
+        let response = if output.is_null() {
+            String::new()
+        } else {
+            CStr::from_ptr(output).to_string_lossy().into_owned()
+        };
+        let mut result = match response.trim() {
+            "unsat" => SmtResult::Unsat,
+            "unknown" => SmtResult::Unknown,
+            "sat" => SmtResult::Sat(Vec::new()),
+            _ => SmtResult::Error(format!("Z3 rejected query: {response}")),
+        };
+        if matches!(result, SmtResult::Sat(_)) && solver.config.produce_models {
+            let symbols = SmtSolver::symbols(constraint);
+            if !symbols.is_empty() {
+                let values = symbols
+                    .iter()
+                    .map(|id| format!("sym_{id}"))
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                let command = CString::new(format!("(get-value ({values}))")).unwrap();
+                let output = eval(context, command.as_ptr());
+                if output.is_null() {
+                    result = SmtResult::Error("Z3 returned no model".into());
+                } else {
+                    let text = CStr::from_ptr(output).to_string_lossy();
+                    let tokens: Vec<_> = text
+                        .split(|c: char| c.is_whitespace() || c == '(' || c == ')')
+                        .filter(|t| !t.is_empty())
+                        .collect();
+                    let model: Vec<_> = tokens
+                        .as_chunks::<2>()
+                        .0
+                        .iter()
+                        .filter(|pair| pair[0].starts_with("sym_") && pair[1].starts_with("#x"))
+                        .map(|pair| SmtModelValue {
+                            variable: pair[0].to_string(),
+                            value: pair[1].to_string(),
+                        })
+                        .collect();
+                    result = if model.len() == symbols.len() {
+                        SmtResult::Sat(model)
+                    } else {
+                        SmtResult::Error(format!("Unrecognized Z3 model: {text}"))
+                    };
+                }
+            }
+        }
+        if get_error(context) != 0 && !matches!(result, SmtResult::Error(_)) {
+            result = SmtResult::Error("Z3 reported an API error".into());
+        }
+        del_context(context);
+        Ok(result)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SolverResult {
-    /// Satisfiable with a model.
-    Sat(Vec<u8>), // serialized model bytes
-    /// Unsatisfiable.
+    Sat(Vec<u8>),
     Unsat,
-    /// Unknown / timeout.
     Unknown,
-    /// Error.
     Error(String),
 }
-
-/// Abstract backend trait for Z3 solver operations.
-/// Allows swapping between native Z3 bindings and SMT-LIB fallback.
 pub trait Z3Backend: std::fmt::Debug {
-    /// Create a new solver context.
     fn create_context(&mut self) -> Result<(), String>;
-
-    /// Assert a constraint in the current context.
     fn assert_constraint(&mut self, constraint: &SymbolicValue) -> Result<(), String>;
-
-    /// Check satisfiability of the current assertion stack.
     fn check_sat(&mut self) -> Result<SolverResult, String>;
-
-    /// Push a new assertion scope (for incremental solving).
     fn push(&mut self) -> Result<(), String>;
-
-    /// Pop the current assertion scope.
     fn pop(&mut self) -> Result<(), String>;
-
-    /// Get a concrete value for a symbolic variable from the model.
     fn get_model_value(&self, var_name: &str) -> Option<String>;
-
-    /// Reset the solver context entirely.
     fn reset(&mut self);
-
-    /// Set timeout in milliseconds.
     fn set_timeout(&mut self, ms: u64);
 }
-
-/// Native Z3 backend using the `z3` crate bindings.
-///
-/// When the `z3` feature is enabled, this directly calls the Z3 C API.
-/// Currently a stub that will be wired when the `z3` crate dependency is added.
 #[derive(Debug, Clone)]
 pub struct Z3NativeBackend {
-    /// Z3 context handle (will be `z3::Context`).
-    context_handle: u64,
-    /// Whether the context is initialized.
-    initialized: bool,
-    /// Timeout in milliseconds.
-    timeout_ms: u64,
+    solver: SmtSolver,
+    constraint: PathConstraint,
+    scopes: Vec<usize>,
+    model: Vec<SmtModelValue>,
 }
-
 impl Z3NativeBackend {
-    /// Create a new Z3 native backend.
     pub fn new(timeout_ms: u64) -> Self {
         Self {
-            context_handle: 0,
-            initialized: false,
-            timeout_ms,
+            solver: SmtSolver::new(crate::smt::SmtConfig {
+                timeout_ms,
+                ..Default::default()
+            }),
+            constraint: PathConstraint::new(),
+            scopes: Vec::new(),
+            model: Vec::new(),
         }
     }
 }
-
 impl Z3Backend for Z3NativeBackend {
     fn create_context(&mut self) -> Result<(), String> {
-        // In full implementation: `self.ctx = z3::Context::new(&z3::Config::new());`
-        self.initialized = true;
+        self.reset();
         Ok(())
     }
-
-    fn assert_constraint(&mut self, _constraint: &SymbolicValue) -> Result<(), String> {
-        // In full implementation: translate SymbolicValue → z3::Ast and assert
+    fn assert_constraint(&mut self, constraint: &SymbolicValue) -> Result<(), String> {
+        self.model.clear();
+        self.constraint.add_condition(constraint.clone());
         Ok(())
     }
-
     fn check_sat(&mut self) -> Result<SolverResult, String> {
-        // In full implementation: return solver.check() mapped to SolverResult
-        Ok(SolverResult::Unknown)
+        self.model.clear();
+        Ok(match self.solver.check_sat(&self.constraint) {
+            SmtResult::Sat(model) => {
+                self.model = model;
+                SolverResult::Sat(serde_json::to_vec(&self.model).map_err(|e| e.to_string())?)
+            }
+            SmtResult::Unsat => SolverResult::Unsat,
+            SmtResult::Unknown => SolverResult::Unknown,
+            SmtResult::Error(error) => SolverResult::Error(error),
+        })
     }
-
     fn push(&mut self) -> Result<(), String> {
-        // In full implementation: `solver.push()`
+        self.scopes.push(self.constraint.conditions.len());
         Ok(())
     }
-
     fn pop(&mut self) -> Result<(), String> {
-        // In full implementation: `solver.pop()`
+        let count = self.scopes.pop().ok_or("No solver scope to pop")?;
+        self.constraint.conditions.truncate(count);
+        self.model.clear();
         Ok(())
     }
-
-    fn get_model_value(&self, _var_name: &str) -> Option<String> {
-        // In full implementation: `solver.get_model()?.eval(var)`
-        None
+    fn get_model_value(&self, var_name: &str) -> Option<String> {
+        self.model
+            .iter()
+            .find(|v| v.variable == var_name)
+            .map(|v| v.value.clone())
     }
-
     fn reset(&mut self) {
-        self.initialized = false;
+        self.constraint = PathConstraint::new();
+        self.scopes.clear();
+        self.model.clear();
     }
-
     fn set_timeout(&mut self, ms: u64) {
-        self.timeout_ms = ms;
+        self.solver.config.timeout_ms = ms;
     }
 }
-
-/// Fallback SMT-LIB string-based backend (used when native Z3 bindings are unavailable).
 #[derive(Debug, Clone)]
 pub struct SmtLibBackend {
-    /// SMT-LIB 2 script buffer.
-    script: String,
-    /// Current assertion stack depth.
-    scope_depth: usize,
-    /// Timeout in milliseconds.
-    timeout_ms: u64,
+    native: Z3NativeBackend,
+    pub script: String,
 }
-
 impl SmtLibBackend {
-    /// Create a new SMT-LIB backend.
     pub fn new(timeout_ms: u64) -> Self {
-        let mut backend = Self {
-            script: String::new(),
-            scope_depth: 0,
-            timeout_ms,
-        };
-        backend.init_script();
-        backend
-    }
-
-    fn init_script(&mut self) {
-        self.script.clear();
-        self.script.push_str("(set-option :produce-models true)\n");
-        self.script
-            .push_str(&format!("(set-option :timeout {})\n", self.timeout_ms));
-        self.script
-            .push_str("(define-sort Word () (_ BitVec 256))\n\n");
-    }
-
-    /// Convert a SymbolicValue to SMT-LIB 2 syntax.
-    fn value_to_smt(&self, value: &SymbolicValue) -> String {
-        match value {
-            SymbolicValue::Concrete(u) => {
-                let bytes = u.to_be_bytes();
-                let mut hex = String::from("#x");
-                for b in &bytes {
-                    hex.push_str(&format!("{b:02x}"));
-                }
-                hex
-            }
-            SymbolicValue::Symbolic(id) => format!("sym_{}", id.0),
-            SymbolicValue::Expression(expr) => match expr.as_ref() {
-                crate::types::SymExpr::Add(a, b) => {
-                    format!("(bvadd {} {})", self.value_to_smt(a), self.value_to_smt(b))
-                }
-                crate::types::SymExpr::Sub(a, b) => {
-                    format!("(bvsub {} {})", self.value_to_smt(a), self.value_to_smt(b))
-                }
-                crate::types::SymExpr::Mul(a, b) => {
-                    format!("(bvmul {} {})", self.value_to_smt(a), self.value_to_smt(b))
-                }
-                crate::types::SymExpr::Div(a, b) => {
-                    format!("(bvudiv {} {})", self.value_to_smt(a), self.value_to_smt(b))
-                }
-                crate::types::SymExpr::Mod(a, b) => {
-                    format!("(bvurem {} {})", self.value_to_smt(a), self.value_to_smt(b))
-                }
-                crate::types::SymExpr::Eq(a, b) => {
-                    format!("(= {} {})", self.value_to_smt(a), self.value_to_smt(b))
-                }
-                crate::types::SymExpr::Lt(a, b) => {
-                    format!("(bvult {} {})", self.value_to_smt(a), self.value_to_smt(b))
-                }
-                crate::types::SymExpr::Gt(a, b) => {
-                    format!("(bvugt {} {})", self.value_to_smt(a), self.value_to_smt(b))
-                }
-                crate::types::SymExpr::And(a, b) => {
-                    format!("(bvand {} {})", self.value_to_smt(a), self.value_to_smt(b))
-                }
-                crate::types::SymExpr::Or(a, b) => {
-                    format!("(bvor {} {})", self.value_to_smt(a), self.value_to_smt(b))
-                }
-                crate::types::SymExpr::Xor(a, b) => {
-                    format!("(bvxor {} {})", self.value_to_smt(a), self.value_to_smt(b))
-                }
-                crate::types::SymExpr::Not(a) => format!("(bvnot {})", self.value_to_smt(a)),
-                crate::types::SymExpr::Shl(a, b) => {
-                    format!("(bvshl {} {})", self.value_to_smt(a), self.value_to_smt(b))
-                }
-                crate::types::SymExpr::Shr(a, b) => {
-                    format!("(bvlshr {} {})", self.value_to_smt(a), self.value_to_smt(b))
-                }
-                crate::types::SymExpr::Byte(n, a) => {
-                    format!(
-                        "((_ extract {} {}) {})",
-                        (n * 8 + 7),
-                        (n * 8),
-                        self.value_to_smt(a)
-                    )
-                }
-                crate::types::SymExpr::Keccak256(a) => {
-                    // Keccak256 as an uninterpreted function to avoid bit-blasting
-                    format!("(_keccak256 {})", self.value_to_smt(a))
-                }
-                crate::types::SymExpr::Sload(a) => {
-                    format!("(sload {})", self.value_to_smt(a))
-                }
-                crate::types::SymExpr::CalldataLoad(a) => {
-                    format!("(calldataload {})", self.value_to_smt(a))
-                }
-            },
+        Self {
+            native: Z3NativeBackend::new(timeout_ms),
+            script: format!("(set-option :timeout {timeout_ms})\n"),
         }
     }
 }
-
 impl Z3Backend for SmtLibBackend {
     fn create_context(&mut self) -> Result<(), String> {
-        self.init_script();
-        Ok(())
+        self.native.create_context()
     }
-
-    fn assert_constraint(&mut self, constraint: &SymbolicValue) -> Result<(), String> {
-        let smt = self.value_to_smt(constraint);
-        self.script.push_str(&format!("(assert {})\n", smt));
-        Ok(())
+    fn assert_constraint(&mut self, c: &SymbolicValue) -> Result<(), String> {
+        self.native.assert_constraint(c)
     }
-
     fn check_sat(&mut self) -> Result<SolverResult, String> {
-        self.script.push_str("(check-sat)\n(get-model)\n");
-        // In full implementation: spawn Z3 process, parse stdout
-        Ok(SolverResult::Unknown)
+        self.script = self
+            .native
+            .solver
+            .constraint_to_smt_lib(&self.native.constraint);
+        self.native.check_sat()
     }
-
     fn push(&mut self) -> Result<(), String> {
-        self.script.push_str("(push 1)\n");
-        self.scope_depth += 1;
-        Ok(())
+        self.native.push()
     }
-
     fn pop(&mut self) -> Result<(), String> {
-        if self.scope_depth > 0 {
-            self.script.push_str("(pop 1)\n");
-            self.scope_depth -= 1;
-        }
-        Ok(())
+        self.native.pop()
     }
-
-    fn get_model_value(&self, _var_name: &str) -> Option<String> {
-        None
+    fn get_model_value(&self, name: &str) -> Option<String> {
+        self.native.get_model_value(name)
     }
-
     fn reset(&mut self) {
-        self.scope_depth = 0;
-        self.init_script();
+        self.native.reset();
+        self.script.clear();
     }
-
     fn set_timeout(&mut self, ms: u64) {
-        self.timeout_ms = ms;
+        self.native.set_timeout(ms);
     }
 }
-
-/// High-level Z3 solver wrapper that delegates to the configured backend.
-#[derive(Debug, Clone)]
-pub struct Z3Solver {
-    /// The underlying backend (native or SMT-LIB).
-    pub backend: SolverBackend,
-    /// Whether incremental solving is enabled.
-    pub incremental: bool,
-}
-
-/// Which solver backend to use.
 #[derive(Debug, Clone)]
 pub enum SolverBackend {
-    /// Native Z3 C API bindings (z3 crate).
     Native(Z3NativeBackend),
-    /// SMT-LIB 2 string-based (process-spawning Z3).
     SmtLib(SmtLibBackend),
 }
-
+#[derive(Debug, Clone)]
+pub struct Z3Solver {
+    pub backend: SolverBackend,
+    pub incremental: bool,
+}
 impl Z3Solver {
-    /// Create a new Z3 solver with the native backend.
-    pub fn new_native(timeout_ms: u64) -> Self {
+    pub fn new_native(ms: u64) -> Self {
         Self {
-            backend: SolverBackend::Native(Z3NativeBackend::new(timeout_ms)),
+            backend: SolverBackend::Native(Z3NativeBackend::new(ms)),
             incremental: true,
         }
     }
-
-    /// Create a new Z3 solver with the SMT-LIB fallback backend.
-    pub fn new_smt_lib(timeout_ms: u64) -> Self {
+    pub fn new_smt_lib(ms: u64) -> Self {
         Self {
-            backend: SolverBackend::SmtLib(SmtLibBackend::new(timeout_ms)),
+            backend: SolverBackend::SmtLib(SmtLibBackend::new(ms)),
             incremental: true,
         }
     }
-
-    /// Check satisfiability of a path constraint.
-    pub fn check(&mut self, constraint: &PathConstraint) -> SolverResult {
+    fn backend_mut(&mut self) -> &mut dyn Z3Backend {
         match &mut self.backend {
-            SolverBackend::Native(backend) => {
-                let _ = backend.create_context();
-                if constraint.conditions.is_empty() {
-                    return SolverResult::Sat(Vec::new());
-                }
-                // Stub — native integration pending z3 crate dependency
-                SolverResult::Unknown
-            }
-            SolverBackend::SmtLib(backend) => {
-                let _ = backend.create_context();
-                for cond in &constraint.conditions {
-                    let _ = backend.assert_constraint(cond);
-                }
-                backend.check_sat().unwrap_or(SolverResult::Unknown)
-            }
+            SolverBackend::Native(b) => b,
+            SolverBackend::SmtLib(b) => b,
         }
     }
-
-    /// Push a scope for incremental solving.
+    pub fn check(&mut self, constraint: &PathConstraint) -> SolverResult {
+        let backend = self.backend_mut();
+        if let Err(error) = backend.create_context() {
+            return SolverResult::Error(error);
+        }
+        for condition in &constraint.conditions {
+            if let Err(error) = backend.assert_constraint(condition) {
+                return SolverResult::Error(error);
+            }
+        }
+        backend.check_sat().unwrap_or_else(SolverResult::Error)
+    }
     pub fn push(&mut self) {
         if self.incremental {
-            match &mut self.backend {
-                SolverBackend::Native(b) => { let _ = b.push(); }
-                SolverBackend::SmtLib(b) => { let _ = b.push(); }
-            }
+            let _ = self.backend_mut().push();
         }
     }
-
-    /// Pop a scope for incremental solving.
     pub fn pop(&mut self) {
         if self.incremental {
-            match &mut self.backend {
-                SolverBackend::Native(b) => { let _ = b.pop(); }
-                SolverBackend::SmtLib(b) => { let _ = b.pop(); }
-            }
+            let _ = self.backend_mut().pop();
         }
     }
-
-    /// Get the SMT-LIB 2 script (for debugging).
     pub fn get_script(&self) -> Option<&str> {
         match &self.backend {
             SolverBackend::SmtLib(b) => Some(&b.script),
             _ => None,
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_smt_lib_backend_context() {
-        let backend = SmtLibBackend::new(1000);
-        assert!(backend.script.contains("(set-option :timeout 1000)"));
-    }
-
-    #[test]
-    fn test_z3_solver_create() {
-        let solver = Z3Solver::new_smt_lib(5000);
-        assert!(solver.incremental);
     }
 }

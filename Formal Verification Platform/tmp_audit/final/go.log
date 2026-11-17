@@ -1,0 +1,2 @@
+[keller-audit] go: 494 files (0 unparsed), 1304 functions, 695/1758 obligations proved safe, 1063 findings (21 proved, 1042 possible)
+[keller-audit] report: C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/final/go.json

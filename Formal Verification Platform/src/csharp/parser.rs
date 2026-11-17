@@ -935,7 +935,7 @@ impl Parser {
         while !self.check(&Tok::Eof) {
             // Attributes before usings/namespace
             if self.check(&Tok::LBracket) {
-                self.skip_attribute();
+                let _ = self.skip_attribute();
                 continue;
             }
 
@@ -1011,24 +1011,48 @@ impl Parser {
         name
     }
 
-    fn skip_attribute(&mut self) {
+    /// Skips an attribute list `[Foo, Bar(1)]` and returns the attribute names it saw,
+    /// so callers can keep framework contracts such as `[SetUp]` or `[TestInitialize]`.
+    fn skip_attribute(&mut self) -> Vec<String> {
+        let mut names = Vec::new();
         if self.match_tok(&Tok::LBracket) {
             let mut depth = 1;
+            // The attribute name is the first identifier of each comma-separated element.
+            let mut expect_name = true;
             while depth > 0 && !self.check(&Tok::Eof) {
-                match self.advance().kind {
-                    Tok::LBracket => depth += 1,
+                let tok = self.advance();
+                match tok.kind {
+                    Tok::LBracket => {
+                        depth += 1;
+                        expect_name = depth == 1;
+                    }
                     Tok::RBracket => depth -= 1,
-                    _ => {}
+                    Tok::Comma if depth == 1 => expect_name = true,
+                    Tok::Ident(ref name) if expect_name && depth == 1 => {
+                        let simple = name.rsplit('.').next().unwrap_or(name).to_string();
+                        names.push(simple);
+                        expect_name = false;
+                    }
+                    _ => {
+                        if expect_name && depth == 1 {
+                            // Non-identifier keyword or literal starts an attribute element;
+                            // nothing more to record for it.
+                            expect_name = false;
+                        }
+                    }
                 }
             }
         }
+        names
     }
 
     fn parse_modifiers(&mut self) -> Vec<String> {
         let mut mods = Vec::new();
         loop {
             if self.check(&Tok::LBracket) {
-                self.skip_attribute();
+                for name in self.skip_attribute() {
+                    mods.push(format!("@{name}"));
+                }
                 continue;
             }
             match self.peek() {
@@ -1745,7 +1769,7 @@ impl Parser {
 
             // Param attributes: [NotNull]
             if self.check(&Tok::LBracket) {
-                self.skip_attribute();
+                let _ = self.skip_attribute();
             }
 
             loop {
@@ -2991,6 +3015,38 @@ impl Parser {
             }
 
             return Ok(Expr::Ident(name, loc));
+        }
+
+        // Predefined keyword types used in static member access (e.g. string.IsNullOrEmpty(s), int.MaxValue)
+        if self.peek_next() == &Tok::Dot {
+            let kw_name = match self.peek() {
+                Tok::StringKw => Some("string"),
+                Tok::IntKw => Some("int"),
+                Tok::Long => Some("long"),
+                Tok::Short => Some("short"),
+                Tok::Byte => Some("byte"),
+                Tok::Sbyte => Some("sbyte"),
+                Tok::Uint => Some("uint"),
+                Tok::Ulong => Some("ulong"),
+                Tok::Ushort => Some("ushort"),
+                Tok::FloatKw => Some("float"),
+                Tok::Double => Some("double"),
+                Tok::Decimal => Some("decimal"),
+                Tok::Bool => Some("bool"),
+                Tok::CharKw => Some("char"),
+                Tok::Object => Some("object"),
+                _ => None,
+            };
+            if let Some(name) = kw_name {
+                self.advance();
+                return Ok(Expr::Ident(name.to_string(), loc));
+            }
+        }
+
+        // Throw expression (e.g. x ?? throw new ArgumentNullException(nameof(x)))
+        if self.match_tok(&Tok::Throw) {
+            let expr = self.parse_expr()?;
+            return Ok(Expr::ThrowExpr(Box::new(expr), loc));
         }
 
         Err(format!(

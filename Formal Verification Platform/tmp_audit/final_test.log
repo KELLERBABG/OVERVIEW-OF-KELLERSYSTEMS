@@ -1,0 +1,843 @@
+warning: unused import: `PathBuf`
+ --> src\bash\mod.rs:2:23
+  |
+2 | use std::path::{Path, PathBuf};
+  |                       ^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unreachable expression
+    --> src\go\lower.rs:2491:29
+     |
+2490 |   ...                   return Interval::new(0, INTERVAL_MAX);
+     |                         ------------------------------------- any code following this expression is unreachable
+2491 | / ...                   if let Some(len_iv) = env.len_intervals.get(&s_key) {
+2492 | | ...                       return len_iv.clone();
+2493 | | ...                   }
+     | |_______________________^ unreachable expression
+     |
+     = note: `#[warn(unreachable_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: variable does not need to be mutable
+   --> src\csharp\lower.rs:557:13
+    |
+557 |         let mut seed = |params: &[Param], type_env: &Env| {
+    |             ----^^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `l`
+    --> src\dart\mod.rs:1609:22
+     |
+1609 |         if let Some((l, r)) = e.split_once(" % ") {
+     |                      ^ help: if this is intentional, prefix it with an underscore: `_l`
+     |
+     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `depth` is never read
+   --> src\r\mod.rs:284:21
+    |
+284 |                     depth -= 1;
+    |                     ^^^^^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `j` is never read
+   --> src\r\mod.rs:285:21
+    |
+285 |                     j += 1;
+    |                     ^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: value assigned to `j` is never read
+   --> src\r\mod.rs:296:17
+    |
+296 |                 j += 1; break;
+    |                 ^^^^^^
+    |
+    = help: maybe it is overwritten before being read?
+
+warning: unused variable: `n`
+   --> src\r\mod.rs:418:33
+    |
+418 |                     if let Some(n) = parse_integer(arg_trimmed) {
+    |                                 ^ help: if this is intentional, prefix it with an underscore: `_n`
+
+warning: unused variable: `inner`
+   --> src\r\mod.rs:436:21
+    |
+436 |                 let inner = inner.trim();
+    |                     ^^^^^ help: if this is intentional, prefix it with an underscore: `_inner`
+
+warning: variable does not need to be mutable
+    --> src\r\mod.rs:1204:13
+     |
+1204 |         let mut env = REnv {
+     |             ----^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: variable does not need to be mutable
+    --> src\r\mod.rs:1218:13
+     |
+1218 |         let mut env2 = REnv {
+     |             ----^^^^
+     |             |
+     |             help: remove this `mut`
+
+warning: value assigned to `then_env` is never read
+   --> src\scala\mod.rs:566:44
+    |
+566 |                         let mut then_env = env.clone();
+    |                                            ^^^^^^^^^^^ this value is reassigned later and never used
+567 |                         let mut else_env = env.clone();
+568 |                         then_env = self.check_condition(cond_part, &env, ln);
+    |                         -------- `then_env` is overwritten here before the previous value is read
+
+warning: unreachable pattern
+    --> src\typescript\lower.rs:1808:21
+     |
+1808 |                     _ => {}
+     |                     ^ no value can reach this
+     |
+note: multiple earlier patterns match some of the same values
+    --> src\typescript\lower.rs:1808:21
+     |
+1766 |                     Some(NullState::DefinitelyNonNull) => {
+     |                     ---------------------------------- matches some of the same values
+...
+1772 |                     Some(NullState::DefinitelyNull) => {
+     |                     ------------------------------- matches some of the same values
+...
+1781 |                     Some(NullState::DefinitelyUndefined) => {
+     |                     ------------------------------------ matches some of the same values
+...
+1792 |                     None => {
+     |                     ---- matches some of the same values
+...
+1808 |                     _ => {}
+     |                     ^ ...and 1 other patterns collectively make this unreachable
+     = note: `#[warn(unreachable_patterns)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `name`
+  --> src\zig\mod.rs:81:17
+   |
+81 | ...   let name = line.trim_start().trim_start_matches("pub ").trim_start_matches("fn ").split_whitespace().next().unwrap_or("").to_s...
+   |           ^^^^ help: if this is intentional, prefix it with an underscore: `_name`
+
+warning: variable does not need to be mutable
+   --> src\bash\mod.rs:161:13
+    |
+161 |         let mut in_multiline_double = false;
+    |             ----^^^^^^^^^^^^^^^^^^^
+    |             |
+    |             help: remove this `mut`
+
+warning: unused variable: `in_multiline_double`
+   --> src\bash\mod.rs:161:13
+    |
+161 |         let mut in_multiline_double = false;
+    |             ^^^^^^^^^^^^^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_in_multiline_double`
+
+warning: variable does not need to be mutable
+  --> src\vir\portfolio.rs:59:9
+   |
+59 |     let mut push = |p: PathBuf, roots: &mut Vec<PathBuf>| {
+   |         ----^^^^
+   |         |
+   |         help: remove this `mut`
+
+warning: type `RFunction` is more private than the item `r::RAnalyzer::analyze_function`
+   --> src\r\mod.rs:335:5
+    |
+335 |     pub fn analyze_function(&mut self, func: &RFunction) {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method `r::RAnalyzer::analyze_function` is reachable at visibility `pub(crate)`
+    |
+note: but type `RFunction` is only usable at visibility `pub(self)`
+   --> src\r\mod.rs:86:1
+    |
+ 86 | struct RFunction {
+    | ^^^^^^^^^^^^^^^^
+    = note: `#[warn(private_interfaces)]` on by default
+
+warning: type `r::REnv` is more private than the item `r::RAnalyzer::analyze_block`
+   --> src\r\mod.rs:344:5
+    |
+344 |     pub fn analyze_block(&mut self, lines: &[(usize, String)], mut env: REnv) {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method `r::RAnalyzer::analyze_block` is reachable at visibility `pub(crate)`
+    |
+note: but type `r::REnv` is only usable at visibility `pub(self)`
+   --> src\r\mod.rs:77:1
+    |
+ 77 | struct REnv {
+    | ^^^^^^^^^^^
+
+warning: type `r::REnv` is more private than the item `r::RAnalyzer::update_state`
+   --> src\r\mod.rs:398:5
+    |
+398 |     pub fn update_state(&self, stmt: &str, env: &mut REnv) {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method `r::RAnalyzer::update_state` is reachable at visibility `pub(crate)`
+    |
+note: but type `r::REnv` is only usable at visibility `pub(self)`
+   --> src\r\mod.rs:77:1
+    |
+ 77 | struct REnv {
+    | ^^^^^^^^^^^
+
+warning: type `r::REnv` is more private than the item `r::RAnalyzer::eval_interval`
+   --> src\r\mod.rs:472:5
+    |
+472 |     pub fn eval_interval(&self, expr: &str, env: &REnv) -> Interval {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method `r::RAnalyzer::eval_interval` is reachable at visibility `pub(crate)`
+    |
+note: but type `r::REnv` is only usable at visibility `pub(self)`
+   --> src\r\mod.rs:77:1
+    |
+ 77 | struct REnv {
+    | ^^^^^^^^^^^
+
+warning: type `r::Interval` is more private than the item `r::RAnalyzer::eval_interval`
+   --> src\r\mod.rs:472:5
+    |
+472 |     pub fn eval_interval(&self, expr: &str, env: &REnv) -> Interval {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method `r::RAnalyzer::eval_interval` is reachable at visibility `pub(crate)`
+    |
+note: but type `r::Interval` is only usable at visibility `pub(self)`
+   --> src\r\mod.rs:22:1
+    |
+ 22 | struct Interval {
+    | ^^^^^^^^^^^^^^^
+
+warning: type `ZigFunction` is more private than the item `zig::ZigAnalyzer::analyze_function`
+   --> src\zig\mod.rs:137:5
+    |
+137 |     pub fn analyze_function(&mut self, func: &ZigFunction) {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method `zig::ZigAnalyzer::analyze_function` is reachable at visibility `pub(crate)`
+    |
+note: but type `ZigFunction` is only usable at visibility `pub(self)`
+   --> src\zig\mod.rs:42:1
+    |
+ 42 | struct ZigFunction {
+    | ^^^^^^^^^^^^^^^^^^
+
+warning: type `ZigEnv` is more private than the item `zig::ZigAnalyzer::analyze_block`
+   --> src\zig\mod.rs:156:5
+    |
+156 |     pub fn analyze_block(&mut self, lines: &[(usize, String)], mut env: ZigEnv) {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method `zig::ZigAnalyzer::analyze_block` is reachable at visibility `pub(crate)`
+    |
+note: but type `ZigEnv` is only usable at visibility `pub(self)`
+   --> src\zig\mod.rs:32:1
+    |
+ 32 | struct ZigEnv {
+    | ^^^^^^^^^^^^^
+
+warning: type `ZigEnv` is more private than the item `zig::ZigAnalyzer::update_state`
+   --> src\zig\mod.rs:212:5
+    |
+212 |     pub fn update_state(&self, stmt: &str, env: &mut ZigEnv) {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method `zig::ZigAnalyzer::update_state` is reachable at visibility `pub(crate)`
+    |
+note: but type `ZigEnv` is only usable at visibility `pub(self)`
+   --> src\zig\mod.rs:32:1
+    |
+ 32 | struct ZigEnv {
+    | ^^^^^^^^^^^^^
+
+warning: type `ZigEnv` is more private than the item `zig::ZigAnalyzer::eval_interval`
+   --> src\zig\mod.rs:275:5
+    |
+275 |     pub fn eval_interval(&self, expr: &str, env: &ZigEnv) -> Interval {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method `zig::ZigAnalyzer::eval_interval` is reachable at visibility `pub(crate)`
+    |
+note: but type `ZigEnv` is only usable at visibility `pub(self)`
+   --> src\zig\mod.rs:32:1
+    |
+ 32 | struct ZigEnv {
+    | ^^^^^^^^^^^^^
+
+warning: type `zig::Interval` is more private than the item `zig::ZigAnalyzer::eval_interval`
+   --> src\zig\mod.rs:275:5
+    |
+275 |     pub fn eval_interval(&self, expr: &str, env: &ZigEnv) -> Interval {
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method `zig::ZigAnalyzer::eval_interval` is reachable at visibility `pub(crate)`
+    |
+note: but type `zig::Interval` is only usable at visibility `pub(self)`
+   --> src\zig\mod.rs:17:1
+    |
+ 17 | struct Interval { min: i64, max: i64 }
+    | ^^^^^^^^^^^^^^^
+
+warning: field `name` is never read
+  --> src\r\mod.rs:87:5
+   |
+86 | struct RFunction {
+   |        --------- field in this struct
+87 |     name: String,
+   |     ^^^^
+   |
+   = note: `RFunction` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: associated function `new` is never used
+   --> src\r\mod.rs:312:12
+    |
+311 | impl RAnalyzer {
+    | -------------- associated function in this implementation
+312 |     pub fn new(file: String) -> Self {
+    |            ^^^
+
+warning: variants `DefinitelyNull` and `Unknown` are never constructed
+  --> src\zig\mod.rs:14:18
+   |
+14 | enum NullState { DefinitelyNull, Nullable, NonNull, Unknown }
+   |      ---------   ^^^^^^^^^^^^^^                     ^^^^^^^
+   |      |
+   |      variants in this enum
+   |
+   = note: `NullState` has derived impls for the traits `Clone` and `Debug`, but these are intentionally ignored during dead code analysis
+
+warning: function `strip_zig_comments` is never used
+  --> src\zig\mod.rs:66:4
+   |
+66 | fn strip_zig_comments(src: &str) -> Vec<(usize, String)> {
+   |    ^^^^^^^^^^^^^^^^^^
+
+warning: method `is_non_negative` is never used
+  --> src\lua\mod.rs:32:12
+   |
+12 | impl Interval {
+   | ------------- method in this implementation
+...
+32 |     pub fn is_non_negative(&self) -> bool {
+   |            ^^^^^^^^^^^^^^^
+
+warning: variant `Unknown` is never constructed
+  --> src\lua\mod.rs:39:5
+   |
+38 | pub enum NullState {
+   |          --------- variant in this enum
+39 |     Unknown,
+   |     ^^^^^^^
+   |
+   = note: `NullState` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: variants `Unknown` and `Table` are never constructed
+  --> src\lua\mod.rs:46:5
+   |
+45 | pub enum LuaType {
+   |          ------- variants in this enum
+46 |     Unknown,
+   |     ^^^^^^^
+...
+50 |     Table,
+   |     ^^^^^
+   |
+   = note: `LuaType` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: fields `name` and `start_line` are never read
+  --> src\lua\mod.rs:62:9
+   |
+61 | pub struct LuaFunc {
+   |            ------- fields in this struct
+62 |     pub name: String,
+   |         ^^^^
+63 |     pub start_line: usize,
+   |         ^^^^^^^^^^
+
+warning: fields `name` and `start_line` are never read
+ --> src\bash\mod.rs:7:9
+  |
+6 | pub struct BashFunc {
+  |            -------- fields in this struct
+7 |     pub name: String,
+  |         ^^^^
+8 |     pub start_line: usize,
+  |         ^^^^^^^^^^
+
+warning: field `start_line` is never read
+ --> src\powershell\mod.rs:9:9
+  |
+7 | pub struct PsFunc {
+  |            ------ field in this struct
+8 |     pub name: String,
+9 |     pub start_line: usize,
+  |         ^^^^^^^^^^
+
+warning: `keller-verify` (bin "keller-verify" test) generated 37 warnings (run `cargo fix --bin "keller-verify" -p keller-verify --tests` to apply 11 suggestions)
+    Finished `release` profile [optimized] target(s) in 0.18s
+     Running unittests src\bin\cargo-keller.rs (target\release\deps\cargo_keller-acb03e1d67c89d63.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\bin\keller-env.rs (target\release\deps\keller_env-cd3ce57ecb4b9c2b.exe)
+
+running 21 tests
+test host_env::tests::a_broken_install_is_skipped_rather_than_replaced_by_another_release ... ok
+test host_env::tests::a_compiler_rustup_did_not_install_has_no_toolchain_to_select ... ok
+test host_env::tests::current_wins_over_the_siblings ... ok
+test host_env::tests::a_shell_assignment_cannot_be_talked_into_ending_early ... ok
+test host_env::tests::a_solver_already_on_path_is_used_and_needs_no_addition ... ok
+test host_env::tests::a_solver_that_does_not_start_is_skipped_for_the_next_candidate ... ok
+test host_env::tests::a_missing_driver_directory_is_a_warning_and_not_a_path_entry ... ok
+test host_env::tests::a_project_local_install_is_the_release_the_build_linked ... ok
+test host_env::tests::no_rustc_at_all_is_a_warning ... ok
+test host_env::tests::no_solver_anywhere_is_one_warning_and_no_solver ... ok
+test host_env::tests::the_driver_dylibs_sit_next_to_rustc_under_the_host_triple ... ok
+test host_env::tests::the_compiler_identity_is_the_release_and_the_commit ... ok
+test host_env::tests::the_override_names_the_solver_and_supplies_its_library_directory ... ok
+test host_env::tests::the_path_list_is_joined_with_the_separator_its_reader_uses ... ok
+test host_env::tests::no_echo_inside_a_cmd_block_carries_a_bare_parenthesis ... ok
+test host_env::tests::the_platform_default_answers_last ... ok
+test host_env::tests::the_toolchain_directory_goes_on_path ... ok
+test host_env::tests::the_toolchain_name_comes_from_the_path_rustup_installed_it_under ... ok
+test host_env::tests::windows_paths_become_the_form_the_shell_can_use ... ok
+test host_env::tests::z3_home_wins_over_a_project_local_install ... ok
+test host_env::tests::the_runners_do_not_look_for_the_toolchain_or_z3_themselves ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\main.rs (target\release\deps\keller_verify-f98133a7fa11967e.exe)
+
+running 431 tests
+test asm::tests::test_callee_saved_clobber_safe ... ok
+test asm::tests::test_div_by_zero_safe_guarded ... ok
+test asm::tests::test_callee_saved_clobber_vuln ... ok
+test asm::tests::test_aarch64_safe ... ok
+test asm::tests::test_div_by_zero_vuln_constant ... ok
+test asm::tests::test_aarch64_clobber_and_imbalance ... ok
+test asm::tests::test_address_computation_is_not_a_memory_write ... ok
+test asm::tests::test_div_by_zero_vuln_unguarded ... ok
+test asm::tests::test_intel_syntax ... ok
+test asm::tests::test_stack_imbalance_safe ... ok
+test asm::tests::test_stack_imbalance_vuln ... ok
+test asm::tests::test_stack_smash_safe ... ok
+test asm::tests::test_stack_smash_vuln_entry ... ok
+test asm::tests::test_stack_smash_vuln_overflow ... ok
+test asm::tests::test_unaligned_simd_safe ... ok
+test asm::tests::test_unaligned_simd_vuln ... ok
+test asm::tests::test_x87_loads_are_not_stack_writes ... ok
+test bash::tests::test_bash_unchecked_exit ... ok
+test bash::tests::test_bash_bracket_tests_do_not_split_words ... ok
+test bash::tests::test_bash_unquoted_var ... ok
+test bash::tests::test_bash_command_injection ... ok
+test bash::tests::test_bash_command_variable_and_for_list_are_intentional ... ok
+test c::lexer::tests::test_lexer_basic ... ok
+test c::parser::tests::test_parse_simple_func ... ok
+test asm::tests::test_asm_cases_suite ... ok
+test c::tests::test_buffer_overflow_direct ... ok
+test c::tests::test_c_field_sensitivity_and_weak_updates ... ok
+test c::tests::test_c_region_aliasing_and_pointer_arith ... ok
+test c::tests::test_double_free_direct ... ok
+test c::tests::test_div_by_zero_direct ... ok
+test c::tests::test_null_deref_direct ... ok
+test c::tests::test_float_literal_and_increment_intervals ... ok
+test c::tests::test_c_interproc_heap_summaries ... ok
+test asm::tests::test_gnu_s_preprocessing_entry_endproc_and_macro_headers ... ok
+test c::tests::test_signed_overflow_direct ... ok
+test c::tests::test_use_after_free_direct ... ok
+test compiler::tests::a_build_without_a_recorded_compiler_makes_no_claim ... ok
+test compiler::tests::a_host_mismatch_is_refused_even_with_the_same_commit ... ok
+test compiler::tests::the_description_carries_the_commit_and_the_toolchain ... ok
+test compiler::tests::the_exact_commit_is_accepted_and_a_neighbouring_nightly_is_not ... ok
+test config::tests::a_profile_is_applied_the_same_way_the_flag_is ... ok
+test config::tests::a_top_level_key_after_a_policy_table_is_an_error_not_a_silent_default ... ok
+test config::tests::an_empty_or_commented_file_changes_nothing ... ok
+test config::tests::an_unknown_key_or_malformed_value_is_refused_with_its_line ... ok
+test config::tests::comments_and_strings_with_hashes_survive ... ok
+test config::tests::per_crate_policy_is_read_and_defaults_to_gated ... ok
+test config::tests::per_path_policy_and_globs_are_supported ... ok
+test config::tests::release_can_be_configured ... ok
+test config::tests::verify_deps_can_be_configured ... ok
+test constraint::property_tests::a_shift_panics_on_its_amount_and_never_on_a_truncated_value ... ok
+test constraint::property_tests::division_overflow_is_min_over_minus_one_and_only_where_min_is_signed ... ok
+test constant_prop::tests::folded_values_match_fixed_width_rust_exhaustively ... ok
+test constraint::property_tests::target_pointer_width_and_release_wrapping_sweep ... ok
+test constraint::property_tests::full_randomised_cast_and_profile_sweep ... ok
+test constraint::property_tests::addition_subtraction_and_multiplication_match_an_independent_reference ... ok
+test constraint::property_tests::u128_is_checked_over_its_whole_range ... ok
+test constraint::tests::overflow_add_i8_both_directions ... ok
+test constraint::property_tests::the_second_reference_agrees ... ok
+test constraint::tests::overflow_add_u8_wraps_at_255 ... ok
+test constraint::tests::overflow_div_min_by_minus_one ... ok
+test constraint::tests::overflow_i64_matches_i128_semantics ... ok
+test constraint::tests::overflow_mul_both_directions ... ok
+test constraint::tests::overflow_shifts ... ok
+test constraint::tests::overflow_sub_underflow ... ok
+test constraint::tests::overflow_folding_matches_rust_checked_arithmetic_exhaustively ... ok
+test constraint::tests::overflow_u128_exact ... ok
+test constraint::tests::test_tactic_qf_bv ... ignored, z3 C API tactic instantiation causes native access violation on Windows MSVC DLL
+test config::tests::a_missing_file_is_not_an_error_and_a_broken_one_is ... ok
+test cache::tests::test_cache_roundtrip ... ok
+test cache::tests::a_cache_from_another_format_is_discarded ... ok
+test constraint::tests::the_encoding_distinguishes_impossible_from_unmodelled ... ok
+test constraint::tests::smt_overflow_predicates_match_native_boundary_cases ... ok
+test constraint::tests::witness_completes_an_unconstrained_symbol ... ok
+test constraint::tests::overflow_violation_matches_the_type_bounds ... ok
+test contract::tests::test_extract_contract_from_doc ... ok
+test contract::tests::test_parse_contract_expr ... ok
+test constraint::tests::witness_renders_a_bool_symbol_as_a_boolean ... ok
+test constraint::tests::witness_is_exact_beyond_i64 ... ok
+test contract::tests::test_eval_contract_expr ... ok
+test constraint::tests::witness_normalises_negative_numerals ... ok
+test cpp::tests::test_cpp_divisor_casts_constants_and_guards ... ok
+test contract::tests::test_solver_precondition_check ... ok
+test constraint::tests::witness_reads_the_value_the_model_assigns ... ok
+test cpp::tests::test_cpp_stale_null_and_container_size_reset ... ok
+test cpp::tests::test_div_by_zero_direct ... ok
+test contract::tests::test_solver_postcondition_propagation ... ok
+test cpp::tests::test_double_delete_direct ... ok
+test cpp::tests::test_iterator_invalidation_direct ... ok
+test cpp::tests::test_null_deref_direct ... ok
+test cpp::tests::test_operator_overload_is_not_a_division ... ok
+test cpp::tests::test_pure_virtual_call_direct ... ok
+test cpp::tests::test_use_after_delete_direct ... ok
+test cpp::tests::test_sizeof_and_literal_divisors_are_nonzero ... ok
+test cpp::tests::test_vector_oob_direct ... ok
+test c::tests::test_unsigned_indices_and_standard_macros ... ok
+test csharp::tests::test_byte_index_fits_a_256_table ... ok
+test cpp::tests::test_audit_vuln_cases ... ok
+test csharp::tests::test_div_by_zero_safe ... ok
+test csharp::tests::test_div_by_zero_vulnerable ... ok
+test cpp::tests::test_cpp_oob_needs_measured_index ... ok
+test csharp::tests::test_index_out_of_range_safe ... ok
+test csharp::tests::test_index_out_of_range_vulnerable ... ok
+test csharp::tests::test_invalid_cast_safe ... ok
+test csharp::tests::test_invalid_cast_vulnerable ... ok
+test csharp::tests::test_null_reference_safe ... ok
+test csharp::tests::test_null_reference_vulnerable ... ok
+test csharp::tests::test_audit_path_csharp_cases ... ok
+test csharp::tests::test_span_oob_vulnerable ... ok
+test csharp::tests::test_unqualified_field_uses_field_state ... ok
+test c::tests::test_vir_smt_discharge_in_c_analyzer ... ok
+test dart::tests::test_dart_constant_shift_bound_is_exact ... ok
+test dart::tests::test_dart_null_and_div ... ok
+test dart::tests::test_dart_oob_and_loop ... ok
+test diagnostics::tests::test_event_to_diagnostic ... ok
+test go::tests::test_benchmark_dynamic ... ok
+test go::tests::test_channel_deadlock_safe ... ok
+test go::tests::test_channel_deadlock_vulnerable ... ok
+test go::tests::test_data_race_vulnerable ... ok
+test go::tests::test_div_by_zero_safe ... ok
+test go::tests::test_div_by_zero_vulnerable ... ok
+test c::tests::test_audit_safe_cases ... ok
+test go::tests::test_nil_deref_safe ... ok
+test go::tests::test_nil_deref_vulnerable ... ok
+test go::tests::test_slice_len_related_to_other_slice_length ... ok
+test go::tests::test_slice_oob_at_inclusive_length_bound ... ok
+test go::tests::test_slice_oob_safe ... ok
+test go::tests::test_slice_oob_vulnerable ... ok
+test c::tests::test_audit_vuln_cases ... ok
+test go::tests::test_uint8_index_stays_unsafe_without_a_256_bound ... ok
+test csharp::tests::test_for_loop_neq_bound ... ok
+test host_env::tests::a_broken_install_is_skipped_rather_than_replaced_by_another_release ... ok
+test host_env::tests::a_compiler_rustup_did_not_install_has_no_toolchain_to_select ... ok
+test host_env::tests::a_missing_driver_directory_is_a_warning_and_not_a_path_entry ... ok
+test host_env::tests::a_project_local_install_is_the_release_the_build_linked ... ok
+test host_env::tests::a_shell_assignment_cannot_be_talked_into_ending_early ... ok
+test host_env::tests::a_solver_already_on_path_is_used_and_needs_no_addition ... ok
+test host_env::tests::a_solver_that_does_not_start_is_skipped_for_the_next_candidate ... ok
+test host_env::tests::current_wins_over_the_siblings ... ok
+test host_env::tests::no_echo_inside_a_cmd_block_carries_a_bare_parenthesis ... ok
+test host_env::tests::no_rustc_at_all_is_a_warning ... ok
+test host_env::tests::no_solver_anywhere_is_one_warning_and_no_solver ... ok
+test host_env::tests::the_compiler_identity_is_the_release_and_the_commit ... ok
+test host_env::tests::the_driver_dylibs_sit_next_to_rustc_under_the_host_triple ... ok
+test host_env::tests::the_override_names_the_solver_and_supplies_its_library_directory ... ok
+test host_env::tests::the_path_list_is_joined_with_the_separator_its_reader_uses ... ok
+test host_env::tests::the_platform_default_answers_last ... ok
+test host_env::tests::the_runners_do_not_look_for_the_toolchain_or_z3_themselves ... ok
+test host_env::tests::the_toolchain_directory_goes_on_path ... ok
+test host_env::tests::the_toolchain_name_comes_from_the_path_rustup_installed_it_under ... ok
+test host_env::tests::windows_paths_become_the_form_the_shell_can_use ... ok
+test host_env::tests::z3_home_wins_over_a_project_local_install ... ok
+test html_report::tests::test_render_html_report_empty ... ok
+test html_report::tests::test_render_html_report_surfaces_the_unsupported_fraction ... ok
+test html_report::tests::test_render_html_report_with_finding ... ok
+test cpp::tests::test_audit_safe_cases ... ok
+test java::tests::test_array_oob_vulnerable ... ok
+test csharp::tests::test_span_oob_safe ... ok
+test java::tests::test_class_cast_safe ... ok
+test java::tests::test_class_cast_vulnerable ... ok
+test java::tests::test_div_by_zero_safe ... ok
+test java::tests::test_div_by_zero_vulnerable ... ok
+test java::tests::test_element_store_keeps_array_facts ... ok
+test go::tests::test_uint8_index_fits_table_of_256 ... ok
+test c::tests::test_c_interproc_and_bv_z3 ... ok
+test cpp::tests::test_vir_smt_discharge_in_cpp ... ok
+test asm::tests::test_vir_smt_discharge_in_asm ... ok
+test java::tests::test_negative_array_size_vulnerable ... ok
+test java::tests::test_npe_safe ... ok
+test java::tests::test_npe_vulnerable ... ok
+test java::tests::test_package_prefix_is_not_a_dereference ... ok
+test java::tests::test_type_parameter_cast_is_erased ... ok
+test java::tests::test_array_oob_safe ... ok
+test java::tests::test_java_array_sized_from_another_length ... ok
+test kotlin::tests::test_early_return_guards_are_negated_and_split ... ok
+test kotlin::tests::test_index_guards_and_while_loops ... ok
+test java::tests::test_java_field_array_sized_by_constructor_argument ... ok
+test go::tests::test_vir_smt_discharge_in_go ... ok
+test cpp::tests::test_cpp_interproc_bv_and_field_sensitivity ... ok
+test kotlin::tests::test_kotlin_npe_bang_vs_elvis_and_require ... ok
+test kotlin::tests::test_kotlin_unsafe_vs_guarded_cast ... ok
+test kotlin::tests::test_const_val_arithmetic_divisor ... ok
+test kotlin::tests::test_non_empty_sources_prove_index_zero_only ... ok
+test langaudit::tests::verdict_counts_and_summary_separate_proved_from_possible ... ok
+test lua::tests::test_lua_concat_is_not_a_deref ... ok
+test lua::tests::test_lua_div_by_zero ... ok
+test lua::tests::test_lua_nil_deref ... ok
+test lua::tests::test_lua_oob ... ok
+test lua::tests::test_lua_string_contents_are_not_operators ... ok
+test lua::tests::test_lua_type_error ... ok
+test path_state::tests::a_bool_input_is_bounded_to_zero_and_one ... ok
+test path_state::tests::a_borrowed_local_is_retired_once_when_it_is_also_the_stores_own ... ok
+test path_state::tests::a_failure_is_classified_by_the_state_it_was_checked_in ... ok
+test path_state::tests::a_guard_is_what_rules_a_violation_out ... ok
+test path_state::tests::a_lost_path_sensitivity_is_reported_and_a_fixpoint_is_not ... ok
+test path_state::tests::a_merge_keeps_every_possible_value ... ok
+test path_state::tests::a_merge_with_no_contributor_claims_nothing ... ok
+test path_state::tests::a_place_key_sees_through_field_projections_only ... ok
+test path_state::tests::a_pointer_keeps_its_pointee_until_a_write_says_otherwise ... ok
+test path_state::tests::a_pointer_write_retires_every_borrowed_local_and_names_the_write ... ok
+test path_state::tests::a_previous_trip_symbol_keeps_the_places_type ... ok
+test path_state::tests::a_single_path_folds_in_its_edge_guard ... ok
+test path_state::tests::a_store_retires_its_base_and_reaches_borrowed_locals_only_through_a_pointer ... ok
+test path_state::tests::a_store_the_key_scheme_cannot_name_retires_its_own_local ... ok
+test path_state::tests::a_symbol_is_matched_as_a_whole_name_in_a_rendered_formula ... ok
+test java::tests::test_negative_array_size_safe ... ok
+test path_state::tests::a_widened_condition_keeps_the_forward_edges_and_drops_the_back_edge ... ok
+test path_state::tests::an_immutable_borrow_is_not_retired_by_an_arbitrary_pointer_write ... ok
+test path_state::tests::aggregate_and_subfield_copy_tracks_individual_components ... ok
+test path_state::tests::an_unconditional_path_does_not_force_its_value ... ok
+test path_state::tests::assuming_a_guard_conjoins_it ... ok
+test path_state::tests::bool_witness_values_render_as_booleans ... ok
+test path_state::tests::input_bounds_keep_a_model_inside_its_type ... ok
+test path_state::tests::invalidating_a_place_retires_the_checked_fact_that_names_it ... ok
+test path_state::tests::invalidating_a_place_takes_its_projection_and_its_ancestor ... ok
+test path_state::tests::merged_values_are_not_type_bounded ... ok
+test path_state::tests::rebranding_keeps_two_states_apart ... ok
+test path_state::tests::fixed_width_symbolic_values_match_native_rust ... ok
+test path_state::tests::switch_values_are_read_through_the_discriminant_type ... ok
+test path_state::tests::test_z3_diff_simplification ... ok
+test kotlin::tests::test_kotlin_array_oob_and_loop_bounds ... ok
+test path_state::tests::the_modulus_is_representable_for_every_width_the_encodings_accept ... ok
+test kotlin::tests::test_kotlin_div_by_zero_z3_and_guarded ... ok
+test path_state::tests::widening_relates_a_loop_carried_value_to_the_previous_trip ... ok
+test kotlin::tests::test_literal_divisors_are_non_zero ... ok
+test php::tests::test_php_null_deref_and_safe_nav ... ok
+test java::tests::test_audit_path_on_java_cases ... ok
+test php::tests::test_php_type_error_and_is_int_guard ... ok
+test pointer::tests::a_non_null_address_is_never_equal_to_zero ... ok
+test pointer::tests::an_address_masked_at_or_above_its_alignment_is_not_decided ... ok
+test pointer::tests::an_address_masked_below_its_alignment_is_zero ... ok
+test pointer::tests::an_address_without_the_non_null_guarantee_leaves_the_null_check_undecided ... ok
+test pointer::tests::pointer_refutation_detects_explicit_null_and_misalignment ... ok
+test pointer::tests::the_boolean_combinators_keep_only_what_is_proved ... ok
+test pointer::tests::the_misaligned_check_shape_decides_for_an_aligned_address ... ok
+test pointer::tests::the_null_check_shape_decides_with_the_size_operand_unknown ... ok
+test powershell::tests::test_ps_call_operator_is_not_injection ... ok
+test powershell::tests::test_ps_command_injection ... ok
+test powershell::tests::test_ps_early_exit_guard_inverts_condition ... ok
+test powershell::tests::test_ps_elseif_chain_analyzed ... ok
+test powershell::tests::test_ps_null_deref ... ok
+test powershell::tests::test_ps_test_path_guard_proves_cmdlet_safe ... ok
+test powershell::tests::test_ps_unchecked_error ... ok
+test provenance::tests::fnv1a_matches_the_published_vectors ... ok
+test provenance::tests::the_digest_changes_when_a_verdict_affecting_setting_changes ... ok
+test provenance::tests::the_loaded_solver_answers_with_its_own_version ... ok
+test r::tests::test_comments_are_not_analysed_as_code ... ok
+test r::tests::test_na_assignment_target_is_not_a_read ... ok
+test r::tests::test_na_only_propagates_from_arithmetic_operands ... ok
+test kotlin::tests::test_kdoc_comment_is_not_a_division ... ok
+test path_state::tests::the_checked_payload_is_the_exact_sum_whenever_the_sum_fits ... ok
+test r::tests::test_r_na_propagation ... ok
+test reachability::tests::only_the_real_panic_entry_points_are_internal ... ok
+test report::tests::a_baseline_holds_exactly_the_obligations_it_recorded ... ok
+test report::tests::a_baseline_round_trips_through_a_file ... ok
+test report::tests::a_cache_hit_must_republish_one_artifact_per_obligation_event ... ok
+test report::tests::a_clean_report_never_violates_the_contract ... ok
+test report::tests::a_counterexample_always_violates_the_contract ... ok
+test report::tests::a_lost_path_sensitivity_blocks_the_gate_only_when_asked ... ok
+test report::tests::a_malformed_or_future_baseline_is_refused ... ok
+test report::tests::an_event_without_a_witness_omits_the_field ... ok
+test report::tests::an_undecided_verdict_is_not_laundered_into_a_counterexample ... ok
+test report::tests::an_undecided_verdict_survives_the_merge_and_then_blocks_the_gate ... ok
+test report::tests::an_undecided_verdict_violates_the_contract_only_when_asked ... ok
+test report::tests::clean_worker_receipts_are_required_and_counted ... ok
+test report::tests::comments_between_commands_are_dropped ... ok
+test report::tests::corrupt_wrong_version_and_unpaired_receipts_fail_closed ... ok
+test report::tests::empty_reports_are_arrays_and_output_errors_are_returned ... ok
+test report::tests::inconsistent_coverage_and_missing_findings_fail_closed ... ok
+test report::tests::internal_forms_and_quoted_strings_are_kept_whole ... ok
+test report::tests::merge_does_not_collide_across_crates ... ok
+test report::tests::merge_is_order_independent_and_deduplicates ... ok
+test report::tests::merge_keeps_every_crate ... ok
+test report::tests::replay_rejects_unknown_errors_and_mismatches ... ok
+test report::tests::sarif_log_carries_the_rule_the_level_and_the_location ... ok
+test report::tests::the_run_environment_is_written_beside_the_report ... ok
+test report::tests::the_summary_json_reports_counts_and_the_version ... ok
+test report::tests::witness_survives_serialisation_and_the_merge ... ok
+test report::tests::wrapped_command_survives_as_one_form ... ok
+test reproduce::tests::an_obligation_without_a_verdict_is_refused ... ok
+test reproduce::tests::reproducing_a_record_without_provenance_is_a_setup_failure ... ok
+test reproduce::tests::reproducing_without_a_run_record_is_a_setup_failure ... ok
+test reproduce::tests::the_bundle_enumerates_what_it_does_not_reconstruct ... ok
+test reproduce::tests::the_header_is_read_as_the_writer_meant_it ... ok
+test ruby::tests::test_ruby_function_bodies_do_not_swallow_neighbours ... ok
+test ruby::tests::test_ruby_index_read_with_duplicated_fallback_is_safe ... ok
+test csharp::tests::test_csharp_interproc_bv_and_field_nullability ... ok
+test ruby::tests::test_ruby_nil_and_div ... ok
+test ruby::tests::test_ruby_oob_and_type_error ... ok
+test ruby::tests::test_ruby_proc_to_h_and_case_subject ... ok
+test php::tests::test_php_div_by_zero_z3_and_guard ... ok
+test php::tests::test_php_oob_and_for_count ... ok
+test scala::tests::test_map_get_is_not_option_get ... ok
+test scala::tests::test_scala_div_and_oob ... ok
+test r::tests::test_r_div_by_zero ... ok
+test scala::tests::test_scala_else_and_match_isolation ... ok
+test scala::tests::test_scala_guard_clause_negative_controls ... ok
+test scala::tests::test_scala_guard_clauses_and_divisors ... ok
+test scala::tests::test_scala_option_and_head ... ok
+test r::tests::test_r_literal_divisor_is_decided ... ok
+test sql::tests::test_division_by_zero_column_vulnerable ... ok
+test sql::tests::test_division_by_zero_constant_safe ... ok
+test sql::tests::test_division_by_zero_literal_zero_vulnerable ... ok
+test sql::tests::test_division_by_zero_nullif_safe ... ok
+test ruby::tests::test_ruby_literals_are_not_operators ... ok
+test sql::tests::test_guarded_delete_safe ... ok
+test sql::tests::test_guarded_update_safe ... ok
+test sql::tests::test_not_null_default_column_omitted_safe ... ok
+test sql::tests::test_not_null_explicit_null_vulnerable ... ok
+test sql::tests::test_not_null_omitted_column_vulnerable ... ok
+test sql::tests::test_not_null_positional_null_vulnerable ... ok
+test sql::tests::test_not_null_valid_insert_safe ... ok
+test sql::tests::test_null_comparison_eq_vulnerable ... ok
+test sql::tests::test_null_comparison_neq_vulnerable ... ok
+test sql::tests::test_null_comparison_safe_is_not_null ... ok
+test sql::tests::test_null_comparison_safe_is_null ... ok
+test sql::tests::test_postgres_sakila_schema ... ok
+test sql::tests::test_recursive_cte_bounded_limit_safe ... ok
+test sql::tests::test_recursive_cte_bounded_where_safe ... ok
+test sql::tests::test_recursive_cte_unbounded_vulnerable ... ok
+test ruby::tests::test_ruby_splat_and_short_circuit_guards ... ok
+test sql::tests::test_unguarded_delete_vulnerable ... ok
+test sql::tests::test_unguarded_update_vulnerable ... ok
+test scala::tests::test_length_divisor_needs_a_non_empty_collection ... ok
+test summary::tests::a_bound_holds_across_closed_and_half_open_ranges ... ok
+test summary::tests::a_bound_is_described_the_way_a_reader_writes_it ... ok
+test summary::tests::mul_and_div_bounds_hold_for_ranges ... ok
+test swift::tests::test_swift_div_by_zero ... ok
+test swift::tests::test_swift_force_unwrap_and_guards ... ok
+test swift::tests::test_swift_forced_try_and_cast_are_not_optional_unwraps ... ok
+test swift::tests::test_swift_oob_and_range ... ok
+test swift::tests::test_swift_overflow ... ok
+test sql::tests::test_division_by_zero_case_safe ... ok
+test testgen::tests::test_empty_report_generates_empty_module ... ok
+test testgen::tests::test_fail_event_generates_test_function ... ok
+test testgen::tests::test_parse_witness_file ... ok
+test testgen::tests::test_slice_and_tuple_counterexample_synthesis ... ok
+test tests::a_bare_command_shows_the_usage_rather_than_running_something ... ok
+test tests::a_named_gate_profile_sets_both_flags_and_the_flags_still_win ... ok
+test tests::a_run_cap_of_zero_removes_it_and_silence_means_the_default ... ok
+test tests::a_solver_timeout_of_zero_means_no_budget_and_silence_means_the_default ... ok
+test tests::an_unknown_command_is_refused ... ok
+test tests::an_unknown_option_is_refused_and_a_near_miss_says_so ... ok
+test tests::every_documented_flag_is_parsed ... ok
+test tests::flags_that_need_a_value_say_what_is_missing ... ok
+test tests::help_and_version_work_before_and_after_the_subcommand ... ok
+test tests::init_parses_with_and_without_force_and_refuses_anything_else ... ok
+test tests::recording_and_reading_a_baseline_are_mutually_exclusive ... ok
+test tests::strict_coverage_and_obligation_commands_are_parsed ... ok
+test tests::the_config_file_is_only_a_base_for_the_command_line ... ok
+test tests::the_listing_flags_parse_and_a_cap_of_zero_is_refused ... ok
+test tests::the_pinned_toolchain_is_matched_by_name_and_not_by_substring ... ok
+test tests::verify_defaults_to_gating_only_on_counterexamples ... ok
+test tests::watch_subcommand_parses_as_watch_mode ... ok
+test types::tests::bit_widths ... ok
+test types::tests::i128_bounds_exact ... ok
+test types::tests::numeric_and_string_bounds_agree_for_pointer_types ... ok
+test types::tests::string_bounds_are_exact_for_all_types ... ok
+test types::tests::unsigned_detection ... ok
+test sql::tests::test_division_by_zero_where_safe ... ok
+test go::tests::test_go_interproc_bv_and_struct_fields ... ok
+test swift::tests::test_swift_string_and_numeric_divisors ... ok
+test typescript::tests::test_div_by_zero_vulnerable ... ok
+test typescript::tests::test_nan_propagation_safe ... ok
+test typescript::tests::test_nan_propagation_vulnerable ... ok
+test typescript::tests::test_null_undefined_deref_safe ... ok
+test typescript::tests::test_null_undefined_deref_vulnerable ... ok
+test typescript::tests::test_numeric_alias_and_field_inference ... ok
+test typescript::tests::test_prototype_pollution_safe ... ok
+test typescript::tests::test_prototype_pollution_vulnerable ... ok
+test typescript::tests::test_array_oob_vulnerable ... ok
+test typescript::tests::test_type_error_call_safe ... ok
+test typescript::tests::test_type_error_call_vulnerable ... ok
+test typescript::tests::test_typed_bindings_nan_sources_and_key_types ... ok
+test path_state::tests::the_safe_arithmetic_encodings_match_their_reference ... ok
+test verifier::tests::a_flag_is_pinned_through_its_rendered_form ... ok
+test verifier::tests::a_folded_negation_instance_only_holds_for_the_overflowing_operand ... ok
+test verifier::tests::a_folded_overflow_instance_reproduces_the_verdict ... ok
+test verifier::tests::a_folded_u128_is_reported_in_its_own_domain ... ok
+test verifier::tests::a_pinned_value_is_a_fact_and_a_bounded_one_is_a_choice ... ok
+test verifier::tests::a_precision_finding_is_a_labelled_warn_about_the_whole_body ... ok
+test verifier::tests::a_relational_failure_pins_neither_operand_which_is_why_they_are_still_named ... ok
+test verifier::tests::the_panic_classifier_matches_what_the_compiler_emits ... ok
+test vir::bridge::tests::test_lower_py_compare_and_ite_to_vir ... ok
+test vir::bridge::tests::test_lower_py_expr_arithmetic_to_vir ... ok
+test vir::crmm::tests::test_crmm_program_construction ... ok
+test vir::heal::tests::test_synthesize_python_div_zero_patch ... ok
+test vir::heal::tests::test_synthesize_python_none_deref_patch ... ok
+test vir::heal::tests::test_synthesize_rust_div_zero_patch ... ok
+test vir::hypergraph::tests::test_non_ssa_detection ... ok
+test vir::hypergraph::tests::test_ssa_hypergraph_basic ... ok
+test vir::induct::tests::test_candidate_invariant_generation ... ok
+test path_state::tests::signed_division_and_remainder_match_rust_exhaustively ... ok
+test vir::interproc::tests::test_interproc_bounded_inline ... ok
+test vir::interproc::tests::test_interproc_guard_predicate_summary ... ok
+test vir::interproc::tests::test_interproc_return_interval_summary ... ok
+test typescript::tests::test_array_oob_safe ... ok
+test vir::obligations::tests::test_discharge_vir_obligation_bv_bitwise_mask_unsat ... ok
+test typescript::tests::test_div_by_zero_safe ... ok
+test vir::obligations::tests::test_discharge_vir_obligation_bv_bitwise_overflow_sat ... ok
+test vir::obligations::tests::test_obligation_set ... ok
+test vir::obligations::tests::test_spatial_obligation_display ... ok
+test vir::obligations::tests::test_temporal_obligation_display ... ok
+test vir::opt::tests::test_vir_algebraic_identities ... ok
+test vir::opt::tests::test_vir_constant_folding ... ok
+test vir::opt::tests::test_vir_dead_assertion_and_branch_pruning ... ok
+test vir::portfolio::tests::local_install_is_found_below_a_root ... ok
+test vir::portfolio::tests::solver_roots_start_with_the_crate_root ... ok
+test csharp::tests::test_vir_smt_discharge_in_csharp ... ok
+test vir::portfolio::tests::test_portfolio_discovery_finds_z3 ... ok
+test vir::induct::tests::test_inductive_loop_proof ... ok
+test vir::portfolio::tests::test_solver_backend_names ... ok
+test vir::portfolio::tests::versioned_install_prefers_the_newest_release ... ok
+test vir::smt::tests::test_qf_abv_script_emission ... ok
+test vir::obligations::tests::test_discharge_vir_obligation_sat_finds_witness ... ok
+test vir::smt::tests::test_vir_signed_bv_negative_and_comparisons ... ok
+test vir::smt::tests::test_vir_smt_lowering ... ok
+test java::tests::test_vir_smt_discharge_in_java ... ok
+test zig::tests::test_zig_oob ... ok
+test zig::tests::test_zig_overflow ... ok
+test zig::tests::test_zig_unwrap ... ok
+test vir::obligations::tests::test_discharge_vir_obligation_unsat_is_safe ... ok
+test scala::tests::test_scala_divisor_and_receiver_negative_controls ... ok
+test vir::portfolio::tests::test_portfolio_solve_sat_formula ... ok
+test vir::portfolio::tests::test_portfolio_solve_unsat_formula ... ok
+test vir::smt::tests::test_qf_abv_z3_read_after_write_unsat ... ok
+test zig::tests::test_zig_div ... ok
+test sql::tests::test_sql_z3_witness_and_bitwise_vir_lowering ... ok
+test java::tests::test_java_interproc_bv_and_field_nullability ... ok
+test typescript::tests::test_ts_interproc_bv_and_property_sensitivity ... ok
+test sql::tests::test_vir_smt_discharge_in_sql ... ok
+test typescript::tests::test_vir_smt_discharge_in_ts ... ok
+
+test result: ok. 430 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 7.31s
+
+TEST_EXIT=0

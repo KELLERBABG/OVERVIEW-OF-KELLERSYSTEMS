@@ -1,0 +1,3 @@
+[keller-audit] java: 1645 files (0 unparsed), 9502 functions, 35877/45285 obligations proved safe, 9408 findings (1181 proved, 8227 possible)
+[keller-audit] report: C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/java8.json
+JAVA_EXIT=0

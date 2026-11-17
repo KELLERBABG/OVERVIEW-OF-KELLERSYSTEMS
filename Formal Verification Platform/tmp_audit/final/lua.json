@@ -1,0 +1,208 @@
+{
+  "language": "lua",
+  "root": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/lua",
+  "files_scanned": 2877,
+  "files_unparsed": 2,
+  "functions_lowered": 14783,
+  "obligations_total": 4396,
+  "obligations_proved_safe": 4368,
+  "findings": [
+    {
+      "file": "koreader\\frontend\\apps\\filemanager\\filemanagercollection.lua",
+      "line": 665,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'doc_prop'"
+    },
+    {
+      "file": "koreader\\frontend\\ui\\uimanager.lua",
+      "line": 480,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'args'"
+    },
+    {
+      "file": "koreader\\frontend\\ui\\widget\\bookmarkbrowser.lua",
+      "line": 865,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'doc_prop'"
+    },
+    {
+      "file": "koreader\\frontend\\ui\\widget\\menu.lua",
+      "line": 1033,
+      "class": "luau-div-by-zero",
+      "verdict": "proved",
+      "message": "division by zero or possibly-zero divisor"
+    },
+    {
+      "file": "koreader\\frontend\\ui\\widget\\textboxwidget.lua",
+      "line": 2538,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'line_last_rect'"
+    },
+    {
+      "file": "koreader\\frontend\\ui\\widget\\textboxwidget.lua",
+      "line": 2538,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'line_last_rect'"
+    },
+    {
+      "file": "koreader\\frontend\\ui\\widget\\textboxwidget.lua",
+      "line": 2577,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'line_last_rect'"
+    },
+    {
+      "file": "koreader\\frontend\\ui\\widget\\textboxwidget.lua",
+      "line": 2577,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'line_last_rect'"
+    },
+    {
+      "file": "koreader\\frontend\\util.lua",
+      "line": 236,
+      "class": "luau-oob",
+      "verdict": "proved",
+      "message": "index [1, 10000] exceeds length 1 of 'keys'"
+    },
+    {
+      "file": "koreader\\plugins\\externalkeyboard.koplugin\\find-keyboard.lua",
+      "line": 45,
+      "class": "luau-div-by-zero",
+      "verdict": "proved",
+      "message": "division by zero or possibly-zero divisor"
+    },
+    {
+      "file": "neovim\\runtime\\lua\\vim\\pack.lua",
+      "line": 1215,
+      "class": "luau-oob",
+      "verdict": "proved",
+      "message": "index [1, 10000] exceeds length 1 of 'plugs'"
+    },
+    {
+      "file": "neovim\\runtime\\lua\\vim\\treesitter.lua",
+      "line": 184,
+      "class": "luau-oob",
+      "verdict": "proved",
+      "message": "index [2, 2] exceeds length 1 of 'range'"
+    },
+    {
+      "file": "neovim\\runtime\\lua\\vim\\treesitter.lua",
+      "line": 185,
+      "class": "luau-oob",
+      "verdict": "proved",
+      "message": "index [3, 3] exceeds length 1 of 'range'"
+    },
+    {
+      "file": "neovim\\runtime\\lua\\vim\\treesitter.lua",
+      "line": 186,
+      "class": "luau-oob",
+      "verdict": "proved",
+      "message": "index [4, 4] exceeds length 1 of 'range'"
+    },
+    {
+      "file": "neovim\\runtime\\lua\\vim\\uri.lua",
+      "line": 476,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "# on possibly-nil 'prev'"
+    },
+    {
+      "file": "neovim\\test\\benchmark\\sort_spec.lua",
+      "line": 16,
+      "class": "luau-oob",
+      "verdict": "proved",
+      "message": "index [1, 12] exceeds length 1 of 'w'"
+    },
+    {
+      "file": "neovim\\test\\functional\\api\\buffer_spec.lua",
+      "line": 2742,
+      "class": "luau-oob",
+      "verdict": "proved",
+      "message": "index [1, 10000] exceeds length 1 of 'r'"
+    },
+    {
+      "file": "neovim\\test\\functional\\api\\window_spec.lua",
+      "line": 4021,
+      "class": "luau-oob",
+      "verdict": "proved",
+      "message": "index [1, 10000] exceeds length 1 of 'r'"
+    },
+    {
+      "file": "neovim\\test\\functional\\lua\\vim_spec.lua",
+      "line": 2783,
+      "class": "luau-oob",
+      "verdict": "proved",
+      "message": "index [1, 10000] exceeds length 1 of 'args'"
+    },
+    {
+      "file": "neovim\\test\\functional\\ui\\preview_spec.lua",
+      "line": 18,
+      "class": "luau-oob",
+      "verdict": "proved",
+      "message": "index [1, 10000] exceeds length 1 of 'lines'"
+    },
+    {
+      "file": "neovim\\test\\unit\\eval\\testutil.lua",
+      "line": 284,
+      "class": "luau-oob",
+      "verdict": "proved",
+      "message": "1-based index [0, 0] out of bounds for 'ret'"
+    },
+    {
+      "file": "penlight\\lua\\pl\\Date.lua",
+      "line": 50,
+      "class": "luau-oob",
+      "verdict": "proved",
+      "message": "index [2, 2] exceeds length 1 of 'extra'"
+    },
+    {
+      "file": "penlight\\lua\\pl\\Date.lua",
+      "line": 51,
+      "class": "luau-oob",
+      "verdict": "proved",
+      "message": "index [3, 3] exceeds length 1 of 'extra'"
+    },
+    {
+      "file": "penlight\\lua\\pl\\Date.lua",
+      "line": 52,
+      "class": "luau-oob",
+      "verdict": "proved",
+      "message": "index [4, 4] exceeds length 1 of 'extra'"
+    },
+    {
+      "file": "penlight\\lua\\pl\\Date.lua",
+      "line": 53,
+      "class": "luau-oob",
+      "verdict": "proved",
+      "message": "index [5, 5] exceeds length 1 of 'extra'"
+    },
+    {
+      "file": "penlight\\lua\\pl\\Date.lua",
+      "line": 109,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'ts'"
+    },
+    {
+      "file": "penlight\\lua\\pl\\pretty.lua",
+      "line": 425,
+      "class": "luau-oob",
+      "verdict": "proved",
+      "message": "index [1, 10000] exceeds length 1 of 't'"
+    },
+    {
+      "file": "penlight\\lua\\pl\\types.lua",
+      "line": 90,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'o'"
+    }
+  ],
+  "notes": []
+}

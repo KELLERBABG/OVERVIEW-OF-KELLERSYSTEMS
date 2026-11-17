@@ -1,60 +1,29 @@
-//! State Space Exploration
-//!
-//! Systematic exploration of all theoretically possible contract states
-//! using multiple search strategies (BFS, DFS, coverage-guided, heuristic).
-//! Discovers edge cases that manual testing would miss.
-//!
-//! ## State Merging
-//!
-//! To mitigate path explosion, the explorer can merge two states that reach
-//! the same program point (PC) with different symbolic values. Instead of
-//! forking into separate paths, it creates a merged state where the differing
-//! values become ITE (If-Then-Else) expressions:
-//!
-//! ```text
-//! merged_value = ITE(path_condition_A, value_A, value_B)
-//! ```
-//!
-//! This is also known as **verification condition merging** or **path merging**.
-
-use crate::path_constraints::ConstraintCollector;
-use crate::types::{ExecutionState, SymbolicValue, SymExpr, U256};
+use crate::evm::{executor::SymbolicExecutor, parser::ParsedBytecode};
+use crate::path_constraints::{ConstraintCollector, PathConstraint};
+use crate::smt::{SmtResult, SmtSolver};
+use crate::types::{ExecutionError, ExecutionState, ExecutionStatus, SymExpr, SymbolicValue};
 use std::collections::{BTreeMap, VecDeque};
+use std::time::{Duration, Instant};
 
-/// Search strategy for exploring the state space.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SearchStrategy {
-    /// Breadth-first search — explores all paths at depth N before depth N+1.
     Bfs,
-    /// Depth-first search — explores one path to completion before backtracking.
     Dfs,
-    /// Coverage-guided — prioritize paths that cover new code.
     CoverageGuided,
-    /// Heuristic search — uses cost/benefit to prioritize promising paths.
     Heuristic,
 }
-
-/// Configuration for the state explorer.
 #[derive(Debug, Clone)]
 pub struct ExplorerConfig {
-    /// Search strategy to use.
     pub strategy: SearchStrategy,
-    /// Maximum path depth before pruning.
     pub max_depth: usize,
-    /// Maximum number of paths to explore.
     pub max_paths: usize,
-    /// Timeout in seconds for exploration.
     pub timeout_secs: u64,
-    /// Whether to use loop unrolling (bounded).
     pub unroll_loops: bool,
-    /// Max unroll iterations.
     pub max_unroll: usize,
-    /// Whether to enable state merging (reduces path explosion).
     pub enable_merging: bool,
-    /// Maximum number of merged states to keep per PC.
     pub max_merged_per_pc: usize,
+    pub summaries: crate::summaries::SummaryRegistry,
 }
-
 impl Default for ExplorerConfig {
     fn default() -> Self {
         Self {
@@ -64,63 +33,51 @@ impl Default for ExplorerConfig {
             timeout_secs: 300,
             unroll_loops: true,
             max_unroll: 4,
-            enable_merging: true,
+            enable_merging: false,
             max_merged_per_pc: 8,
+            summaries: crate::summaries::SummaryRegistry::new(),
         }
     }
 }
-
-/// A snapshot of execution state at a given program point.
 #[derive(Debug, Clone)]
 pub struct StateSnapshot {
-    /// The execution state.
     pub state: ExecutionState,
-    /// Depth in the search tree.
     pub depth: usize,
-    /// Path constraints accumulated to reach this state.
     pub path_index: usize,
 }
-
-/// A merged state at a given PC — represents the disjunction of multiple
-/// execution paths that converged at the same program point.
 #[derive(Debug, Clone)]
 pub struct MergedState {
-    /// The merged execution state (with ITE expressions for diverging values).
     pub state: ExecutionState,
-    /// The number of individual states that were merged into this one.
     pub merge_count: usize,
-    /// The path constraints for each constituent path.
-    pub path_constraints: Vec<crate::path_constraints::PathConstraint>,
+    pub path_constraints: Vec<PathConstraint>,
 }
-
-/// Results of state space exploration.
+#[derive(Debug, Clone)]
+pub struct LoopObservation {
+    pub header: usize,
+    pub latch: usize,
+    pub state: ExecutionState,
+    pub iterations: usize,
+}
 #[derive(Debug, Clone)]
 pub struct ExplorationResult {
-    /// All terminal states encountered (STOP, RETURN, REVERT, etc.).
     pub terminal_states: Vec<StateSnapshot>,
-    /// Total number of paths explored.
     pub paths_explored: usize,
-    /// Total number of states visited.
     pub states_visited: usize,
-    /// Whether exploration was terminated early (timeout or max paths).
     pub terminated_early: bool,
-    /// Number of merges performed.
     pub merges_performed: usize,
+    pub cutoffs: Vec<StateSnapshot>,
+    pub loops: Vec<LoopObservation>,
+    pub errors: Vec<String>,
+    pub solver_queries: usize,
+    pub infeasible_paths: usize,
 }
-
-/// The state space explorer.
 #[derive(Debug, Clone)]
 pub struct StateExplorer {
-    /// Configuration for exploration.
     pub config: ExplorerConfig,
-    /// Constraint collector for path constraints.
     pub constraints: ConstraintCollector,
-    /// Merged states grouped by program counter (for state merging).
     pub merged_states: BTreeMap<usize, Vec<MergedState>>,
 }
-
 impl StateExplorer {
-    /// Create a new state explorer with the given config.
     pub fn new(config: ExplorerConfig) -> Self {
         Self {
             config,
@@ -128,126 +85,270 @@ impl StateExplorer {
             merged_states: BTreeMap::new(),
         }
     }
-
-    /// Attempt to merge two execution states at the same program counter.
-    ///
-    /// Merging creates ITE expressions for values that differ between the two states.
-    /// Two states can be merged if they are at the same PC and have compatible call depth.
-    pub fn try_merge(
-        &mut self,
-        state_a: &ExecutionState,
-        state_b: &ExecutionState,
-    ) -> Option<ExecutionState> {
-        if state_a.pc != state_b.pc || state_a.call_depth != state_b.call_depth {
+    pub fn try_merge(&mut self, a: &ExecutionState, b: &ExecutionState) -> Option<ExecutionState> {
+        if a.pc != b.pc
+            || a.stack.len() != b.stack.len()
+            || a.call_depth != b.call_depth
+            || a.memory != b.memory
+            || a.memory_size != b.memory_size
+            || a.storage != b.storage
+            || a.transient_storage != b.transient_storage
+            || a.gas != b.gas
+            || a.calldata != b.calldata
+            || a.callvalue != b.callvalue
+            || a.trace != b.trace
+            || a.status != b.status
+            || a.warm_storage != b.warm_storage
+            || a.warm_accounts != b.warm_accounts
+            || a.original_storage != b.original_storage
+            || a.returndata != b.returndata
+            || a.symbolic_calldata != b.symbolic_calldata
+            || a.symbol_namespace != b.symbol_namespace
+            || a.initial_gas != b.initial_gas
+            || a.limitations != b.limitations
+            || a.frame_snapshot != b.frame_snapshot
+        {
             return None;
         }
-
-        let merged_stack: Vec<SymbolicValue> = state_a
+        fn conjunction(values: &[SymbolicValue]) -> SymbolicValue {
+            values
+                .iter()
+                .fold(SymbolicValue::concrete(1), |result, value| {
+                    SymExpr::And(result, value.is_zero().is_zero()).into()
+                })
+        }
+        let selector = conjunction(&a.constraints);
+        let mut merged = a.clone();
+        merged.stack = a
             .stack
             .iter()
-            .zip(state_b.stack.iter())
-            .map(|(a, b)| {
-                if a == b {
-                    a.clone()
-                } else {
-                    // ITE: if path_condition then a else b
-                    // For now, use a fresh symbolic variable as merge proxy
-                    SymbolicValue::fresh(crate::types::SymVarId(0xFFFF_0000))
-                }
-            })
+            .zip(&b.stack)
+            .map(|(x, y)| SymExpr::Ite(selector.clone(), x.clone(), y.clone()).into())
             .collect();
-
-        let merged_storage: Vec<(SymbolicValue, SymbolicValue)> = {
-            let mut merged = state_a.storage.clone();
-            for (k, v) in &state_b.storage {
-                if !merged.iter().any(|(mk, _)| mk == k) {
-                    merged.push((k.clone(), v.clone()));
-                }
-            }
-            merged
-        };
-
-        Some(ExecutionState {
-            stack: merged_stack,
-            storage: merged_storage,
-            pc: state_a.pc,
-            call_depth: state_a.call_depth,
-            ..ExecutionState::default()
-        })
+        merged.constraints = vec![SymExpr::Or(selector, conjunction(&b.constraints)).into()];
+        Some(merged)
     }
-
-    /// Record a merged state at the given PC.
     pub fn record_merged(&mut self, pc: usize, merged: MergedState) {
         self.merged_states.entry(pc).or_default().push(merged);
     }
-
-    /// Begin exploration from an initial state.
-    /// This is a stub — the full implementation will use the executor
-    /// to step through instructions and fork at branches.
-    pub fn explore(
+    pub fn explore(&mut self, initial: ExecutionState) -> ExplorationResult {
+        let bytecode = ParsedBytecode::parse(&[]).unwrap();
+        self.explore_bytecode(bytecode, initial, &SmtSolver::new(Default::default()))
+    }
+    pub fn explore_bytecode(
         &mut self,
-        _initial_state: ExecutionState,
+        bytecode: ParsedBytecode,
+        initial: ExecutionState,
+        solver: &SmtSolver,
     ) -> ExplorationResult {
-        ExplorationResult {
+        let started = Instant::now();
+        let mut executor = SymbolicExecutor::new(bytecode);
+        executor.set_summaries(self.config.summaries.clone());
+        let mut queue = VecDeque::from([(initial, 0usize, BTreeMap::<usize, usize>::new())]);
+        let mut result = ExplorationResult {
             terminal_states: Vec::new(),
             paths_explored: 0,
-            states_visited: 1,
+            states_visited: 0,
             terminated_early: false,
             merges_performed: 0,
+            cutoffs: Vec::new(),
+            loops: Vec::new(),
+            errors: Vec::new(),
+            solver_queries: 0,
+            infeasible_paths: 0,
+        };
+        while let Some((mut state, depth, mut visits)) =
+            if matches!(self.config.strategy, SearchStrategy::Dfs) {
+                queue.pop_back()
+            } else {
+                queue.pop_front()
+            }
+        {
+            if started.elapsed() >= Duration::from_secs(self.config.timeout_secs)
+                || result.paths_explored >= self.config.max_paths
+            {
+                result.terminated_early = true;
+                result.cutoffs.push(StateSnapshot {
+                    state,
+                    depth,
+                    path_index: result.paths_explored,
+                });
+                break;
+            }
+            result.states_visited += 1;
+            if depth >= self.config.max_depth {
+                result.terminated_early = true;
+                result.cutoffs.push(StateSnapshot {
+                    state,
+                    depth,
+                    path_index: result.paths_explored,
+                });
+                result.paths_explored += 1;
+                continue;
+            }
+            let pc = state.pc;
+            *visits.entry(pc).or_default() += 1;
+            if state
+                .trace
+                .last()
+                .is_some_and(|event| event.pc >= pc && matches!(event.opcode, 0x56 | 0x57))
+            {
+                let iterations = *visits.get(&pc).unwrap();
+                result.loops.push(LoopObservation {
+                    header: pc,
+                    latch: state.trace.last().unwrap().pc,
+                    state: state.clone(),
+                    iterations,
+                });
+                if iterations > self.config.max_unroll.max(1) {
+                    result.terminated_early = true;
+                    result.cutoffs.push(StateSnapshot {
+                        state,
+                        depth,
+                        path_index: result.paths_explored,
+                    });
+                    result.paths_explored += 1;
+                    continue;
+                }
+            }
+            let stepped = match executor.step(&mut state) {
+                Ok(step) => step,
+                Err(error) => {
+                    match error {
+                        ExecutionError::StackUnderflow
+                        | ExecutionError::StackOverflow
+                        | ExecutionError::InvalidJumpDestination(_) => {
+                            state.status = ExecutionStatus::InvalidInstruction
+                        }
+                        _ => {
+                            result.errors.push(format!("pc {pc}: {error}"));
+                            result.terminated_early = true;
+                            state.limitations.insert(error.to_string());
+                        }
+                    }
+                    result.cutoffs.push(StateSnapshot {
+                        state,
+                        depth,
+                        path_index: result.paths_explored,
+                    });
+                    result.paths_explored += 1;
+                    continue;
+                }
+            };
+            if let Some(branch) = stepped.branch_constraints {
+                let target = executor.jump_target(&branch.target);
+                for (taken, condition) in [(false, branch.not_taken), (true, branch.taken)] {
+                    let mut fork = state.clone();
+                    fork.constraints.push(condition);
+                    if !feasible(&mut fork, solver, &mut result) {
+                        continue;
+                    }
+                    if taken {
+                        match &target {
+                            Ok(target) => fork.pc = *target,
+                            Err(ExecutionError::InvalidJumpDestination(_)) => {
+                                fork.status = ExecutionStatus::InvalidInstruction;
+                                fork.gas = 0;
+                                fork.rollback_frame();
+                            }
+                            Err(error) => {
+                                result.errors.push(error.to_string());
+                                result.terminated_early = true;
+                                continue;
+                            }
+                        }
+                    } else {
+                        fork.pc = branch.fallthrough;
+                    }
+                    if fork.status != ExecutionStatus::Running {
+                        result.terminal_states.push(StateSnapshot {
+                            state: fork,
+                            depth: depth + 1,
+                            path_index: result.paths_explored,
+                        });
+                        result.paths_explored += 1;
+                    } else {
+                        queue.push_back((fork, depth + 1, visits.clone()));
+                    }
+                }
+            } else if state.status != ExecutionStatus::Running {
+                if feasible(&mut state, solver, &mut result) {
+                    result.terminal_states.push(StateSnapshot {
+                        state,
+                        depth: depth + 1,
+                        path_index: result.paths_explored,
+                    });
+                    result.paths_explored += 1;
+                }
+            } else {
+                queue.push_back((state, depth + 1, visits));
+            }
+            if queue.len() > self.config.max_paths {
+                result.terminated_early = true;
+                result.errors.push("pending path limit exceeded".into());
+                break;
+            }
+        }
+        result
+    }
+}
+fn feasible(
+    state: &mut ExecutionState,
+    solver: &SmtSolver,
+    result: &mut ExplorationResult,
+) -> bool {
+    result.solver_queries += 1;
+    let constraint = PathConstraint {
+        conditions: state.constraints.clone(),
+        feasible: true,
+    };
+    match solver.check_sat(&constraint) {
+        SmtResult::Unsat => {
+            result.infeasible_paths += 1;
+            false
+        }
+        SmtResult::Sat(_) => true,
+        SmtResult::Unknown => {
+            result.terminated_early = true;
+            state.limitations.insert("solver returned unknown".into());
+            true
+        }
+        SmtResult::Error(error) => {
+            result.terminated_early = true;
+            state.limitations.insert(error);
+            true
         }
     }
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
     #[test]
-    fn test_explorer_creation() {
-        let explorer = StateExplorer::new(ExplorerConfig::default());
-        assert_eq!(explorer.config.strategy, SearchStrategy::Bfs);
-        assert_eq!(explorer.config.max_depth, 1024);
-    }
-
-    #[test]
-    fn test_empty_exploration() {
-        let mut explorer = StateExplorer::new(ExplorerConfig::default());
-        let result = explorer.explore(ExecutionState::default());
-        assert_eq!(result.paths_explored, 0);
-        assert_eq!(result.states_visited, 1);
-    }
-
-    #[test]
-    fn test_merge_compatible_states() {
-        let mut explorer = StateExplorer::new(ExplorerConfig::default());
-        let state_a = ExecutionState {
-            pc: 42,
-            call_depth: 0,
+    fn merge_preserves_choices_and_rejects_different_stack_shapes() {
+        let mut explorer = StateExplorer::new(Default::default());
+        let a = ExecutionState {
             stack: vec![SymbolicValue::concrete(1)],
-            ..ExecutionState::default()
+            constraints: vec![SymbolicValue::fresh(crate::types::SymVarId(7))],
+            ..Default::default()
         };
-        let state_b = ExecutionState {
-            pc: 42,
-            call_depth: 0,
-            stack: vec![SymbolicValue::concrete(2)],
-            ..ExecutionState::default()
-        };
-        let merged = explorer.try_merge(&state_a, &state_b);
-        assert!(merged.is_some());
-        assert_eq!(merged.unwrap().pc, 42);
+        let mut b = a.clone();
+        b.stack[0] = SymbolicValue::concrete(2);
+        b.constraints = vec![a.constraints[0].is_zero()];
+        assert!(matches!(
+            explorer.try_merge(&a, &b).unwrap().stack[0],
+            SymbolicValue::Expression(_)
+        ));
+        b.stack.push(SymbolicValue::concrete(3));
+        assert!(explorer.try_merge(&a, &b).is_none());
     }
-
     #[test]
-    fn test_merge_incompatible_pc() {
-        let mut explorer = StateExplorer::new(ExplorerConfig::default());
-        let state_a = ExecutionState {
-            pc: 10,
-            ..ExecutionState::default()
-        };
-        let state_b = ExecutionState {
-            pc: 20,
-            ..ExecutionState::default()
-        };
-        assert!(explorer.try_merge(&state_a, &state_b).is_none());
+    fn empty_code_halts() {
+        let mut explorer = StateExplorer::new(Default::default());
+        let result = explorer.explore(Default::default());
+        assert_eq!(result.paths_explored, 1);
+        assert_eq!(
+            result.terminal_states[0].state.status,
+            ExecutionStatus::Halted
+        );
     }
 }

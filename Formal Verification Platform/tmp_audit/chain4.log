@@ -1,0 +1,9 @@
+[keller-audit] cpp: 372 files (0 unparsed), 2285 functions, 1092/1285 obligations proved safe, 193 findings (9 proved, 184 possible)
+[keller-audit] report: C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/cppA.json
+CPPA_EXIT=0
+[keller-audit] cpp: 372 files (0 unparsed), 2285 functions, 1092/1285 obligations proved safe, 193 findings (9 proved, 184 possible)
+[keller-audit] report: C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/cppB.json
+CPPB_EXIT=0
+[keller-audit] java: 1645 files (0 unparsed), 9502 functions, 35422/45285 obligations proved safe, 9863 findings (66 proved, 9797 possible)
+[keller-audit] report: C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/java0.json
+JAVA_EXIT=0

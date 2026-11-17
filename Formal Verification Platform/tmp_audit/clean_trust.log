@@ -1,0 +1,8 @@
+[PASS] trust: unchanged clean runs analyse and write [] plus completion evidence
+[PASS] trust: unchanged failing runs cannot become cached false-clean verdicts
+[PASS] trust: division/remainder derived arithmetic is proved end-to-end, and the obligations manifest lists every proof and agrees with the files it names
+[PASS] trust: explain/replay verify witnesses and reject mismatches and invalid SMT
+[PASS] trust: unsupported pointer assertions WARN and cannot be baselined out of strict coverage
+[PASS] trust: incompatible publication paths fail with setup exit 3 and retain evidence
+[PASS] trust: fresh analysis preserves and records caller compiler flags
+[PASS] trust: 5 workspace members each report once, and the merge keeps exactly the two findings

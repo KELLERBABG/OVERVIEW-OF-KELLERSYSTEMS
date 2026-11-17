@@ -1,45 +1,26 @@
-//! SMT Solver Integration (Z3)
-//!
-//! Translates path constraints to SMT-LIB format, interfaces with Z3 to
-//! check satisfiability, and returns SAT/UNSAT results. Provides both
-//! high-level constraint checking and low-level solver access.
-
 use crate::path_constraints::PathConstraint;
-use crate::types::SymbolicValue;
+use crate::types::{SymExpr, SymbolicValue, U256};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
 
-/// The result of an SMT query.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SmtResult {
-    /// The formula is satisfiable — a model exists.
     Sat(Vec<SmtModelValue>),
-    /// The formula is unsatisfiable — no model exists.
     Unsat,
-    /// The solver could not determine satisfiability.
     Unknown,
-    /// An error occurred during solving.
     Error(String),
 }
-
-/// A value in a satisfying assignment (model).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SmtModelValue {
-    /// The symbolic variable name.
     pub variable: String,
-    /// The concrete value assigned.
     pub value: String,
 }
-
-/// Configuration for the SMT solver integration.
 #[derive(Debug, Clone)]
 pub struct SmtConfig {
-    /// Timeout for each solver query in milliseconds.
     pub timeout_ms: u64,
-    /// Whether to produce models (for counter-example generation).
     pub produce_models: bool,
-    /// Solver memory limit in MB.
     pub memory_limit_mb: u64,
 }
-
 impl Default for SmtConfig {
     fn default() -> Self {
         Self {
@@ -49,148 +30,179 @@ impl Default for SmtConfig {
         }
     }
 }
-
-/// The SMT solver interface.
 #[derive(Debug, Clone)]
 pub struct SmtSolver {
-    /// Solver configuration.
     pub config: SmtConfig,
-    /// Z3 context (will be initialized when Z3 bindings are integrated).
-    context_initialized: bool,
 }
-
 impl SmtSolver {
-    /// Create a new SMT solver with the given configuration.
     pub fn new(config: SmtConfig) -> Self {
-        Self {
-            config,
-            context_initialized: false,
-        }
+        Self { config }
     }
-
-    /// Check the satisfiability of a path constraint.
-    ///
-    /// In the full implementation, this will:
-    /// 1. Translate the path constraint to an SMT-LIB formula
-    /// 2. Assert it in Z3
-    /// 3. Call `(check-sat)` and parse the result
     pub fn check_sat(&self, constraint: &PathConstraint) -> SmtResult {
-        if constraint.conditions.is_empty() {
+        if !constraint.feasible
+            || constraint
+                .conditions
+                .iter()
+                .any(|c| c.as_concrete() == Some(U256::ZERO))
+        {
+            return SmtResult::Unsat;
+        }
+        if constraint
+            .conditions
+            .iter()
+            .all(|c| c.as_concrete().is_some())
+        {
             return SmtResult::Sat(Vec::new());
         }
-        // Stub: always returns Unknown until Z3 is wired in.
-        SmtResult::Unknown
+        crate::z3_backend::solve_native(self, constraint)
     }
-
-    /// Check if a path constraint is unsatisfiable.
     pub fn is_unsat(&self, constraint: &PathConstraint) -> bool {
         matches!(self.check_sat(constraint), SmtResult::Unsat)
     }
-
-    /// Get a satisfying assignment (model) for a path constraint.
     pub fn get_model(&self, constraint: &PathConstraint) -> Option<Vec<SmtModelValue>> {
-        match self.check_sat(constraint) {
-            SmtResult::Sat(model) => Some(model),
-            _ => None,
+        if let SmtResult::Sat(model) = self.check_sat(constraint) {
+            Some(model)
+        } else {
+            None
         }
     }
-
-    /// Translate a symbolic value to an SMT-LIB term.
+    pub fn symbols(constraint: &PathConstraint) -> BTreeSet<u64> {
+        fn collect(value: &SymbolicValue, result: &mut BTreeSet<u64>) {
+            if let SymbolicValue::Symbolic(id) = value {
+                result.insert(id.0);
+            }
+            for operand in value.operands() {
+                collect(operand, result);
+            }
+        }
+        let mut result = BTreeSet::new();
+        for value in &constraint.conditions {
+            collect(value, &mut result);
+        }
+        result
+    }
     pub fn to_smt_lib(&self, value: &SymbolicValue) -> String {
-        match value {
-            SymbolicValue::Concrete(u) => {
-                let bytes = u.to_be_bytes();
-                let mut hex_str = String::from("#x");
-                for byte in &bytes {
-                    hex_str.push_str(&format!("{byte:02x}"));
-                }
-                hex_str
-            }
-            SymbolicValue::Symbolic(id) => {
-                format!("sym_{}", id.0)
-            }
-            SymbolicValue::Expression(expr) => {
-                match expr.as_ref() {
-                    crate::types::SymExpr::Add(a, b) => {
-                        format!("(bvadd {} {})", self.to_smt_lib(a), self.to_smt_lib(b))
+        fn term(value: &SymbolicValue) -> String {
+            match value {
+                SymbolicValue::Concrete(u) => format!("#x{u:064x}"),
+                SymbolicValue::Symbolic(id) => format!("sym_{}", id.0),
+                SymbolicValue::Expression(expr) => {
+                    let binary = |op: &str, a: &SymbolicValue, b: &SymbolicValue| {
+                        format!("({op} {} {})", term(a), term(b))
+                    };
+                    let boolean = |op: &str, a: &SymbolicValue, b: &SymbolicValue| {
+                        format!(
+                            "(ite {} {} {})",
+                            binary(op, a, b),
+                            term(&SymbolicValue::concrete(1)),
+                            term(&SymbolicValue::concrete(0))
+                        )
+                    };
+                    match expr.as_ref() {
+                        SymExpr::Add(a, b) => binary("bvadd", a, b),
+                        SymExpr::Sub(a, b) => binary("bvsub", a, b),
+                        SymExpr::Mul(a, b) => binary("bvmul", a, b),
+                        SymExpr::Div(a, b) | SymExpr::Mod(a, b) => format!(
+                            "(ite (= {} {}) {} {})",
+                            term(b),
+                            term(&SymbolicValue::concrete(0)),
+                            term(&SymbolicValue::concrete(0)),
+                            binary(
+                                if matches!(expr.as_ref(), SymExpr::Div(_, _)) {
+                                    "bvudiv"
+                                } else {
+                                    "bvurem"
+                                },
+                                a,
+                                b
+                            )
+                        ),
+                        SymExpr::And(a, b) => binary("bvand", a, b),
+                        SymExpr::Or(a, b) => binary("bvor", a, b),
+                        SymExpr::Xor(a, b) => binary("bvxor", a, b),
+                        SymExpr::Not(a) => format!("(bvnot {})", term(a)),
+                        SymExpr::Shl(a, b) => binary("bvshl", a, b),
+                        SymExpr::Shr(a, b) => binary("bvlshr", a, b),
+                        SymExpr::Eq(a, b) => boolean("=", a, b),
+                        SymExpr::Lt(a, b) => boolean("bvult", a, b),
+                        SymExpr::Gt(a, b) => boolean("bvugt", a, b),
+                        SymExpr::Byte(n, a) => {
+                            if *n < 32 {
+                                format!(
+                                    "((_ zero_extend 248) ((_ extract {} {}) {}))",
+                                    255 - *n as usize * 8,
+                                    248 - *n as usize * 8,
+                                    term(a)
+                                )
+                            } else {
+                                term(&SymbolicValue::concrete(0))
+                            }
+                        }
+                        SymExpr::Keccak256(a) => format!("(keccak256 {})", term(a)),
+                        SymExpr::MappingSlot(k, b) => {
+                            format!("(mapping_slot {} {})", term(k), term(b))
+                        }
+                        SymExpr::Sload(a) => format!("(storage {})", term(a)),
+                        SymExpr::CalldataLoad(a) => format!("(calldata {})", term(a)),
+                        SymExpr::Ite(c, a, b) => format!(
+                            "(ite (not (= {} {})) {} {})",
+                            term(c),
+                            term(&SymbolicValue::concrete(0)),
+                            term(a),
+                            term(b)
+                        ),
                     }
-                    crate::types::SymExpr::Sub(a, b) => {
-                        format!("(bvsub {} {})", self.to_smt_lib(a), self.to_smt_lib(b))
-                    }
-                    crate::types::SymExpr::Mul(a, b) => {
-                        format!("(bvmul {} {})", self.to_smt_lib(a), self.to_smt_lib(b))
-                    }
-                    crate::types::SymExpr::Eq(a, b) => {
-                        format!("(= {} {})", self.to_smt_lib(a), self.to_smt_lib(b))
-                    }
-                    crate::types::SymExpr::Lt(a, b) => {
-                        format!("(bvult {} {})", self.to_smt_lib(a), self.to_smt_lib(b))
-                    }
-                    crate::types::SymExpr::Gt(a, b) => {
-                        format!("(bvugt {} {})", self.to_smt_lib(a), self.to_smt_lib(b))
-                    }
-                    crate::types::SymExpr::And(a, b) => {
-                        format!("(bvand {} {})", self.to_smt_lib(a), self.to_smt_lib(b))
-                    }
-                    crate::types::SymExpr::Or(a, b) => {
-                        format!("(bvor {} {})", self.to_smt_lib(a), self.to_smt_lib(b))
-                    }
-                    crate::types::SymExpr::Xor(a, b) => {
-                        format!("(bvxor {} {})", self.to_smt_lib(a), self.to_smt_lib(b))
-                    }
-                    crate::types::SymExpr::Not(a) => {
-                        format!("(bvnot {})", self.to_smt_lib(a))
-                    }
-                    _ => "(bvconst 0)".to_string(),
                 }
             }
         }
+        term(value)
     }
-
-    /// Translate a path constraint to SMT-LIB format.
     pub fn constraint_to_smt_lib(&self, constraint: &PathConstraint) -> String {
-        let mut s = String::from("(declare-sort Sym 0)\n");
-        s.push_str("(define-sort Word () (_ BitVec 256))\n\n");
-
-        // Declare symbolic variables as 256-bit bit-vectors
-        for cond in &constraint.conditions {
-            if let SymbolicValue::Symbolic(id) = cond {
-                s.push_str(&format!(
-                    "(declare-const sym_{} Word)\n",
-                    id.0
-                ));
-            }
+        let mut result = format!("(set-option :timeout {})\n(set-option :memory_max_size {})\n(set-option :produce-models {})\n(define-sort Word () (_ BitVec 256))\n(declare-fun keccak256 (Word) Word)\n(declare-fun mapping_slot (Word Word) Word)\n(declare-fun storage (Word) Word)\n(declare-fun calldata (Word) Word)\n", self.config.timeout_ms, self.config.memory_limit_mb, self.config.produce_models);
+        for id in Self::symbols(constraint) {
+            result.push_str(&format!("(declare-const sym_{id} Word)\n"));
         }
-
-        s.push_str("\n(assert (and\n");
-        for cond in &constraint.conditions {
-            s.push_str(&format!("  {}\n", self.to_smt_lib(cond)));
+        if !constraint.feasible {
+            result.push_str("(assert false)\n");
         }
-        s.push_str("))\n\n(check-sat)\n");
-        if self.config.produce_models {
-            s.push_str("(get-model)\n");
+        for condition in &constraint.conditions {
+            result.push_str(&format!(
+                "(assert (not (= {} #x{})))\n",
+                self.to_smt_lib(condition),
+                "0".repeat(64)
+            ));
         }
-        s
+        result.push_str("(check-sat)\n");
+        result
     }
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
     #[test]
-    fn test_unknown_on_empty_stub() {
+    fn concrete_constraints() {
         let solver = SmtSolver::new(SmtConfig::default());
-        let pc = PathConstraint::new();
-        assert_eq!(solver.check_sat(&pc), SmtResult::Sat(vec![]));
+        assert_eq!(
+            solver.check_sat(&PathConstraint::new()),
+            SmtResult::Sat(vec![])
+        );
+        let mut path = PathConstraint::new();
+        path.add_condition(SymbolicValue::concrete(0));
+        assert_eq!(solver.check_sat(&path), SmtResult::Unsat);
     }
-
     #[test]
-    fn test_smt_lib_concrete() {
+    fn word_terms_are_well_sorted() {
         let solver = SmtSolver::new(SmtConfig::default());
-        let val = SymbolicValue::concrete(42);
-        let lib = solver.to_smt_lib(&val);
-        assert!(lib.starts_with("#x"));
-        assert_eq!(lib.len(), 66); // #x + 64 hex chars
+        assert_eq!(solver.to_smt_lib(&SymbolicValue::concrete(42)).len(), 66);
+        let condition: SymbolicValue = SymExpr::Eq(
+            SymbolicValue::fresh(crate::types::SymVarId(4)),
+            SymbolicValue::concrete(7),
+        )
+        .into();
+        let mut path = PathConstraint::new();
+        path.add_condition(condition);
+        let script = solver.constraint_to_smt_lib(&path);
+        assert!(script.contains("declare-const sym_4"));
+        assert!(script.contains("(ite (= sym_4"));
     }
 }

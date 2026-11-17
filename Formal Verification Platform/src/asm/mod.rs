@@ -40,8 +40,8 @@ pub fn audit_path(path: &Path) -> Result<LangAudit, String> {
         audit.files_scanned += 1;
         let file_str = file.display().to_string();
 
-        let content = match fs::read_to_string(file) {
-            Ok(s) => s,
+        let content = match fs::read(file) {
+            Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
             Err(e) => {
                 audit.files_unparsed += 1;
                 audit.notes.push(format!("could not read {}: {}", file_str, e));
@@ -49,30 +49,32 @@ pub fn audit_path(path: &Path) -> Result<LangAudit, String> {
             }
         };
 
+        // Files for instruction sets the verifier does not model are reported as
+        // unparsed instead of being forced through the x86_64/AArch64 mapping.
+        if let Some(reason) = Parser::unsupported_isa(&content) {
+            audit.files_unparsed += 1;
+            audit
+                .notes
+                .push(format!("{}: unsupported instruction set ({})", file_str, reason));
+            continue;
+        }
+
         let arch = Parser::detect_arch(&file_str, &content);
         let (functions, unparsed_lines) = Parser::parse_file(arch, &content);
 
         if functions.is_empty() {
             // Check if source contains executable assembly instructions that could not be parsed
-            let has_code_heuristics = content.lines().any(|l| {
-                let t = l.trim();
-                !t.is_empty()
-                    && !t.starts_with('#')
-                    && !t.starts_with('.')
-                    && !t.starts_with("/*")
-                    && !t.starts_with("//")
-                    && (t.contains(':') || t.contains("ret") || t.contains("mov") || t.contains("push"))
-            });
-
-            if has_code_heuristics || unparsed_lines > 5 {
+            if Parser::has_unparsed_executable_code(arch, &content, unparsed_lines) {
                 audit.files_unparsed += 1;
                 audit.notes.push(format!("no functions parsed from {}", file_str));
             }
             continue;
         }
 
-        let verifier = Verifier::new(arch);
+        let verifier = Verifier::new(arch)
+            .with_stack_return_slot(Parser::stack_return_address_on_stack(&content));
         for func in &functions {
+            let _vir_func = verifier.to_vir_function(func);
             let res = verifier.verify_function(func, &file_str);
             audit.functions_lowered += res.functions_lowered;
             audit.obligations_total += res.obligations_total;
@@ -88,6 +90,133 @@ pub fn audit_path(path: &Path) -> Result<LangAudit, String> {
 mod tests {
     use super::*;
     use std::path::Path;
+
+    #[test]
+    fn test_address_computation_is_not_a_memory_write() {
+        // Alpha `lda sp, -FRAME(sp)` computes a stack address; it must not be read as a
+        // store into the return-address slot.
+        let src = r#"
+        .globl addr_math
+        addr_math:
+            lda sp, -16(sp)
+            lda sp, 16(sp)
+            ret
+        "#;
+        let (funcs, _) = Parser::parse_file(Arch::X86_64, src);
+        let verifier = Verifier::new(Arch::X86_64);
+        let res = verifier.verify_function(&funcs[0], "test.s");
+        assert!(
+            res.findings.iter().all(|f| f.class != "asm-stack-smash"),
+            "address computation must not count as a store: {:?}",
+            res.findings
+        );
+
+        // The same holds for `lea`, whose memory operand is a source.
+        let lea = r#"
+        .globl lea_safe
+        lea_safe:
+            leaq -8(%rsp), %rax
+            ret
+        "#;
+        let (funcs, _) = Parser::parse_file(Arch::X86_64, lea);
+        let res = verifier.verify_function(&funcs[0], "test.s");
+        assert!(
+            res.findings.iter().all(|f| f.class != "asm-stack-smash"),
+            "lea must not count as a store: {:?}",
+            res.findings
+        );
+
+        // A load whose memory operand is written in the non-x86 `reg, disp(base)` form is
+        // a source as well; only the register is written.
+        let load = r#"
+        .globl load_safe
+        load_safe:
+            ldw a0, (sp, 20)
+            ld.w a3, (sp, 32)
+            ret
+        "#;
+        let (funcs, _) = Parser::parse_file(Arch::X86_64, load);
+        let res = verifier.verify_function(&funcs[0], "test.s");
+        assert!(
+            res.findings.iter().all(|f| f.class != "asm-stack-smash"),
+            "a load must not count as a stack write: {:?}",
+            res.findings
+        );
+
+        // A store keeps the memory operand as its destination.
+        let store = r#"
+        .globl store_vuln
+        store_vuln:
+            stw a0, (sp, 0)
+            ret
+        "#;
+        let (funcs, _) = Parser::parse_file(Arch::X86_64, store);
+        let res = verifier.verify_function(&funcs[0], "test.s");
+        assert!(
+            res.findings.iter().any(|f| f.class == "asm-stack-smash"),
+            "a store to (sp, 0) must stay a finding: {:?}",
+            res.findings
+        );
+
+        // A genuine store to (%rsp) stays a proved defect.
+        let vuln = r#"
+        .globl real_store
+        real_store:
+            movq $0, (%rsp)
+            ret
+        "#;
+        let (funcs, _) = Parser::parse_file(Arch::X86_64, vuln);
+        let res = verifier.verify_function(&funcs[0], "test.s");
+        let smash = res
+            .findings
+            .iter()
+            .find(|f| f.class == "asm-stack-smash")
+            .expect("a real (%rsp) store must stay a finding");
+        assert_eq!(smash.verdict, "proved-defect");
+    }
+
+    #[test]
+    fn test_x87_loads_are_not_stack_writes() {
+        // `fldl`/`fldt` read memory into st(0); only `fst*` stores.
+        let src = r#"
+        .globl x87_load
+        x87_load:
+            fldl 8(%rsp)
+            fldt (%rsp)
+            ret
+        "#;
+        let (funcs, _) = Parser::parse_file(Arch::X86_64, src);
+        let verifier = Verifier::new(Arch::X86_64);
+        let res = verifier.verify_function(&funcs[0], "test.s");
+        assert!(
+            res.findings.iter().all(|f| f.class != "asm-stack-smash"),
+            "x87 loads must not count as stack writes: {:?}",
+            res.findings
+        );
+        // ... but they do carry the read obligation for the addresses they touch, and a
+        // read inside the frame / caller argument area is proved safe instead of dropped.
+        assert!(
+            res.obligations_total >= 2 && res.obligations_proved_safe == res.obligations_total,
+            "x87 stack reads must be accounted and proved: {} of {}",
+            res.obligations_proved_safe,
+            res.obligations_total
+        );
+
+        // A real x87 store to (%rsp) stays a finding.
+        let vuln = r#"
+        .globl x87_store
+        x87_store:
+            fstl (%rsp)
+            ret
+        "#;
+        let (funcs, _) = Parser::parse_file(Arch::X86_64, vuln);
+        let res = verifier.verify_function(&funcs[0], "test.s");
+        assert!(
+            res.findings.iter().any(|f| f.class == "asm-stack-smash"),
+            "an x87 store to (%rsp) must stay a finding: {:?}",
+            res.findings
+        );
+    }
 
     #[test]
     fn test_stack_smash_vuln_entry() {
@@ -376,5 +505,207 @@ mod tests {
         assert!(classes.contains("asm-callee-saved-clobber"), "missing asm-callee-saved-clobber: {:?}", classes);
         assert!(classes.contains("asm-stack-imbalance"), "missing asm-stack-imbalance: {:?}", classes);
         assert!(classes.contains("asm-div-by-zero"), "missing asm-div-by-zero: {:?}", classes);
+    }
+
+    #[test]
+    fn test_vir_smt_discharge_in_asm() {
+        let src = r#"
+        .globl safe_bounded_div
+        safe_bounded_div:
+            cmpq $1, %rsi
+            jl .Lout1
+            cmpq $10, %rsi
+            jg .Lout1
+            idivq %rsi
+            ret
+
+        .globl unsafe_bounded_div
+        unsafe_bounded_div:
+            cmpq $0, %rsi
+            jl .Lout2
+            cmpq $5, %rsi
+            jg .Lout2
+            idivq %rsi
+            ret
+
+        .globl safe_indexed_stack
+        safe_indexed_stack:
+            subq $32, %rsp
+            cmpq $0, %rcx
+            jl .Lout3
+            cmpq $2, %rcx
+            jg .Lout3
+            movq %rax, 8(%rsp, %rcx, 8)
+            addq $32, %rsp
+            ret
+
+        .globl unsafe_indexed_stack
+        unsafe_indexed_stack:
+            subq $32, %rsp
+            cmpq $0, %rcx
+            jl .Lout4
+            cmpq $3, %rcx
+            jg .Lout4
+            movq %rax, 8(%rsp, %rcx, 8)
+            addq $32, %rsp
+            ret
+
+        .globl unguarded_div
+        unguarded_div:
+            idivq %rsi
+            ret
+        "#;
+
+        let (funcs, _) = Parser::parse_file(Arch::X86_64, src);
+        assert_eq!(funcs.len(), 5);
+        let verifier = Verifier::new(Arch::X86_64);
+
+        // Verify VirFunction lowering + optimize_function
+        let vir_fn = verifier.to_vir_function(&funcs[0]);
+        assert_eq!(vir_fn.name, "safe_bounded_div");
+        assert!(!vir_fn.blocks.is_empty());
+
+        // 1. Safe bounded division (1 <= rsi <= 10) -> UNSAT -> proved safe
+        let r0 = verifier.verify_function(&funcs[0], "vir_asm.s");
+        assert!(r0.findings.is_empty(), "safe_bounded_div findings: {:?}", r0.findings);
+        assert!(r0.obligations_proved_safe >= 1);
+
+        // 2. Unsafe bounded division (0 <= rsi <= 5) -> SAT -> proved-defect with rsi=0
+        let r1 = verifier.verify_function(&funcs[1], "vir_asm.s");
+        let div_defects: Vec<_> = r1
+            .findings
+            .iter()
+            .filter(|f| f.class == "asm-div-by-zero" && f.verdict == "proved-defect")
+            .collect();
+        assert_eq!(div_defects.len(), 1, "unsafe_bounded_div findings: {:?}", r1.findings);
+        assert!(
+            div_defects[0].message.contains("[Z3 witness:") && div_defects[0].message.contains("rsi=0"),
+            "unexpected witness: {}",
+            div_defects[0].message
+        );
+
+        // 3. Safe indexed stack write (frame 32, offset 8 + rcx*8, 0 <= rcx <= 2 -> [8, 24])
+        let r2 = verifier.verify_function(&funcs[2], "vir_asm.s");
+        assert!(r2.findings.is_empty(), "safe_indexed_stack findings: {:?}", r2.findings);
+        assert!(r2.obligations_proved_safe >= 1);
+
+        // 4. Unsafe indexed stack write (frame 32, offset 8 + rcx*8, 0 <= rcx <= 3 -> 32 == frame_size)
+        let r3 = verifier.verify_function(&funcs[3], "vir_asm.s");
+        let stack_defects: Vec<_> = r3
+            .findings
+            .iter()
+            .filter(|f| f.class == "asm-stack-smash" && f.verdict == "proved-defect")
+            .collect();
+        assert_eq!(stack_defects.len(), 1, "unsafe_indexed_stack findings: {:?}", r3.findings);
+        assert!(
+            stack_defects[0].message.contains("[Z3 witness:") && stack_defects[0].message.contains("rcx=3"),
+            "unexpected stack witness: {}",
+            stack_defects[0].message
+        );
+
+        // 5. Unconstrained register must remain possible-defect without spawning Z3
+        let r4 = verifier.verify_function(&funcs[4], "vir_asm.s");
+        assert_eq!(r4.findings.len(), 1);
+        assert_eq!(r4.findings[0].class, "asm-div-by-zero");
+        assert_eq!(r4.findings[0].verdict, "possible-defect");
+    }
+
+    #[test]
+    fn test_gnu_s_preprocessing_entry_endproc_and_macro_headers() {
+        let gnu_src = r#"
+/* Copyright (C) Free Software Foundation, Inc.
+   <https://www.gnu.org/licenses/> */
+#include <sysdep.h>
+#ifdef __x86_64__
+# define ARG_REG %rdi
+# define MULTI_LINE_MACRO(x) \
+    /* multi-line comment inside macro \
+       with movq and ret: inside comment */ \
+    movq x, %rax; \
+    ret
+#endif
+
+.macro HELPER_MACRO dst, src
+    movq \src, \dst
+    ret
+.endm
+
+ENTRY(glibc_fast_copy)
+    cfi_startproc
+    pushq %rbp
+    movq %rsp, %rbp
+    movq ARG_REG, %rax
+    popq %rbp
+    cfi_endproc
+    ret
+END(glibc_fast_copy)
+libc_hidden_builtin_def (glibc_fast_copy)
+
+GLOBAL(glibc_helper_fn)
+    pushq %rbp
+    movq %rsp, %rbp
+    movq $42, %rax
+    popq %rbp
+    ret
+ENDPROC(glibc_helper_fn)
+weak_alias (glibc_helper_fn, __glibc_helper_fn)
+"#;
+
+        let (funcs, unparsed) = Parser::parse_file(Arch::X86_64, gnu_src);
+        assert_eq!(unparsed, 0);
+        assert_eq!(funcs.len(), 2);
+        assert_eq!(funcs[0].name, "glibc_fast_copy");
+        assert_eq!(funcs[1].name, "glibc_helper_fn");
+
+        let verifier = Verifier::new(Arch::X86_64);
+        let r0 = verifier.verify_function(&funcs[0], "glibc_fast_copy.S");
+        assert!(r0.findings.is_empty());
+        let r1 = verifier.verify_function(&funcs[1], "glibc_helper_fn.S");
+        assert!(r1.findings.is_empty());
+
+        // Pure macro / preprocessor header-only .S file must not count as files_unparsed
+        let header_only_s = r#"
+/* GNU C Library header-only .S wrapper
+   See <https://www.gnu.org/licenses/>.  */
+#include <sysdep.h>
+#ifndef MEMSET_SET_VEC0
+# define MEMSET_SET_VEC0(val, reg) \
+    movq val, reg; \
+    ret
+#endif
+.macro VEC_NOP
+    nop
+.endm
+libc_hidden_builtin_def (memset)
+"#;
+        let (hdr_funcs, hdr_unparsed) = Parser::parse_file(Arch::X86_64, header_only_s);
+        assert!(hdr_funcs.is_empty());
+        assert_eq!(hdr_unparsed, 0);
+        assert!(!Parser::has_unparsed_executable_code(
+            Arch::X86_64,
+            header_only_s,
+            hdr_unparsed
+        ));
+
+        // Verify via audit_path on a temporary directory containing both files
+        let tmp_dir = std::env::temp_dir().join("keller_test_gnu_s_audit");
+        let _ = fs::create_dir_all(&tmp_dir);
+        let header_path = tmp_dir.join("header_only.S");
+        let impl_path = tmp_dir.join("impl_entry.S");
+        fs::write(&header_path, header_only_s).unwrap();
+        fs::write(&impl_path, gnu_src).unwrap();
+
+        let audit = audit_path(&tmp_dir).expect("audit_path should succeed");
+        let _ = fs::remove_file(&header_path);
+        let _ = fs::remove_file(&impl_path);
+        let _ = fs::remove_dir(&tmp_dir);
+
+        assert_eq!(audit.files_scanned, 2);
+        assert_eq!(
+            audit.files_unparsed, 0,
+            "expected 0 unparsed files, got notes: {:?}",
+            audit.notes
+        );
+        assert_eq!(audit.functions_lowered, 2);
     }
 }

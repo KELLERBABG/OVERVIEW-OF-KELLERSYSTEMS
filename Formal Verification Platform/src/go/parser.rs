@@ -352,6 +352,42 @@ impl<'a> Lexer<'a> {
 }
 
 /// Parse Go source text into a Package AST.
+/// A package-level initialiser that fixes a constant slice length.
+fn const_slice_len(e: &Expr) -> Option<usize> {
+    match e {
+        Expr::CompositeLit(c) => match &c.ty {
+            Some(Type::Array(Some(n), _)) => Some(*n),
+            Some(Type::Slice(_)) | Some(Type::Array(None, _)) => {
+                if c.elems.iter().any(|x| matches!(x, Expr::KeyValue(..))) {
+                    None
+                } else {
+                    Some(c.elems.len())
+                }
+            }
+            _ => None,
+        },
+        Expr::Call(c) => {
+            // `[]byte("abc")` / `[]rune("abc")` are one element per byte/rune.
+            if c.args.len() == 1 {
+                if let Expr::Literal(Literal::Str(s, _)) = &c.args[0] {
+                    if let Expr::Ident(id) = &*c.func {
+                        if id.name == "[]rune" {
+                            return Some(s.chars().count());
+                        }
+                        if id.name == "[]byte" {
+                            return Some(s.len());
+                        }
+                    }
+                    return Some(s.len());
+                }
+            }
+            None
+        }
+        Expr::Literal(Literal::Str(s, _)) => Some(s.len()),
+        _ => None,
+    }
+}
+
 pub fn parse(source: &str) -> Result<Package, String> {
     let mut lexer = Lexer::new(source);
     let mut tokens = Vec::new();
@@ -361,7 +397,7 @@ pub fn parse(source: &str) -> Result<Package, String> {
         tokens.push(tok);
     }
 
-    let mut parser = Parser { tokens, pos: 0, prev_line: 1 };
+    let mut parser = Parser { tokens, pos: 0, prev_line: 1, no_composite: false };
     parser.parse_package()
 }
 
@@ -369,11 +405,19 @@ pub struct Parser {
     tokens: Vec<Token>,
     pos: usize,
     prev_line: usize,
+    /// Inside an `if`/`for`/`switch` header a bare `ident {` is the statement's block,
+    /// not a composite literal (Go requires parentheses there).  Without this the header
+    /// swallows the block and the rest of the function is lost.
+    no_composite: bool,
 }
 
 impl Parser {
     fn peek(&self) -> &Tok {
         self.tokens.get(self.pos).map(|t| &t.kind).unwrap_or(&Tok::Eof)
+    }
+
+    fn peek_at(&self, offset: usize) -> &Tok {
+        self.tokens.get(self.pos + offset).map(|t| &t.kind).unwrap_or(&Tok::Eof)
     }
 
     fn peek_line(&self) -> usize {
@@ -413,6 +457,7 @@ impl Parser {
         let mut imports = Vec::new();
         let mut functions = Vec::new();
         let mut pkg_name = String::from("main");
+        let mut globals: Vec<(String, usize)> = Vec::new();
 
         while self.pos < self.tokens.len() && !matches!(self.peek(), Tok::Eof) {
             let start_pos = self.pos;
@@ -479,9 +524,56 @@ impl Parser {
                     }
                 }
                 Tok::Const | Tok::Var => {
+                    let is_var = matches!(self.peek(), Tok::Var);
                     self.advance();
                     if self.eat(&Tok::LParen) {
-                        self.skip_balanced(Tok::LParen, Tok::RParen);
+                        if is_var {
+                            // var ( name = []T{…} … ) — record constant slice lengths.
+                            while !self.eat(&Tok::RParen) && !matches!(self.peek(), Tok::Eof) {
+                                let inner_start = self.pos;
+                                if let Tok::Ident(n) = self.peek().clone() {
+                                    self.advance();
+                                    if self.eat(&Tok::Assign) {
+                                        if let Ok(e) = self.parse_expr() {
+                                            if let Some(len) = const_slice_len(&e) {
+                                                globals.push((n, len));
+                                            }
+                                        }
+                                    }
+                                }
+                                // Entries are newline-separated; the lexer need not emit
+                                // semicolons, so continue straight into the next entry.
+                                self.eat(&Tok::Semicolon);
+                                if self.pos <= inner_start
+                                    && !matches!(self.peek(), Tok::RParen | Tok::Eof)
+                                {
+                                    self.advance();
+                                }
+                            }
+                        } else {
+                            self.skip_balanced(Tok::LParen, Tok::RParen);
+                        }
+                    } else if is_var && matches!(self.peek(), Tok::Ident(_)) {
+                        let n = if let Tok::Ident(n) = self.peek().clone() { n } else { String::new() };
+                        self.advance();
+                        if self.eat(&Tok::Assign) {
+                            if let Ok(e) = self.parse_expr() {
+                                if let Some(len) = const_slice_len(&e) {
+                                    globals.push((n, len));
+                                }
+                            }
+                        }
+                        while !matches!(
+                            self.peek(),
+                            Tok::Semicolon | Tok::Func | Tok::Const | Tok::Var | Tok::Type | Tok::Eof
+                        ) {
+                            if matches!(self.peek(), Tok::LBrace) {
+                                self.skip_balanced(Tok::LBrace, Tok::RBrace);
+                            } else {
+                                self.advance();
+                            }
+                        }
+                        self.eat(&Tok::Semicolon);
                     } else {
                         while !matches!(self.peek(), Tok::Semicolon | Tok::Func | Tok::Const | Tok::Var | Tok::Type | Tok::Eof) {
                             if matches!(self.peek(), Tok::LBrace) {
@@ -519,7 +611,7 @@ impl Parser {
             }
         }
 
-        Ok(Package { name: pkg_name, imports, functions })
+        Ok(Package { name: pkg_name, imports, functions, globals })
     }
 
     fn sync_top_level(&mut self) {
@@ -830,6 +922,24 @@ impl Parser {
         }
     }
 
+    /// Parse the simple statement that starts an `if`/`for`/`switch` header, where a bare
+    /// `ident {` means the block starts.  Falls back to a normal parse if the restricted
+    /// one fails (e.g. a composite literal in the header's init statement).
+    fn parse_header_simple_stmt(&mut self) -> Result<Option<Stmt>, String> {
+        let saved = self.no_composite;
+        let start = self.pos;
+        self.no_composite = true;
+        let first = self.parse_simple_stmt();
+        self.no_composite = saved;
+        match first {
+            Ok(s) => Ok(s),
+            Err(_) => {
+                self.pos = start;
+                self.parse_simple_stmt()
+            }
+        }
+    }
+
     fn parse_block(&mut self) -> Result<Block, String> {
         self.expect(&Tok::LBrace)?;
         let mut stmts = Vec::new();
@@ -908,7 +1018,7 @@ impl Parser {
             Tok::If => {
                 self.advance();
                 // Optional simple statement: if init; cond { ... }
-                let first = self.parse_simple_stmt()?;
+                let first = self.parse_header_simple_stmt()?;
                 let (init, cond) = if self.eat(&Tok::Semicolon) {
                     let cond = self.parse_expr()?;
                     (first, cond)
@@ -946,7 +1056,7 @@ impl Parser {
                 }
 
                 // Could be: for cond { ... } or for init; cond; post { ... } or for k, v := range x
-                let first = self.parse_simple_stmt()?;
+                let first = self.parse_header_simple_stmt()?;
                 if let Some(Stmt::Range(r)) = first {
                     return Ok(Stmt::Range(r));
                 }
@@ -975,7 +1085,7 @@ impl Parser {
             }
             Tok::Switch => {
                 self.advance();
-                let first = self.parse_simple_stmt()?;
+                let first = self.parse_header_simple_stmt()?;
                 let tag = if self.eat(&Tok::Semicolon) {
                     if !matches!(self.peek(), Tok::LBrace) {
                         self.parse_expr().ok().map(Box::new)
@@ -1165,7 +1275,7 @@ impl Parser {
                 return Ok(Some(Stmt::Range(RangeStmt { key: k, val: v, iter, body, line })));
             } else {
                 let rhs = self.parse_expr_list()?;
-                return Ok(Some(Stmt::Assign(AssignStmt { lhs: exprs, rhs, is_define: is_def, line })));
+                return Ok(Some(Stmt::Assign(AssignStmt { lhs: exprs, rhs, is_define: is_def, op: None, line })));
             }
         }
 
@@ -1174,9 +1284,23 @@ impl Parser {
             Tok::PlusAssign | Tok::MinusAssign | Tok::StarAssign | Tok::SlashAssign | Tok::PercentAssign
             | Tok::AmpAssign | Tok::PipeAssign | Tok::CaretAssign | Tok::ShlAssign | Tok::ShrAssign | Tok::AmpCaretAssign
         ) {
+            let op = match self.peek() {
+                Tok::PlusAssign => Some(BinOp::Add),
+                Tok::MinusAssign => Some(BinOp::Sub),
+                Tok::StarAssign => Some(BinOp::Mul),
+                Tok::SlashAssign => Some(BinOp::Div),
+                Tok::PercentAssign => Some(BinOp::Mod),
+                Tok::AmpAssign => Some(BinOp::BitAnd),
+                Tok::PipeAssign => Some(BinOp::BitOr),
+                Tok::CaretAssign => Some(BinOp::BitXor),
+                Tok::ShlAssign => Some(BinOp::Shl),
+                Tok::ShrAssign => Some(BinOp::Shr),
+                Tok::AmpCaretAssign => Some(BinOp::BitClear),
+                _ => None,
+            };
             self.advance();
             let rhs = self.parse_expr_list()?;
-            return Ok(Some(Stmt::Assign(AssignStmt { lhs: exprs, rhs, is_define: false, line })));
+            return Ok(Some(Stmt::Assign(AssignStmt { lhs: exprs, rhs, is_define: false, op, line })));
         }
 
         // Channel send: ch <- val
@@ -1443,7 +1567,7 @@ impl Parser {
                 self.advance();
                 // Check for composite literal: Type{ ... } or pkg.Type{ ... }
                 let mut full_name = name.clone();
-                if self.peek() == &Tok::Dot {
+                if self.peek() == &Tok::Dot && matches!(self.peek_at(1), Tok::Ident(_)) {
                     // Peek ahead: if Dot followed by Ident and then LBrace
                     self.advance();
                     if let Tok::Ident(n2) = self.peek().clone() {
@@ -1453,7 +1577,7 @@ impl Parser {
                     }
                 }
 
-                if matches!(self.peek(), Tok::LBrace) {
+                if matches!(self.peek(), Tok::LBrace) && !self.no_composite {
                     // Try parsing composite literal
                     let elems = self.parse_composite_elements()?;
                     return Ok(Expr::CompositeLit(CompositeLit {
@@ -1479,6 +1603,37 @@ impl Parser {
                     return Ok(Expr::CompositeLit(CompositeLit {
                         ty: Some(ty),
                         elems,
+                        line,
+                    }));
+                }
+                if matches!(self.peek(), Tok::LParen) {
+                    // `[]byte("…")` is a conversion, not a nil literal.  Keep the element
+                    // type in the callee name so length rules can recognise it.
+                    self.advance();
+                    let mut args = Vec::new();
+                    while !matches!(self.peek(), Tok::RParen | Tok::Eof) {
+                        args.push(self.parse_expr()?);
+                        if !self.eat(&Tok::Comma) {
+                            break;
+                        }
+                    }
+                    self.expect(&Tok::RParen)?;
+                    let name = match &ty {
+                        Type::Slice(inner) => match &**inner {
+                            Type::Named(n) => format!("[]{}", n),
+                            Type::Basic(BasicType::Byte) | Type::Basic(BasicType::Uint8) => {
+                                "[]byte".to_string()
+                            }
+                            Type::Basic(BasicType::Rune) | Type::Basic(BasicType::Int32) => {
+                                "[]rune".to_string()
+                            }
+                            _ => "[]T".to_string(),
+                        },
+                        _ => "[]T".to_string(),
+                    };
+                    return Ok(Expr::Call(CallExpr {
+                        func: Box::new(Expr::Ident(Ident { name, line })),
+                        args,
                         line,
                     }));
                 }

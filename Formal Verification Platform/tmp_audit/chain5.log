@@ -1,0 +1,7 @@
+BUILD_EXIT=0
+[keller-audit] java: 1645 files (0 unparsed), 9502 functions, 35490/45285 obligations proved safe, 9795 findings (66 proved, 9729 possible)
+[keller-audit] report: C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/java1.json
+J1_EXIT=0
+[keller-audit] java: 1645 files (0 unparsed), 9502 functions, 35490/45285 obligations proved safe, 9795 findings (66 proved, 9729 possible)
+[keller-audit] report: C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/java2.json
+J2_EXIT=0

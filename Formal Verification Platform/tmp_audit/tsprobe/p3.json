@@ -1,0 +1,11 @@
+{
+  "language": "ts",
+  "root": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/tsprobe/p3.ts",
+  "files_scanned": 1,
+  "files_unparsed": 0,
+  "functions_lowered": 4,
+  "obligations_total": 6,
+  "obligations_proved_safe": 6,
+  "findings": [],
+  "notes": []
+}

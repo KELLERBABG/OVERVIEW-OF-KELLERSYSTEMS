@@ -1,0 +1,390 @@
+{
+  "language": "lua",
+  "root": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/luau",
+  "files_scanned": 2253,
+  "files_unparsed": 0,
+  "functions_lowered": 10850,
+  "obligations_total": 5887,
+  "obligations_proved_safe": 5833,
+  "findings": [
+    {
+      "file": "nevermore\\src\\access\\src\\Shared\\Replication\\AccessReplicationStateUtils.lua",
+      "line": 30,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'entry'"
+    },
+    {
+      "file": "nevermore\\src\\access\\src\\Shared\\Replication\\AccessReplicationStateUtils.lua",
+      "line": 32,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'entry'"
+    },
+    {
+      "file": "nevermore\\src\\clienttranslator\\src\\Shared\\Conversion\\LocalizationEntryParserUtils.lua",
+      "line": 102,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "# on possibly-nil 'name'"
+    },
+    {
+      "file": "nevermore\\src\\clienttranslator\\src\\Shared\\Numbers\\NumberLocalizationUtils.lua",
+      "line": 242,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "# on possibly-nil 'numberStr'"
+    },
+    {
+      "file": "nevermore\\src\\convexhull\\src\\Shared\\ConvexHull2DUtils.lua",
+      "line": 68,
+      "class": "luau-div-by-zero",
+      "verdict": "proved",
+      "message": "division by zero or possibly-zero divisor"
+    },
+    {
+      "file": "nevermore\\src\\datastore\\src\\Server\\DataStoreLockHelper.lua",
+      "line": 84,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'original'"
+    },
+    {
+      "file": "nevermore\\src\\flipbook\\src\\Client\\Flipbook.lua",
+      "line": 98,
+      "class": "luau-div-by-zero",
+      "verdict": "proved",
+      "message": "division by zero or possibly-zero divisor"
+    },
+    {
+      "file": "nevermore\\src\\influxdbclient\\src\\Shared\\Utils\\InfluxDBEscapeUtils.lua",
+      "line": 10,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'str'"
+    },
+    {
+      "file": "nevermore\\src\\metricutils\\src\\Shared\\Localization\\PluralCategoryUtils.lua",
+      "line": 55,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "# on possibly-nil 'fraction'"
+    },
+    {
+      "file": "nevermore\\src\\metricutils\\src\\Shared\\MetricUnit.lua",
+      "line": 1688,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'a'"
+    },
+    {
+      "file": "nevermore\\src\\metricutils\\src\\Shared\\MetricUnit.lua",
+      "line": 1688,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'a'"
+    },
+    {
+      "file": "nevermore\\src\\metricutils\\src\\Shared\\Parsing\\MetricUnitParseUtils.lua",
+      "line": 298,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "# on possibly-nil 'text'"
+    },
+    {
+      "file": "nevermore\\src\\metricutils\\src\\Shared\\Parsing\\MetricUnitParseUtils.lua",
+      "line": 381,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "# on possibly-nil 'decimalMark'"
+    },
+    {
+      "file": "nevermore\\src\\metricutils\\src\\Shared\\Parsing\\MetricUnitParseUtils.lua",
+      "line": 405,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "# on possibly-nil 'text'"
+    },
+    {
+      "file": "nevermore\\src\\metricutils\\src\\Shared\\Parsing\\MetricUnitParseUtils.lua",
+      "line": 479,
+      "class": "luau-type-error",
+      "verdict": "proved",
+      "message": "arithmetic on string variable 'text'"
+    },
+    {
+      "file": "nevermore\\src\\observablecollection\\src\\Shared\\SortedList\\SortedNode.spec.lua",
+      "line": 26,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'root'"
+    },
+    {
+      "file": "nevermore\\src\\playerhumanoidbinder\\src\\Server\\PlayerHumanoidBinderTestUtils.lua",
+      "line": 138,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'humanoid'"
+    },
+    {
+      "file": "nevermore\\src\\playerutils\\src\\Shared\\PlayerUtils.lua",
+      "line": 107,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "# on possibly-nil 'playerName'"
+    },
+    {
+      "file": "nevermore\\src\\richtext\\src\\Shared\\RichTextUtils.lua",
+      "line": 19,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'text'"
+    },
+    {
+      "file": "nevermore\\src\\richtext\\src\\Shared\\RichTextUtils.lua",
+      "line": 35,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'text'"
+    },
+    {
+      "file": "nevermore\\src\\string\\src\\Shared\\String.lua",
+      "line": 70,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "# on possibly-nil 'str'"
+    },
+    {
+      "file": "nevermore\\src\\string\\src\\Shared\\String.lua",
+      "line": 70,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'str'"
+    },
+    {
+      "file": "nevermore\\src\\string\\src\\Shared\\String.lua",
+      "line": 143,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "# on possibly-nil 'prefix'"
+    },
+    {
+      "file": "nevermore\\src\\string\\src\\Shared\\String.lua",
+      "line": 158,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "# on possibly-nil 'postfix'"
+    },
+    {
+      "file": "nevermore\\src\\string\\src\\Shared\\String.lua",
+      "line": 172,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "# on possibly-nil 'postfix'"
+    },
+    {
+      "file": "nevermore\\src\\string\\src\\Shared\\String.lua",
+      "line": 183,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "# on possibly-nil 'prefix'"
+    },
+    {
+      "file": "nevermore\\src\\tie\\src\\Shared\\Members\\Properties\\TiePropertyInterface.lua",
+      "line": 63,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'valueBase'"
+    },
+    {
+      "file": "nevermore\\src\\time\\src\\Shared\\Time.lua",
+      "line": 726,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "# on possibly-nil 'format'"
+    },
+    {
+      "file": "nevermore\\src\\time\\src\\Shared\\Time.lua",
+      "line": 732,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "# on possibly-nil 'format'"
+    },
+    {
+      "file": "nevermore\\src\\time\\src\\Shared\\TimeDurationUtils.lua",
+      "line": 227,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "# on possibly-nil 'part'"
+    },
+    {
+      "file": "nevermore\\src\\time\\src\\Shared\\TimeDurationUtils.lua",
+      "line": 403,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "# on possibly-nil 'template'"
+    },
+    {
+      "file": "nevermore\\tools\\studio-bridge\\src\\commands\\libraries\\InstanceQuery.lua",
+      "line": 501,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "# on possibly-nil 'query'"
+    },
+    {
+      "file": "react-luau\\modules\\react\\src\\ReactChildren.lua",
+      "line": 62,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'text'"
+    },
+    {
+      "file": "react-luau\\modules\\react-cache\\src\\LRU.lua",
+      "line": 124,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'first'"
+    },
+    {
+      "file": "react-luau\\modules\\react-cache\\src\\LRU.lua",
+      "line": 130,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'first'"
+    },
+    {
+      "file": "react-luau\\modules\\react-debug-tools\\src\\ReactDebugHooks.lua",
+      "line": 845,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'prevStack'"
+    },
+    {
+      "file": "react-luau\\modules\\react-debug-tools\\src\\ReactDebugHooks.lua",
+      "line": 850,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'prevStack'"
+    },
+    {
+      "file": "react-luau\\modules\\react-debug-tools\\src\\ReactDebugHooks.lua",
+      "line": 857,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'prevStack'"
+    },
+    {
+      "file": "react-luau\\modules\\react-debug-tools\\src\\ReactDebugHooks.lua",
+      "line": 925,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "# on possibly-nil 'prevStack'"
+    },
+    {
+      "file": "react-luau\\modules\\react-devtools-shared\\src\\backend\\renderer.lua",
+      "line": 909,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'prevFiber'"
+    },
+    {
+      "file": "react-luau\\modules\\react-devtools-shared\\src\\backend\\renderer.lua",
+      "line": 911,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'prevFiber'"
+    },
+    {
+      "file": "react-luau\\modules\\react-reconciler\\src\\ReactFiber.new.lua",
+      "line": 326,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'workInProgress'"
+    },
+    {
+      "file": "react-luau\\modules\\react-reconciler\\src\\ReactFiber.new.lua",
+      "line": 327,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'workInProgress'"
+    },
+    {
+      "file": "react-luau\\modules\\react-reconciler\\src\\ReactFiber.new.lua",
+      "line": 328,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'workInProgress'"
+    },
+    {
+      "file": "react-luau\\modules\\react-reconciler\\src\\ReactFiber.new.lua",
+      "line": 329,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'workInProgress'"
+    },
+    {
+      "file": "react-luau\\modules\\react-reconciler\\src\\ReactFiberClassComponent.new.lua",
+      "line": 706,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'contextType'"
+    },
+    {
+      "file": "react-luau\\modules\\react-reconciler\\src\\ReactUpdateQueue.new.lua",
+      "line": 351,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'newLast'"
+    },
+    {
+      "file": "react-luau\\modules\\react-shallow-renderer\\src\\init.lua",
+      "line": 860,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'element'"
+    },
+    {
+      "file": "react-luau\\modules\\react-shallow-renderer\\src\\init.lua",
+      "line": 861,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'element'"
+    },
+    {
+      "file": "react-luau\\modules\\react-shallow-renderer\\src\\init.lua",
+      "line": 865,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'element'"
+    },
+    {
+      "file": "react-luau\\modules\\react-shallow-renderer\\src\\init.lua",
+      "line": 867,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'element'"
+    },
+    {
+      "file": "react-luau\\modules\\shared\\src\\getComponentName.lua",
+      "line": 63,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'type'"
+    },
+    {
+      "file": "roact\\src\\RobloxRenderer.spec.lua",
+      "line": 955,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'temporaryParent'"
+    },
+    {
+      "file": "roact\\src\\RobloxRenderer.spec.lua",
+      "line": 959,
+      "class": "luau-nil-deref",
+      "verdict": "proved",
+      "message": "deref of possibly-nil 'temporaryParent'"
+    }
+  ],
+  "notes": []
+}

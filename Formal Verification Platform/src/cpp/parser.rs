@@ -353,7 +353,7 @@ impl CppParser {
             // Look for function start: contains '(' and ')'
             if Self::is_function_header_candidate(trimmed) {
                 // Check if this signature leads to a body '{'
-                if let Some((name, class_name, is_ctor, is_dtor, body_start_idx, body_end_idx)) =
+                if let Some((name, class_name, return_type, params, is_ctor, is_dtor, body_start_idx, body_end_idx)) =
                     self.extract_function_definition(i, current_class.as_deref())
                 {
                     let mut body_lines = Vec::new();
@@ -366,8 +366,8 @@ impl CppParser {
                     tu.functions.push(FunctionDecl {
                         name,
                         class_name,
-                        return_type: String::new(),
-                        params: Vec::new(),
+                        return_type,
+                        params,
                         line: *line_num,
                         body_lines,
                         is_constructor: is_ctor,
@@ -418,7 +418,7 @@ impl CppParser {
         &self,
         start_idx: usize,
         enclosing_class: Option<&str>,
-    ) -> Option<(String, Option<String>, bool, bool, usize, usize)> {
+    ) -> Option<(String, Option<String>, String, Vec<ParamDecl>, bool, bool, usize, usize)> {
         // Collect signature until '{' or ';'
         let mut sig = String::new();
         let mut idx = start_idx;
@@ -457,6 +457,8 @@ impl CppParser {
         if full_name.is_empty() {
             return None;
         }
+
+        let (return_type, params) = Self::parse_signature_details(&sig, paren_pos, &full_name);
 
         let mut class_name = enclosing_class.map(|s| s.to_string());
         let short_name;
@@ -500,6 +502,8 @@ impl CppParser {
                         return Some((
                             full_name,
                             class_name,
+                            return_type,
+                            params,
                             is_ctor,
                             is_dtor,
                             body_start,
@@ -515,14 +519,105 @@ impl CppParser {
             Some((
                 full_name,
                 class_name,
+                return_type,
+                params,
                 is_ctor,
                 is_dtor,
                 body_start,
                 self.clean_lines.len() - 1,
             ))
         } else {
-            Some((full_name, class_name, is_ctor, is_dtor, body_start, body_end))
+            Some((full_name, class_name, return_type, params, is_ctor, is_dtor, body_start, body_end))
         }
+    }
+
+    fn parse_signature_details(sig: &str, paren_pos: usize, full_name: &str) -> (String, Vec<ParamDecl>) {
+        let before_paren = sig[..paren_pos].trim();
+        let return_type = before_paren
+            .strip_suffix(full_name)
+            .map(|s| s.trim().to_string())
+            .unwrap_or_default();
+
+        let mut params = Vec::new();
+        let mut depth = 0usize;
+        let mut close_paren = None;
+        for (off, ch) in sig[paren_pos..].char_indices() {
+            match ch {
+                '(' => depth += 1,
+                ')' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        close_paren = Some(paren_pos + off);
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        let Some(end_pos) = close_paren else {
+            return (return_type, params);
+        };
+        let inner = sig[paren_pos + 1..end_pos].trim();
+        if inner.is_empty() || inner == "void" {
+            return (return_type, params);
+        }
+
+        // Split top-level commas respecting <> and ()
+        let mut parts = Vec::new();
+        let mut start = 0usize;
+        let mut p_depth = 0usize;
+        let mut a_depth = 0usize;
+        for (i, ch) in inner.char_indices() {
+            match ch {
+                '(' => p_depth += 1,
+                ')' if p_depth > 0 => p_depth -= 1,
+                '<' => a_depth += 1,
+                '>' if a_depth > 0 => a_depth -= 1,
+                ',' if p_depth == 0 && a_depth == 0 => {
+                    parts.push(inner[start..i].trim());
+                    start = i + 1;
+                }
+                _ => {}
+            }
+        }
+        parts.push(inner[start..].trim());
+
+        for raw in parts {
+            // Strip default argument `= ...`
+            let part = raw.split('=').next().unwrap_or("").trim();
+            if part.is_empty() || part == "..." || part == "void" {
+                continue;
+            }
+            let (base_part, is_arr) = if let Some(stripped) = part.strip_suffix("[]") {
+                (stripped.trim(), true)
+            } else {
+                (part, false)
+            };
+            let name: String = base_part
+                .chars()
+                .rev()
+                .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+                .collect::<Vec<_>>()
+                .into_iter()
+                .rev()
+                .collect();
+            if name.is_empty() || name.chars().next().is_some_and(|c| c.is_ascii_digit()) {
+                continue;
+            }
+            let mut type_name = base_part
+                .strip_suffix(&name)
+                .unwrap_or("")
+                .trim()
+                .to_string();
+            if is_arr {
+                type_name.push_str("[]");
+            }
+            if !type_name.is_empty() {
+                params.push(ParamDecl { name, type_name });
+            }
+        }
+
+        (return_type, params)
     }
 
     pub fn parse_containers(&self, tu: &mut TranslationUnit) {

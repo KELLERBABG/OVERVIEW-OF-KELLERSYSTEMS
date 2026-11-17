@@ -1,0 +1,1043 @@
+{
+  "language": "c",
+  "root": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c",
+  "files_scanned": 407,
+  "files_unparsed": 0,
+  "functions_lowered": 1401,
+  "obligations_total": 9622,
+  "obligations_proved_safe": 9475,
+  "findings": [
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\conversions\\decimal_to_any_base.c",
+      "line": 45,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\conversions\\decimal_to_any_base.c",
+      "line": 60,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\conversions\\decimal_to_any_base.c",
+      "line": 62,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\conversions\\infix_to_postfix.c",
+      "line": 168,
+      "class": "c-buffer-overflow",
+      "verdict": "possible-defect",
+      "message": "Potential buffer underflow: index -1 is negative"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\conversions\\int_to_string.c",
+      "line": 33,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\conversions\\int_to_string.c",
+      "line": 34,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\data_structures\\array\\carray.c",
+      "line": 165,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\data_structures\\array\\carray.c",
+      "line": 165,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\data_structures\\binary_trees\\binary_search_tree.c",
+      "line": 305,
+      "class": "c-double-free",
+      "verdict": "proved-defect",
+      "message": "Double free: memory region was already freed"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\data_structures\\binary_trees\\red_black_tree.c",
+      "line": 763,
+      "class": "c-null-deref",
+      "verdict": "proved-defect",
+      "message": "Null pointer dereference: pointer is NULL"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\data_structures\\binary_trees\\words_alphabetical.c",
+      "line": 218,
+      "class": "c-buffer-overflow",
+      "verdict": "proved-defect",
+      "message": "Buffer underflow: index can be -1 (negative offset) [Z3 witness: pos=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\data_structures\\binary_trees\\words_alphabetical.c",
+      "line": 263,
+      "class": "c-null-deref",
+      "verdict": "proved-defect",
+      "message": "Null pointer dereference: pointer is NULL"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\data_structures\\binary_trees\\words_alphabetical.c",
+      "line": 264,
+      "class": "c-null-deref",
+      "verdict": "proved-defect",
+      "message": "Null pointer dereference: pointer is NULL"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\data_structures\\binary_trees\\words_alphabetical.c",
+      "line": 265,
+      "class": "c-null-deref",
+      "verdict": "proved-defect",
+      "message": "Null pointer dereference: pointer is NULL"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\data_structures\\binary_trees\\words_alphabetical.c",
+      "line": 266,
+      "class": "c-null-deref",
+      "verdict": "proved-defect",
+      "message": "Null pointer dereference: pointer is NULL"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\data_structures\\binary_trees\\words_alphabetical.c",
+      "line": 267,
+      "class": "c-null-deref",
+      "verdict": "proved-defect",
+      "message": "Null pointer dereference: pointer is NULL"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\data_structures\\binary_trees\\words_alphabetical.c",
+      "line": 268,
+      "class": "c-null-deref",
+      "verdict": "proved-defect",
+      "message": "Null pointer dereference: pointer is NULL"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\data_structures\\binary_trees\\words_alphabetical.c",
+      "line": 269,
+      "class": "c-null-deref",
+      "verdict": "proved-defect",
+      "message": "Null pointer dereference: pointer is NULL"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\data_structures\\dictionary\\dict.c",
+      "line": 46,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\data_structures\\graphs\\dijkstra.c",
+      "line": 79,
+      "class": "c-buffer-overflow",
+      "verdict": "possible-defect",
+      "message": "Potential buffer underflow: index -1 is negative"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\data_structures\\graphs\\dijkstra.c",
+      "line": 83,
+      "class": "c-buffer-overflow",
+      "verdict": "possible-defect",
+      "message": "Potential buffer underflow: index -1 is negative"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\data_structures\\graphs\\dijkstra.c",
+      "line": 84,
+      "class": "c-buffer-overflow",
+      "verdict": "possible-defect",
+      "message": "Potential buffer underflow: index -1 is negative"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\data_structures\\graphs\\dijkstra.c",
+      "line": 84,
+      "class": "c-buffer-overflow",
+      "verdict": "possible-defect",
+      "message": "Potential buffer underflow: index -1 is negative"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\data_structures\\graphs\\dijkstra.c",
+      "line": 85,
+      "class": "c-buffer-overflow",
+      "verdict": "possible-defect",
+      "message": "Potential buffer underflow: index -1 is negative"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\data_structures\\graphs\\dijkstra.c",
+      "line": 85,
+      "class": "c-buffer-overflow",
+      "verdict": "possible-defect",
+      "message": "Potential buffer underflow: index -1 is negative"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\data_structures\\linked_list\\circular_doubly_linked_list.c",
+      "line": 253,
+      "class": "c-null-deref",
+      "verdict": "proved-defect",
+      "message": "Null pointer dereference: pointer is NULL"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\data_structures\\linked_list\\circular_doubly_linked_list.c",
+      "line": 261,
+      "class": "c-null-deref",
+      "verdict": "proved-defect",
+      "message": "Null pointer dereference: pointer is NULL"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\data_structures\\stack\\stack.c",
+      "line": 54,
+      "class": "c-null-deref",
+      "verdict": "proved-defect",
+      "message": "Null pointer dereference: pointer is NULL"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\games\\hangman.c",
+      "line": 157,
+      "class": "c-div-by-zero",
+      "verdict": "proved-defect",
+      "message": "Division by zero: divisor range [0, 0] includes 0 [Z3 witness: line_number=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\games\\hangman.c",
+      "line": 168,
+      "class": "c-buffer-overflow",
+      "verdict": "possible-defect",
+      "message": "Buffer underflow: index can be -1 (negative offset)"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\geometry\\vectors_3d.c",
+      "line": 168,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\geometry\\vectors_3d.c",
+      "line": 169,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\geometry\\vectors_3d.c",
+      "line": 170,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\geometry\\vectors_3d.c",
+      "line": 212,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\graphics\\spirograph.c",
+      "line": 65,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\graphics\\spirograph.c",
+      "line": 66,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\hash\\hash_blake2b.c",
+      "line": 216,
+      "class": "c-buffer-overflow",
+      "verdict": "possible-defect",
+      "message": "Potential buffer underflow: index -8 is negative"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\hash\\hash_blake2b.c",
+      "line": 329,
+      "class": "c-buffer-overflow",
+      "verdict": "possible-defect",
+      "message": "Buffer overflow: index 124999999 exceeds bound 8"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\leetcode\\src\\125.c",
+      "line": 17,
+      "class": "c-buffer-overflow",
+      "verdict": "possible-defect",
+      "message": "Potential buffer underflow: index -1 is negative"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\leetcode\\src\\1283.c",
+      "line": 6,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\leetcode\\src\\17.c",
+      "line": 65,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor range [0, 1000000000] includes 0"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\leetcode\\src\\2.c",
+      "line": 51,
+      "class": "c-null-deref",
+      "verdict": "proved-defect",
+      "message": "Null pointer dereference: pointer is NULL"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\leetcode\\src\\2.c",
+      "line": 52,
+      "class": "c-null-deref",
+      "verdict": "proved-defect",
+      "message": "Null pointer dereference: pointer is NULL"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\leetcode\\src\\2024.c",
+      "line": 17,
+      "class": "c-buffer-overflow",
+      "verdict": "possible-defect",
+      "message": "Potential buffer underflow: index -1 is negative"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\leetcode\\src\\28.c",
+      "line": 74,
+      "class": "c-buffer-overflow",
+      "verdict": "possible-defect",
+      "message": "Potential buffer underflow: index -1 is negative"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\leetcode\\src\\3.c",
+      "line": 59,
+      "class": "c-buffer-overflow",
+      "verdict": "possible-defect",
+      "message": "Potential buffer underflow: index -1 is negative"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\leetcode\\src\\4.c",
+      "line": 44,
+      "class": "c-buffer-overflow",
+      "verdict": "possible-defect",
+      "message": "Potential buffer underflow: index -1 is negative"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\leetcode\\src\\45.c",
+      "line": 48,
+      "class": "c-double-free",
+      "verdict": "proved-defect",
+      "message": "Double free: memory region was already freed"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\leetcode\\src\\50.c",
+      "line": 30,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\leetcode\\src\\50.c",
+      "line": 35,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\leetcode\\src\\63.c",
+      "line": 33,
+      "class": "c-buffer-overflow",
+      "verdict": "possible-defect",
+      "message": "Potential buffer underflow: index -1 is negative"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\leetcode\\src\\63.c",
+      "line": 34,
+      "class": "c-buffer-overflow",
+      "verdict": "possible-defect",
+      "message": "Potential buffer underflow: index -1 is negative"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\leetcode\\src\\901.c",
+      "line": 43,
+      "class": "c-use-after-free",
+      "verdict": "proved-defect",
+      "message": "Use after free: pointer dereferenced after region was freed"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\leetcode\\src\\901.c",
+      "line": 44,
+      "class": "c-use-after-free",
+      "verdict": "proved-defect",
+      "message": "Use after free: pointer dereferenced after region was freed"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\leetcode\\src\\901.c",
+      "line": 45,
+      "class": "c-use-after-free",
+      "verdict": "proved-defect",
+      "message": "Use after free: pointer dereferenced after region was freed"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\leetcode\\src\\917.c",
+      "line": 17,
+      "class": "c-buffer-overflow",
+      "verdict": "possible-defect",
+      "message": "Potential buffer underflow: index -1 is negative"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\leetcode\\src\\917.c",
+      "line": 18,
+      "class": "c-buffer-overflow",
+      "verdict": "possible-defect",
+      "message": "Potential buffer underflow: index -1 is negative"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\leetcode\\src\\931.c",
+      "line": 30,
+      "class": "c-use-after-free",
+      "verdict": "proved-defect",
+      "message": "Use after free: pointer indexed after region was freed"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\leetcode\\src\\931.c",
+      "line": 32,
+      "class": "c-use-after-free",
+      "verdict": "proved-defect",
+      "message": "Use after free: pointer indexed after region was freed"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\leetcode\\src\\931.c",
+      "line": 35,
+      "class": "c-double-free",
+      "verdict": "proved-defect",
+      "message": "Double free: memory region was already freed"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\machine_learning\\adaline_learning.c",
+      "line": 201,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\machine_learning\\k_means_clustering.c",
+      "line": 110,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\machine_learning\\k_means_clustering.c",
+      "line": 111,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\machine_learning\\k_means_clustering.c",
+      "line": 181,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\machine_learning\\k_means_clustering.c",
+      "line": 182,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\machine_learning\\k_means_clustering.c",
+      "line": 248,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\machine_learning\\k_means_clustering.c",
+      "line": 248,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\machine_learning\\k_means_clustering.c",
+      "line": 249,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\machine_learning\\k_means_clustering.c",
+      "line": 249,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\machine_learning\\k_means_clustering.c",
+      "line": 250,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\machine_learning\\k_means_clustering.c",
+      "line": 250,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\machine_learning\\k_means_clustering.c",
+      "line": 272,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\machine_learning\\k_means_clustering.c",
+      "line": 273,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\machine_learning\\k_means_clustering.c",
+      "line": 275,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\machine_learning\\kohonen_som_topology.c",
+      "line": 184,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\math\\catalan.c",
+      "line": 25,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\math\\factorial_large_number.c",
+      "line": 116,
+      "class": "c-use-after-free",
+      "verdict": "proved-defect",
+      "message": "Use after free: pointer dereferenced after region was freed"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\math\\factorial_large_number.c",
+      "line": 117,
+      "class": "c-use-after-free",
+      "verdict": "proved-defect",
+      "message": "Use after free: pointer dereferenced after region was freed"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\math\\factorial_large_number.c",
+      "line": 120,
+      "class": "c-double-free",
+      "verdict": "proved-defect",
+      "message": "Double free: memory region was already freed"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\math\\lcm.c",
+      "line": 19,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\math\\lerp.c",
+      "line": 24,
+      "class": "c-div-by-zero",
+      "verdict": "proved-defect",
+      "message": "Division by zero: divisor range [0, 0] includes 0 [Z3 witness: steps=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\misc\\longest_subsequence.c",
+      "line": 34,
+      "class": "c-buffer-overflow",
+      "verdict": "possible-defect",
+      "message": "Potential buffer underflow: index -1 is negative"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\misc\\longest_subsequence.c",
+      "line": 62,
+      "class": "c-buffer-overflow",
+      "verdict": "possible-defect",
+      "message": "Potential buffer underflow: index -1 is negative"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\misc\\longest_subsequence.c",
+      "line": 93,
+      "class": "c-null-deref",
+      "verdict": "proved-defect",
+      "message": "Null pointer indexed: base pointer is NULL"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\misc\\mcnaughton_yamada_thompson.c",
+      "line": 357,
+      "class": "c-double-free",
+      "verdict": "proved-defect",
+      "message": "Double free: memory region was already freed"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\misc\\mirror.c",
+      "line": 37,
+      "class": "c-buffer-overflow",
+      "verdict": "possible-defect",
+      "message": "Potential buffer underflow: index -1 is negative"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\misc\\mirror.c",
+      "line": 38,
+      "class": "c-buffer-overflow",
+      "verdict": "possible-defect",
+      "message": "Potential buffer underflow: index -1 is negative"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\misc\\pid.c",
+      "line": 52,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\misc\\postfix_evaluation.c",
+      "line": 89,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\misc\\postfix_evaluation.c",
+      "line": 91,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\misc\\rselect.c",
+      "line": 40,
+      "class": "c-div-by-zero",
+      "verdict": "proved-defect",
+      "message": "Division by zero: divisor is not provably non-zero [Z3 witness: r=-999999999, l=-999999998]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\misc\\sudoku_solver.c",
+      "line": 91,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\misc\\sudoku_solver.c",
+      "line": 91,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\misc\\sudoku_solver.c",
+      "line": 207,
+      "class": "c-buffer-overflow",
+      "verdict": "possible-defect",
+      "message": "Potential buffer underflow: index -2 is negative"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\numerical_methods\\durand_kerner_roots.c",
+      "line": 156,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\numerical_methods\\durand_kerner_roots.c",
+      "line": 204,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\numerical_methods\\gauss_elimination.c",
+      "line": 99,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\numerical_methods\\gauss_seidel_method.c",
+      "line": 20,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\numerical_methods\\gauss_seidel_method.c",
+      "line": 21,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\numerical_methods\\gauss_seidel_method.c",
+      "line": 22,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\numerical_methods\\lagrange_theorem.c",
+      "line": 37,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\numerical_methods\\lu_decompose.c",
+      "line": 58,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\numerical_methods\\newton_raphson_root.c",
+      "line": 52,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\numerical_methods\\qr_eigen_values.c",
+      "line": 36,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\numerical_methods\\qr_eigen_values.c",
+      "line": 39,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\numerical_methods\\realtime_stats.c",
+      "line": 42,
+      "class": "c-div-by-zero",
+      "verdict": "proved-defect",
+      "message": "Division by zero: divisor range [0, 0] includes 0 [Z3 witness: n=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\numerical_methods\\realtime_stats.c",
+      "line": 46,
+      "class": "c-div-by-zero",
+      "verdict": "proved-defect",
+      "message": "Division by zero: divisor range [0, 0] includes 0 [Z3 witness: n=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\numerical_methods\\realtime_stats.c",
+      "line": 71,
+      "class": "c-div-by-zero",
+      "verdict": "proved-defect",
+      "message": "Division by zero: divisor range [0, 0] includes 0 [Z3 witness: n=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\numerical_methods\\realtime_stats.c",
+      "line": 81,
+      "class": "c-div-by-zero",
+      "verdict": "proved-defect",
+      "message": "Division by zero: divisor range [0, 0] includes 0 [Z3 witness: n=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\numerical_methods\\realtime_stats.c",
+      "line": 104,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\numerical_methods\\realtime_stats.c",
+      "line": 111,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\numerical_methods\\secant_method.c",
+      "line": 43,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\numerical_methods\\simpsons_1_3rd_rule.c",
+      "line": 22,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\process_scheduling_algorithms\\non_preemptive_priority_scheduling.c",
+      "line": 230,
+      "class": "c-null-deref",
+      "verdict": "proved-defect",
+      "message": "Null pointer dereference: pointer is NULL"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\process_scheduling_algorithms\\non_preemptive_priority_scheduling.c",
+      "line": 274,
+      "class": "c-div-by-zero",
+      "verdict": "proved-defect",
+      "message": "Division by zero: divisor range [0, 0] includes 0 [Z3 witness: n=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\process_scheduling_algorithms\\non_preemptive_priority_scheduling.c",
+      "line": 299,
+      "class": "c-div-by-zero",
+      "verdict": "proved-defect",
+      "message": "Division by zero: divisor range [0, 0] includes 0 [Z3 witness: n=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\process_scheduling_algorithms\\non_preemptive_priority_scheduling.c",
+      "line": 324,
+      "class": "c-div-by-zero",
+      "verdict": "proved-defect",
+      "message": "Division by zero: divisor range [0, 0] includes 0 [Z3 witness: n=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\project_euler\\problem_16\\sol1.c",
+      "line": 23,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\project_euler\\problem_401\\sol1.c",
+      "line": 102,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\project_euler\\problem_401\\sol1.c",
+      "line": 107,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\project_euler\\problem_401\\sol1.c",
+      "line": 128,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\project_euler\\problem_5\\sol1.c",
+      "line": 22,
+      "class": "c-div-by-zero",
+      "verdict": "proved-defect",
+      "message": "Division by zero: divisor range [0, 20] includes 0 [Z3 witness: i=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\project_euler\\problem_5\\sol2.c",
+      "line": 34,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\project_euler\\problem_5\\sol3.c",
+      "line": 27,
+      "class": "c-div-by-zero",
+      "verdict": "proved-defect",
+      "message": "Division by zero: divisor range [0, 1000000000] includes 0 [Z3 witness: b=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\project_euler\\problem_5\\sol3.c",
+      "line": 44,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\project_euler\\problem_7\\sol2.c",
+      "line": 21,
+      "class": "c-div-by-zero",
+      "verdict": "proved-defect",
+      "message": "Division by zero: divisor range [0, 2] includes 0 [Z3 witness: j=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\searching\\interpolation_search.c",
+      "line": 24,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\searching\\other_binary_search.c",
+      "line": 15,
+      "class": "c-buffer-overflow",
+      "verdict": "proved-defect",
+      "message": "Buffer underflow: index can be -1 (negative offset) [Z3 witness: pos=-1]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\searching\\other_binary_search.c",
+      "line": 19,
+      "class": "c-buffer-overflow",
+      "verdict": "proved-defect",
+      "message": "Buffer underflow: index can be -1 (negative offset) [Z3 witness: pos=-1]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\searching\\pattern_search\\rabin_karp_search.c",
+      "line": 16,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\searching\\pattern_search\\rabin_karp_search.c",
+      "line": 20,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\searching\\pattern_search\\rabin_karp_search.c",
+      "line": 21,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\searching\\pattern_search\\rabin_karp_search.c",
+      "line": 42,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\sorting\\bogo_sort.c",
+      "line": 21,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\sorting\\bucket_sort.c",
+      "line": 162,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\sorting\\comb_sort.c",
+      "line": 10,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\sorting\\gnome_sort.c",
+      "line": 9,
+      "class": "c-buffer-overflow",
+      "verdict": "possible-defect",
+      "message": "Potential buffer underflow: index -1 is negative"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\sorting\\gnome_sort.c",
+      "line": 13,
+      "class": "c-buffer-overflow",
+      "verdict": "possible-defect",
+      "message": "Potential buffer underflow: index -1 is negative"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\sorting\\gnome_sort.c",
+      "line": 14,
+      "class": "c-buffer-overflow",
+      "verdict": "possible-defect",
+      "message": "Potential buffer underflow: index -1 is negative"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\sorting\\pancake_sort.c",
+      "line": 72,
+      "class": "c-div-by-zero",
+      "verdict": "proved-defect",
+      "message": "Division by zero: divisor is not provably non-zero [Z3 witness: N=BitVec]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\sorting\\radix_sort.c",
+      "line": 36,
+      "class": "c-buffer-overflow",
+      "verdict": "proved-defect",
+      "message": "Buffer underflow: index can be -9 (negative offset) [Z3 witness: remainder=-9]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\sorting\\radix_sort.c",
+      "line": 36,
+      "class": "c-buffer-overflow",
+      "verdict": "possible-defect",
+      "message": "Potential buffer underflow: index -9 is negative"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\sorting\\radix_sort.c",
+      "line": 37,
+      "class": "c-buffer-overflow",
+      "verdict": "possible-defect",
+      "message": "Potential buffer underflow: index -9 is negative"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\sorting\\radix_sort_2.c",
+      "line": 35,
+      "class": "c-div-by-zero",
+      "verdict": "possible-defect",
+      "message": "Potential division by zero: divisor is not provably non-zero"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\sorting\\radix_sort_2.c",
+      "line": 35,
+      "class": "c-buffer-overflow",
+      "verdict": "possible-defect",
+      "message": "Potential buffer underflow: index -9 is negative"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\sorting\\random_quick_sort.c",
+      "line": 44,
+      "class": "c-div-by-zero",
+      "verdict": "proved-defect",
+      "message": "Division by zero: divisor is not provably non-zero [Z3 witness: right=999999999, left=999999999]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/benchmarks/repos/c\\sorting\\selection_sort_recursive.c",
+      "line": 42,
+      "class": "c-buffer-overflow",
+      "verdict": "possible-defect",
+      "message": "Potential buffer underflow: index -1 is negative"
+    }
+  ],
+  "notes": [
+    "C-RMM reduced memory model with abstract interpretation & spatial/temporal invariant checking"
+  ]
+}

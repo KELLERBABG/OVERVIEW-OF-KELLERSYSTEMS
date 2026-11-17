@@ -28,7 +28,9 @@
 //! solver encounters `keccak256(sym)`, it checks the table for known matches
 //! before generating new constraints.
 
-use crate::types::{SymbolicValue, SymVarId, U256};
+use crate::path_constraints::PathConstraint;
+use crate::smt::{SmtResult, SmtSolver};
+use crate::types::{SymExpr, SymbolicValue, U256};
 use sha3::{Digest, Keccak256};
 use std::collections::BTreeMap;
 
@@ -108,31 +110,20 @@ impl SymbolicHashTable {
 
     /// Generate a storage slot from (key, slot) using the standard Solidity layout:
     /// `slot = keccak256(key . slot)` where key is left-padded to 32 bytes.
-    pub fn generate_storage_slot(
-        &mut self,
-        key: &SymbolicValue,
-        slot: u64,
-    ) -> SymbolicValue {
-        match key {
-            SymbolicValue::Concrete(key_val) => {
-                // Concrete key: compute the actual Keccak-256 hash
-                let mut preimage = Vec::with_capacity(64);
-                preimage.extend_from_slice(&key_val.to_be_bytes());
-                preimage.extend_from_slice(&U256::from(slot).to_be_bytes());
-                let hash_bytes = self.hash_concrete(&preimage);
-                SymbolicValue::Concrete(U256::from_be_bytes(&hash_bytes))
-            }
-            SymbolicValue::Symbolic(id) => {
-                // Symbolic key: mark that keccak256(key || slot) was called
-                // Return a fresh symbolic variable representing the hash
-                let hash_id = self.hash_symbolic(key);
-                SymbolicValue::fresh(SymVarId(1_000_000 + hash_id))
-            }
-            SymbolicValue::Expression(_) => {
-                let hash_id = self.hash_symbolic(key);
-                SymbolicValue::fresh(SymVarId(1_000_000 + hash_id))
-            }
+    ///
+    /// A concrete key folds to the real Keccak-256 output (and is recorded in the
+    /// table). A symbolic key yields a structured `MappingSlot(key, base)` term —
+    /// deterministic, so the same `(key, base)` always resolves to the same slot
+    /// (aliasing) and distinct base slots are provably disjoint by injectivity.
+    pub fn generate_storage_slot(&mut self, key: &SymbolicValue, slot: u64) -> SymbolicValue {
+        if let Some(key_val) = key.as_concrete() {
+            let mut preimage = Vec::with_capacity(64);
+            preimage.extend_from_slice(&key_val.to_be_bytes());
+            preimage.extend_from_slice(&U256::from(slot).to_be_bytes());
+            let hash_bytes = self.hash_concrete(&preimage);
+            return SymbolicValue::Concrete(U256::from_be_bytes(&hash_bytes));
         }
+        SymExpr::MappingSlot(key.clone(), SymbolicValue::concrete(slot)).into()
     }
 
     /// Number of stored hash entries.
@@ -150,6 +141,121 @@ impl Default for SymbolicHashTable {
     fn default() -> Self {
         Self::new()
     }
+}
+
+/// The aliasing relation between two symbolic storage slots.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SlotRelation {
+    /// Necessarily the same slot (identical key and base slot).
+    Alias,
+    /// Provably distinct slots (injective Keccak over distinct preimages).
+    Disjoint,
+    /// Aliasing is possible but not proven (symbolic keys that may collide).
+    MayAlias,
+}
+
+/// Build the symbolic mapping slot `keccak256(key ‖ base_slot)`.
+pub fn mapping_slot(key: &SymbolicValue, base_slot: u64) -> SymbolicValue {
+    SymExpr::MappingSlot(key.clone(), SymbolicValue::concrete(base_slot)).into()
+}
+
+/// Extract `(key, base)` from a mapping-slot term, if present.
+fn mapping_parts(value: &SymbolicValue) -> Option<(&SymbolicValue, &SymbolicValue)> {
+    match value {
+        SymbolicValue::Expression(expr) => match expr.as_ref() {
+            SymExpr::MappingSlot(key, base) => Some((key, base)),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// Compare two slots structurally, without a solver. Identical terms alias;
+/// distinct concrete slots are disjoint; mapping slots with distinct concrete
+/// base slots (or a shared base and distinct concrete keys) are disjoint by
+/// Keccak injectivity. Everything else is `MayAlias` — including a plain
+/// concrete slot versus a mapping slot, whose non-collision is a Solidity layout
+/// convention, not a proof.
+pub fn structural_relation(a: &SymbolicValue, b: &SymbolicValue) -> SlotRelation {
+    if a == b {
+        return SlotRelation::Alias;
+    }
+    if let (Some(x), Some(y)) = (a.as_concrete(), b.as_concrete()) {
+        if x != y {
+            return SlotRelation::Disjoint;
+        }
+    }
+    if let (Some((ka, ba)), Some((kb, bb))) = (mapping_parts(a), mapping_parts(b)) {
+        if let (Some(x), Some(y)) = (ba.as_concrete(), bb.as_concrete()) {
+            if x != y {
+                return SlotRelation::Disjoint;
+            }
+        }
+        if ba == bb {
+            if let (Some(x), Some(y)) = (ka.as_concrete(), kb.as_concrete()) {
+                if x != y {
+                    return SlotRelation::Disjoint;
+                }
+            }
+        }
+    }
+    SlotRelation::MayAlias
+}
+
+fn query(solver: &SmtSolver, constraints: &[SymbolicValue], claim: SymbolicValue) -> SmtResult {
+    let mut conditions = constraints.to_vec();
+    conditions.push(claim);
+    solver.check_sat(&PathConstraint {
+        conditions,
+        feasible: true,
+    })
+}
+
+/// Compare two slots under path constraints using native Z3. Keccak injectivity
+/// is applied soundly at this layer: two mapping slots are equal exactly when
+/// their preimages `(key, base)` are equal, so the slot question reduces to
+/// plain bitvector (dis)equality of keys and bases — no quantified hash axioms
+/// and no bit-blasting. The structural fast path is tried first.
+pub fn slot_relation(
+    solver: &SmtSolver,
+    constraints: &[SymbolicValue],
+    a: &SymbolicValue,
+    b: &SymbolicValue,
+) -> SlotRelation {
+    let structural = structural_relation(a, b);
+    if structural != SlotRelation::MayAlias {
+        return structural;
+    }
+    let preimage_eq: SymbolicValue = match (mapping_parts(a), mapping_parts(b)) {
+        (Some((ka, ba)), Some((kb, bb))) => {
+            let key_eq: SymbolicValue = SymExpr::Eq(ka.clone(), kb.clone()).into();
+            let base_eq: SymbolicValue = SymExpr::Eq(ba.clone(), bb.clone()).into();
+            SymExpr::And(key_eq, base_eq).into()
+        }
+        _ => SymExpr::Eq(a.clone(), b.clone()).into(),
+    };
+    // Alias forced: the negation of preimage equality is unsatisfiable.
+    if matches!(
+        query(solver, constraints, preimage_eq.is_zero()),
+        SmtResult::Unsat
+    ) {
+        return SlotRelation::Alias;
+    }
+    // Disjoint: preimage equality itself is unsatisfiable.
+    if matches!(query(solver, constraints, preimage_eq), SmtResult::Unsat) {
+        return SlotRelation::Disjoint;
+    }
+    SlotRelation::MayAlias
+}
+
+/// Whether two slots are provably disjoint under the given constraints.
+pub fn provably_disjoint(
+    solver: &SmtSolver,
+    constraints: &[SymbolicValue],
+    a: &SymbolicValue,
+    b: &SymbolicValue,
+) -> bool {
+    slot_relation(solver, constraints, a, b) == SlotRelation::Disjoint
 }
 
 /// In the SMT-LIB encoding, Keccak256 is represented as an uninterpreted
@@ -177,6 +283,15 @@ pub fn smt_keccak_injectivity() -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::smt::SmtConfig;
+    use crate::types::SymVarId;
+
+    fn solver() -> SmtSolver {
+        SmtSolver::new(SmtConfig {
+            timeout_ms: 20_000,
+            ..SmtConfig::default()
+        })
+    }
 
     #[test]
     fn test_concrete_hash() {
@@ -205,7 +320,94 @@ mod tests {
         let mut table = SymbolicHashTable::new();
         let key = SymbolicValue::fresh(SymVarId(0));
         let slot = table.generate_storage_slot(&key, 1);
-        assert!(matches!(slot, SymbolicValue::Symbolic(_)));
+        assert_eq!(slot, mapping_slot(&key, 1));
+        assert!(matches!(
+            slot,
+            SymbolicValue::Expression(expr) if matches!(expr.as_ref(), SymExpr::MappingSlot(_, _))
+        ));
+    }
+
+    #[test]
+    fn symbolic_slot_is_deterministic_and_base_sensitive() {
+        let mut table = SymbolicHashTable::new();
+        let key = SymbolicValue::fresh(SymVarId(7));
+        // Same (key, base) resolves to the same slot term on repeated calls.
+        assert_eq!(
+            table.generate_storage_slot(&key, 3),
+            table.generate_storage_slot(&key, 3)
+        );
+        // Distinct base slots are structurally disjoint.
+        let a = table.generate_storage_slot(&key, 3);
+        let b = table.generate_storage_slot(&key, 4);
+        assert_eq!(structural_relation(&a, &b), SlotRelation::Disjoint);
+    }
+
+    #[test]
+    fn structural_alias_and_disjoint_keys() {
+        let k1 = SymbolicValue::concrete(1);
+        let k2 = SymbolicValue::concrete(2);
+        let a = mapping_slot(&k1, 0);
+        let b = mapping_slot(&k2, 0);
+        // Concrete keys fold to concrete hashes; distinct concrete slots are disjoint.
+        assert_eq!(structural_relation(&a, &b), SlotRelation::Disjoint);
+        // Identical terms alias.
+        assert_eq!(
+            structural_relation(&a, &mapping_slot(&k1, 0)),
+            SlotRelation::Alias
+        );
+        // Symbolic keys at a shared base may collide.
+        let s1 = mapping_slot(&SymbolicValue::fresh(SymVarId(1)), 0);
+        let s2 = mapping_slot(&SymbolicValue::fresh(SymVarId(2)), 0);
+        assert_eq!(structural_relation(&s1, &s2), SlotRelation::MayAlias);
+        // A shared symbolic base with distinct concrete keys stays a mapping term
+        // (no folding) and is disjoint by injectivity over the keys.
+        let base = SymbolicValue::fresh(SymVarId(3));
+        let m1: SymbolicValue = SymExpr::MappingSlot(k1.clone(), base.clone()).into();
+        let m2: SymbolicValue = SymExpr::MappingSlot(k2.clone(), base).into();
+        assert_eq!(structural_relation(&m1, &m2), SlotRelation::Disjoint);
+    }
+
+    #[test]
+    fn solver_proves_disjoint_and_colliding_symbolic_keys() {
+        let solver = solver();
+        let k1 = SymbolicValue::fresh(SymVarId(11));
+        let k2 = SymbolicValue::fresh(SymVarId(12));
+        let a = mapping_slot(&k1, 0);
+        let b = mapping_slot(&k2, 0);
+        // Unconstrained symbolic keys may alias.
+        assert_eq!(slot_relation(&solver, &[], &a, &b), SlotRelation::MayAlias);
+        // Constraining the keys distinct makes the slots provably disjoint.
+        let distinct: SymbolicValue = SymExpr::Eq(k1.clone(), k2.clone()).into();
+        let constraints = vec![distinct.is_zero()];
+        assert_eq!(
+            slot_relation(&solver, &constraints, &a, &b),
+            SlotRelation::Disjoint
+        );
+        assert!(provably_disjoint(&solver, &constraints, &a, &b));
+        // Constraining the keys equal makes the slots alias.
+        let equal: SymbolicValue = SymExpr::Eq(k1, k2).into();
+        assert_eq!(
+            slot_relation(&solver, &[equal], &a, &b),
+            SlotRelation::Alias
+        );
+    }
+
+    #[test]
+    fn solver_proves_distinct_bases_disjoint_for_symbolic_keys() {
+        let solver = solver();
+        let key = SymbolicValue::fresh(SymVarId(13));
+        let a = mapping_slot(&key, 0);
+        let b = mapping_slot(&key, 1);
+        assert!(provably_disjoint(&solver, &[], &a, &b));
+    }
+
+    #[test]
+    fn concrete_slot_folds_to_real_keccak() {
+        let key = SymbolicValue::concrete(42);
+        let folded = mapping_slot(&key, 0);
+        let mut table = SymbolicHashTable::new();
+        assert_eq!(folded, table.generate_storage_slot(&key, 0));
+        assert!(folded.as_concrete().is_some());
     }
 
     #[test]

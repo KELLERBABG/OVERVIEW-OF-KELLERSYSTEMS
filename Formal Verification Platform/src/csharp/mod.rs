@@ -146,6 +146,149 @@ mod tests {
     }
 
     #[test]
+    fn test_unqualified_field_uses_field_state() {
+        let src = r#"
+        public class Holder {
+            private static readonly byte[] Table = new byte[4];
+            private string text = "x";
+            private string? label = null;
+
+            public int SafeInitializedField() {
+                return Table.Length;
+            }
+
+            public int SafeNonNullField() {
+                return text.Length;
+            }
+
+            public int UnsafeNullField() {
+                return label.Length;
+            }
+
+            public int ShadowedField(string text) {
+                return text.Length;
+            }
+        }
+        "#;
+        let unit = parser::parse(src).expect("parse failed");
+        let mut verifier = lower::Verifier::new("Test.cs");
+        let res = verifier.verify_unit(&unit);
+        let nulls: Vec<_> = res
+            .findings
+            .iter()
+            .filter(|f| f.class == "cs-null-reference")
+            .collect();
+        // `label` is definitely null and the parameter shadows the field: both stay
+        // findings. The two initialized fields are proved.
+        assert_eq!(nulls.len(), 2, "expected 2 null findings, got: {:?}", nulls);
+        assert!(
+            nulls.iter().any(|f| f.verdict == "proved-defect"),
+            "the null field must stay a proved defect: {:?}",
+            nulls
+        );
+        assert!(
+            res.obligations_proved_safe >= 2,
+            "initialized fields must be proved: {:?}",
+            res.findings
+        );
+    }
+
+    #[test]
+    fn test_byte_index_fits_a_256_table() {
+        let src = r#"
+        public class Test {
+            private static readonly byte[] Table = new byte[256];
+            private static readonly byte[] Small = new byte[128];
+
+            public byte SafeIdent(byte b) {
+                return Table[b];
+            }
+
+            public byte SafeXor(byte b, byte c) {
+                return Table[b ^ c];
+            }
+
+            public byte UnsafeSmall(byte b) {
+                return Small[b];
+            }
+
+            public byte UnsafeSigned(sbyte b) {
+                return Table[b];
+            }
+
+            public byte UnsafeParam(byte[] table, byte b) {
+                return table[b];
+            }
+        }
+        "#;
+        let unit = parser::parse(src).expect("parse failed");
+        let mut verifier = lower::Verifier::new("Test.cs");
+        let res = verifier.verify_unit(&unit);
+        let oob: Vec<_> = res
+            .findings
+            .iter()
+            .filter(|f| f.class == "cs-index-out-of-range")
+            .collect();
+        // The byte index into the 256-byte table is proved, with and without `^`.
+        assert!(
+            res.obligations_proved_safe >= 2,
+            "both byte indexes must be proved: {:?}",
+            res.findings
+        );
+        assert!(
+            !oob.iter().any(|f| f.message.contains("^")),
+            "a byte xor index into a 256-byte table is in range: {:?}",
+            oob
+        );
+        // A 128-element table, a signed `sbyte` index and an array of unknown length stay
+        // findings — only unsigned `byte` bounds an index at 255.
+        assert_eq!(oob.len(), 3, "expected 3 findings, got: {:?}", oob);
+    }
+
+    #[test]
+    fn test_for_loop_neq_bound() {
+        let src = r#"
+        public class Test {
+            public void SafeStep(int[] arr) {
+                for (var i = 0; i != arr.Length; i++) {
+                    arr[i] = 0;
+                }
+            }
+
+            public void SafeReversed(int[] arr) {
+                for (var i = 0; arr.Length != i; i++) {
+                    arr[i] = 0;
+                }
+            }
+
+            public void UnsafeStep(int[] arr) {
+                for (var i = 0; i != arr.Length; i += 2) {
+                    arr[i] = 0;
+                }
+            }
+
+            public void UnsafeBody(int[] arr) {
+                for (var i = 0; i != arr.Length; i++) {
+                    i = i + 5;
+                    arr[i] = 0;
+                }
+            }
+        }
+        "#;
+        let unit = parser::parse(src).expect("parse failed");
+        let mut verifier = lower::Verifier::new("Test.cs");
+        let res = verifier.verify_unit(&unit);
+        let oob: Vec<_> = res
+            .findings
+            .iter()
+            .filter(|f| f.class == "cs-index-out-of-range")
+            .collect();
+        // Only the two unsafe loops keep a finding; a step of 2 or a write to `i` inside
+        // the body can jump past the length, so `i != len` proves nothing there.
+        assert_eq!(oob.len(), 2, "expected 2 findings, got: {:?}", oob);
+    }
+
+    #[test]
     fn test_null_reference_safe() {
         let src = r#"
         public class Test {
@@ -477,6 +620,340 @@ mod tests {
             safe_findings.is_empty(),
             "expected 0 findings in SafeCases, got: {:?}",
             safe_findings
+        );
+    }
+
+    #[test]
+    fn test_vir_smt_discharge_in_csharp() {
+        let safe_src = r#"
+        public class BoundedSafeCs {
+            public int SafeAll(int[] arr, Span<int> span, int i, int start, int d) {
+                if (arr == null) {
+                    return 0;
+                }
+                int[] fixedArr = new int[5];
+                int sum = 0;
+                if (i >= 0 && i < 3) {
+                    sum += fixedArr[i + 2];
+                }
+                if (i >= 0 && i < arr.Length) {
+                    sum += arr[i];
+                }
+                if (i < arr.Length) {
+                    sum += arr[i];
+                }
+                Span<int> sp = new int[5];
+                if (i >= 0 && i < 4) {
+                    sum += sp[i + 1];
+                }
+                if (start >= 0 && start <= 3) {
+                    var sub1 = sp.Slice(start, 2);
+                    sum += sub1.Length;
+                }
+                if (i >= 0 && i <= span.Length) {
+                    var sub2 = span.Slice(i);
+                    sum += sub2.Length;
+                }
+                if (d >= 1 && d <= 8) {
+                    sum += 100 / d;
+                }
+                if (d != 0) {
+                    sum += 42 / d;
+                }
+                if (1 == 1) {
+                    return sum;
+                } else {
+                    return -1;
+                }
+            }
+        }
+        "#;
+
+        let safe_unit = parser::parse(safe_src).expect("safe C# parse failed");
+        let lowered_vir = lower::lower_unit_to_vir(&safe_unit);
+        assert!(
+            !lowered_vir.is_empty(),
+            "expected C# unit lowered to VirFunction"
+        );
+        let mut safe_verifier = lower::Verifier::new("BoundedSafe.cs");
+        let safe_res = safe_verifier.verify_unit(&safe_unit);
+        assert!(
+            !safe_res.vir_functions.is_empty(),
+            "expected Verifier to record optimized VirFunction list"
+        );
+        assert!(
+            safe_res.vir_functions[0]
+                .blocks
+                .iter()
+                .all(|b| !b.label.starts_with("if_else")),
+            "expected optimize_function to prune constant false else block, got blocks: {:?}",
+            safe_res.vir_functions[0]
+                .blocks
+                .iter()
+                .map(|b| &b.label)
+                .collect::<Vec<_>>()
+        );
+        assert!(
+            safe_res.findings.is_empty(),
+            "expected zero findings on bounded safe C# code, got: {:?}",
+            safe_res.findings
+        );
+        assert!(
+            safe_res.obligations_proved_safe >= 6,
+            "expected bounded C# obligations proved safe, got {}",
+            safe_res.obligations_proved_safe
+        );
+
+        let vuln_src = r#"
+        public class BoundedVulnCs {
+            public void LoopOob() {
+                int[] fixedArr = new int[5];
+                for (int i = 0; i <= 5; i++) {
+                    fixedArr[i] = i;
+                }
+            }
+
+            public int BoundedNegativeArrayIndex(int[] arr, int i) {
+                if (i >= -1 && i < arr.Length) {
+                    return arr[i];
+                }
+                return 0;
+            }
+
+            public int BoundedSpanIndexOob(int i) {
+                Span<int> sp = new int[5];
+                if (i >= 0 && i <= 5) {
+                    return sp[i];
+                }
+                return 0;
+            }
+
+            public int BoundedSpanSliceOob(int start) {
+                Span<int> sp = new int[5];
+                if (start >= 0 && start <= 4) {
+                    var s = sp.Slice(start, 2);
+                    return s.Length;
+                }
+                return 0;
+            }
+
+            public int BoundedDivZero(int d, int x) {
+                int acc = 0;
+                if (d >= -1 && d <= 3) {
+                    acc += 100 / d;
+                }
+                if (x >= 2 && x <= 6) {
+                    acc += 100 / (x - 4);
+                }
+                return acc;
+            }
+
+            public int Unconstrained(int[] arr, Span<int> span, int idx, int div) {
+                return arr[idx] + span[idx] + (10 / div);
+            }
+        }
+        "#;
+
+        let vuln_unit = parser::parse(vuln_src).expect("vuln C# parse failed");
+        let mut vuln_verifier = lower::Verifier::new("BoundedVuln.cs");
+        let vuln_res = vuln_verifier.verify_unit(&vuln_unit);
+
+        let arr_oob: Vec<_> = vuln_res
+            .findings
+            .iter()
+            .filter(|f| f.class == "cs-index-out-of-range" && f.verdict == "proved-defect")
+            .collect();
+        assert!(
+            arr_oob
+                .iter()
+                .any(|f| f.message.contains("[Z3 witness:") && f.message.contains("i=5")),
+            "expected Z3 witness i=5 for cs-index-out-of-range loop, got: {:?}",
+            vuln_res.findings
+        );
+        assert!(
+            arr_oob
+                .iter()
+                .any(|f| f.message.contains("[Z3 witness:") && f.message.contains("i=-1")),
+            "expected Z3 witness i=-1 for cs-index-out-of-range lower bound, got: {:?}",
+            vuln_res.findings
+        );
+
+        let span_oob: Vec<_> = vuln_res
+            .findings
+            .iter()
+            .filter(|f| f.class == "cs-span-oob" && f.verdict == "proved-defect")
+            .collect();
+        assert!(
+            span_oob
+                .iter()
+                .any(|f| f.message.contains("[Z3 witness:") && f.message.contains("i=5")),
+            "expected Z3 witness i=5 for cs-span-oob indexing, got: {:?}",
+            vuln_res.findings
+        );
+        assert!(
+            span_oob
+                .iter()
+                .any(|f| f.message.contains("[Z3 witness:") && f.message.contains("start=4")),
+            "expected Z3 witness start=4 for cs-span-oob slicing, got: {:?}",
+            vuln_res.findings
+        );
+
+        let div_zero: Vec<_> = vuln_res
+            .findings
+            .iter()
+            .filter(|f| f.class == "cs-div-by-zero" && f.verdict == "proved-defect")
+            .collect();
+        assert!(
+            div_zero
+                .iter()
+                .any(|f| f.message.contains("[Z3 witness:") && f.message.contains("d=0")),
+            "expected Z3 witness d=0 for cs-div-by-zero, got: {:?}",
+            vuln_res.findings
+        );
+        assert!(
+            div_zero
+                .iter()
+                .any(|f| f.message.contains("[Z3 witness:") && f.message.contains("x=4")),
+            "expected Z3 witness x=4 for cs-div-by-zero (x - 4), got: {:?}",
+            vuln_res.findings
+        );
+
+        let unconstrained_possible: Vec<_> = vuln_res
+            .findings
+            .iter()
+            .filter(|f| f.verdict == "possible-defect" && !f.message.contains("[Z3 witness:"))
+            .collect();
+        assert!(
+            unconstrained_possible.len() >= 3,
+            "expected unconstrained array, span, and div checks to remain possible-defect, got: {:?}",
+            vuln_res.findings
+        );
+    }
+
+    #[test]
+    fn test_csharp_interproc_bv_and_field_nullability() {
+        let safe_src = r#"
+using System;
+
+public class Node {
+    public string Name { get; set; }
+    public int Value;
+}
+
+public class Service {
+    private Node? _node;
+    public Node? Current { get; set; }
+
+    static int Mask7(int x) {
+        return x & 7;
+    }
+
+    static int NonZeroPositive(int x) {
+        if (x > 0) return x;
+        return 1;
+    }
+
+    static bool IsValidIndex(int i) {
+        return i >= 0 && i < 8;
+    }
+
+    public int SafeBitwise(int x) {
+        int[] arr = new int[8];
+        int a = arr[x & 7];
+        int b = arr[(x & 3) | 1];
+        int c = arr[(x & 0xFF) >> 5];
+        return a + b + c;
+    }
+
+    public int SafeInterproc(int x, int i) {
+        int[] arr = new int[8];
+        int m = Mask7(x);
+        int a = arr[m];
+        int d = 100 / NonZeroPositive(x);
+        int g = 0;
+        if (IsValidIndex(i)) {
+            g = arr[i];
+        }
+        return a + d + g;
+    }
+
+    public int SafeFieldAndProperty(Node obj, string? s, string? ws) {
+        int total = 0;
+        if (this._node != null) {
+            total += _node.Value;
+        }
+        if (obj.Name != null) {
+            total += obj.Name.Length;
+        }
+        ArgumentNullException.ThrowIfNull(Current);
+        total += Current.Value;
+        if (!string.IsNullOrEmpty(s)) {
+            total += s.Length;
+        }
+        if (!string.IsNullOrWhiteSpace(ws)) {
+            total += ws.Length;
+        }
+        if (this._node is not null) {
+            total += this._node.Value;
+        }
+        return total;
+    }
+}
+"#;
+
+        let safe_unit = parser::parse(safe_src).expect("safe C# parse failed");
+        let mut safe_verifier = lower::Verifier::new("InterprocBvNullSafe.cs");
+        let safe_res = safe_verifier.verify_unit(&safe_unit);
+        assert!(
+            safe_res.findings.is_empty(),
+            "expected zero findings for safe interproc/bv/field cases, got: {:?}",
+            safe_res.findings
+        );
+        assert!(
+            safe_res.obligations_proved_safe >= 10,
+            "expected >= 10 proved safe obligations, got {}",
+            safe_res.obligations_proved_safe
+        );
+
+        let vuln_src = r#"
+using System;
+
+public class Node {
+    public int Value;
+}
+
+public class VulnService {
+    private Node? _node;
+
+    public int UnsafeBitwiseOob(int x) {
+        int[] arr = new int[4];
+        return arr[x & 7];
+    }
+
+    public int UnsafeFieldDeref() {
+        return this._node.Value;
+    }
+}
+"#;
+
+        let vuln_unit = parser::parse(vuln_src).expect("vuln C# parse failed");
+        let mut vuln_verifier = lower::Verifier::new("InterprocBvNullVuln.cs");
+        let vuln_res = vuln_verifier.verify_unit(&vuln_unit);
+        assert!(
+            vuln_res.findings.iter().any(|f| {
+                f.class == "cs-index-out-of-range"
+                    && f.verdict == "proved-defect"
+                    && f.message.contains("[Z3 witness:")
+            }),
+            "expected Z3 witness for unsafe bitwise OOB `arr[x & 7]` on int[4], got: {:?}",
+            vuln_res.findings
+        );
+        assert!(
+            vuln_res.findings.iter().any(|f| {
+                f.class == "cs-null-reference" && f.message.contains("this._node")
+            }),
+            "expected cs-null-reference for unguarded nullable field `this._node`, got: {:?}",
+            vuln_res.findings
         );
     }
 }

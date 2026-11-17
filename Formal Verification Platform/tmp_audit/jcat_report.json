@@ -1,0 +1,54 @@
+{
+  "language": "java",
+  "root": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat",
+  "files_scanned": 1,
+  "files_unparsed": 0,
+  "functions_lowered": 18,
+  "obligations_total": 43,
+  "obligations_proved_safe": 37,
+  "findings": [
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat\\Cat.java",
+      "line": 29,
+      "class": "java-negative-array-size",
+      "verdict": "possible-defect",
+      "message": "Array allocation 'new Type[n]' where n < 0 is possible without non-negative check"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat\\Cat.java",
+      "line": 30,
+      "class": "java-npe",
+      "verdict": "possible-defect",
+      "message": "Null pointer dereference: 'src' dereferenced without preceding null check"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat\\Cat.java",
+      "line": 30,
+      "class": "java-array-oob",
+      "verdict": "proved-defect",
+      "message": "Array index out of bounds on 'src' [Z3 witness: b.length=1, i=0, n=1, src.length=0]"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat\\Cat.java",
+      "line": 35,
+      "class": "java-npe",
+      "verdict": "possible-defect",
+      "message": "Null pointer dereference: 'a' dereferenced without preceding null check"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat\\Cat.java",
+      "line": 38,
+      "class": "java-npe",
+      "verdict": "possible-defect",
+      "message": "Null pointer dereference: 'a' dereferenced without preceding null check"
+    },
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jcat\\Cat.java",
+      "line": 49,
+      "class": "java-npe",
+      "verdict": "possible-defect",
+      "message": "Null pointer dereference: 'p' dereferenced without preceding null check"
+    }
+  ],
+  "notes": []
+}

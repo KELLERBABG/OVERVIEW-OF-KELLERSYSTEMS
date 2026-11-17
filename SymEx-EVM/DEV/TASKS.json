@@ -6,7 +6,7 @@
     {
       "id": "TASK-01",
       "title": "Implement cross-function reentrancy detection with state-write after call constraint matching",
-      "status": "failed",
+      "status": "in_progress",
       "target_files": [
         "crates/core/src/vulnerabilities/mod.rs",
         "crates/core/src/evm/executor.rs"
@@ -16,12 +16,16 @@
         "crates/core/src/z3_backend/mod.rs"
       ],
       "spec": "Enhance `crates/core/src/vulnerabilities/mod.rs` and `executor.rs` to detect the classic reentrancy pattern (SWC-107).\n\n1. Flag a critical vulnerability if an execution path contains an external `CALL` instruction that forwards value or control followed by an `SSTORE` updating balance or state variables without a preceding non-reentrant mutex guard.\n2. Use the Z3 backend to solve for concrete calldata that triggers the reentrancy loop and generates a reproducible witness.\n3. Add integration tests in `tests/integration_test.rs` analyzing vulnerable vs. guarded reentrancy test bytecodes.",
-      "verify_cmd": "cargo test -p symbolic_execution_core -p symbolic-execution-cli --quiet"
+      "implementation_progress": {
+        "implemented": "Native Z3 path models, call/write traces, bounded cross-entry callback exploration, persistent/transient mutex checks, a cross-path read-only reentrancy detector (views exposing slots left live across a re-enterable call), vulnerable/guarded bytecode regressions, verified concrete replay of reentrancy witnesses against the bytecode, and Foundry harness output via the testgen command.",
+        "remaining": "Complete external-contract execution and callback exploit witnesses with concretized world/storage state are not implemented; replay assumes model-selected external-call results and zero initial storage, and generated harnesses are not compile-verified here. Current findings describe potential reentrancy, not confirmed theft."
+      },
+      "verify_cmd": "cargo test -p symbolic-execution-core -p symbolic-execution-cli --quiet"
     },
     {
       "id": "TASK-02",
       "title": "Add quadratic memory expansion gas accounting and unbounded loop DoS solver",
-      "status": "failed",
+      "status": "in_progress",
       "target_files": [
         "crates/core/src/evm/gas.rs",
         "crates/core/src/analysis/mod.rs"
@@ -30,7 +34,11 @@
         "crates/core/src/evm/opcodes.rs"
       ],
       "spec": "Update `crates/core/src/evm/gas.rs` to compute exact EVM gas schedules including memory expansion cost $C_{\\text{mem}}(a) = 3 \\cdot a + \\lfloor \\frac{a^2}{512} \\rfloor$.\n\n1. In `analysis/mod.rs`, detect loop backward branches whose iteration bounds are unconstrained or controlled by user-supplied array lengths without pagination, asserting `GasExhaustionDoS` if required gas $> 30\\text{M}$ block limit.\n2. Add unit tests for gas calculation and unbounded loop detection.",
-      "verify_cmd": "cargo test -p symbolic_execution_core --quiet"
+      "implementation_progress": {
+        "implemented": "Byte-addressable memory with quadratic expansion costs, trace gas accounting, SAT gas-exhaustion inputs for pure fixed-state cycles and recognized zero-start unit-stride loops, bounded-loop regressions, and concrete replay that reproduces out-of-gas in the proved loop.",
+        "remaining": "General loop schemas, dynamic array/storage induction, exact external-call gas execution and refunds remain unsupported or inconclusive."
+      },
+      "verify_cmd": "cargo test -p symbolic-execution-core --quiet"
     }
   ]
 }

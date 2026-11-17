@@ -4,7 +4,8 @@
 //! unbounded loops, excessive storage operations, and potential
 //! out-of-gas vulnerabilities before deployment.
 
-use crate::types::{ExecutionState, SymbolicValue};
+use crate::types::ExecutionState;
+use std::collections::BTreeMap;
 
 /// Result of analyzing gas consumption for a function.
 #[derive(Debug, Clone)]
@@ -92,29 +93,69 @@ impl GasAnalyzer {
     ///
     /// In the full implementation, this will symbolically execute each
     /// function and compute the gas cost for every path.
-    pub fn analyze(
-        &self,
-        states: &[ExecutionState],
-    ) -> Vec<GasAnalysisResult> {
+    pub fn analyze(&self, states: &[ExecutionState]) -> Vec<GasAnalysisResult> {
         let mut results = Vec::new();
 
-        // Stub: create a placeholder result for each analysis
-        for (i, _state) in states.iter().enumerate() {
-            results.push(GasAnalysisResult {
-                function_name: format!("function_{}", i),
-                min_gas: 0,
-                max_gas: 0,
-                has_unbounded_loop: false,
-                worst_case_paths: Vec::new(),
-                path_gas_distribution: Vec::new(),
+        if states.is_empty() {
+            return results;
+        }
+        let mut paths = Vec::new();
+        let mut distribution = BTreeMap::new();
+        for state in states {
+            let intrinsic = if self.config.include_intrinsic_gas {
+                crate::evm::gas::intrinsic_gas(
+                    &state
+                        .calldata
+                        .iter()
+                        .map(|v| v.as_concrete().map(|v| v.limbs()[0] as u8).unwrap_or(255))
+                        .collect::<Vec<_>>(),
+                    false,
+                )
+            } else {
+                0
+            };
+            let total = state
+                .initial_gas
+                .saturating_sub(state.gas)
+                .saturating_add(intrinsic);
+            let mut breakdown = GasBreakdown::default();
+            for event in &state.trace {
+                let category = match event.opcode {
+                    0x01..=0x1d => &mut breakdown.arithmetic,
+                    0x54..=0x55 | 0x5c..=0x5d => &mut breakdown.storage,
+                    0x20 | 0x37 | 0x39 | 0x51..=0x53 => &mut breakdown.memory,
+                    0xf1 | 0xf2 | 0xf4 | 0xfa => &mut breakdown.calls,
+                    0xa0..=0xa4 => &mut breakdown.logs,
+                    _ => &mut breakdown.other,
+                };
+                *category += event.gas_cost;
+            }
+            breakdown.other += intrinsic;
+            *distribution.entry(total).or_insert(0usize) += 1;
+            paths.push(GasPath {
+                total_gas: total,
+                breakdown,
+                instruction_count: state.trace.len(),
             });
         }
+        paths.sort_by_key(|path| path.total_gas);
+        results.push(GasAnalysisResult {
+            function_name: "contract_entry".into(),
+            min_gas: paths.first().unwrap().total_gas,
+            max_gas: paths.last().unwrap().total_gas,
+            has_unbounded_loop: false,
+            worst_case_paths: paths.into_iter().rev().take(5).collect(),
+            path_gas_distribution: distribution.into_iter().collect(),
+        });
 
         results
     }
 
     /// Check if any function exceeds the block gas limit.
-    pub fn check_block_gas_limit<'a>(&self, results: &'a [GasAnalysisResult]) -> Vec<&'a GasAnalysisResult> {
+    pub fn check_block_gas_limit<'a>(
+        &self,
+        results: &'a [GasAnalysisResult],
+    ) -> Vec<&'a GasAnalysisResult> {
         results
             .iter()
             .filter(|r| r.max_gas > self.config.block_gas_limit)

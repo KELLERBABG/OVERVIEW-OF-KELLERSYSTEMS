@@ -229,7 +229,8 @@ pub fn run(obligation: &Path, out: Option<&Path>) -> Result<Outcome, (i32, Strin
     // The solver that re-discharges has to be one this machine can run. First the
     // executable the recorded run itself discovered (`env.z3_bin`), so a bundle
     // re-uses the same binary rather than whatever happens to be on PATH; then a
-    // fresh discovery from the run root, then from the current directory.
+    // fresh discovery from the run root, then from the current directory, then
+    // from the repository manifest directory where `.z3/current` is bundled.
     let recorded_z3 = record["env"]["z3_bin"]
         .as_str()
         .map(PathBuf::from)
@@ -237,6 +238,7 @@ pub fn run(obligation: &Path, out: Option<&Path>) -> Result<Outcome, (i32, Strin
     let z3 = recorded_z3
         .or_else(|| crate::host_env::discover(run_root).z3_bin)
         .or_else(|| crate::host_env::discover(&std::env::current_dir().unwrap_or_default()).z3_bin)
+        .or_else(|| crate::host_env::discover(Path::new(env!("CARGO_MANIFEST_DIR"))).z3_bin)
         .ok_or_else(|| {
             (
                 EXIT_SETUP,

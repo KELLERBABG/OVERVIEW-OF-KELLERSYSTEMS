@@ -1,9 +1,9 @@
 [package]
 name = "keller-verify"
-version = "1.0.0"
+version = "1.1.1"
 edition = "2021"
 description = "MIR-level formal verification pipeline using Z3 SMT solver"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 readme = "README.md"
 repository = "https://github.com/KELLERBABG/Formal-Verification"
 keywords = ["formal-verification", "smt", "z3", "mir", "safety"]
@@ -56,10 +56,21 @@ lang-cpp = []
 lang-asm = []
 lang-go = []
 lang-java = []
+lang-kotlin = []
+lang-php = []
+lang-swift = []
+lang-scala = []
+lang-ruby = []
+lang-dart = []
+lang-r = []
+lang-zig = []
+lang-lua = []
+lang-bash = []
+lang-powershell = []
 lang-csharp = []
 lang-ts = []
 lang-sql = []
-all-langs = ["lang-c", "lang-cpp", "lang-asm", "lang-go", "lang-java", "lang-csharp", "lang-ts", "lang-sql"]
+all-langs = ["lang-c", "lang-cpp", "lang-asm", "lang-go", "lang-java", "lang-kotlin", "lang-php", "lang-swift", "lang-scala", "lang-ruby", "lang-dart", "lang-r", "lang-zig", "lang-lua", "lang-bash", "lang-powershell", "lang-csharp", "lang-ts", "lang-sql"]
 
 # Z3 path is now configured via the Z3_HOME environment variable at build time
 # See build.rs for details.

@@ -1,7 +1,7 @@
 //! EVM bytecode parser — converts raw bytecode into a stream of instructions
 //! with resolved push data and valid jump destinations.
 
-use crate::evm::opcodes::{Instruction, INSTRUCTION_TABLE};
+use crate::evm::opcodes::Instruction;
 use crate::types::ExecutionError;
 
 /// A parsed instruction with its associated immediate data (push bytes).
@@ -35,15 +35,16 @@ impl ParsedBytecode {
 
         while offset < bytecode.len() {
             let opcode = bytecode[offset];
-            let instr = Instruction::from_opcode(opcode)
-                .ok_or(ExecutionError::InvalidOpcode(opcode))?;
+            let instr =
+                Instruction::from_opcode(opcode).ok_or(ExecutionError::InvalidOpcode(opcode))?;
 
             let push_data = if (0x60..=0x7f).contains(&opcode) {
                 // PUSH1..PUSH32 — read immediate bytes
                 let n = (opcode - 0x5f) as usize; // PUSH1=1, PUSH32=32
                 let start = offset + 1;
                 let end = (start + n).min(bytecode.len());
-                let data = bytecode[start..end].to_vec();
+                let mut data = bytecode[start..end].to_vec();
+                data.resize(n, 0);
                 Some(data)
             } else {
                 None

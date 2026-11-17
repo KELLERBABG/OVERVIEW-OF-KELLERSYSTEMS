@@ -21,6 +21,9 @@ jobs:
       with:
         components: clippy, rustfmt
 
+    - name: Install native Z3
+      run: sudo apt-get update && sudo apt-get install -y libz3-dev
+
     - name: Cache cargo dependencies
       uses: Swatinem/rust-cache@v2
 
@@ -38,3 +41,61 @@ jobs:
 
     - name: Build documentation
       run: cargo doc --workspace --no-deps
+
+  audit-gate:
+    runs-on: ubuntu-latest
+    needs: build-and-test
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Install Rust toolchain
+      uses: dtolnay/rust-toolchain@stable
+
+    - name: Install native Z3
+      run: sudo apt-get update && sudo apt-get install -y libz3-dev
+
+    - name: Cache cargo dependencies
+      uses: Swatinem/rust-cache@v2
+
+    - name: Build CLI
+      run: cargo build --offline -p symbolic-execution-cli
+
+    - name: Audit gate passes on the accepted baseline (regression check, not a safety proof)
+      run: |
+        ./target/debug/symbolic-execution-cli verify tests/fixtures/read_only.hex \
+          --baseline tests/fixtures/audit-baseline.json
+
+    - name: Audit gate rejects an unaccepted finding
+      run: |
+        printf '5f355f5b818110156011576001016003565b00' > /tmp/changed.hex
+        if ./target/debug/symbolic-execution-cli verify /tmp/changed.hex \
+          --baseline tests/fixtures/audit-baseline.json; then
+          echo "audit gate should have failed on a new finding" >&2
+          exit 1
+        fi
+
+  foundry-verify:
+    runs-on: ubuntu-latest
+    needs: build-and-test
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Install Rust toolchain
+      uses: dtolnay/rust-toolchain@stable
+
+    - name: Install native Z3
+      run: sudo apt-get update && sudo apt-get install -y libz3-dev
+
+    - name: Install Foundry (forge/solc)
+      uses: foundry-rs/foundry-toolchain@v1
+
+    - name: Cache cargo dependencies
+      uses: Swatinem/rust-cache@v2
+
+    - name: Build CLI
+      run: cargo build --offline -p symbolic-execution-cli
+
+    - name: Compile and run generated witness harnesses with forge test
+      run: bash scripts/verify-foundry.sh

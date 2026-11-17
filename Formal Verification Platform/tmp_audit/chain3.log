@@ -1,0 +1,11 @@
+  |         ^^^^^^^^^^
+
+warning: `keller-verify` (bin "keller-verify") generated 35 warnings (run `cargo fix --bin "keller-verify" -p keller-verify` to apply 8 suggestions)
+    Finished `release` profile [optimized] target(s) in 35.99s
+BUILD_EXIT=0
+[keller-audit] path does not exist: benchmarks/repos/cpp
+CPPA_EXIT=2
+[keller-audit] path does not exist: benchmarks/repos/cpp
+CPPB_EXIT=2
+[keller-audit] path does not exist: benchmarks/repos/java
+JAVA_EXIT=2

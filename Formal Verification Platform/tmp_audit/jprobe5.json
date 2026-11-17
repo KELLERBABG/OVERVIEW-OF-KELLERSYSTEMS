@@ -1,0 +1,19 @@
+{
+  "language": "java",
+  "root": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jprobe2",
+  "files_scanned": 1,
+  "files_unparsed": 0,
+  "functions_lowered": 1,
+  "obligations_total": 3,
+  "obligations_proved_safe": 2,
+  "findings": [
+    {
+      "file": "C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/jprobe2\\BoundedVuln.java",
+      "line": 5,
+      "class": "java-array-oob",
+      "verdict": "possible-defect",
+      "message": "Array index 'fixed[i]' without bounds check '0 <= i < fixed.length'"
+    }
+  ],
+  "notes": []
+}

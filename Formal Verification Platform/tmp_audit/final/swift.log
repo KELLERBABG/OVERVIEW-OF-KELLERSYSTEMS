@@ -1,0 +1,2 @@
+[keller-audit] swift: 597 files (0 unparsed), 3879 functions, 161/973 obligations proved safe, 812 findings (6 proved, 806 possible)
+[keller-audit] report: C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/final/swift.json

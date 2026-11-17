@@ -5,7 +5,7 @@
 //! for the symbolic execution engine by lifting all operations into the
 //! symbolic domain.
 
-use crate::types::{ExecutionState, SymbolicValue, SymVarId};
+use crate::types::{ExecutionState, SymVarId, SymbolicValue};
 
 /// The abstract domain used for interpretation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -48,7 +48,7 @@ pub struct AbstractInterpreter {
     /// Current symbolic state.
     pub state: ExecutionState,
     /// Configuration.
-    config: AbstractConfig,
+    pub config: AbstractConfig,
     /// Fresh symbolic variable counter.
     sym_counter: u64,
 }

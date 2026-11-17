@@ -1,0 +1,2 @@
+[keller-audit] sql: 2437 files (0 unparsed), 42137 functions, 296778/298824 obligations proved safe, 2158 findings (2013 proved, 145 possible)
+[keller-audit] report: C:/Users/lukas/Downloads/SYSTEMS & CREATIONS/Formal Verification Platform/tmp_audit/final/sql.json
