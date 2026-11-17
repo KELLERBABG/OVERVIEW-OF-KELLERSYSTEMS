@@ -60,42 +60,42 @@ All 36 projects included in this monorepo overview:
 
 | # | Project | Primary Stack | Domain / Purpose |
 |:-:|:--------|:--------------|:-----------------|
-| 1 | **ABOS** | Rust | Autonomous Blockchain Operating System & Consensus Engine |
-| 2 | **AeroDose** | Rust | Aerosol Dispersion & Dynamic Atmospheric Dosing |
-| 3 | **AeroResonance** | Rust | Acoustic Resonance & High-Frequency Fluid Dynamics |
-| 4 | **Algorithmic-Supply-Chain-Arbitrage** | Rust | High-Frequency Real-Time Global Supply-Chain Arbitrage |
-| 5 | **Ambient-Thermal-Arbitrage** | Rust, C++ (Arduino) | Thermodynamic Energy Arbitrage & Automated Actuation |
-| 6 | **AmtFlow** | Rust | Bureaucratic Workflow Automation & State Machines |
-| 7 | **AquaMOF** | Rust | Metal-Organic Framework Atmospheric Water Harvesting Simulation |
-| 8 | **Aureal-Watermark** | Rust | Cryptographic Audio & Media Watermarking Engine |
-| 9 | **AutoPoD** | Rust | Cryptographic Proof of Delivery Verification System |
-| 10 | **BauLens** | Rust, Python | Structural Civil Engineering Telemetry & Optical Analysis |
-| 11 | **CityOS** | Rust | Municipal Distributed Sensor Mesh & Resource Scheduler |
-| 12 | **ClauseLens** | Python, Rust | Semantic Legal Contract Parser & Deterministic Clause Engine |
-| 13 | **Decentralized-Sovereign-Credit-Mesh** | Rust, Solidity | Peer-to-Peer Zero-Trust Credit & Sovereign Lending Protocol |
-| 14 | **Differential-Privacy-Synthesizer** | Rust, Python | Provable Differential Privacy Synthetic Data Generator |
-| 15 | **FluidIP** | Rust | Adaptive Zero-Trust Transport & Dynamic IP Routing |
-| 16 | **Formal Verification Platform** | Rust, C/C++ (Z3) | SMT-Driven Mathematical Software & Contract Verifier |
-| 17 | **HoloForge** | Rust, C++ (Arduino) | Volumetric Holographic Fabrication & Firmware Controller |
-| 18 | **Homomorphic-Database** | Rust | Privacy-Preserving Fully Homomorphic Database Engine |
-| 19 | **KELLER-OS** | Rust, Assembly | Sovereign Bare-Metal x86_64 Operating System Kernel |
-| 20 | **kellersystems-portal** | TypeScript, React/HTML | Central Web Management Portal & Unified GUI Dashboard |
-| 21 | **MuonScope-Tomography** | Rust, Python | Cosmic-Ray Muon Scattering Tomography Reconstruction |
-| 22 | **MycoSwarm** | Rust | Biomimetic Mycelial Distributed Swarm Intelligence |
-| 23 | **OP-Roboter** | Rust, Python | Autonomous Surgical Robotic Kinematics & Path Planning |
-| 24 | **PacePulse** | Rust, Python | Real-Time Biometric Telemetry & Physiological State Engine |
-| 25 | **PlaneOS** | Rust | Deterministic Avionics Telemetry & Flight Management OS |
-| 26 | **Planetary-Entropy-Mining** | Rust | Atmospheric & Environmental Quantum Entropy Harvesting |
-| 27 | **QEL** | Rust, Python | Quantum Emulation & Logic Synthesis Framework |
-| 28 | **Smart-Matter** | Rust | Micro-Actuator Programmable Matter Control Infrastructure |
-| 29 | **SMPC-Dark-Pool** | Rust, Python | Secure Multi-Party Computation Financial Dark Pool Exchange |
-| 30 | **SybilGuard** | Rust | Graph-Theoretic Sybil Attack Defense & Reputation Engine |
-| 31 | **SymEx-EVM** | Rust, Python | Symbolic Execution & Vulnerability Detection for EVM Bytecode |
-| 32 | **TerraFlux** | Rust, Python | Distributed Geothermal & Tectonic Sensor Mesh Processing |
-| 33 | **TradeShield** | Rust, Solidity | Front-Running Defense, MEV Protection & Private Mempool |
-| 34 | **TransitOS** | Rust | Real-Time Multimodal Mass Transit Routing & Dispatch System |
-| 35 | **Vantablack** | Rust, C (Wintun) | Stealth Network Layer & Low-Level Tunnel Driver Integration |
-| 36 | **Zero-Knowledge-Genome** | Rust, Circom | Privacy-Preserving Genomic Sequence Verification via ZK-SNARKs |
+| 1 | **ABOS** | Rust | Atmospheric Broadcast OS — SDR operating system for covert, resilient ionospheric communication |
+| 2 | **AeroDose** | Rust | SmokeShift Tracker — Clip-on PM2.5 dose tracker & shift exposure logger for outdoor crews |
+| 3 | **AeroResonance** | Rust | Energy Harvesting via Atmospheric Resonance (EHAR) — Hybrid solar + atmospheric energy harvester |
+| 4 | **Algorithmic-Supply-Chain-Arbitrage** | Rust | Decentralized, trustless logistics optimization with SMPC price discovery & smart-contract settlement |
+| 5 | **Ambient-Thermal-Arbitrage** | Rust, C++ (Arduino) | Virtual battery platform for industrial thermal facilities (energy arbitrage & FCR/Droop regulation) |
+| 6 | **AmtFlow** | TypeScript | BriefHelfer — 100% local & offline bureaucratic document/letter assistant (30 languages) |
+| 7 | **AquaMOF** | Rust | AquaMOF Harvester — Passive MOF-303 atmospheric water harvesting panel for arid climates |
+| 8 | **Aureal-Watermark** | Rust | Local cryptographic audio & media watermarking engine |
+| 9 | **AutoPoD** | Rust | Autonomous Proof-of-Delivery & incident-audit telemetry/settlement platform |
+| 10 | **BauLens** | Rust, Python | Deterministic building-code pre-check (MBO/LBO/OIB/IVHB) for Germany, Austria & Switzerland |
+| 11 | **CityOS** | Rust | Decentralized urban operating system (DAG ledger, edge compute, dead-drops) built on KELLER-OS |
+| 12 | **ClauseLens** | Python, Rust | Autonomous legal contract analysis & terms-of-service (AGB) auditing engine |
+| 13 | **Decentralized-Sovereign-Credit-Mesh** | Rust, Solidity | Autonomous zero-knowledge inter-sovereign credit settlement & risk clearing |
+| 14 | **Differential-Privacy-Synthesizer** | Rust, Python | High-assurance synthetic data generator with strict (ε, δ)-differential privacy guarantees |
+| 15 | **FluidIP** | Rust | Decoupled fluid intellectual property & formal patent routing network |
+| 16 | **Formal Verification Platform** | Rust, C/C++ (Z3) | Keller-Verify — Compile-time SMT/Z3 formal verification platform for Rust, Python & SQL |
+| 17 | **HoloForge** | Python, Rust, C++ | Holographic tomographic volumetric 3D printing suite (Tomo-H-VAM) |
+| 18 | **Homomorphic-Database** | Rust | FHE-DB — Encrypted aggregation and encrypted-weight neural inference over TFHE |
+| 19 | **KELLER-OS** | Rust, Assembly | Bare-metal sovereign microkernel & hypervisor for zero-trust, anti-forensics & post-quantum mesh |
+| 20 | **kellersystems-portal** | TypeScript, React/HTML | Central web management portal & portfolio showcase (`kellersystems.dev`) |
+| 21 | **MuonScope-Tomography** | Rust, Python | Archived research project on backpack-scale cosmic-ray muon scattering tomography |
+| 22 | **MycoSwarm** | Rust, WebAssembly | Fungal Compute Swarm — Decentralized browser/P2P mycelial compute network with integrity proofs |
+| 23 | **OP-Roboter** | Rust, Python | High-assurance surgical teleoperation safety kernel & real-time kinematics supervisor |
+| 24 | **PacePulse** | Rust, Python | Herzschrittmacher OS — Formally verified pacemaker real-time OS research toolchain (Z3) |
+| 25 | **PlaneOS** | Rust | Formally verified aerospace flight control prototype (research/open-source tooling) |
+| 26 | **Planetary-Entropy-Mining** | Rust | Environmental entropy harvesting (thermal, RF, seismic) into zk-SNARK verified certificates |
+| 27 | **QEL** | Python, Rust | Quantum Entanglement Link — Quantum communication network simulation stack (qubits, gates, noise) |
+| 28 | **Smart-Matter** | Rust | Infrastructure-embedded intelligent materials (piezo energy harvesting, ad-hoc mesh, dead-drop storage) |
+| 29 | **SMPC-Dark-Pool** | Rust, Python | Front-running-resistant decentralized exchange using Shamir's Secret Sharing, SMPC, zk-SNARKs & PBFT |
+| 30 | **SybilGuard** | Rust | Zero-knowledge Proof-of-Personhood & Sybil-resistant identity protocol |
+| 31 | **SymEx-EVM** | Rust, Python | Symbolic execution & Z3 formal verification engine for EVM smart contracts |
+| 32 | **TerraFlux** | Rust, Python | Precision viticulture & micro-irrigation platform (soil probes + Open-Meteo ET₀ → Telegram/WhatsApp) |
+| 33 | **TradeShield** | TypeScript, Node.js | WashTrap Ledger — Retrofit microfiber filter for commercial washing machines + capture credit ledger |
+| 34 | **TransitOS** | Rust | Formally verified safety gate for autonomous vehicle control between driving stack and actuators |
+| 35 | **Vantablack** | Rust, C (Wintun) | Autonomous post-quantum WAN mesh routing & serverless traffic sharding |
+| 36 | **Zero-Knowledge-Genome** | Rust, Circom | Cryptographic genomic privacy & verifiable phenotypic trait verification via ZK-SNARKs |
 
 ---
 
