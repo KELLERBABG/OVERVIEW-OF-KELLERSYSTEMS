@@ -54,6 +54,53 @@ Shell / C++   █                                            3.44% (0.59 MB)
 
 ---
 
+<!-- LEADERBOARD_START -->
+## 🏆 Project Size Leaderboard (by LOC)
+
+> Ranked from largest to smallest by total Lines of Code (excluding vendored dependencies, build artifacts, and external benchmark suites).
+
+| Rank | Project | Total LOC | 🦀 Rust | 🐍 Python | 📝 Markdown | ⚡ JS / TS | ⚙️ C / C++ | 🌐 Other |
+|:----:|:--------|----------:|--------:|----------:|------------:|-----------:|-----------:|---------:|
+| 🥇 1 | **[Formal Verification Platform](./Formal%20Verification%20Platform)** | **144,395** | 109,633 | 2,862 | 7,361 | 186 | 254 | 24,099 |
+| 🥈 2 | **[Vantablack](./Vantablack)** | **88,208** | 77,986 | 5,310 | 4,117 | - | - | 795 |
+| 🥉 3 | **[KELLER-OS](./KELLER-OS)** | **33,542** | 26,667 | 3,264 | 3,553 | - | - | 58 |
+| 4 | **[ClauseLens](./ClauseLens)** | **33,120** | - | - | 5,935 | 27,185 | - | - |
+| 5 | **[QEL](./QEL)** | **31,053** | - | 29,611 | 1,442 | - | - | - |
+| 6 | **[BauLens](./BauLens)** | **24,743** | 1,166 | - | 2,528 | 21,049 | - | - |
+| 7 | **[Homomorphic-Database](./Homomorphic-Database)** | **16,828** | 13,342 | - | 3,407 | - | - | 79 |
+| 8 | **[Aureal-Watermark](./Aureal-Watermark)** | **16,809** | - | - | 3,713 | 12,850 | - | 246 |
+| 9 | **[MuonScope-Tomography](./MuonScope-Tomography)** | **14,892** | 980 | 8,365 | 3,681 | 1,866 | - | - |
+| 10 | **[Ambient-Thermal-Arbitrage](./Ambient-Thermal-Arbitrage)** | **14,871** | 10,428 | 136 | 3,835 | 27 | 274 | 171 |
+| 11 | **[MycoSwarm](./MycoSwarm)** | **13,582** | - | - | 6,358 | 7,206 | - | 18 |
+| 12 | **[TransitOS](./TransitOS)** | **13,450** | 9,950 | - | 3,500 | - | - | - |
+| 13 | **[Zero-Knowledge-Genome](./Zero-Knowledge-Genome)** | **13,253** | 7,161 | 3,263 | 2,123 | 90 | - | 616 |
+| 14 | **[FluidIP](./FluidIP)** | **13,214** | 11,365 | - | 1,849 | - | - | - |
+| 15 | **[SymEx-EVM](./SymEx-EVM)** | **12,453** | 10,973 | - | 1,402 | - | - | 78 |
+| 16 | **[Smart-Matter](./Smart-Matter)** | **11,518** | 8,316 | - | 3,202 | - | - | - |
+| 17 | **[Planetary-Entropy-Mining](./Planetary-Entropy-Mining)** | **11,312** | - | 8,657 | 1,339 | 832 | - | 484 |
+| 18 | **[TerraFlux](./TerraFlux)** | **11,146** | - | 8,788 | 2,358 | - | - | - |
+| 19 | **[Algorithmic-Supply-Chain-Arbitrage](./Algorithmic-Supply-Chain-Arbitrage)** | **11,113** | 9,615 | 29 | 1,469 | - | - | - |
+| 20 | **[ABOS](./ABOS)** | **8,422** | 7,838 | - | 584 | - | - | - |
+| 21 | **[HoloForge](./HoloForge)** | **8,199** | - | 6,207 | 1,852 | - | 140 | - |
+| 22 | **[SMPC-Dark-Pool](./SMPC-Dark-Pool)** | **7,918** | 5,683 | - | 1,779 | - | - | 456 |
+| 23 | **[CityOS](./CityOS)** | **7,875** | 5,964 | - | 1,911 | - | - | - |
+| 24 | **[Differential-Privacy-Synthesizer](./Differential-Privacy-Synthesizer)** | **7,655** | - | 5,821 | 1,834 | - | - | - |
+| 25 | **[TradeShield](./TradeShield)** | **7,502** | - | - | 534 | 6,968 | - | - |
+| 26 | **[SybilGuard](./SybilGuard)** | **7,181** | 5,742 | - | 798 | 359 | - | 282 |
+| 27 | **[OP-Roboter](./OP-Roboter)** | **7,036** | 5,283 | - | 1,672 | - | - | 81 |
+| 28 | **[Decentralized-Sovereign-Credit-Mesh](./Decentralized-Sovereign-Credit-Mesh)** | **6,852** | 5,515 | - | 1,337 | - | - | - |
+| 29 | **[AeroResonance](./AeroResonance)** | **5,740** | 4,409 | - | 1,318 | - | - | 13 |
+| 30 | **[PlaneOS](./PlaneOS)** | **5,591** | 4,666 | - | 925 | - | - | - |
+| 31 | **[AutoPoD](./AutoPoD)** | **5,481** | 4,941 | - | 252 | - | - | 288 |
+| 32 | **[PacePulse](./PacePulse)** | **4,757** | - | 3,112 | 1,645 | - | - | - |
+| 33 | **[AmtFlow](./AmtFlow)** | **3,493** | - | 195 | 326 | 2,972 | - | - |
+| 34 | **[AeroDose](./AeroDose)** | **1,811** | 1,423 | - | 388 | - | - | - |
+| 35 | **[kellersystems-portal](./kellersystems-portal)** | **914** | - | - | 148 | 766 | - | - |
+| 36 | **[AquaMOF](./AquaMOF)** | **562** | 432 | - | 130 | - | - | - |
+<!-- LEADERBOARD_END -->
+
+---
+
 ## 🗂️ Project Index
 
 All 36 projects included in this monorepo overview:
@@ -113,3 +160,4 @@ The script automatically:
 2. Filters build caches (`target/`, `.venv/`, `.keller/`, binaries).
 3. Re-calculates language percentages for Rust, Python, Markdown, C, and all other languages.
 4. Commits and pushes the updates directly to GitHub.
+
