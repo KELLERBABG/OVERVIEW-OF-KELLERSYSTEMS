@@ -19,22 +19,22 @@ This repository tracks the complete codebase and technical specifications across
 <!-- LANG_CHARTS_START -->
 ### 1. By Lines of Code (LOC) — Source Code & Markdown Documentation
 ```
-Rust          ████████████████████████████████████    52.65% (  352,541 LOC)
-Markdown      █████████                               13.62% (   91,192 LOC)
-JavaScript    █████████                               13.51% (   90,486 LOC)
-Python        █████████                               12.92% (   86,509 LOC)
-Shell / Other ███                                      4.47% (   29,940 LOC)
-TypeScript    ██                                       2.76% (   18,450 LOC)
-C / C++       ▏                                        0.07% (      494 LOC)
+Rust          ████████████████████████████████████    52.65% (352,541 LOC)
+Markdown      █████████                               13.62%  (91,192 LOC)
+JavaScript    █████████                               13.51%  (90,486 LOC)
+Python        █████████                               12.92%  (86,509 LOC)
+Shell / Other ███                                      4.47%  (29,940 LOC)
+TypeScript    ██                                       2.76%  (18,450 LOC)
+C / C++       ▏                                        0.07%     (494 LOC)
 ```
 
 ### 2. By GitHub Linguist (Programming Languages Bar)
 ```
 Rust          ████████████████████████████    56.69% (12.24 MB)
-JavaScript    ██████████                      19.87% ( 4.29 MB)
-Python        ████████                        15.70% ( 3.39 MB)
-Shell / C++   ██                               4.87% ( 1.05 MB)
-TypeScript    █                                2.88% ( 0.62 MB)
+JavaScript    ██████████                      19.87%  (4.29 MB)
+Python        ████████                        15.70%  (3.39 MB)
+Shell / C++   ██                               4.87%  (1.05 MB)
+TypeScript    █                                2.88%  (0.62 MB)
 ```
 <!-- LANG_CHARTS_END -->
 

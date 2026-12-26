@@ -208,7 +208,8 @@ $locChartSb = [System.Text.StringBuilder]::new()
 foreach ($r in $locChartRows) {
     $p = Pct $r.Lines $totalLines 2
     $bar = MakeBar $p 36 $maxLocPct
-    $line = "{0,-13} {1,-38} {2,6}% ({3,9} LOC)" -f $r.Label, $bar, $p.ToString("F2", $inv), (FmtInt $r.Lines)
+    $locLabel = "($(FmtInt $r.Lines) LOC)"
+    $line = "{0,-13} {1,-38} {2,6}% {3,13}" -f $r.Label, $bar, $p.ToString("F2", $inv), $locLabel
     [void]$locChartSb.AppendLine($line)
 }
 
@@ -228,7 +229,8 @@ $lingChartSb = [System.Text.StringBuilder]::new()
 foreach ($r in $lingRows) {
     $p = Pct $r.Bytes $codeBytes 2
     $bar = MakeBar $p 28 $maxLingPct
-    $line = "{0,-13} {1,-30} {2,6}% ({3,8})" -f $r.Label, $bar, $p.ToString("F2", $inv), (FmtMB $r.Bytes)
+    $mbLabel = "($(FmtMB $r.Bytes))"
+    $line = "{0,-13} {1,-30} {2,6}% {3,10}" -f $r.Label, $bar, $p.ToString("F2", $inv), $mbLabel
     [void]$lingChartSb.AppendLine($line)
 }
 
