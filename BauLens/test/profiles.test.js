@@ -41,7 +41,21 @@ test("Jede Regel-Override verweist auf eine bekannte Regel mit gueltigen Feldern
       );
       if (override.params !== undefined) {
         assert.equal(typeof override.params, "object");
-        for (const v of Object.values(override.params)) assert.ok(v === undefined || typeof v === "number");
+        for (const [key, v] of Object.entries(override.params)) {
+          /* `minByGk` bindet die Mindesttiefe an die Gebäudeklasse (MV). */
+          if (key === "minByGk") {
+            assert.equal(typeof v, "object", `${code}/${ruleId}: minByGk muss ein Objekt sein`);
+            for (const [gk, min] of Object.entries(v)) {
+              assert.match(gk, /^[1-5]$/, `${code}/${ruleId}: "${gk}" ist keine Gebäudeklasse`);
+              assert.equal(typeof min, "number", `${code}/${ruleId}: minByGk.${gk} muss eine Zahl sein`);
+            }
+            continue;
+          }
+          assert.ok(
+            v === undefined || typeof v === "number",
+            `${code}/${ruleId}: params.${key} muss eine Zahl sein`
+          );
+        }
       }
       if (override.para !== undefined) assert.equal(typeof override.para, "string");
     }
@@ -53,15 +67,21 @@ test("Jede Regel-Override verweist auf eine bekannte Regel mit gueltigen Feldern
   }
 });
 
-test("Bayern: abstandsflaeche deaktiviert, grenzbebauung feuert als Warnung", () => {
+test("Bayern: Abstandsflächen nach Art. 6 BayBO, Zitate mit Art. statt §", () => {
   const res = runChecks(fixture("bad_spec.json"), { land: "BY" });
   assert.equal(res.profile.code, "BY");
-  const ids = new Set(res.results.map((r) => r.id));
-  assert.ok(!ids.has("abstandsflaeche"), "abstandsflaeche darf in BY nicht laufen");
-  assert.ok(ids.has("grenzbebauung"), "grenzbebauung muss in BY laufen");
 
-  const grenz = res.results.find((r) => r.id === "grenzbebauung");
-  assert.ok(grenz.findings.every((f) => f.status === "warn"));
+  const setback = res.results.find((r) => r.id === "abstandsflaeche");
+  assert.ok(setback, "abstandsflaeche muss in BY laufen");
+  assert.equal(setback.para, "Art. 6 Abs. 5 BayBO");
+
+  /* Die BayBO zitiert mit Art., nicht mit §. Für die landesrechtlichen Module
+     muss deshalb jedes Zitat mit "Art." beginnen. */
+  for (const id of ["abstandsflaeche", "gebaeudeklasse", "raumhoehen", "rettungswege", "tageslicht"]) {
+    const rule = res.results.find((r) => r.id === id);
+    assert.ok(rule, `${id} fehlt im BY-Profil`);
+    assert.ok(rule.para.startsWith("Art."), `${id}: BayBO-Zitat ohne Art.: ${rule.para}`);
+  }
 });
 
 test("Bayern: good_spec bleibt ohne Fehler", () => {
@@ -70,42 +90,73 @@ test("Bayern: good_spec bleibt ohne Fehler", () => {
 });
 
 test("Setback-Erwartung unterscheidet sich zwischen MBO, BW und BY", () => {
+  /* Bei 10 m Höhe verlangen MBO, BW und BY alle 0,4 H = 4,0 m. */
   const spec = {
     grundstueck: { grenzabstaende: { norden: 4.0 } },
     gebaeude: { hoehe_m: 10 },
   };
 
   const mbo = runChecks(spec, { land: "MBO" }).results.find((r) => r.id === "abstandsflaeche");
-  assert.match(mbo.findings[0].message, /5 m/);
+  assert.equal(mbo.para, "§ 6 Abs. 5 MBO");
+  assert.equal(mbo.findings[0].status, "ok");
 
-  const bwRes = runChecks(spec, { land: "BW" });
-  const bw = bwRes.results.find((r) => r.id === "abstandsflaeche");
-  assert.equal(bw.para, "§6 LBO BW");
-  assert.match(bw.findings[0].message, /5 m/);
+  const bw = runChecks(spec, { land: "BW" }).results.find((r) => r.id === "abstandsflaeche");
+  assert.equal(bw.para, "§ 5 Abs. 7 LBO BW");
+  assert.equal(bw.findings[0].status, "ok");
 
-  const byIds = new Set(runChecks(spec, { land: "BY" }).results.map((r) => r.id));
-  assert.ok(!byIds.has("abstandsflaeche"));
+  const by = runChecks(spec, { land: "BY" }).results.find((r) => r.id === "abstandsflaeche");
+  assert.equal(by.para, "Art. 6 Abs. 5 BayBO");
+  assert.equal(by.findings[0].status, "ok");
 
-  assert.notEqual(bw.para, mbo.para);
+  /* Das Mindestmaß unterscheidet BW (2,5 m) von der MBO (3,0 m): bei 5 m
+     Wandhöhe und 2,7 m Abstand besteht BW, die MBO nicht. */
+  const niedrig = { gebaeude: { hoehe_m: 5 }, grundstueck: { grenzabstaende: { norden: 2.7 } } };
+  assert.equal(
+    runChecks(niedrig, { land: "MBO" }).results.find((r) => r.id === "abstandsflaeche").findings[0].status,
+    "fail"
+  );
+  assert.equal(
+    runChecks(niedrig, { land: "BW" }).results.find((r) => r.id === "abstandsflaeche").findings[0].status,
+    "ok"
+  );
 });
 
-test("Setback: NRW fordert 0,4 H (4,0 m bei 10 m Höhe) gegenüber MBO 0,5 H (5,0 m)", () => {
+test("Setback: Niedersachsen rechnet seit 07/2024 mit 0,4 H wie die MBO", () => {
   const spec = {
-    grundstueck: { grenzabstaende: { norden: 4.5 } },
-    gebaeude: { hoehe_m: 10 },
+    grundstueck: { grenzabstaende: { norden: 4.9 } },
+    gebaeude: { hoehe_m: 12 },
   };
 
   const mbo = runChecks(spec, { land: "MBO" }).results.find((r) => r.id === "abstandsflaeche");
-  // In MBO ist 4.5 m < 5.0 m -> fail
-  assert.equal(mbo.findings[0].status, "fail");
+  // MBO: 0,4 H aus 12 m = 4,8 m, 4,9 m liegen darüber -> ok
+  assert.equal(mbo.findings[0].status, "ok");
 
-  const nw = runChecks(spec, { land: "NW" }).results.find((r) => r.id === "abstandsflaeche");
-  // In NW ist 4.5 m >= 4.0 m (0,4 H) -> ok
-  assert.equal(nw.findings[0].status, "ok");
-  assert.equal(nw.para, "§6 Abs. 5 BauO NRW");
+  const ni = runChecks(spec, { land: "NI" }).results.find((r) => r.id === "abstandsflaeche");
+  // NBauO § 5 Abs. 2 seit 01.07.2024 ebenfalls 0,4 H: 4,9 m genügen, 5,0 m nicht mehr
+  assert.equal(ni.findings[0].status, "ok");
+  assert.equal(ni.para, "§5 Abs. 2 NBauO");
 });
 
-test("Hoehe 12 m: MBO erfordert 6 m, BW erfordert ebenfalls 6 m aber mit anderem Paragraphen", () => {
+test("Setback: Mecklenburg-Vorpommern bindet die Mindesttiefe an die Gebäudeklasse", () => {
+  const gk4 = {
+    grundstueck: { grenzabstaende: { norden: 3.5 } },
+    gebaeude: { hoehe_m: 8, wohnungen_anzahl: 4 },
+  };
+  const r4 = runChecks(gk4, { land: "MV" }).results.find((r) => r.id === "abstandsflaeche");
+  // 0,4 H aus 8 m wären 3,2 m; für GK 4 verlangt das Land 4 m -> fail
+  assert.equal(r4.findings[0].status, "fail");
+  assert.match(r4.findings[0].message, /mindestens 4 m für GK 4/);
+
+  const gk1 = {
+    grundstueck: { grenzabstaende: { norden: 3.2 } },
+    gebaeude: { hoehe_m: 6.5, wohnungen_anzahl: 1 },
+  };
+  const r1 = runChecks(gk1, { land: "MV" }).results.find((r) => r.id === "abstandsflaeche");
+  // GK 1: allgemeine Mindesttiefe 3 m, 3,2 m genügen
+  assert.equal(r1.findings[0].status, "ok");
+});
+
+test("Hoehe 12 m: MBO und BW erfordern 4,8 m (0,4 H), jeweils mit eigener Fundstelle", () => {
   const spec = {
     grundstueck: { grenzabstaende: { norden: 3.0 } },
     gebaeude: { hoehe_m: 12 },
@@ -114,8 +165,8 @@ test("Hoehe 12 m: MBO erfordert 6 m, BW erfordert ebenfalls 6 m aber mit anderem
   const bw = runChecks(spec, { land: "BW" }).results.find((r) => r.id === "abstandsflaeche");
   assert.ok(mbo.findings.some((f) => f.status === "fail"));
   assert.ok(bw.findings.some((f) => f.status === "fail"));
-  assert.equal(mbo.para, "§6 Abs. 2 MBO");
-  assert.equal(bw.para, "§6 LBO BW");
+  assert.equal(mbo.para, "§ 6 Abs. 5 MBO");
+  assert.equal(bw.para, "§ 5 Abs. 7 LBO BW");
 });
 
 test("spec.bundesland wird genutzt, CLI --land hat Vorrang", () => {
@@ -159,8 +210,7 @@ test("CLI check mit --land BY auf bad_spec: Exit 1, ohne abstandsflaeche-Fehler"
   const out = runCli(["check", file, "--land", "BY"]);
   assert.equal(out.code, 1);
   assert.match(out.stdout, /Landesprofil: BY/);
-  assert.doesNotMatch(out.stdout, /abstandsflaeche \(§6 Abs\. 2 MBO\)/);
-  assert.match(out.stdout, /grenzbebauung/);
+  assert.match(out.stdout, /Art\. 6 Abs\. 5 BayBO/);
 });
 
 test("CLI check mit unbekanntem --land: Exit 2", () => {

@@ -9,11 +9,14 @@
 This Commercial EULA governs the commercial use of Aureal Watermark. Non-commercial, academic, and personal evaluation use is covered by the PolyForm Noncommercial License 1.0.0. Any monetization, commercial music release, record label promo pool distribution, commercial SaaS integration, or synthetic speech pipeline requires a paid commercial license.
 
 ## 2. License Tiers
-* **Solo Creator License ($249 perpetual):** Grants one individual artist, producer, or sole-proprietor mastering engineer non-exclusive rights to watermark and commercially distribute unlimited personal releases and client tracks.
-* **Label & A&R Desk License ($499 perpetual / seat):** Grants one seat within a record label or artist management firm the right to generate tagged promo copies and execute forensic leak audits across commercial artist rosters.
-* **B2B Audio Marketplace / Platform ($2,900+ / yr):** Grants rights for server-side headless integration, automated batch tagging in commercial export hooks, and platform-wide ingestion pipelines.
-* **Voice AI & Speech Enterprise (From $4,900 / yr or custom foundation model agreement):** Grants integration rights for synthetic speech engines. The embedded identifier is a technical measure; it does not by itself constitute EU AI Act Article 50 compliance or a C2PA implementation, and no regulatory or standards certification is included.
-* **Audio Forensics & Legal Lab ($1,499 perpetual):** Grants use of the client-side verification tooling and reporting outputs for independent technical review. Detection reports are not court-admissibility certifications and do not establish authorship, ownership, or chain of custody.
+
+Paid tiers are sold either as an annual subscription or by the month, in US dollars (USD). Where a checkout is used, the currency it shows governs.
+
+* **Creator Studio ($89 / year, or $9 / month):** Grants one individual artist, producer, or sole-proprietor mastering engineer non-exclusive rights to watermark and commercially distribute unlimited personal releases and client tracks.
+* **Promo Leak Suite ($290 / year, or $29 / month):** Grants one seat within a record label or artist management firm the right to generate tagged promo copies, maintain recipient manifests, and execute leak audits across commercial artist rosters. Collusion-resistant fingerprinting is not implemented; see the known limitations in the documentation.
+* **Platform & API (custom, annual):** Grants rights for server-side headless integration, automated batch tagging in commercial export hooks, and platform-wide ingestion pipelines. Quoted per deployment.
+
+All tiers: the embedded identifier is a technical measure. It does not by itself constitute EU AI Act Article 50 compliance or a C2PA implementation, and no regulatory or standards certification is included. Detection reports are technical records, not court-admissibility certifications, and do not establish authorship, ownership, or chain of custody.
 
 ## 3. Air-Gapped & Offline Guarantee
 Aureal Watermark does not require online DRM activation, hardware dongles, or internet connectivity. Licensees are entitled to run the engine inside isolated, air-gapped studio workflows.
@@ -31,4 +34,4 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. While Aureal Wat
 IN NO EVENT SHALL LICENSOR BE LIABLE FOR ANY CONSEQUENTIAL, INDIRECT, INCIDENTAL, OR PUNITIVE DAMAGES, INCLUDING LEAKS OR FAILURE TO PROVE OWNERSHIP IN LEGAL PROCEEDINGS.
 
 ## 7. Governing Law & Jurisdiction
-This agreement is governed by the laws of the Federal Republic of Germany. The place of jurisdiction for commercial entities is Bielefeld, Germany.
+This agreement is governed by the laws of the Federal Republic of Germany. The place of jurisdiction for commercial entities is Stuttgart, Germany (the Licensor's registered address falls within the Stuttgart court district).

@@ -1,4 +1,4 @@
-# BauLens Desktop
+# BauVisier Desktop
 
 A Tauri v2 shell around the tested compliance engine. It compiles and produces an
 installer; see **Verification status** below for what has and has not been
@@ -7,7 +7,7 @@ exercised in this environment.
 ## Architecture
 
 ```
-BauLens.exe  (Rust, Tauri v2)
+BauVisier.exe  (Rust, Tauri v2)
 ├── WebView2
 │    ├── desktop/app/index.html      the workhorse workspace (desktop/workhorse.html)
 │    ├── desktop/app/studio.html     the engine view, same page the website served once
@@ -18,7 +18,7 @@ BauLens.exe  (Rust, Tauri v2)
 │         ├── boot.js              composition root (start order, load dispatch)
 │         └── sources.mjs          the source list build and tests both assemble from
 └── engine child process
-     └── baulens.cjs --rpc            dist/baulens.cjs, one JSON object per line
+     └── bauvisier.cjs --rpc            dist/bauvisier.cjs, one JSON object per line
           └── renders reports, XBau, BCF and the PDF dossier (src/)
 ```
 
@@ -109,17 +109,27 @@ Rechtsbereich than the dossier beside it.
 
 `resolve_engine` in `lib.rs` tries, in order:
 
-1. `baulens-sidecar.exe` beside the app binary — no runtime needed. Produced by
+1. `bauvisier-sidecar.exe` beside the app binary — no runtime needed. Produced by
    `build-desktop-sidecar.mjs --sea`, which is **opt-in and verified before it is
    promoted**; the Node SEA step is the fragile part of the release pipeline and a
    binary that has never been launched is not evidence.
-2. `baulens.cjs` from the Tauri resource directory, run through Node. This is the
+2. `bauvisier.cjs` from the Tauri resource directory, run through Node. This is the
    same artifact the GitHub Release publishes, so there is one engine build, not
    two.
 3. `bin/baucheck.js` through the system Node, for development.
 
 If none is found the app reports it in the status strip rather than failing
 silently.
+
+**Resource paths in the release config.** `tauri.release.conf.json` maps sources to
+targets (`{ "../../dist/bauvisier.cjs": "bauvisier.cjs", "resources/bauvisier-sidecar*": "resources/" }`).
+Keep it an object, not an array: in the array form Tauri preserves each source's
+relative path, so every `..` becomes a literal `_up_` folder and the engine ends
+up in `_up_/_up_/…` where `resolve_engine` does not look. The object mapping
+puts `bauvisier.cjs` in the resource root and the sidecar in `resources/`, which is
+exactly the two places the resolver scans. The sidecar is chmod 0755 by
+`build-desktop-sidecar.mjs` on POSIX, because a packaged AppImage or tarball keeps
+file modes and a non-executable sidecar is found but cannot be launched.
 
 ## Two plan assumptions that did not hold
 
@@ -215,12 +225,13 @@ result.
 | Window opens and renders | **blocked by the environment** |
 
 To compile here, the build needs a target directory without a space in its
-path: this checkout lives under `C:\Users\INTAL Admin\…`, and MinGW's `as`
-fails inside it (`Fatal error: can't create C:\Users\INTAL: Permission denied`).
+path: a checkout under a directory containing a space (for example
+`C:\Users\<Benutzer>\Meine Projekte\…`) makes MinGW's `as` fail inside it
+(`Fatal error: can't create C:\Users\<Benutzer>: Permission denied`).
 `CARGO_TARGET_DIR` pointing at a space-free directory fixes it, which is why the
 check was run as
-`CARGO_TARGET_DIR=…\baulens-target cargo check`.
-`cargo check` also needs `dist/baulens.cjs` to exist, because `tauri.conf.json`
+`CARGO_TARGET_DIR=…\bauvisier-target cargo check`.
+`cargo check` also needs `dist/bauvisier.cjs` to exist, because `tauri.conf.json`
 bundles it as a resource; run `node scripts/bundle.js` first.
 
 `Failed to setup app: Zugriff verweigert (os error 5)` — WebView2 cannot create

@@ -2,7 +2,7 @@ import { fmtNum, isNum } from "../util.js";
 
 export default {
   id: "barrierefreiheit",
-  para: "§50 MBO / DIN 18040-2",
+  para: "§ 39 MBO / DIN 18040-2",
   title: "Barrierefreiheit & Aufzugspflicht (DIN 18040-2 / OIB RL 4 / SIA 500)",
   evaluate(spec, ctx = {}) {
     const b = spec?.gebaeude ?? {};
@@ -15,18 +15,18 @@ export default {
 
     const findings = [];
 
-    // 1. Aufzugspflicht: ab 4 Vollgeschossen oder Höhe > 13 m (§39/50 MBO, OIB RL 4, PBG ZH)
+    // 1. Aufzugspflicht: ab 4 Vollgeschossen oder Höhe > 13 m (§ 39 MBO, OIB RL 4, kantonales Recht)
     const requiresElevator = (isNum(geschosse) && geschosse >= 4) || (isNum(h) && h > 13.0);
     if (requiresElevator) {
       if (aufzug === true) {
         findings.push({
           status: "ok",
-          message: `Personenaufzug vorhanden – Aufzugspflicht ab ${geschosse ?? '?'} Geschossen / Höhe ${fmtNum(h)} m erfüllt (§ 39/50 MBO, OIB RL 4, SIA 500).`,
+          message: `Personenaufzug vorhanden – Aufzugspflicht ab ${geschosse ?? '?'} Geschossen / Höhe ${fmtNum(h)} m erfüllt (§ 39 MBO, OIB RL 4, SIA 500).`,
         });
       } else if (aufzug === false) {
         findings.push({
           status: "fail",
-          message: `Gebäude mit ${geschosse ?? '?'} Vollgeschossen / Höhe ${fmtNum(h)} m erfordert zwingend einen Personenaufzug (§ 50 MBO / Art. 13 OIB RL 4 / SIA 500) – fehlt im Nachweis.`,
+          message: `Gebäude mit ${geschosse ?? '?'} Vollgeschossen / Höhe ${fmtNum(h)} m erfordert zwingend einen Personenaufzug (§ 39 MBO / Art. 13 OIB RL 4 / SIA 500) – fehlt im Nachweis.`,
         });
       } else {
         findings.push({
@@ -53,7 +53,7 @@ export default {
       } else if (stufenlos === false) {
         findings.push({
           status: "warn",
-          message: `Mehrfamilienhaus (${we} WE) ohne stufenlosen Zugang – Barrierefreiheit gem. § 50 Abs. 1 MBO / DIN 18040-2 nicht nachgewiesen.`,
+          message: `Mehrfamilienhaus (${we} WE) ohne stufenlosen Zugang – Barrierefreiheit gem. § 39 MBO / DIN 18040-2 nicht nachgewiesen.`,
         });
       }
     }

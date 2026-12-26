@@ -4,10 +4,10 @@
 
 <br>
 
-[![Release](https://img.shields.io/badge/Release-v0.2.7-2563eb?style=flat-square)](https://github.com/KELLERBABG/Aureal-Watermark/releases/latest)
+[![Release](https://img.shields.io/badge/Release-v0.2.8-2563eb?style=flat-square)](https://aureal.kellersystems.dev/)
 [![Security](https://img.shields.io/badge/Audio%20Processing-Local-059669?style=flat-square)](https://aureal.kellersystems.dev)
-[![Audio Transparency](https://img.shields.io/badge/Watermark%20Level-%E2%89%88%20-57%20dBFS%20RMS%20(default)-0891b2?style=flat-square)](docs/TECHNICAL_SPECIFICATIONS.md)
-[![Commercial](https://img.shields.io/badge/Commercial%20Licenses-Available%20via%20Polar-8b5cf6?style=flat-square)](https://aureal.kellersystems.dev/pricing.html)
+[![Audio Transparency](https://img.shields.io/badge/Watermark%20Level%20-53%20to%20-61%20dBFS%20RMS-0891b2?style=flat-square)](docs/evidence/PERCEPTUAL-REPORT.md)
+[![Commercial](https://img.shields.io/badge/Commercial%20Licenses-Available-8b5cf6?style=flat-square)](https://aureal.kellersystems.dev/pricing.html)
 
 <br>
 
@@ -28,7 +28,7 @@
 ## Why Use It?
 
 * **Audio Leak Investigation:** Give each listener or preview recipient a unique watermark ID, then check recovered IDs against your distribution records when investigating a leak.
-* **Codec Resilience Testing:** Detection has been tested on selected MP3/AAC transcodes and signal transformations; recovery depends on the source audio, codec, and processing.
+* **Codec Resilience Testing:** Detection has been tested on selected MP3/AAC/Opus/Vorbis transcodes and signal transformations. In the 10-master, 30 s matrix, MP3 128 passed 7/10, AAC 96 passed 4/10, and the other tested MP3/AAC/Opus/Vorbis rows passed 9/10; recovery still depends on the source audio, bitrate, encoder, and processing.
 * **Local Audio Processing:** The DSP embed/detect workflow runs locally. Optional commercial-license activation makes a network request to Polar.sh.
 
 ---
@@ -58,23 +58,23 @@
 
 ## Easy Ways to Use It
 
-### Option 1: Standalone Desktop Studio & Windows Executable (Recommended)
+### Option 1: Universal CLI & Offline Desktop Studio (Recommended)
 
-1. Download **[`aureal-watermark.exe`](https://github.com/KELLERBABG/Aureal-Watermark/releases/latest/download/aureal-watermark.exe)** from the Releases page.
-2. Double-click to launch the offline **Desktop Studio Application**:
+1. Download the universal archive from https://aureal.kellersystems.dev/pricing#download (it contains `aureal-watermark.cjs`, `START-HERE.md` and this README).
+2. Run `node aureal-watermark.cjs gui` to launch the offline **Desktop Studio Application**:
    * **Multi-Format Audio Export:** Download masters in WAV 16-bit, WAV 24-bit, or MP3 (320k, 192k, 128k) with built-in offline LAME encoding.
    * **Collision pre-check:** on upload, warns when a master already carries a detectable watermark (with the key you enter). It is advisory — embedding is not blocked, and it cannot see a watermark made with a different key.
-   * **Cryptographic Auto-ID:** 1-click generation of random tracking IDs and studio namespace keys.
+   * **Random Auto-ID:** 1-click generation of a tracking ID from the full 32-bit space, plus a studio namespace key.
    * **Local Audio Processing:** DSP runs on-device; license activation may contact Polar.sh.
 
 You can also run it directly via CLI or command prompt:
 ```bash
-# Launch GUI Studio (Default)
-./aureal-watermark.exe
+# Launch GUI Studio
+node aureal-watermark.cjs gui
 
 # Or run headless CLI operations
-./aureal-watermark.exe embed master.wav protected.wav --id 883921
-./aureal-watermark.exe detect protected.wav --id 883921
+node aureal-watermark.cjs embed master.wav protected.wav --id 883921
+node aureal-watermark.cjs detect protected.wav --id 883921
 ```
 
 ---
@@ -93,7 +93,7 @@ No installation or technical setup needed:
 
 A single, zero-dependency file that runs on **Windows, macOS, and Linux** using standard Node.js (&ge; 18). Supports direct input and output of **MP3, FLAC, AAC, M4A, OGG, AIFF, and WAV** with automatic FFmpeg fallback:
 
-1. Download **[`aureal-watermark.cjs`](https://github.com/KELLERBABG/Aureal-Watermark/releases/latest/download/aureal-watermark.cjs)** from the Releases page.
+1. Download the universal archive from https://aureal.kellersystems.dev/pricing#download (it contains `aureal-watermark.cjs`, `START-HERE.md` and this README).
 2. Run from your terminal or command prompt:
 
 ```bash
@@ -103,10 +103,10 @@ node aureal-watermark.cjs embed master.wav protected.mp3 --id 883921
 # 2. Check an audio file to see if it contains your ID
 node aureal-watermark.cjs detect protected.mp3 --id 883921
 
-# 3. Blind scan (automatically extracts any embedded ID from an unknown file)
+# 3. Blind scan (attempts to recover an embedded ID; short or weak marks may return none)
 node aureal-watermark.cjs detect mystery_audio.mp3 --json
 
-# 4. Generate a tamper-evident HMAC-sealed report (shared secret, not a signature)
+# 4. Generate an Ed25519-signed report (public key, verifiable by anyone)
 node aureal-watermark.cjs detect leak.mp3 --id 883921 --report proof.json --report-txt cert.txt
 
 # 5. Launch your local offline Desktop Studio
@@ -117,45 +117,61 @@ node aureal-watermark.cjs gui
 
 ### Option 4: Air-Gapped Docker REST Microservice (For Cloud & Speech Pipelines)
 
-Deploy an air-gapped, zero-dependency HTTP REST daemon on Kubernetes, AWS ECS, or Nomad in 1 command:
+Deploy an air-gapped HTTP REST daemon on Kubernetes, AWS ECS, or Nomad in one command. Every
+endpoint except `/v1/health` and `/` requires a bearer token, and the daemon refuses to start
+without a tenant directory.
 
 ```bash
-# Launch with Docker Compose
+# Launch with Docker Compose. The compose file starts with a development token;
+# set AUREAL_TENANTS to your own JSON directory before exposing the port.
+export AUREAL_TOKEN=dev-token-change-me
 docker compose -f docker/docker-compose.yml up -d
-```
 
-The daemon runs rootless on port `8080` with an in-memory `tmpfs` volume:
-
-```bash
-# 1. Liveness & Engine Health Probe
+# 1. Liveness & Engine Health Probe (public)
 curl -s http://localhost:8080/v1/health
 
 # 2. Embed via raw binary stream (WAV, MP3, FLAC)
 curl -X POST "http://localhost:8080/v1/embed?id=883921&strength=0.5&band=dual&format=mp3" \
+  -H "Authorization: Bearer $AUREAL_TOKEN" \
   -H "Content-Type: audio/wav" \
   --data-binary @master.wav \
   --output protected.mp3
 
 # 3. Detect via raw binary stream
 curl -X POST "http://localhost:8080/v1/detect?id=883921&report=true" \
+  -H "Authorization: Bearer $AUREAL_TOKEN" \
   -H "Content-Type: audio/mpeg" \
   --data-binary @protected.mp3
+
+# 4. Batch: stage a file in the container, create a job, poll it
+docker cp master.wav aureal-watermark-api:/data/batch-input/master.wav
+curl -s -X POST http://localhost:8080/v1/batch \
+  -H "Authorization: Bearer $AUREAL_TOKEN" -H "Content-Type: application/json" \
+  -d '{"op":"detect","items":[{"name":"master.wav"}]}'
+curl -s "http://localhost:8080/v1/batch/<batchId>?results=1" \
+  -H "Authorization: Bearer $AUREAL_TOKEN"
+
+# 5. Prometheus metrics
+curl -s http://localhost:8080/metrics -H "Authorization: Bearer $AUREAL_TOKEN"
 ```
 
-Also accepts JSON bodies with base64 audio payloads (`{ "audioBase64": "...", "id": 883921 }`).
+Whole files only: `POST /v1/embed`, `/v1/detect` and `/v1/batch` require `Content-Length`
+(chunked uploads get `411`). JSON bodies with base64 audio (`{ "audioBase64": "...", "id": 883921 }`)
+are accepted too. Full contract, limits and the gateway notes are in `docs/SERVICE.md`.
 
 ---
 
 ### Option 5: Watermark Detection Audit Report
 
-Export a report with hashes of the analyzed file, detection metrics, and an HMAC integrity seal that covers **the entire report body** (verdict, payload ID, metrics, file hashes). Anyone holding the same key can re-check it, so tampering with any field is detectable:
+Export a report with hashes of the analyzed file, detection metrics, and an **Ed25519 signature over the entire report body** (verdict, payload ID, metrics, file hashes). The report carries its own public key, so a third party can verify it with no secret and no prior contact. Pin the key to prove *which* key signed it:
 
 ```bash
-auralwatermark detect evidence.mp3 --id 883921 --report proof.json --report-txt cert.txt
-auralwatermark verify-report proof.json --key <same key>   # exit 0 = seal valid, 1 = modified/wrong key
+node aureal-watermark.cjs keygen --public pin.json                        # once per installation
+node aureal-watermark.cjs detect evidence.mp3 --id 883921 --report proof.json --report-txt cert.txt
+node aureal-watermark.cjs verify-report proof.json --public-key pin.json   # exit 0 = signature valid and pinned
 ```
 
-The HMAC uses the supplied key (or a built-in default). It is a shared-secret MAC, not a public-key signature: it shows the report was produced by someone with the key and has not been altered since, but on its own it does not establish authorship, scan time, chain of custody, or legal admissibility.
+The signature proves the report was produced by the holder of that key and has not been altered since. On its own it does not establish authorship, scan time, chain of custody, or legal admissibility — and there is no shared-secret fallback: the old public HMAC default was forgeable by anyone.
 
 #### Illustrative Sample Output (`cert.txt`):
 ```text
@@ -164,8 +180,8 @@ The HMAC uses the supplied key (or a built-in default). It is a shared-secret MA
                  Watermark ID Matching Results                        
 ==============================================================================
 Date/Time (UTC) : 2026-09-11T09:12:10.476Z
-Engine          : Aureal Watermark DSP Engine v0.2.7
-Report Schema   : v1.1.0
+Engine          : Aureal Watermark DSP Engine v0.2.8
+Report Schema   : v2.1.0
 ------------------------------------------------------------------------------
 1. TARGET EVIDENCE FILE
    Path         : evidence.mp3
@@ -189,11 +205,16 @@ Report Schema   : v1.1.0
    Carrier Band : 17000 - 19500 Hz
    Sync Method  : preamble
 ------------------------------------------------------------------------------
-4. REPORT INTEGRITY SEAL (shared-secret HMAC, not an identity signature)
-   Algorithm    : HMAC-SHA256
+4. TIMESTAMP
+   Recorded     : 2026-09-11T09:12:10.476Z
+   Authority    : none (self-asserted local clock)
+------------------------------------------------------------------------------
+5. REPORT SIGNATURE (Ed25519 public-key, not a shared secret)
+   Key ID       : 4f1c2b7e9a0d3c58
+   Public Key   : MCowBQYDK2VwAyEA8b1d...
    Covers       : entire report body except this signature object
-   Seal Hash    : 9702c8625046347512fe23df534257be752512a650fd8ed072b6aa90d814356b
-   Verify with  : auralwatermark verify-report <file> --key <secret>
+   Seal         : <86-character base64url signature>
+   Verify with  : auralwatermark verify-report <file> --public-key <key.json>
 ==============================================================================
 Note: A watermark match is not proof of authorship or legal attribution.
 ==============================================================================
@@ -235,15 +256,19 @@ console.log(result.recoveredPayloadId); // 883921
 
 ## Testing & Reproducibility
 
+These commands run from a repository checkout; the npm tarball and release archive do not include the full `scripts/` tree or `test/`.
+
 ```bash
-npm test                      # node --test: 133 tests with ffmpeg, 123 without (codec tests skip)
+npm test                      # 232 tests, 232 pass, 0 skips with a resolvable ffmpeg (ffmpeg-static or PATH); 222 tests (211 pass, 11 skips) without one
 npm run sync:site:check       # fails if any page alias or the generated browser engine has drifted from src/
 npm run build:engine          # regenerate assets/aureal-engine.js after changing src/
 ```
 
 The suite covers the payload/CRC layer, WAV I/O, the embed/detect round-trip and band handling, the forensic seal and its verification, the CLI contract, the REST microservice, the browser engine (generated from `src/`, so the CLI and the Web Studio cannot diverge) and the batch-distribution/leak-audit scripts.
 
-`audit/` additionally holds the adversarial-fixture and codec/transcode scripts used for the survival table below; those are measurement tools, not part of CI.
+Measured codec survival (10 marked masters, first 30 s, verify mode): MP3 128 **7/10**, MP3 192/320 **9/10**, AAC 96 **4/10**, AAC 128/256 **9/10**, Opus 64/96/128 **9/10**, Vorbis q4 **9/10**. The quietest fixture, get lost ending 137 synt.wav, failed every row; AAC 96 is the measured floor. These are fixture results, not a codec guarantee.
+
+The measured tables and the raw JSON behind them are in `docs/evidence/`; the generator scripts are in the repository, not the release archive.
 
 ---
 
@@ -265,13 +290,13 @@ Aureal is exercised against a local adversarial fixture suite. Results are limit
 
 | Transformation / Attack Vector | Survives? | Empirical Result & Engineering Notes |
 | :--- | :---: | :--- |
-| **Selected Multi-Generational Lossy Transcode**<br>*(Test fixture: WAV &rarr; MP3 128k &rarr; AAC 96k &rarr; MP4 &rarr; MP3 64k &rarr; Opus 96k &rarr; WAV)* | **Tested** | Passed in the current local ffmpeg test run. Results vary by source material, encoder, and transformations; this does not establish compatibility with every social platform. |
+| **Selected Multi-Generational Lossy Transcode**<br>*(Test fixture: WAV &rarr; MP3 128k &rarr; AAC 96k &rarr; MP4 &rarr; MP3 64k &rarr; Opus 96k &rarr; WAV)* | **Tested** | Passed on one local multi-generation chain. The separate 10-master matrix is weaker: MP3 128 passed 7/10 and AAC 96 4/10. Results vary by source material, encoder, and transformations; this does not establish compatibility with every social platform. |
 | **Mid/Side Subtraction (L - R fixture)** | **YES** | Detected in the local fixture only. Orthogonal Mid/Side channel decorrelation ($W_L = \frac{M+S}{\sqrt{2}}, W_R = \frac{M-S}{\sqrt{2}}$) Tested on a synthetic side-channel fixture; results depend on source content and transformation. |
 | **Phase-Inversion Downmix Fixture** | **Tested** | The local synthetic fixture passed; behavior depends on the source mix and transformation. |
 | **Stereo-to-Mono Downmix Fixture** | **YES** | Detected in the local fixture only. In-phase Mid component reconstructs with $+3\text{ dB}$ signal gain. |
-| **Short Snippet Crop** | **Partial** | A 1.8 s excerpt is recovered for roughly half of all start offsets on a 12 s test file (measured 49/93 offsets); 1.0 s ≈ 50 %, and anything shorter than one frame (~1 s at 44.1 kHz) is never recovered. Longer files and aligned excerpts do better. |
+| **Short Snippet Crop** | **Partial** | A 1.8 s excerpt is recovered for roughly half of all start offsets on a 12 s test file (measured 42/93 offsets; `npm run evidence:crops` reproduces the sweep); 1.0 s ≈ 50 %, and anything shorter than one frame (~1 s at 44.1 kHz) is never recovered. Longer files and aligned excerpts do better. |
 | **Playback Speed & Pitch Drift ($\pm1.0\%$)**<br>*(Analog tape wow/flutter, speed stretch)* | **YES** | Detected in local resampling fixtures; no general analog wow/flutter guarantee. |
-| **Low-Pass Filtering** | **Partial** | Which cutoff survives depends on the fixture: on a 12 s stereo test file a 16 kHz low-pass *lost* the dual-band watermark while 12 kHz and 7 kHz recovered it (the mid-band carrier is what survives). In general, filtering that removes energy below the mid carrier erases the watermark. |
+| **Low-Pass Filtering** | **Partial** | Fixture-dependent and non-monotonic: on the 12 s stereo test file, 20, 18 and 16 kHz, and 9 and 8 kHz low-passes recovered the dual-band mark, while 14, 12, 10, 7 and 5 kHz did not (`npm run evidence:crops`). Filtering that removes the mid carrier erases the watermark; a cutoff is not a guarantee. |
 | **High-Pass / Notch Fixtures (1 kHz / 18 kHz)** | **Tested** | The local synthetic fixtures passed; source-specific filtering can still remove the watermark. |
 | **Air-Gap Recording (Speaker to Mic)** | **Tested** | Detected in one local room-reverb simulation; this does not establish phone or room recording performance generally. |
 | **Extreme Overdrive (+12 dB hard clipping)** | **Tested** | Detected in the local synthetic fixture; results depend on content and processing. |
@@ -288,30 +313,32 @@ Aureal is exercised against a local adversarial fixture suite. Results are limit
 
 For audio engineers, DSP researchers, and developers who want to inspect the mathematics, frequency bands, and algorithms:
 
-* [**Commercial Licensing & Enterprise SLA**](docs/COMMERCIAL_LICENSING.md) — Production licensing terms, pricing tiers, and compliance specifications.
+* [**Commercial Licensing & Platform Terms**](docs/COMMERCIAL_LICENSING.md) — Production licensing terms, pricing tiers, and compliance specifications.
+* [**Free Tier**](docs/FREE-TIER.md), [**Measured Service Levels**](docs/SERVICE-LEVELS.md), [**Security Policy**](SECURITY.md) and the [**Security Questionnaire**](docs/SECURITY-QUESTIONNAIRE.md) — what the free licence is for, what the service actually measured, and how to report a vulnerability.
 * [**Technical Specifications & Benchmarks**](docs/TECHNICAL_SPECIFICATIONS.md) — DSSS carrier frequencies, BPSK modulation parameters, and measured compression tests.
-* [**Codebase Wiki**](docs/CODEBASE_WIKI.md) — Complete file-by-file reference for every function and DSP module.
 * [**Whitepaper**](docs/WHITEPAPER.md) — Formal threat model, detection statistics, and academic background.
 * [**System Architecture**](docs/ARCHITECTURE.md) — Signal processing pipelines and audio data flow.
-* [**Payload Wire Format**](docs/PAYLOAD-FORMAT.md) — 48-symbol codeword specification and CRC-16 checksums.
+* [**Payload Frame v2**](docs/FRAME-V2.md) — 80-symbol frame geometry and CRC-16 checksums; the legacy 48-symbol frame remains decodable ([wire format](docs/PAYLOAD-FORMAT.md)).
 
 ---
 
-## Commercial Licensing & Enterprise SLA (confirm current offer before publishing)
+## Commercial Licensing
 
 Aureal Watermark is distributed under a **Dual License**:
 
-* **Personal, Academic & Hobby Use:** Free under the [PolyForm Noncommercial License 1.0.0](LICENSE.md) — source-available, not OSI open source.
+* **Personal, Academic & Hobby Use:** Free under the [PolyForm Noncommercial License 1.0.0](LICENSE.md) for non-commercial use.
 * **Commercial & Enterprise Use:** A commercial production license is required for commercial releases, label promo pools, SaaS audio pipelines, and AI speech platforms.
 
 ### Commercial Pricing Matrix
 
 | Tier | Price | Includes |
 | :--- | :--- | :--- |
-| **Non-Commercial / Evaluation** | **Free** | Academic and personal evaluation, 100% offline CLI and Web Studio. |
-| **Creator Studio** | **€9 / mo** *(or €89 / yr)* | Unlimited commercial track releases, standalone CLI, offline Web Studio, permanent watermark survival. |
-| **Promo Leak Suite / Label** | **€29 / mo** *(or €290 / yr)* | Batch promo pool distribution with a private recipient manifest, one-click leak audit (`scripts/audit_leak.js`), priority support. Collusion-resistant fingerprinting is **not** included. |
-| **Platform & API** | **Custom / Enterprise** | Headless Node.js backend integration rights, Docker REST microservice, automated export hook SLA. |
+| **Non-Commercial / Evaluation** | **Free** | Academic and personal evaluation only: 100% offline CLI and Web Studio, no commercial-use right, no support commitment, no invoice. See [**docs/FREE-TIER.md**](docs/FREE-TIER.md). |
+| **Creator Studio** | **$9 / mo** *(or $89 / yr)* | Unlimited commercial track releases, standalone CLI, offline Web Studio; the watermark persists in the master, and recovery depends on later processing. |
+| **Promo Leak Suite** | **$29 / mo** *(or $290 / yr)* | Batch promo pool distribution with a private recipient manifest, one-click leak audit (`scripts/audit_leak.js`), support terms per agreement. Collusion-resistant fingerprinting is **not** included. |
+| **Platform & API** | **Custom / Enterprise** | Headless Node.js backend integration rights, Docker REST microservice, automated export hook with measured service levels. |
+
+Prices are quoted in US dollars (USD); the checkout shows the currency it charges.
 
 For current commercial subscriptions, checkout availability, and terms, confirm the [**Interactive Pricing Page**](https://aureal.kellersystems.dev/pricing), consult [**docs/COMMERCIAL_LICENSING.md**](docs/COMMERCIAL_LICENSING.md), or contact **[business@kellersystems.dev](mailto:business@kellersystems.dev)**.
 

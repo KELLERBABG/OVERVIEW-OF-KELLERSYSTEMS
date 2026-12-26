@@ -29,36 +29,38 @@
    ========================================================================= */
 
 :root {
-  /* surfaces — four deliberate steps */
-  --bg: #0a0c11;
-  --surface: #10131b;
-  --surface-2: #161a24;
-  --surface-3: #1c212d;
+  color-scheme: dark;
+
+  /* surfaces — warm olive-charcoal botanical steps */
+  --bg: #1c1d18;
+  --surface: #23241e;
+  --surface-2: #2b2c25;
+  --surface-3: #34352d;
 
   /* hairlines */
-  --border: rgba(255, 255, 255, 0.07);
-  --border-strong: rgba(255, 255, 255, 0.13);
+  --border: rgba(243, 239, 230, 0.11);
+  --border-strong: rgba(243, 239, 230, 0.18);
 
   /* text */
-  --text: #e9edf5;
-  --muted: #8d95a8;
-  --faint: #616a7d;
+  --text: #f3efe6;
+  --muted: #bdb7a9;
+  --faint: #969082;
 
-  /* one accent, reserved for action and focus */
-  --accent: #3b82f6;
-  --accent-hover: #60a5fa;
-  --accent-ink: #0a0c11;
-  --accent-soft: rgba(59, 130, 246, 0.12);
-  --accent-line: rgba(59, 130, 246, 0.38);
+  /* one accent, warm botanical ochre */
+  --accent: #d8a556;
+  --accent-hover: #e4b66d;
+  --accent-ink: #1c1d18;
+  --accent-soft: rgba(216, 165, 86, 0.14);
+  --accent-line: rgba(216, 165, 86, 0.40);
 
   /* a secondary identity hue, used only for licence state */
-  --violet: #a78bfa;
-  --violet-soft: rgba(167, 139, 250, 0.12);
-  --violet-line: rgba(167, 139, 250, 0.34);
+  --violet: #c9826c;
+  --violet-soft: rgba(201, 130, 108, 0.14);
+  --violet-line: rgba(201, 130, 108, 0.36);
 
   /* semantic, never reused for decoration */
-  --success: #34d399;
-  --success-soft: rgba(52, 211, 153, 0.12);
+  --success: #8fb888;
+  --success-soft: rgba(143, 184, 136, 0.14);
   --warn: #fbbf24;
   --warn-soft: rgba(251, 191, 36, 0.12);
   --error: #f87171;
@@ -89,9 +91,9 @@ body {
   line-height: 1.55;
   color: var(--text);
   background-color: var(--bg);
-  /* A single static gradient, painted with the element: scrolling never
-     repaints a viewport-sized layer. */
-  background-image: radial-gradient(115% 60% at 50% -12%, rgba(59, 130, 246, 0.10), transparent 62%);
+  background-image:
+    radial-gradient(ellipse 80% 420px at 50% 0%, rgba(226, 168, 75, 0.06) 0%, transparent 72%),
+    radial-gradient(ellipse 60% 360px at 85% 100%, rgba(167, 139, 250, 0.04) 0%, transparent 70%);
   background-repeat: no-repeat;
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
@@ -421,10 +423,10 @@ select {
 .field-hint { font-size: 11.5px; color: var(--faint); line-height: 1.5; margin-top: 6px; }
 
 audio {
+  color-scheme: dark;
   width: 100%;
   margin-top: 12px;
-  border-radius: var(--r-sm);
-  background: var(--bg);
+  background: transparent;
 }
 audio:not([src]) { display: none; }
 
@@ -457,7 +459,7 @@ audio:not([src]) { display: none; }
 }
 
 .btn-subtle {
-  color: var(--muted);
+  color: var(--text);
   background: transparent;
   border-color: var(--border-strong);
 }
@@ -473,11 +475,11 @@ audio:not([src]) { display: none; }
 .status-box.pass { display: block; }
 
 .status-box { background: var(--surface-2); border: 1px solid var(--border-strong); }
-.status-box.pass { border-left: 3px solid var(--success); }
+.status-box.pass { border-color: rgba(52, 211, 153, 0.34); }
 /* The app sets `status-box error` on a thrown scan and `status-box fail` on a
    completed-but-not-found scan; both read as the same severity. */
 .status-box.fail,
-.status-box.error { border-left: 3px solid var(--error); }
+.status-box.error { border-color: rgba(248, 113, 113, 0.38); }
 
 .box-header {
   display: flex;
@@ -504,9 +506,27 @@ audio:not([src]) { display: none; }
 }
 
 /* Result bodies are injected by the app; keep their rhythm even. */
-.status-box > div:not(.box-header),
-.status-box > audio { margin: 12px 14px; }
+.status-box > div:not(.box-header) { margin: 12px 14px; }
+.status-box > audio { width: calc(100% - 28px); margin: 12px 14px; }
+.status-box > .btn { width: calc(100% - 28px); margin: 0 14px 14px; }
 .status-box > div:not(.box-header):last-child { margin-bottom: 14px; }
+.export-row-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.export-row-head label { margin-bottom: 0; }
+.export-format-badge {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 2px 8px;
+}
+.export-select-wrap { margin-bottom: 10px; }
 
 /* --------------------------------------------------------------- tables */
 
@@ -543,16 +563,11 @@ audio:not([src]) { display: none; }
 
 .callout-tag {
   display: inline-block;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--warn);
-  background: var(--warn-soft);
-  border: 1px solid rgba(251, 191, 36, 0.28);
-  border-radius: 999px;
-  padding: 3px 9px;
-  margin-bottom: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  margin-bottom: 6px;
 }
 .callout-title { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 5px; }
 .callout-desc { font-size: 12.5px; color: var(--muted); line-height: 1.55; margin-bottom: 10px; }
@@ -583,6 +598,8 @@ audio:not([src]) { display: none; }
 
 #license-modal {
   /* display is driven by the app: none -> flex */
+  position: fixed;
+  inset: 0;
   background: rgba(6, 8, 12, 0.82);
   z-index: 1000;
   align-items: center;
@@ -654,7 +671,6 @@ audio:not([src]) { display: none; }
       </button>
       <a href="/docs">Docs</a>
       <a href="/pricing">Pricing &amp; Licenses</a>
-      <a href="https://github.com/KELLERBABG/Aureal-Watermark" target="_blank" rel="noopener">GitHub</a>
     </div>
   </header>
 
@@ -735,17 +751,17 @@ audio:not([src]) { display: none; }
       <div class="form-group">
         <label for="embed-band">Carrier Band</label>
         <select id="embed-band">
-          <option value="dual" selected>Dual Band (8–13 kHz & 16.5–19.5 kHz) — Codec resilient</option>
-          <option value="high">High Band (16.5–19.5 kHz) — Archival / Lossless</option>
-          <option value="mid">Mid Band (8–13 kHz) — Heavy compression survival</option>
+          <option value="dual" selected>Dual Band (4.5–13.5 kHz & 17–19.5 kHz) — Codec resilient</option>
+          <option value="high">High Band (17–19.5 kHz) — Archival / Lossless</option>
+          <option value="mid">Mid Band (4.5–13.5 kHz) — Heavy compression survival</option>
         </select>
       </div>
 
       <div class="commercial-callout">
-        <div class="callout-tag">Commercial Production</div>
-        <div class="callout-title">Commercial release, label distribution, or AI platform?</div>
-        <div class="callout-desc">Aureal is free for personal & research use. Commercial releases, SaaS platforms, and leak distribution require a commercial license.</div>
-        <a href="/pricing" target="_blank" class="callout-link" rel="noopener">View Commercial Tiers & Pricing &rarr;</a>
+        <div class="callout-tag">For artists &amp; studios</div>
+        <div class="callout-title">Releasing music or sending demos to labels?</div>
+        <div class="callout-desc">Free for personal &amp; test use. Grab a Creator or Studio license when you're ready for commercial releases or promo-pool tracking.</div>
+        <a href="/pricing" target="_blank" class="callout-link" rel="noopener">See Creator &amp; Studio plans &rarr;</a>
       </div>
 
       <button type="button" class="btn" id="embed-btn" disabled>Embed Watermark & Export</button>
@@ -758,15 +774,15 @@ audio:not([src]) { display: none; }
         <audio id="embed-output-player" controls></audio>
         
         <div>
-          <div>
+          <div class="export-row-head">
             <label for="export-format-select">
               Export Format
             </label>
-            <span id="export-format-badge">
+            <span id="export-format-badge" class="export-format-badge" style="display:none">
               WAV 16-BIT PCM
             </span>
           </div>
-          <div>
+          <div class="export-select-wrap">
             <select id="export-format-select">
               <option value="wav-16" selected>WAV — 16-bit PCM (Lossless CD Master)</option>
               <option value="wav-24">WAV — 24-bit PCM (High-Res Studio Master)</option>
@@ -787,18 +803,18 @@ audio:not([src]) { display: none; }
   </div>
 
   <footer class="app-footer">
-    <div>Free for personal and academic use under PolyForm Noncommercial 1.0.0 (source-available, not OSI open source).</div>
+    <div>Free for personal and academic use under PolyForm Noncommercial 1.0.0.</div>
     <div>
-      Commercial music release, label leak distribution, or AI platform?
+      Releasing commercially or tracking label promos?
       <a href="/pricing">
-        Commercial Licenses & Pricing &rarr;
+        Creator &amp; Studio plans &rarr;
       </a>
     </div>
     <div>
       <a href="/lexicon/">Lexicon</a> &bull;
       <a href="https://kellersystems.dev/impressum/" target="_blank" rel="noopener noreferrer">Impressum</a> &bull;
-      <a href="https://kellersystems.dev/privacy/" target="_blank" rel="noopener noreferrer">Datenschutz</a> &bull;
-      <a href="https://kellersystems.dev/legal/" target="_blank" rel="noopener noreferrer">Commercial EULA</a> &bull;
+      <a href="/legal/privacy" target="_blank" rel="noopener noreferrer">Datenschutz</a> &bull;
+      <a href="/legal/terms" target="_blank" rel="noopener noreferrer">Commercial EULA</a> &bull;
       <a href="mailto:support@kellersystems.dev">Support &amp; Contact</a>
     </div>
   </footer>
@@ -815,7 +831,7 @@ audio:not([src]) { display: none; }
       </div>
       <div>
         <h3 id="license-modal-title">Commercial License</h3>
-        <p>Polar.sh instant license validation</p>
+        <p>License key validation</p>
       </div>
     </div>
 
@@ -823,7 +839,7 @@ audio:not([src]) { display: none; }
     <div id="license-active-view" style="display: none; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 8px; padding: 1rem; margin-bottom: 1.25rem;">
       <div>
         <span>STATUS: GRANTED</span>
-        <span>Commercial Pro</span>
+        <span id="modal-tier-name">Commercial Pro</span>
       </div>
       <div id="modal-display-key">
         ****-E976D5
@@ -840,12 +856,12 @@ audio:not([src]) { display: none; }
     <!-- Unactivated Form View -->
     <div id="license-form-view">
       <p>
-        Paste your license key from your Polar order confirmation to unlock commercial release rights and unbranded master tags. Audio processing remains strictly 100% on your device.
+        Paste your license key from your order confirmation to unlock commercial release rights and unbranded master tags. Audio processing remains strictly 100% on your device.
       </p>
 
       <div class="form-group">
-        <label for="input-polar-key">Polar.sh License Key</label>
-        <input type="text" id="input-polar-key" placeholder="Enter your Polar license key">
+        <label for="input-polar-key">License Key</label>
+        <input type="text" id="input-polar-key" placeholder="Enter your license key">
         <div id="license-feedback" role="status" aria-live="polite" style="font-size: 0.75rem; margin-top: 0.4rem; display: none;"></div>
       </div>
 
@@ -855,8 +871,8 @@ audio:not([src]) { display: none; }
 
       <div>
         Don't have a commercial license?
-        <a href="https://buy.polar.sh/polar_cl_8GNdKaiazCaCLqwFuDS5noS1SrupHxSK9nxr34Iohvq" target="_blank" rel="noopener">
-          Get Indie Studio on Polar ($249) &rarr;
+        <a href="/pricing">
+          Get Creator Studio ($89 / yr) &rarr;
         </a>
       </div>
     </div>
@@ -1299,7 +1315,7 @@ self.onmessage = function (e) {
     try {
       detectBtn.textContent = "Decoding audio...";
       const { pcm, sampleRate, channels } = await decodeAudio(detectBuffer);
-      detectBtn.textContent = (dspWorkerInstance ? "Scanning frames (Worker)..." : "Scanning frames (DSP)...");
+      detectBtn.textContent = "Scanning audio...";
       const result = await asyncDetect(pcm, { sampleRate, channels }, {
         payloadId: expectedId,
         key,
@@ -1364,7 +1380,7 @@ self.onmessage = function (e) {
           </tr>
           <tr>
             <td>Bit Error Rate</td>
-            <td>${(r.ber * 100).toFixed(1)}%</td>
+            <td>${r.ber === null || r.ber === undefined ? "n/a (blind)" : `${(r.ber * 100).toFixed(1)}%`}</td>
           </tr>
           <tr>
             <td>Carrier Band</td>
@@ -1411,10 +1427,17 @@ self.onmessage = function (e) {
   let lastBaseFileName = "audio";
   let lastWavFileName = "watermarked.wav";
 
+  // Full 32-bit ID space, and never re-issue an ID already handed out in this session.
+  const sessionIds = new Set();
   function rollSecureId() {
     const arr = new Uint32Array(1);
-    crypto.getRandomValues(arr);
-    embedIdInput.value = (arr[0] % 900000) + 100000;
+    let id;
+    do {
+      crypto.getRandomValues(arr);
+      id = arr[0] >>> 0;
+    } while (sessionIds.has(id));
+    sessionIds.add(id);
+    embedIdInput.value = id;
   }
 
   btnRandId.addEventListener("click", rollSecureId);
@@ -1470,7 +1493,7 @@ self.onmessage = function (e) {
         embedPrecheckBox.innerHTML = `
           <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); color: #6ee7b7; padding: 0.5rem 0.85rem; border-radius: 8px; display: flex; align-items: center; gap: 0.5rem; font-size: 0.78rem;">
             <span>✅ Pristine Master</span>
-            <span style="color: var(--text-muted); font-size: 0.76rem;">No prior watermark detected. Ready for secure tagging.</span>
+            <span style="color: var(--muted); font-size: 0.76rem;">No prior watermark detected. Ready for secure tagging.</span>
           </div>`;
       }
     } catch (err) {
@@ -1494,11 +1517,12 @@ self.onmessage = function (e) {
       return;
     }
 
+    sessionIds.add(payloadId);
     const key = embedKeyInput.value.trim() || undefined;
     const band = embedBandSelect.value;
 
     embedBtn.disabled = true;
-    embedBtn.textContent = (dspWorkerInstance ? "Embedding watermark (Worker)..." : "Embedding watermark (DSP)...");
+    embedBtn.textContent = "Embedding watermark...";
 
     try {
       const { pcm, sampleRate, channels } = await decodeAudio(embedBuffer);
@@ -1618,6 +1642,7 @@ self.onmessage = function (e) {
 
   const POLAR_ORG_ID = "6898f4c5-7bc8-4ec5-bc97-a16b69b0498c";
   const LICENSE_STORAGE_KEY = "aureal_commercial_license";
+  const LICENSE_CHECK_TTL_MS = 7 * 24 * 60 * 60 * 1000;
   let lastLicenseTrigger = null;
 
   const btnOpenLicense = document.getElementById("btn-open-license");
@@ -1628,6 +1653,7 @@ self.onmessage = function (e) {
   const licenseActiveView = document.getElementById("license-active-view");
   const licenseFormView = document.getElementById("license-form-view");
   const modalDisplayKey = document.getElementById("modal-display-key");
+  const modalTierName = document.getElementById("modal-tier-name");
   const modalCustomer = document.getElementById("modal-customer");
   const btnDeactivateLicense = document.getElementById("btn-deactivate-license");
   const inputPolarKey = document.getElementById("input-polar-key");
@@ -1635,9 +1661,9 @@ self.onmessage = function (e) {
   const licenseFeedback = document.getElementById("license-feedback");
 
   function getClientLicense() {
-    // The Desktop launcher injects a licence record that was stored by the CLI.
-    // That record deliberately has no `key` field (it is stripped before writing),
-    // so accept it on its status/display fields instead of requiring a key.
+    // The Desktop launcher injects the record cached by the CLI. It carries the
+    // key so it can be revalidated; records written by older versions did not,
+    // so accept those on their status/display fields instead of requiring a key.
     const preseeded = window.__AUREAL_PRESEEDED_LICENSE__;
     if (preseeded && (preseeded.displayKey || preseeded.status === "granted" || preseeded.status === "active")) {
       return preseeded;
@@ -1657,9 +1683,9 @@ self.onmessage = function (e) {
 
   function setClientLicense(record) {
     try {
-      const safeRecord = { ...record };
-      delete safeRecord.key;
-      localStorage.setItem(LICENSE_STORAGE_KEY, JSON.stringify(safeRecord));
+      // The key is kept: without it this device could never learn that the
+      // licence was revoked, refunded or rotated.
+      localStorage.setItem(LICENSE_STORAGE_KEY, JSON.stringify({ ...record }));
     } catch {}
   }
 
@@ -1672,15 +1698,23 @@ self.onmessage = function (e) {
     }
   }
 
+  function resolveLicenseTierName(lic) {
+    const key = String(lic?.key || "").toUpperCase();
+    if (key.startsWith("AUR-INDIE-")) return "Creator Studio";
+    if (key.startsWith("AUR-PROLEA-")) return "Promo Leak Suite";
+    return "Commercial Pro";
+  }
+
   function refreshLicenseUI() {
     const lic = getClientLicense();
     if (lic) {
+      const tierName = resolveLicenseTierName(lic);
       if (headerLicenseDot) {
         headerLicenseDot.style.background = "#34d399";
         headerLicenseDot.style.boxShadow = "0 0 8px rgba(52, 211, 153, 0.55)";
       }
       if (headerLicenseText) {
-        headerLicenseText.textContent = "Commercial Pro Active";
+        headerLicenseText.textContent = `${tierName} Active`;
       }
       if (btnOpenLicense) {
         btnOpenLicense.style.background = "rgba(52, 211, 153, 0.12)";
@@ -1690,6 +1724,7 @@ self.onmessage = function (e) {
 
       if (licenseActiveView) licenseActiveView.style.display = "block";
       if (licenseFormView) licenseFormView.style.display = "none";
+      if (modalTierName) modalTierName.textContent = tierName;
       if (modalDisplayKey) modalDisplayKey.textContent = lic.displayKey || "Active commercial license";
       if (modalCustomer) modalCustomer.textContent = lic.customerEmail || lic.customerName || "Verified Studio Customer";
     } else {
@@ -1709,6 +1744,47 @@ self.onmessage = function (e) {
       if (licenseActiveView) licenseActiveView.style.display = "none";
       if (licenseFormView) licenseFormView.style.display = "block";
     }
+  }
+
+  // Re-check a cached licence once it is older than the TTL. A definitive refusal
+  // from Polar clears it; a network failure keeps the cached rights (offline use).
+  async function refreshCachedLicense() {
+    const lic = getClientLicense();
+    if (!lic || !lic.key) return;
+    const last = lic.lastCheckedAt ? Date.parse(lic.lastCheckedAt) : NaN;
+    if (Number.isFinite(last) && Date.now() - last < LICENSE_CHECK_TTL_MS) return;
+    try {
+      const payload = { key: lic.key, organization_id: POLAR_ORG_ID };
+      if (lic.activationId) payload.activation_id = lic.activationId;
+      const res = await fetch("https://api.polar.sh/v1/customer-portal/license-keys/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(8000)
+      });
+      const data = await res.json().catch(() => null);
+      // Only a 404 (Polar's documented revoked/disabled/expired/not-found answer)
+      // or an explicit revoked/disabled status clears the cache. 400/403/422 are
+      // request errors and must not drop a working licence.
+      const explicitlyRevoked = !!data && (data.status === "revoked" || data.status === "disabled");
+      if (res.status === 404 || explicitlyRevoked) {
+        removeClientLicense();
+        refreshLicenseUI();
+        return;
+      }
+      if (res.ok && data && (data.status === "granted" || data.status === "active")) {
+        setClientLicense({
+          ...lic,
+          status: data.status,
+          displayKey: data.display_key || lic.displayKey,
+          customerEmail: data.customer?.email || lic.customerEmail || null,
+          customerName: data.customer?.name || lic.customerName || null,
+          expiresAt: data.expires_at !== undefined ? data.expires_at : lic.expiresAt,
+          lastCheckedAt: new Date().toISOString()
+        });
+        refreshLicenseUI();
+      }
+    } catch {}
   }
 
   if (btnOpenLicense) {
@@ -1771,13 +1847,13 @@ self.onmessage = function (e) {
         if (licenseFeedback) {
           licenseFeedback.style.display = "block";
           licenseFeedback.style.color = "#f87171";
-          licenseFeedback.textContent = "Please enter your Polar license key.";
+          licenseFeedback.textContent = "Please enter your license key.";
         }
         return;
       }
 
       btnSubmitLicense.disabled = true;
-      btnSubmitLicense.textContent = "Validating with Polar.sh...";
+      btnSubmitLicense.textContent = "Validating license...";
       if (licenseFeedback) licenseFeedback.style.display = "none";
 
       try {
@@ -1805,12 +1881,16 @@ self.onmessage = function (e) {
         }
 
         const record = {
+          key: key,
           displayKey: data.display_key || ("****-" + key.slice(-8)),
           status: data.status,
           customerEmail: data.customer?.email || data.user?.email || null,
           customerName: data.customer?.name || data.user?.public_name || null,
           benefitId: data.benefit_id || null,
-          activatedAt: new Date().toISOString()
+          activationId: data.activation?.id || null,
+          activatedAt: new Date().toISOString(),
+          lastCheckedAt: new Date().toISOString(),
+          expiresAt: data.expires_at || null
         };
 
         setClientLicense(record);
@@ -1834,6 +1914,7 @@ self.onmessage = function (e) {
 
   // Initialize license state on load
   refreshLicenseUI();
+  refreshCachedLicense();
 </script>
 
 </body>

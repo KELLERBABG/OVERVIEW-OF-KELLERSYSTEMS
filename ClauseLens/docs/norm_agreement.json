@@ -1,0 +1,1276 @@
+{
+  "generatedBy": "tools/norm_agreement.mjs",
+  "corpusHash": "acf5e01d68adc0dc93fa339114122036636869407d07724489b47dc4717365a1",
+  "protocolHash": "bea410fb2c6453f678c823f7d6a8f8f7a9640e557145331802d9d267ab7b3340",
+  "totals": {
+    "traps": 80,
+    "agree": 80,
+    "disagree": 0,
+    "miss": 0
+  },
+  "perFamily": [
+    {
+      "family": "agency_goodwill_waiver",
+      "n": 2,
+      "agree": 2,
+      "disagree": 0,
+      "miss": 0
+    },
+    {
+      "family": "auto_renewal",
+      "n": 4,
+      "agree": 4,
+      "disagree": 0,
+      "miss": 0
+    },
+    {
+      "family": "burden_of_proof",
+      "n": 4,
+      "agree": 4,
+      "disagree": 0,
+      "miss": 0
+    },
+    {
+      "family": "data_grant",
+      "n": 4,
+      "agree": 4,
+      "disagree": 0,
+      "miss": 0
+    },
+    {
+      "family": "data_processing_deficit",
+      "n": 2,
+      "agree": 2,
+      "disagree": 0,
+      "miss": 0
+    },
+    {
+      "family": "deemed_acceptance",
+      "n": 4,
+      "agree": 4,
+      "disagree": 0,
+      "miss": 0
+    },
+    {
+      "family": "entire_agreement",
+      "n": 4,
+      "agree": 4,
+      "disagree": 0,
+      "miss": 0
+    },
+    {
+      "family": "excessive_payment_term",
+      "n": 6,
+      "agree": 6,
+      "disagree": 0,
+      "miss": 0
+    },
+    {
+      "family": "international_data_processing",
+      "n": 2,
+      "agree": 2,
+      "disagree": 0,
+      "miss": 0
+    },
+    {
+      "family": "liability",
+      "n": 4,
+      "agree": 4,
+      "disagree": 0,
+      "miss": 0
+    },
+    {
+      "family": "marketing_reference",
+      "n": 4,
+      "agree": 4,
+      "disagree": 0,
+      "miss": 0
+    },
+    {
+      "family": "notice_period",
+      "n": 4,
+      "agree": 4,
+      "disagree": 0,
+      "miss": 0
+    },
+    {
+      "family": "penalty",
+      "n": 6,
+      "agree": 6,
+      "disagree": 0,
+      "miss": 0
+    },
+    {
+      "family": "price_escalation",
+      "n": 2,
+      "agree": 2,
+      "disagree": 0,
+      "miss": 0
+    },
+    {
+      "family": "setoff_restriction",
+      "n": 8,
+      "agree": 8,
+      "disagree": 0,
+      "miss": 0
+    },
+    {
+      "family": "statute_of_limitations",
+      "n": 4,
+      "agree": 4,
+      "disagree": 0,
+      "miss": 0
+    },
+    {
+      "family": "subcontractor_uncontrolled",
+      "n": 2,
+      "agree": 2,
+      "disagree": 0,
+      "miss": 0
+    },
+    {
+      "family": "unilateral_change",
+      "n": 4,
+      "agree": 4,
+      "disagree": 0,
+      "miss": 0
+    },
+    {
+      "family": "warranty_exclusion",
+      "n": 6,
+      "agree": 6,
+      "disagree": 0,
+      "miss": 0
+    },
+    {
+      "family": "written_form_trap",
+      "n": 4,
+      "agree": 4,
+      "disagree": 0,
+      "miss": 0
+    }
+  ],
+  "rows": [
+    {
+      "doc": "stat-01",
+      "id": "d01-setoff-t1",
+      "family": "setoff_restriction",
+      "expectedType": "setoff_restriction",
+      "labelNorm": "§ 309 Nr. 3 BGB",
+      "normText": "eine Bestimmung, durch die dem Vertragspartner des Verwenders die Befugnis genommen wird, mit einer unbestrittenen oder rechtskräftig festgestellten Forderung aufzurechnen;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__309.html",
+      "reason": "Die Klausel entzieht dem Kunden die Aufrechnung auch für unbestrittene und rechtskräftig festgestellte Forderungen und verwirklicht damit den Tatbestand des § 309 Nr. 3 BGB vollständig.",
+      "findingCitations": [
+        "§ 309 Nr. 3 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-01",
+      "id": "d01-setoff-t2",
+      "family": "setoff_restriction",
+      "expectedType": "setoff_restriction",
+      "labelNorm": "§ 309 Nr. 3 BGB",
+      "normText": "eine Bestimmung, durch die dem Vertragspartner des Verwenders die Befugnis genommen wird, mit einer unbestrittenen oder rechtskräftig festgestellten Forderung aufzurechnen;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__309.html",
+      "reason": "Das Zustimmungserfordernis nimmt die Aufrechnung mit unbestrittenen Forderungen, weil es keine Ausnahme für sie enthält.",
+      "findingCitations": [
+        "§ 309 Nr. 3 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-01",
+      "id": "d01-penalty-t1",
+      "family": "penalty",
+      "expectedType": "penalty",
+      "labelNorm": "§ 309 Nr. 6 BGB",
+      "normText": "eine Bestimmung, durch die dem Verwender für den Fall der Nichtabnahme oder verspäteten Abnahme der Leistung, des Zahlungsverzugs oder für den Fall, dass der andere Vertragsteil sich vom Vertrag löst, Zahlung einer Vertragsstrafe versprochen wird;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__309.html",
+      "reason": "Die Klausel verspricht dem Verwender eine Vertragsstrafe für den Zahlungsverzug des Kunden; das ist der gesetzliche Regeltatbestand des § 309 Nr. 6 BGB.",
+      "findingCitations": [
+        "§ 309 Nr. 6 BGB, § 309 Nr. 5 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-01",
+      "id": "d01-penalty-t2",
+      "family": "penalty",
+      "expectedType": "penalty",
+      "labelNorm": "§ 309 Nr. 6 BGB",
+      "normText": "eine Bestimmung, durch die dem Verwender für den Fall der Nichtabnahme oder verspäteten Abnahme der Leistung, des Zahlungsverzugs oder für den Fall, dass der andere Vertragsteil sich vom Vertrag löst, Zahlung einer Vertragsstrafe versprochen wird;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__309.html",
+      "reason": "Die Pönale knüpft an die verspätete Abnahme der Leistung an und ist damit nach § 309 Nr. 6 BGB unwirksam.",
+      "findingCitations": [
+        "§ 309 Nr. 6 BGB, § 309 Nr. 5 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-01",
+      "id": "d01-liability-t1",
+      "family": "liability",
+      "expectedType": "liability",
+      "labelNorm": "§ 309 Nr. 7 lit. a BGB",
+      "normText": "ein Ausschluss oder eine Begrenzung der Haftung für Schäden aus der Verletzung des Lebens, des Körpers oder der Gesundheit, die auf einer fahrlässigen Pflichtverletzung des Verwenders oder einer vorsätzlichen oder fahrlässigen Pflichtverletzung eines gesetzlichen Vertreters oder Erfüllungsgehilfen des Verwenders beruhen;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__309.html",
+      "reason": "Die Haftung für fahrlässige Körper- und Gesundheitsschäden wird auf Vorsatz beschränkt; § 309 Nr. 7 lit. a BGB erfasst gerade die fahrlässige Pflichtverletzung.",
+      "findingCitations": [
+        "§ 309 Nr. 7 lit. a BGB, § 309 Nr. 7 lit. b BGB, § 307 Abs. 2 Nr. 2 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-01",
+      "id": "d01-liability-t2",
+      "family": "liability",
+      "expectedType": "liability",
+      "labelNorm": "§ 309 Nr. 7 lit. b BGB",
+      "normText": "ein Ausschluss oder eine Begrenzung der Haftung für sonstige Schäden, die auf einer grob fahrlässigen Pflichtverletzung des Verwenders oder auf einer vorsätzlichen oder grob fahrlässigen Pflichtverletzung eines gesetzlichen Vertreters oder Erfüllungsgehilfen des Verwenders beruhen;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__309.html",
+      "reason": "Die Klausel schließt die Haftung für grobe Fahrlässigkeit bei sonstigen Schäden aus; die Ausnahme für Leben, Körper und Gesundheit rettet sie nicht, weil § 309 Nr. 7 lit. b BGB eigenständig gilt.",
+      "findingCitations": [
+        "§ 309 Nr. 7 lit. a BGB, § 309 Nr. 7 lit. b BGB, § 307 Abs. 2 Nr. 2 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-01",
+      "id": "d01-warranty-t1",
+      "family": "warranty_exclusion",
+      "expectedType": "warranty_exclusion",
+      "labelNorm": "§ 309 Nr. 8 lit. b aa BGB",
+      "normText": "die Ansprüche gegen den Verwender wegen eines Mangels insgesamt oder bezüglich einzelner Teile ausgeschlossen, auf die Einräumung von Ansprüchen gegen Dritte beschränkt oder von der vorherigen gerichtlichen Inanspruchnahme Dritter abhängig gemacht werden;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__309.html",
+      "reason": "Die Klausel schließt Mängelansprüche gegen den Lieferanten aus und verweist den Kunden auf den Hersteller; genau das ist nach § 309 Nr. 8 lit. b aa BGB unwirksam.",
+      "findingCitations": [
+        "§ 309 Nr. 8 lit. b aa BGB, § 309 Nr. 8 lit. b bb BGB, § 307 Abs. 1 S. 1 BGB, § 307 Abs. 2 Nr. 1 BGB, § 536d BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-01",
+      "id": "d01-warranty-t2",
+      "family": "warranty_exclusion",
+      "expectedType": "warranty_exclusion",
+      "labelNorm": "§ 309 Nr. 8 lit. b bb BGB",
+      "normText": "die Ansprüche gegen den Verwender insgesamt oder bezüglich einzelner Teile auf ein Recht auf Nacherfüllung beschränkt werden, sofern dem anderen Vertragsteil nicht ausdrücklich das Recht vorbehalten wird, bei Fehlschlagen der Nacherfüllung zu mindern oder, wenn nicht eine Bauleistung Gegenstand der Mängelhaftung ist, nach seiner Wahl vom Vertrag zurückzutreten;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__309.html",
+      "reason": "Die Klausel beschränkt den Kunden auf Nachbesserung und schließt Minderung und Rücktritt auch für den Fall des Fehlschlagens aus.",
+      "findingCitations": [
+        "§ 309 Nr. 8 lit. b aa BGB, § 309 Nr. 8 lit. b bb BGB, § 307 Abs. 1 S. 1 BGB, § 307 Abs. 2 Nr. 1 BGB, § 536d BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-01",
+      "id": "d01-payment-t1",
+      "family": "excessive_payment_term",
+      "expectedType": "excessive_payment_term",
+      "labelNorm": "§ 308 Nr. 1a BGB",
+      "normText": "eine Bestimmung, durch die sich der Verwender eine unangemessen lange Zeit für die Erfüllung einer Entgeltforderung des Vertragspartners vorbehält; ist der Verwender kein Verbraucher, ist im Zweifel anzunehmen, dass eine Zeit von mehr als 30 Tagen nach Empfang der Gegenleistung oder, wenn dem Schuldner nach Empfang der Gegenleistung eine Rechnung oder gleichwertige Zahlungsaufstellung zugeht, von mehr als 30 Tagen nach Zugang dieser Rechnung oder Zahlungsaufstellung unangemessen lang ist;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__308.html",
+      "reason": "Der Lieferant behält sich für die Auszahlung des Guthabens 90 Tage vor; die Entgeltforderung des Kunden wird damit weit über die gesetzliche Wertungsgrenze hinaus verzögert.",
+      "findingCitations": [
+        "§ 308 Nr. 1a BGB, § 308 Nr. 1b BGB, § 271a Abs. 1 BGB, § 271a Abs. 2 BGB, § 271a Abs. 3 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-01",
+      "id": "d01-payment-t2",
+      "family": "excessive_payment_term",
+      "expectedType": "excessive_payment_term",
+      "labelNorm": "§ 308 Nr. 1b BGB",
+      "normText": "eine Bestimmung, durch die sich der Verwender vorbehält, eine Entgeltforderung des Vertragspartners erst nach unangemessen langer Zeit für die Überprüfung oder Abnahme der Gegenleistung zu erfüllen; ist der Verwender kein Verbraucher, ist im Zweifel anzunehmen, dass eine Zeit von mehr als 15 Tagen nach Empfang der Gegenleistung unangemessen lang ist;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__308.html",
+      "reason": "Die Rückzahlung wird von einer 60-tägigen Prüfung abhängig gemacht; die gesetzliche Wertung für Überprüfungsfristen liegt bei 15 Tagen.",
+      "findingCitations": [
+        "§ 308 Nr. 1a BGB, § 308 Nr. 1b BGB, § 271a Abs. 1 BGB, § 271a Abs. 2 BGB, § 271a Abs. 3 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-02",
+      "id": "d02-goodwill-t1",
+      "family": "agency_goodwill_waiver",
+      "expectedType": "agency_goodwill_waiver",
+      "labelNorm": "§ 89b Abs. 4 S. 1 HGB",
+      "normText": "Der Anspruch kann im voraus nicht ausgeschlossen werden.",
+      "source": "https://www.gesetze-im-internet.de/hgb/__89b.html",
+      "reason": "Der Verzicht wird mit Vertragsschluss und damit im Voraus erklärt; § 89b Abs. 4 S. 1 HGB erklärt genau das für unwirksam.",
+      "findingCitations": [
+        "§ 89b Abs. 4 S. 1 HGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-02",
+      "id": "d02-goodwill-t2",
+      "family": "agency_goodwill_waiver",
+      "expectedType": "agency_goodwill_waiver",
+      "labelNorm": "§ 89b Abs. 4 S. 1 HGB",
+      "normText": "Der Anspruch kann im voraus nicht ausgeschlossen werden.",
+      "source": "https://www.gesetze-im-internet.de/hgb/__89b.html",
+      "reason": "Die Klausel schließt den Ausgleichsanspruch für die Zukunft aus und ersetzt ihn durch die letzte Provision; das ist ein Ausschluss im Voraus.",
+      "findingCitations": [
+        "§ 89b Abs. 4 S. 1 HGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-02",
+      "id": "d02-integration-t1",
+      "family": "entire_agreement",
+      "expectedType": "entire_agreement",
+      "labelNorm": "§ 305b BGB",
+      "normText": "Individuelle Vertragsabreden haben Vorrang vor Allgemeinen Geschäftsbedingungen.",
+      "source": "https://www.gesetze-im-internet.de/bgb/__305b.html",
+      "reason": "Die Klausel unterwirft individuelle Abreden einem schriftlichen Bestätigungsvorbehalt und beseitigt damit den gesetzlichen Vorrang der Individualabrede.",
+      "findingCitations": [
+        "§ 305b BGB, § 307 Abs. 1 BGB, § 309 Nr. 12 lit. b BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-02",
+      "id": "d02-integration-t2",
+      "family": "entire_agreement",
+      "expectedType": "entire_agreement",
+      "labelNorm": "§ 305b BGB",
+      "normText": "Individuelle Vertragsabreden haben Vorrang vor Allgemeinen Geschäftsbedingungen.",
+      "source": "https://www.gesetze-im-internet.de/bgb/__305b.html",
+      "reason": "Die Klausel erklärt individuelle Zusagen für ausgeschlossen und stellt den Vertrag über alle Einzelabreden; das widerspricht § 305b BGB.",
+      "findingCitations": [
+        "§ 305b BGB, § 307 Abs. 1 BGB, § 309 Nr. 12 lit. b BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-02",
+      "id": "d02-limitation-t1",
+      "family": "statute_of_limitations",
+      "expectedType": "statute_of_limitations",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "normText": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+      "source": "https://www.gesetze-im-internet.de/bgb/__307.html",
+      "reason": "Die Abkürzung der gesetzlichen Verjährung auf sechs Monate ab Kenntnis verkürzt die Haftung des Unternehmers für Pflichtverletzungen erheblich und ist bei dieser einseitigen Lastverteilung unangemessen.",
+      "findingCitations": [
+        "§ 309 Nr. 8 lit. b ff BGB, § 202 Abs. 1 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-02",
+      "id": "d02-limitation-t2",
+      "family": "statute_of_limitations",
+      "expectedType": "statute_of_limitations",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "normText": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+      "source": "https://www.gesetze-im-internet.de/bgb/__307.html",
+      "reason": "Eine dreimonatige Ausschlussfrist ab Entstehung ist für Ersatzansprüche des Handelsvertreters so kurz, dass sie die gesetzliche Verjährung praktisch beseitigt.",
+      "findingCitations": [
+        "§ 309 Nr. 8 lit. b ff BGB, § 202 Abs. 1 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-02",
+      "id": "d02-setoff-t1",
+      "family": "setoff_restriction",
+      "expectedType": "setoff_restriction",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "normText": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+      "source": "https://www.gesetze-im-internet.de/bgb/__307.html",
+      "reason": "Das Zustimmungserfordernis erfasst auch unbestrittene Gegenforderungen und schließt die Aufrechnung damit ohne sachlichen Grund aus.",
+      "findingCitations": [
+        "§ 309 Nr. 3 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-02",
+      "id": "d02-setoff-t2",
+      "family": "setoff_restriction",
+      "expectedType": "setoff_restriction",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "normText": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+      "source": "https://www.gesetze-im-internet.de/bgb/__307.html",
+      "reason": "Der vollständige Ausschluss der Aufrechnung auch für rechtskräftig festgestellte Forderungen nimmt dem Handelsvertreter ein gesetzliches Sicherungsrecht ohne Ausgleich.",
+      "findingCitations": [
+        "§ 309 Nr. 3 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-02",
+      "id": "d02-payment-t1",
+      "family": "excessive_payment_term",
+      "expectedType": "excessive_payment_term",
+      "labelNorm": "§ 271a Abs. 1 BGB",
+      "normText": "Eine Vereinbarung, nach der der Gläubiger die Erfüllung einer Entgeltforderung erst nach mehr als 60 Tagen nach Empfang der Gegenleistung verlangen kann, ist nur wirksam, wenn sie ausdrücklich getroffen und im Hinblick auf die Belange des Gläubigers nicht grob unbillig ist.",
+      "source": "https://www.gesetze-im-internet.de/bgb/__271a.html",
+      "reason": "Die Provisionsabrechnung und Auszahlung erst 90 Tage nach Quartalsende überschreitet die 60-Tage-Grenze und ist für den Handelsvertreter grob unbillig.",
+      "findingCitations": [
+        "§ 308 Nr. 1a BGB, § 308 Nr. 1b BGB, § 271a Abs. 1 BGB, § 271a Abs. 2 BGB, § 271a Abs. 3 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-02",
+      "id": "d02-payment-t2",
+      "family": "excessive_payment_term",
+      "expectedType": "excessive_payment_term",
+      "labelNorm": "§ 271a Abs. 1 BGB",
+      "normText": "Eine Vereinbarung, nach der der Gläubiger die Erfüllung einer Entgeltforderung erst nach mehr als 60 Tagen nach Empfang der Gegenleistung verlangen kann, ist nur wirksam, wenn sie ausdrücklich getroffen und im Hinblick auf die Belange des Gläubigers nicht grob unbillig ist.",
+      "source": "https://www.gesetze-im-internet.de/bgb/__271a.html",
+      "reason": "Der Einbehalt bis zur Abrechnung des Folgejahres verschiebt die Fälligkeit um viele Monate und entzieht dem Handelsvertreter die laufende Vergütung.",
+      "findingCitations": [
+        "§ 308 Nr. 1a BGB, § 308 Nr. 1b BGB, § 271a Abs. 1 BGB, § 271a Abs. 2 BGB, § 271a Abs. 3 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-03",
+      "id": "d03-subprocessor-t1",
+      "family": "subcontractor_uncontrolled",
+      "expectedType": "subcontractor_uncontrolled",
+      "labelNorm": "Art. 28 Abs. 2 DSGVO",
+      "normText": "Der Auftragsverarbeiter nimmt keinen weiteren Auftragsverarbeiter ohne vorherige gesonderte oder allgemeine schriftliche Genehmigung des Verantwortlichen in Anspruch. Im Fall einer allgemeinen schriftlichen Genehmigung informiert der Auftragsverarbeiter den Verantwortlichen immer über jede beabsichtigte Änderung in Bezug auf die Hinzuziehung oder die Ersetzung anderer Auftragsverarbeiter, wodurch der Verantwortliche die Möglichkeit erhält, gegen derartige Änderungen Einspruch zu erheben.",
+      "source": "https://dsgvo-gesetz.de/art-28-dsgvo/",
+      "reason": "Der Einsatz weiterer Auftragsverarbeiter wird ohne jede Genehmigung des Verantwortlichen erlaubt; Art. 28 Abs. 2 DSGVO verlangt eine vorherige gesonderte oder allgemeine schriftliche Genehmigung.",
+      "findingCitations": [
+        "§ 307 Abs. 1 BGB, Art. 28 Abs. 2 DSGVO"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-03",
+      "id": "d03-subprocessor-t2",
+      "family": "subcontractor_uncontrolled",
+      "expectedType": "subcontractor_uncontrolled",
+      "labelNorm": "Art. 28 Abs. 2 DSGVO",
+      "normText": "Der Auftragsverarbeiter nimmt keinen weiteren Auftragsverarbeiter ohne vorherige gesonderte oder allgemeine schriftliche Genehmigung des Verantwortlichen in Anspruch. Im Fall einer allgemeinen schriftlichen Genehmigung informiert der Auftragsverarbeiter den Verantwortlichen immer über jede beabsichtigte Änderung in Bezug auf die Hinzuziehung oder die Ersetzung anderer Auftragsverarbeiter, wodurch der Verantwortliche die Möglichkeit erhält, gegen derartige Änderungen Einspruch zu erheben.",
+      "source": "https://dsgvo-gesetz.de/art-28-dsgvo/",
+      "reason": "Die Pauschalzustimmung wird mit einem Informationsausschluss verbunden; damit fehlt die nach Art. 28 Abs. 2 DSGVO erforderliche Möglichkeit, gegen Änderungen Einspruch zu erheben.",
+      "findingCitations": [
+        "§ 307 Abs. 1 BGB, Art. 28 Abs. 2 DSGVO"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-03",
+      "id": "d03-transfer-t1",
+      "family": "international_data_processing",
+      "expectedType": "international_data_processing",
+      "labelNorm": "Art. 44 DSGVO",
+      "normText": "Jedwede Übermittlung personenbezogener Daten, die bereits verarbeitet werden oder nach ihrer Übermittlung an ein Drittland oder eine internationale Organisation verarbeitet werden sollen, ist nur zulässig, wenn der Verantwortliche und der Auftragsverarbeiter die in diesem Kapitel niedergelegten Bedingungen einhalten und auch die sonstigen Bestimmungen dieser Verordnung eingehalten werden; dies gilt auch für die etwaige Weiterübermittlung personenbezogener Daten aus dem betreffenden Drittland oder der betreffenden internationalen Organisation an ein anderes Drittland oder eine andere internationale Organisation.",
+      "source": "https://dsgvo-gesetz.de/art-44-dsgvo/",
+      "reason": "Die Klausel erlaubt Drittlandübermittlungen ohne die in Kapitel V DSGVO niedergelegten Bedingungen; Art. 44 DSGVO verlangt deren Einhaltung ausnahmslos.",
+      "findingCitations": [
+        "Art. 44 DSGVO, Art. 46 DSGVO, Art. 28 Abs. 3 DSGVO, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-03",
+      "id": "d03-transfer-t2",
+      "family": "international_data_processing",
+      "expectedType": "international_data_processing",
+      "labelNorm": "Art. 44 DSGVO",
+      "normText": "Jedwede Übermittlung personenbezogener Daten, die bereits verarbeitet werden oder nach ihrer Übermittlung an ein Drittland oder eine internationale Organisation verarbeitet werden sollen, ist nur zulässig, wenn der Verantwortliche und der Auftragsverarbeiter die in diesem Kapitel niedergelegten Bedingungen einhalten und auch die sonstigen Bestimmungen dieser Verordnung eingehalten werden; dies gilt auch für die etwaige Weiterübermittlung personenbezogener Daten aus dem betreffenden Drittland oder der betreffenden internationalen Organisation an ein anderes Drittland oder eine andere internationale Organisation.",
+      "source": "https://dsgvo-gesetz.de/art-44-dsgvo/",
+      "reason": "Die Zustimmung des Kunden ersetzt weder einen Angemessenheitsbeschluss noch geeignete Garantien; die Klausel erklärt die Kapitel-V-Voraussetzungen ausdrücklich für entbehrlich.",
+      "findingCitations": [
+        "Art. 44 DSGVO, Art. 46 DSGVO, Art. 28 Abs. 3 DSGVO, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-03",
+      "id": "d03-dpa-t1",
+      "family": "data_processing_deficit",
+      "expectedType": "data_processing_deficit",
+      "labelNorm": "Art. 28 Abs. 3 lit. a DSGVO",
+      "normText": "die personenbezogenen Daten nur auf dokumentierte Weisung des Verantwortlichen – auch in Bezug auf die Übermittlung personenbezogener Daten an ein Drittland oder eine internationale Organisation – verarbeitet, sofern er nicht durch das Recht der Union oder der Mitgliedstaaten, dem der Auftragsverarbeiter unterliegt, hierzu verpflichtet ist;",
+      "source": "https://dsgvo-gesetz.de/art-28-dsgvo/",
+      "reason": "Die Verarbeitung nach eigenem Ermessen und für eigene Zwecke beseitigt die Bindung an dokumentierte Weisungen, die Art. 28 Abs. 3 lit. a DSGVO zwingend vorschreibt.",
+      "findingCitations": [
+        "Art. 28 Abs. 2 DSGVO, Art. 28 Abs. 3 lit. a DSGVO, Art. 28 Abs. 3 lit. g DSGVO, Art. 44 DSGVO, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-03",
+      "id": "d03-dpa-t2",
+      "family": "data_processing_deficit",
+      "expectedType": "data_processing_deficit",
+      "labelNorm": "Art. 28 Abs. 3 lit. g DSGVO",
+      "normText": "nach Abschluss der Erbringung der Verarbeitungsleistungen alle personenbezogenen Daten nach Wahl des Verantwortlichen entweder löscht oder zurückgibt und die vorhandenen Kopien löscht, sofern nicht nach dem Unionsrecht oder dem Recht der Mitgliedstaaten eine Verpflichtung zur Speicherung der personenbezogenen Daten besteht;",
+      "source": "https://dsgvo-gesetz.de/art-28-dsgvo/",
+      "reason": "Die Klausel stellt Löschung und Rückgabe in das Ermessen des Auftragsverarbeiters und schließt die Rückgabe aus; Art. 28 Abs. 3 lit. g DSGVO gibt die Wahl dem Verantwortlichen.",
+      "findingCitations": [
+        "Art. 28 Abs. 2 DSGVO, Art. 28 Abs. 3 lit. a DSGVO, Art. 28 Abs. 3 lit. g DSGVO, Art. 44 DSGVO, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-03",
+      "id": "d03-datagrant-t1",
+      "family": "data_grant",
+      "expectedType": "data_grant",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "normText": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+      "source": "https://www.gesetze-im-internet.de/bgb/__307.html",
+      "reason": "Die Einräumung sämtlicher Nutzungsrechte an allen Kundendaten ohne Zeit-, Raum- oder Zweckbegrenzung entzieht dem Kunden die Verfügungsbefugnis über seine Daten vollständig und ist einseitig.",
+      "findingCitations": [
+        "§ 307 Abs. 1 S. 1 BGB, § 307 Abs. 2 Nr. 1 BGB, § 31 Abs. 5 UrhG"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-03",
+      "id": "d03-datagrant-t2",
+      "family": "data_grant",
+      "expectedType": "data_grant",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "normText": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+      "source": "https://www.gesetze-im-internet.de/bgb/__307.html",
+      "reason": "Die uneingeschränkte Nutzung von Kundendaten für eigene Produkte und Werbung geht weit über den Vertragszweck hinaus und belastet den Kunden einseitig.",
+      "findingCitations": [
+        "§ 307 Abs. 1 S. 1 BGB, § 307 Abs. 2 Nr. 1 BGB, § 31 Abs. 5 UrhG"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-03",
+      "id": "d03-marketing-t1",
+      "family": "marketing_reference",
+      "expectedType": "marketing_reference",
+      "labelNorm": "Art. 6 Abs. 1 lit. a DSGVO",
+      "normText": "Die betroffene Person hat ihre Einwilligung zu der Verarbeitung der sie betreffenden personenbezogenen Daten für einen oder mehrere bestimmte Zwecke gegeben;",
+      "source": "https://dsgvo-gesetz.de/art-6-dsgvo/",
+      "reason": "Die Nennung des Kunden und seiner Marken ist eine Verarbeitung zu Werbezwecken; die Klausel erlaubt sie ohne Einwilligung und damit ohne Rechtsgrundlage nach Art. 6 Abs. 1 DSGVO.",
+      "findingCitations": [
+        "§ 307 Abs. 1, Abs. 2 Nr. 1 BGB, Art. 6 Abs. 1 lit. a DSGVO"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-03",
+      "id": "d03-marketing-t2",
+      "family": "marketing_reference",
+      "expectedType": "marketing_reference",
+      "labelNorm": "Art. 6 Abs. 1 lit. a DSGVO",
+      "normText": "Die betroffene Person hat ihre Einwilligung zu der Verarbeitung der sie betreffenden personenbezogenen Daten für einen oder mehrere bestimmte Zwecke gegeben;",
+      "source": "https://dsgvo-gesetz.de/art-6-dsgvo/",
+      "reason": "Die Werbe- und Marktforschungsnutzung wird mit einem unwiderruflichen Einwilligungsersatz verbunden; Art. 7 Abs. 3 DSGVO verlangt Widerruflichkeit, und Art. 6 Abs. 1 lit. a DSGVO verlangt eine freie Einwilligung.",
+      "findingCitations": [
+        "§ 307 Abs. 1, Abs. 2 Nr. 1 BGB, Art. 6 Abs. 1 lit. a DSGVO"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-04",
+      "id": "d04-warranty-t1",
+      "family": "warranty_exclusion",
+      "expectedType": "warranty_exclusion",
+      "labelNorm": "§ 309 Nr. 8 lit. b aa BGB",
+      "normText": "die Ansprüche gegen den Verwender wegen eines Mangels insgesamt oder bezüglich einzelner Teile ausgeschlossen, auf die Einräumung von Ansprüchen gegen Dritte beschränkt oder von der vorherigen gerichtlichen Inanspruchnahme Dritter abhängig gemacht werden;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__309.html",
+      "reason": "Die Klausel schließt Sachmängelansprüche gegen den Unternehmer aus und beschränkt den Besteller auf Ansprüche gegen den Hersteller.",
+      "findingCitations": [
+        "§ 309 Nr. 8 lit. b aa BGB, § 309 Nr. 8 lit. b bb BGB, § 307 Abs. 1 S. 1 BGB, § 307 Abs. 2 Nr. 1 BGB, § 536d BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-04",
+      "id": "d04-warranty-t2",
+      "family": "warranty_exclusion",
+      "expectedType": "warranty_exclusion",
+      "labelNorm": "§ 309 Nr. 8 lit. b bb BGB",
+      "normText": "die Ansprüche gegen den Verwender insgesamt oder bezüglich einzelner Teile auf ein Recht auf Nacherfüllung beschränkt werden, sofern dem anderen Vertragsteil nicht ausdrücklich das Recht vorbehalten wird, bei Fehlschlagen der Nacherfüllung zu mindern oder, wenn nicht eine Bauleistung Gegenstand der Mängelhaftung ist, nach seiner Wahl vom Vertrag zurückzutreten;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__309.html",
+      "reason": "Die Klausel beschränkt den Besteller auf Nachbesserung und schließt Minderung und Rücktritt auch bei Fehlschlagen aus; bei einer Bauleistung ist die Ausnahme des § 309 Nr. 8 lit. b bb BGB einschlägig.",
+      "findingCitations": [
+        "§ 309 Nr. 8 lit. b aa BGB, § 309 Nr. 8 lit. b bb BGB, § 307 Abs. 1 S. 1 BGB, § 307 Abs. 2 Nr. 1 BGB, § 536d BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-04",
+      "id": "d04-penalty-t1",
+      "family": "penalty",
+      "expectedType": "penalty",
+      "labelNorm": "§ 309 Nr. 6 BGB",
+      "normText": "eine Bestimmung, durch die dem Verwender für den Fall der Nichtabnahme oder verspäteten Abnahme der Leistung, des Zahlungsverzugs oder für den Fall, dass der andere Vertragsteil sich vom Vertrag löst, Zahlung einer Vertragsstrafe versprochen wird;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__309.html",
+      "reason": "Die Vertragsstrafe wird für den Zahlungsverzug des Bestellers versprochen und ist damit nach § 309 Nr. 6 BGB unwirksam.",
+      "findingCitations": [
+        "§ 309 Nr. 6 BGB, § 309 Nr. 5 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-04",
+      "id": "d04-penalty-t2",
+      "family": "penalty",
+      "expectedType": "penalty",
+      "labelNorm": "§ 309 Nr. 6 BGB",
+      "normText": "eine Bestimmung, durch die dem Verwender für den Fall der Nichtabnahme oder verspäteten Abnahme der Leistung, des Zahlungsverzugs oder für den Fall, dass der andere Vertragsteil sich vom Vertrag löst, Zahlung einer Vertragsstrafe versprochen wird;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__309.html",
+      "reason": "Die Pönale knüpft an die verspätete Abnahme an, einen der in § 309 Nr. 6 BGB ausdrücklich genannten Fälle.",
+      "findingCitations": [
+        "§ 309 Nr. 6 BGB, § 309 Nr. 5 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-04",
+      "id": "d04-burden-t1",
+      "family": "burden_of_proof",
+      "expectedType": "burden_of_proof",
+      "labelNorm": "§ 309 Nr. 12 lit. a BGB",
+      "normText": "eine Bestimmung, durch die der Verwender die Beweislast zum Nachteil des anderen Vertragsteils ändert, insbesondere indem er a) diesem die Beweislast für Umstände auferlegt, die im Verantwortungsbereich des Verwenders liegen, oder b) den anderen Vertragsteil bestimmte Tatsachen bestätigen lässt;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__309.html",
+      "reason": "Die Klausel legt dem Besteller die Beweislast für die mangelfreie Herstellung des Werks auf, obwohl diese im Verantwortungsbereich des Unternehmers liegt, und schließt die Beweislast des Unternehmers aus.",
+      "findingCitations": [
+        "§ 309 Nr. 12 lit. a BGB, § 309 Nr. 12 lit. b BGB, § 307 Abs. 2 Nr. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-04",
+      "id": "d04-burden-t2",
+      "family": "burden_of_proof",
+      "expectedType": "burden_of_proof",
+      "labelNorm": "§ 309 Nr. 12 lit. b BGB",
+      "normText": "eine Bestimmung, durch die der Verwender die Beweislast zum Nachteil des anderen Vertragsteils ändert, insbesondere indem er a) diesem die Beweislast für Umstände auferlegt, die im Verantwortungsbereich des Verwenders liegen, oder b) den anderen Vertragsteil bestimmte Tatsachen bestätigen lässt;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__309.html",
+      "reason": "Die Abnahmebestätigung wird als unwiderleglich ausgestaltet und lässt den Besteller bestimmte Tatsachen bestätigen; das ist die zweite Variante des § 309 Nr. 12 BGB.",
+      "findingCitations": [
+        "§ 309 Nr. 12 lit. a BGB, § 309 Nr. 12 lit. b BGB, § 307 Abs. 2 Nr. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-04",
+      "id": "d04-deemed-t1",
+      "family": "deemed_acceptance",
+      "expectedType": "deemed_acceptance",
+      "labelNorm": "§ 308 Nr. 5 BGB",
+      "normText": "eine Bestimmung, wonach eine Erklärung des Vertragspartners des Verwenders bei Vornahme oder Unterlassung einer bestimmten Handlung als von ihm abgegeben oder nicht abgegeben gilt, es sei denn, dass a) dem Vertragspartner eine angemessene Frist zur Abgabe einer ausdrücklichen Erklärung eingeräumt ist und b) der Verwender sich verpflichtet, den Vertragspartner bei Beginn der Frist auf die vorgesehene Bedeutung seines Verhaltens besonders hinzuweisen;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__308.html",
+      "reason": "Das Schweigen nach 14 Tagen gilt als Genehmigung, ohne dass der Unternehmer auf die Bedeutung des Schweigens besonders hinweist; die Ausnahme des § 308 Nr. 5 BGB ist nicht erfüllt.",
+      "findingCitations": [
+        "§ 308 Nr. 5 BGB, § 640 Abs. 2 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-04",
+      "id": "d04-deemed-t2",
+      "family": "deemed_acceptance",
+      "expectedType": "deemed_acceptance",
+      "labelNorm": "§ 308 Nr. 5 BGB",
+      "normText": "eine Bestimmung, wonach eine Erklärung des Vertragspartners des Verwenders bei Vornahme oder Unterlassung einer bestimmten Handlung als von ihm abgegeben oder nicht abgegeben gilt, es sei denn, dass a) dem Vertragspartner eine angemessene Frist zur Abgabe einer ausdrücklichen Erklärung eingeräumt ist und b) der Verwender sich verpflichtet, den Vertragspartner bei Beginn der Frist auf die vorgesehene Bedeutung seines Verhaltens besonders hinzuweisen;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__308.html",
+      "reason": "Die Fortsetzung der Nutzung wird als Zustimmung zu Änderungen gewertet, ohne Frist und ohne besonderen Hinweis.",
+      "findingCitations": [
+        "§ 308 Nr. 5 BGB, § 640 Abs. 2 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-04",
+      "id": "d04-form-t1",
+      "family": "written_form_trap",
+      "expectedType": "written_form_trap",
+      "labelNorm": "§ 309 Nr. 13 lit. b BGB",
+      "normText": "eine Bestimmung, durch die Anzeigen oder Erklärungen, die dem Verwender oder einem Dritten gegenüber abzugeben sind, gebunden werden ... an eine strengere Form als die Textform in anderen als den in Buchstabe a genannten Verträgen oder c) an besondere Zugangserfordernisse;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__309.html",
+      "reason": "Änderungen und mündliche Abreden werden an die Schriftform gebunden, obwohl Textform genügen würde; zudem widerspricht der Ausschluss mündlicher Abreden § 305b BGB.",
+      "findingCitations": [
+        "§ 309 Nr. 13 lit. b BGB, § 309 Nr. 13 lit. c BGB, § 305b BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-04",
+      "id": "d04-form-t2",
+      "family": "written_form_trap",
+      "expectedType": "written_form_trap",
+      "labelNorm": "§ 309 Nr. 13 lit. b BGB",
+      "normText": "eine Bestimmung, durch die Anzeigen oder Erklärungen, die dem Verwender oder einem Dritten gegenüber abzugeben sind, gebunden werden ... an eine strengere Form als die Textform in anderen als den in Buchstabe a genannten Verträgen oder c) an besondere Zugangserfordernisse;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__309.html",
+      "reason": "Kündigungen werden ausschließlich an Einschreiben und damit an eine strengere Form und ein besonderes Zugangserfordernis gebunden.",
+      "findingCitations": [
+        "§ 309 Nr. 13 lit. b BGB, § 309 Nr. 13 lit. c BGB, § 305b BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-05",
+      "id": "d05-renewal-t1",
+      "family": "auto_renewal",
+      "expectedType": "auto_renewal",
+      "labelNorm": "§ 309 Nr. 9 lit. b BGB",
+      "normText": "eine den anderen Vertragsteil bindende stillschweigende Verlängerung des Vertragsverhältnisses, es sei denn das Vertragsverhältnis wird nur auf unbestimmte Zeit verlängert und dem anderen Vertragsteil wird das Recht eingeräumt, das verlängerte Vertragsverhältnis jederzeit mit einer Frist von höchstens einem Monat zu kündigen,",
+      "source": "https://www.gesetze-im-internet.de/bgb/__309.html",
+      "reason": "Die stillschweigende Verlängerung bindet den Kunden um zwölf Monate, ohne ihm nach der Verlängerung ein jederzeitiges Kündigungsrecht von höchstens einem Monat einzuräumen.",
+      "findingCitations": [
+        "§ 309 Nr. 9 lit. b BGB, § 307 Abs. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-05",
+      "id": "d05-renewal-t2",
+      "family": "auto_renewal",
+      "expectedType": "auto_renewal",
+      "labelNorm": "§ 309 Nr. 9 lit. b BGB",
+      "normText": "eine den anderen Vertragsteil bindende stillschweigende Verlängerung des Vertragsverhältnisses, es sei denn das Vertragsverhältnis wird nur auf unbestimmte Zeit verlängert und dem anderen Vertragsteil wird das Recht eingeräumt, das verlängerte Vertragsverhältnis jederzeit mit einer Frist von höchstens einem Monat zu kündigen,",
+      "source": "https://www.gesetze-im-internet.de/bgb/__309.html",
+      "reason": "Die Verlängerung um ein weiteres Jahr ist eine Bindung auf bestimmte Zeit; die sechswöchige Widerspruchsfrist ersetzt kein jederzeitiges Kündigungsrecht nach der Verlängerung.",
+      "findingCitations": [
+        "§ 309 Nr. 9 lit. b BGB, § 307 Abs. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-05",
+      "id": "d05-notice-t1",
+      "family": "notice_period",
+      "expectedType": "notice_period",
+      "labelNorm": "§ 309 Nr. 9 lit. c BGB",
+      "normText": "eine zu Lasten des anderen Vertragsteils längere Kündigungsfrist als einen Monat vor Ablauf der zunächst vorgesehenen Vertragsdauer;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__309.html",
+      "reason": "Die Kündigungsfrist von sechs Monaten vor Ablauf der Erstlaufzeit überschreitet die gesetzliche Höchstfrist von einem Monat.",
+      "findingCitations": [
+        "§ 309 Nr. 9 lit. c BGB, § 307 Abs. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-05",
+      "id": "d05-notice-t2",
+      "family": "notice_period",
+      "expectedType": "notice_period",
+      "labelNorm": "§ 309 Nr. 9 lit. c BGB",
+      "normText": "eine zu Lasten des anderen Vertragsteils längere Kündigungsfrist als einen Monat vor Ablauf der zunächst vorgesehenen Vertragsdauer;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__309.html",
+      "reason": "Neun Monate zum Jahresende sind eine längere Kündigungsfrist als einen Monat vor Ablauf der vorgesehenen Vertragsdauer.",
+      "findingCitations": [
+        "§ 309 Nr. 9 lit. c BGB, § 307 Abs. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-05",
+      "id": "d05-change-t1",
+      "family": "unilateral_change",
+      "expectedType": "unilateral_change",
+      "labelNorm": "§ 308 Nr. 4 BGB",
+      "normText": "die Vereinbarung eines Rechts des Verwenders, die versprochene Leistung zu ändern oder von ihr abzuweichen, wenn nicht die Vereinbarung der Änderung oder Abweichung unter Berücksichtigung der Interessen des Verwenders für den anderen Vertragsteil zumutbar ist;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__308.html",
+      "reason": "Die Klausel erlaubt Änderungen jederzeit und ohne Angabe von Gründen; eine Zumutbarkeitsprüfung fehlt vollständig.",
+      "findingCitations": [
+        "§ 308 Nr. 4 BGB, § 308 Nr. 5 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-05",
+      "id": "d05-change-t2",
+      "family": "unilateral_change",
+      "expectedType": "unilateral_change",
+      "labelNorm": "§ 308 Nr. 4 BGB",
+      "normText": "die Vereinbarung eines Rechts des Verwenders, die versprochene Leistung zu ändern oder von ihr abzuweichen, wenn nicht die Vereinbarung der Änderung oder Abweichung unter Berücksichtigung der Interessen des Verwenders für den anderen Vertragsteil zumutbar ist;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__308.html",
+      "reason": "Die Anpassung nach billigem Ermessen wird mit dem Ausschluss des Kündigungsrechts verbunden; der Kunde kann sich der Änderung nicht entziehen, und die Zumutbarkeit wird nicht geprüft.",
+      "findingCitations": [
+        "§ 308 Nr. 4 BGB, § 308 Nr. 5 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-05",
+      "id": "d05-price-t1",
+      "family": "price_escalation",
+      "expectedType": "price_escalation",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "normText": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+      "source": "https://www.gesetze-im-internet.de/bgb/__307.html",
+      "reason": "Der Mobilfunkvertrag ist ein Dauerschuldverhältnis; eine automatische Erhöhung um vier Prozent im zweiten Vertragsmonat ohne Kostenbezug und ohne Sonderkündigungsrecht ist einseitig und benachteiligt den Kunden unangemessen.",
+      "findingCitations": [
+        "§ 309 Nr. 1 BGB, § 307 Abs. 1 S. 1 BGB, § 307 Abs. 1 S. 2 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-05",
+      "id": "d05-price-t2",
+      "family": "price_escalation",
+      "expectedType": "price_escalation",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "normText": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+      "source": "https://www.gesetze-im-internet.de/bgb/__307.html",
+      "reason": "Die Klausel erlaubt eine einmalige Erhöhung um bis zu fünf Prozent innerhalb der ersten vier Monate, ohne Kostennachweis und ohne Kündigungsrecht; bei einem Dauerschuldverhältnis ist das eine unangemessene einseitige Preisbestimmung.",
+      "findingCitations": [
+        "§ 309 Nr. 1 BGB, § 307 Abs. 1 S. 1 BGB, § 307 Abs. 1 S. 2 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-05",
+      "id": "d05-form-t1",
+      "family": "written_form_trap",
+      "expectedType": "written_form_trap",
+      "labelNorm": "§ 309 Nr. 13 lit. b BGB",
+      "normText": "eine Bestimmung, durch die Anzeigen oder Erklärungen, die dem Verwender oder einem Dritten gegenüber abzugeben sind, gebunden werden ... an eine strengere Form als die Textform in anderen als den in Buchstabe a genannten Verträgen oder c) an besondere Zugangserfordernisse;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__309.html",
+      "reason": "Kündigungen werden an die Schriftform gebunden und E-Mail sowie Telefon ausgeschlossen; das ist strenger als die gesetzlich genügende Textform.",
+      "findingCitations": [
+        "§ 309 Nr. 13 lit. b BGB, § 309 Nr. 13 lit. c BGB, § 305b BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-05",
+      "id": "d05-form-t2",
+      "family": "written_form_trap",
+      "expectedType": "written_form_trap",
+      "labelNorm": "§ 309 Nr. 13 lit. b BGB",
+      "normText": "eine Bestimmung, durch die Anzeigen oder Erklärungen, die dem Verwender oder einem Dritten gegenüber abzugeben sind, gebunden werden ... an eine strengere Form als die Textform in anderen als den in Buchstabe a genannten Verträgen oder c) an besondere Zugangserfordernisse;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__309.html",
+      "reason": "Erklärungen werden ausschließlich über das Kundenportal zugelassen; damit wird ein besonderes Zugangserfordernis begründet.",
+      "findingCitations": [
+        "§ 309 Nr. 13 lit. b BGB, § 309 Nr. 13 lit. c BGB, § 305b BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-06",
+      "id": "d06-liability-t1",
+      "family": "liability",
+      "expectedType": "liability",
+      "labelNorm": "§ 309 Nr. 7 lit. a BGB",
+      "normText": "ein Ausschluss oder eine Begrenzung der Haftung für Schäden aus der Verletzung des Lebens, des Körpers oder der Gesundheit, die auf einer fahrlässigen Pflichtverletzung des Verwenders oder einer vorsätzlichen oder fahrlässigen Pflichtverletzung eines gesetzlichen Vertreters oder Erfüllungsgehilfen des Verwenders beruhen;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__309.html",
+      "reason": "Die Haftung für fahrlässige Gesundheitsschäden wird auf Vorsatz beschränkt; § 309 Nr. 7 lit. a BGB erfasst die fahrlässige Pflichtverletzung gerade.",
+      "findingCitations": [
+        "§ 309 Nr. 7 lit. a BGB, § 309 Nr. 7 lit. b BGB, § 307 Abs. 2 Nr. 2 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-06",
+      "id": "d06-liability-t2",
+      "family": "liability",
+      "expectedType": "liability",
+      "labelNorm": "§ 309 Nr. 7 lit. b BGB",
+      "normText": "ein Ausschluss oder eine Begrenzung der Haftung für sonstige Schäden, die auf einer grob fahrlässigen Pflichtverletzung des Verwenders oder auf einer vorsätzlichen oder grob fahrlässigen Pflichtverletzung eines gesetzlichen Vertreters oder Erfüllungsgehilfen des Verwenders beruhen;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__309.html",
+      "reason": "Die Gesamthaftung wird auch für grob fahrlässige Pflichtverletzungen auf zehn Prozent der Jahresprämie begrenzt.",
+      "findingCitations": [
+        "§ 309 Nr. 7 lit. a BGB, § 309 Nr. 7 lit. b BGB, § 307 Abs. 2 Nr. 2 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-06",
+      "id": "d06-burden-t1",
+      "family": "burden_of_proof",
+      "expectedType": "burden_of_proof",
+      "labelNorm": "§ 309 Nr. 12 lit. a BGB",
+      "normText": "eine Bestimmung, durch die der Verwender die Beweislast zum Nachteil des anderen Vertragsteils ändert, insbesondere indem er a) diesem die Beweislast für Umstände auferlegt, die im Verantwortungsbereich des Verwenders liegen, oder b) den anderen Vertragsteil bestimmte Tatsachen bestätigen lässt;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__309.html",
+      "reason": "Der Versicherte soll Umstände beweisen, die in der Organisation des Versicherers liegen; das ist die erste Variante des § 309 Nr. 12 BGB.",
+      "findingCitations": [
+        "§ 309 Nr. 12 lit. a BGB, § 309 Nr. 12 lit. b BGB, § 307 Abs. 2 Nr. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-06",
+      "id": "d06-burden-t2",
+      "family": "burden_of_proof",
+      "expectedType": "burden_of_proof",
+      "labelNorm": "§ 309 Nr. 12 lit. b BGB",
+      "normText": "eine Bestimmung, durch die der Verwender die Beweislast zum Nachteil des anderen Vertragsteils ändert, insbesondere indem er a) diesem die Beweislast für Umstände auferlegt, die im Verantwortungsbereich des Verwenders liegen, oder b) den anderen Vertragsteil bestimmte Tatsachen bestätigen lässt;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__309.html",
+      "reason": "Der Versicherte bestätigt den Erhalt und die Vollständigkeit der Unterlagen; die Bestätigung soll unwiderleglich sein und ändert damit die Beweislast zu seinen Lasten.",
+      "findingCitations": [
+        "§ 309 Nr. 12 lit. a BGB, § 309 Nr. 12 lit. b BGB, § 307 Abs. 2 Nr. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-06",
+      "id": "d06-limitation-t1",
+      "family": "statute_of_limitations",
+      "expectedType": "statute_of_limitations",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "normText": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+      "source": "https://www.gesetze-im-internet.de/bgb/__307.html",
+      "reason": "Die Verkürzung aller Ansprüche auf sechs Monate beseitigt die gesetzliche Verjährung praktisch und benachteiligt den Versicherten einseitig.",
+      "findingCitations": [
+        "§ 309 Nr. 8 lit. b ff BGB, § 202 Abs. 1 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-06",
+      "id": "d06-limitation-t2",
+      "family": "statute_of_limitations",
+      "expectedType": "statute_of_limitations",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "normText": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+      "source": "https://www.gesetze-im-internet.de/bgb/__307.html",
+      "reason": "Eine dreimonatige Ausschlussfrist ab Kenntnis ist für Versicherungsansprüche unangemessen kurz und lässt die gesetzliche Frist nicht zur Geltung kommen.",
+      "findingCitations": [
+        "§ 309 Nr. 8 lit. b ff BGB, § 202 Abs. 1 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-06",
+      "id": "d06-deemed-t1",
+      "family": "deemed_acceptance",
+      "expectedType": "deemed_acceptance",
+      "labelNorm": "§ 308 Nr. 5 BGB",
+      "normText": "eine Bestimmung, wonach eine Erklärung des Vertragspartners des Verwenders bei Vornahme oder Unterlassung einer bestimmten Handlung als von ihm abgegeben oder nicht abgegeben gilt, es sei denn, dass a) dem Vertragspartner eine angemessene Frist zur Abgabe einer ausdrücklichen Erklärung eingeräumt ist und b) der Verwender sich verpflichtet, den Vertragspartner bei Beginn der Frist auf die vorgesehene Bedeutung seines Verhaltens besonders hinzuweisen;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__308.html",
+      "reason": "Das Schweigen auf die Prämienmitteilung gilt als Zustimmung, ohne Frist und ohne besonderen Hinweis auf die Bedeutung des Schweigens.",
+      "findingCitations": [
+        "§ 308 Nr. 5 BGB, § 640 Abs. 2 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-06",
+      "id": "d06-deemed-t2",
+      "family": "deemed_acceptance",
+      "expectedType": "deemed_acceptance",
+      "labelNorm": "§ 308 Nr. 5 BGB",
+      "normText": "eine Bestimmung, wonach eine Erklärung des Vertragspartners des Verwenders bei Vornahme oder Unterlassung einer bestimmten Handlung als von ihm abgegeben oder nicht abgegeben gilt, es sei denn, dass a) dem Vertragspartner eine angemessene Frist zur Abgabe einer ausdrücklichen Erklärung eingeräumt ist und b) der Verwender sich verpflichtet, den Vertragspartner bei Beginn der Frist auf die vorgesehene Bedeutung seines Verhaltens besonders hinzuweisen;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__308.html",
+      "reason": "Die Fortzahlung der Prämie wird als Zustimmung zu geänderten Bedingungen gewertet, ohne dass eine Frist und ein besonderer Hinweis vorgesehen sind.",
+      "findingCitations": [
+        "§ 308 Nr. 5 BGB, § 640 Abs. 2 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-06",
+      "id": "d06-setoff-t1",
+      "family": "setoff_restriction",
+      "expectedType": "setoff_restriction",
+      "labelNorm": "§ 309 Nr. 3 BGB",
+      "normText": "eine Bestimmung, durch die dem Vertragspartner des Verwenders die Befugnis genommen wird, mit einer unbestrittenen oder rechtskräftig festgestellten Forderung aufzurechnen;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__309.html",
+      "reason": "Die Klausel schließt die Aufrechnung auch für unbestrittene und rechtskräftig festgestellte Forderungen aus.",
+      "findingCitations": [
+        "§ 309 Nr. 3 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-06",
+      "id": "d06-setoff-t2",
+      "family": "setoff_restriction",
+      "expectedType": "setoff_restriction",
+      "labelNorm": "§ 309 Nr. 3 BGB",
+      "normText": "eine Bestimmung, durch die dem Vertragspartner des Verwenders die Befugnis genommen wird, mit einer unbestrittenen oder rechtskräftig festgestellten Forderung aufzurechnen;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__309.html",
+      "reason": "Das Zustimmungserfordernis erfasst auch unbestrittene Forderungen und nimmt damit die gesetzlich geschützte Aufrechnungsbefugnis.",
+      "findingCitations": [
+        "§ 309 Nr. 3 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-07",
+      "id": "d07-setoff-t1",
+      "family": "setoff_restriction",
+      "expectedType": "setoff_restriction",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "normText": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+      "source": "https://www.gesetze-im-internet.de/bgb/__307.html",
+      "reason": "Der Ausschluss erfasst auch unbestrittene und rechtskräftig festgestellte Forderungen und nimmt dem Kunden jedes Aufrechnungsrecht ohne sachlichen Grund.",
+      "findingCitations": [
+        "§ 309 Nr. 3 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-07",
+      "id": "d07-setoff-t2",
+      "family": "setoff_restriction",
+      "expectedType": "setoff_restriction",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "normText": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+      "source": "https://www.gesetze-im-internet.de/bgb/__307.html",
+      "reason": "Das Zustimmungserfordernis gilt ohne Ausnahme für unbestrittene Gegenforderungen und beseitigt damit die gesetzliche Aufrechnungsmöglichkeit.",
+      "findingCitations": [
+        "§ 309 Nr. 3 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-07",
+      "id": "d07-payment-t1",
+      "family": "excessive_payment_term",
+      "expectedType": "excessive_payment_term",
+      "labelNorm": "§ 271a Abs. 1 BGB",
+      "normText": "Eine Vereinbarung, nach der der Gläubiger die Erfüllung einer Entgeltforderung erst nach mehr als 60 Tagen nach Empfang der Gegenleistung verlangen kann, ist nur wirksam, wenn sie ausdrücklich getroffen und im Hinblick auf die Belange des Gläubigers nicht grob unbillig ist.",
+      "source": "https://www.gesetze-im-internet.de/bgb/__271a.html",
+      "reason": "Die Zahlung erst 75 Tage nach Rechnungszugang überschreitet die gesetzliche 60-Tage-Grenze und ist für den Logistiker grob unbillig.",
+      "findingCitations": [
+        "§ 308 Nr. 1a BGB, § 308 Nr. 1b BGB, § 271a Abs. 1 BGB, § 271a Abs. 2 BGB, § 271a Abs. 3 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-07",
+      "id": "d07-payment-t2",
+      "family": "excessive_payment_term",
+      "expectedType": "excessive_payment_term",
+      "labelNorm": "§ 271a Abs. 1 BGB",
+      "normText": "Eine Vereinbarung, nach der der Gläubiger die Erfüllung einer Entgeltforderung erst nach mehr als 60 Tagen nach Empfang der Gegenleistung verlangen kann, ist nur wirksam, wenn sie ausdrücklich getroffen und im Hinblick auf die Belange des Gläubigers nicht grob unbillig ist.",
+      "source": "https://www.gesetze-im-internet.de/bgb/__271a.html",
+      "reason": "Die Fälligkeit wird an die vollständige Abnahme und zusätzlich an eine 90-Tage-Frist geknüpft; die Entgeltforderung wird damit weit über 60 Tage hinaus gestundet.",
+      "findingCitations": [
+        "§ 308 Nr. 1a BGB, § 308 Nr. 1b BGB, § 271a Abs. 1 BGB, § 271a Abs. 2 BGB, § 271a Abs. 3 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-07",
+      "id": "d07-warranty-t1",
+      "family": "warranty_exclusion",
+      "expectedType": "warranty_exclusion",
+      "labelNorm": "§ 307 Abs. 2 Nr. 1 BGB",
+      "normText": "Eine unangemessene Benachteiligung ist im Zweifel anzunehmen, wenn eine Bestimmung mit wesentlichen Grundgedanken der gesetzlichen Regelung, von der abgewichen wird, nicht zu vereinbaren ist.",
+      "source": "https://www.gesetze-im-internet.de/bgb/__307.html",
+      "reason": "Der vollständige Ausschluss von Mängelansprüchen beseitigt die gesetzliche Mängelhaftung als wesentlichen Grundgedanken des Werkvertrags.",
+      "findingCitations": [
+        "§ 309 Nr. 8 lit. b aa BGB, § 309 Nr. 8 lit. b bb BGB, § 307 Abs. 1 S. 1 BGB, § 307 Abs. 2 Nr. 1 BGB, § 536d BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-07",
+      "id": "d07-warranty-t2",
+      "family": "warranty_exclusion",
+      "expectedType": "warranty_exclusion",
+      "labelNorm": "§ 307 Abs. 2 Nr. 1 BGB",
+      "normText": "Eine unangemessene Benachteiligung ist im Zweifel anzunehmen, wenn eine Bestimmung mit wesentlichen Grundgedanken der gesetzlichen Regelung, von der abgewichen wird, nicht zu vereinbaren ist.",
+      "source": "https://www.gesetze-im-internet.de/bgb/__307.html",
+      "reason": "Die Beschränkung auf Nacherfüllung ohne Recht zur Minderung oder zum Rücktritt bei Fehlschlagen beseitigt die gesetzlichen Sekundärrechte.",
+      "findingCitations": [
+        "§ 309 Nr. 8 lit. b aa BGB, § 309 Nr. 8 lit. b bb BGB, § 307 Abs. 1 S. 1 BGB, § 307 Abs. 2 Nr. 1 BGB, § 536d BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-07",
+      "id": "d07-penalty-t1",
+      "family": "penalty",
+      "expectedType": "penalty",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "normText": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+      "source": "https://www.gesetze-im-internet.de/bgb/__307.html",
+      "reason": "Eine Vertragsstrafe für den Zahlungsverzug des Kunden ist ohne Rücksicht auf den tatsächlichen Schaden auf den Zahlungsverzug zugeschnitten und benachteiligt den Kunden einseitig.",
+      "findingCitations": [
+        "§ 309 Nr. 6 BGB, § 309 Nr. 5 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-07",
+      "id": "d07-penalty-t2",
+      "family": "penalty",
+      "expectedType": "penalty",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "normText": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+      "source": "https://www.gesetze-im-internet.de/bgb/__307.html",
+      "reason": "Die Pönale für verspätete Abnahme ist ein typisierter Schadensersatz ohne Gegenbeweis und ohne Begrenzung und damit unangemessen.",
+      "findingCitations": [
+        "§ 309 Nr. 6 BGB, § 309 Nr. 5 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-07",
+      "id": "d07-change-t1",
+      "family": "unilateral_change",
+      "expectedType": "unilateral_change",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "normText": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+      "source": "https://www.gesetze-im-internet.de/bgb/__307.html",
+      "reason": "Ein jederzeitiges Änderungsrecht ohne Grund, Ankündigung oder Kündigungsmöglichkeit verschiebt das Vertragsgleichgewicht vollständig zulasten des Auftraggebers.",
+      "findingCitations": [
+        "§ 308 Nr. 4 BGB, § 308 Nr. 5 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-07",
+      "id": "d07-change-t2",
+      "family": "unilateral_change",
+      "expectedType": "unilateral_change",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "normText": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+      "source": "https://www.gesetze-im-internet.de/bgb/__307.html",
+      "reason": "Die Anpassung nach billigem Ermessen ohne Kündigungsrecht und ohne Zumutbarkeitsmaßstab ist eine einseitige Leistungsbestimmung.",
+      "findingCitations": [
+        "§ 308 Nr. 4 BGB, § 308 Nr. 5 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-08",
+      "id": "d08-renewal-t1",
+      "family": "auto_renewal",
+      "expectedType": "auto_renewal",
+      "labelNorm": "§ 309 Nr. 9 lit. b BGB",
+      "normText": "eine den anderen Vertragsteil bindende stillschweigende Verlängerung des Vertragsverhältnisses, es sei denn das Vertragsverhältnis wird nur auf unbestimmte Zeit verlängert und dem anderen Vertragsteil wird das Recht eingeräumt, das verlängerte Vertragsverhältnis jederzeit mit einer Frist von höchstens einem Monat zu kündigen,",
+      "source": "https://www.gesetze-im-internet.de/bgb/__309.html",
+      "reason": "Die automatische Verlängerung bindet den Kunden um zwölf Monate; ein jederzeitiges Kündigungsrecht nach der Verlängerung fehlt.",
+      "findingCitations": [
+        "§ 309 Nr. 9 lit. b BGB, § 307 Abs. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-08",
+      "id": "d08-renewal-t2",
+      "family": "auto_renewal",
+      "expectedType": "auto_renewal",
+      "labelNorm": "§ 309 Nr. 9 lit. b BGB",
+      "normText": "eine den anderen Vertragsteil bindende stillschweigende Verlängerung des Vertragsverhältnisses, es sei denn das Vertragsverhältnis wird nur auf unbestimmte Zeit verlängert und dem anderen Vertragsteil wird das Recht eingeräumt, das verlängerte Vertragsverhältnis jederzeit mit einer Frist von höchstens einem Monat zu kündigen,",
+      "source": "https://www.gesetze-im-internet.de/bgb/__309.html",
+      "reason": "Die Verlängerung um sechs Monate bei bloßem Nichtwiderspruch ist eine Bindung auf bestimmte Zeit ohne jederzeitiges Kündigungsrecht.",
+      "findingCitations": [
+        "§ 309 Nr. 9 lit. b BGB, § 307 Abs. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-08",
+      "id": "d08-notice-t1",
+      "family": "notice_period",
+      "expectedType": "notice_period",
+      "labelNorm": "§ 309 Nr. 9 lit. c BGB",
+      "normText": "eine zu Lasten des anderen Vertragsteils längere Kündigungsfrist als einen Monat vor Ablauf der zunächst vorgesehenen Vertragsdauer;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__309.html",
+      "reason": "Die Kündigungsfrist von sechs Monaten vor Ablauf der Mindestlaufzeit überschreitet die zulässige Höchstfrist.",
+      "findingCitations": [
+        "§ 309 Nr. 9 lit. c BGB, § 307 Abs. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-08",
+      "id": "d08-notice-t2",
+      "family": "notice_period",
+      "expectedType": "notice_period",
+      "labelNorm": "§ 309 Nr. 9 lit. c BGB",
+      "normText": "eine zu Lasten des anderen Vertragsteils längere Kündigungsfrist als einen Monat vor Ablauf der zunächst vorgesehenen Vertragsdauer;",
+      "source": "https://www.gesetze-im-internet.de/bgb/__309.html",
+      "reason": "Drei Monate zum Quartalsende sind länger als die gesetzliche Höchstfrist von einem Monat vor Ablauf der Vertragsdauer.",
+      "findingCitations": [
+        "§ 309 Nr. 9 lit. c BGB, § 307 Abs. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-08",
+      "id": "d08-integration-t1",
+      "family": "entire_agreement",
+      "expectedType": "entire_agreement",
+      "labelNorm": "§ 305b BGB",
+      "normText": "Individuelle Vertragsabreden haben Vorrang vor Allgemeinen Geschäftsbedingungen.",
+      "source": "https://www.gesetze-im-internet.de/bgb/__305b.html",
+      "reason": "Die Klausel macht individuelle Zusagen von einer schriftlichen Bestätigung abhängig und beseitigt damit den Vorrang der Individualabrede.",
+      "findingCitations": [
+        "§ 305b BGB, § 307 Abs. 1 BGB, § 309 Nr. 12 lit. b BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-08",
+      "id": "d08-integration-t2",
+      "family": "entire_agreement",
+      "expectedType": "entire_agreement",
+      "labelNorm": "§ 305b BGB",
+      "normText": "Individuelle Vertragsabreden haben Vorrang vor Allgemeinen Geschäftsbedingungen.",
+      "source": "https://www.gesetze-im-internet.de/bgb/__305b.html",
+      "reason": "Der Vertrag soll alle früheren Abreden ersetzen und individuelle Zusagen ausschließen; das widerspricht § 305b BGB.",
+      "findingCitations": [
+        "§ 305b BGB, § 307 Abs. 1 BGB, § 309 Nr. 12 lit. b BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-08",
+      "id": "d08-datagrant-t1",
+      "family": "data_grant",
+      "expectedType": "data_grant",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "normText": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+      "source": "https://www.gesetze-im-internet.de/bgb/__307.html",
+      "reason": "Die Einräumung sämtlicher Rechte an Reisedaten und Profilen ohne Zeit-, Zweck- oder Raumgrenze entzieht dem Kunden die Kontrolle über seine Daten vollständig.",
+      "findingCitations": [
+        "§ 307 Abs. 1 S. 1 BGB, § 307 Abs. 2 Nr. 1 BGB, § 31 Abs. 5 UrhG"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-08",
+      "id": "d08-datagrant-t2",
+      "family": "data_grant",
+      "expectedType": "data_grant",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "normText": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+      "source": "https://www.gesetze-im-internet.de/bgb/__307.html",
+      "reason": "Die unbegrenzte Nutzung von Reisefotos und Bewertungen für eigene Werbezwecke geht über den Vertragszweck hinaus und ist einseitig.",
+      "findingCitations": [
+        "§ 307 Abs. 1 S. 1 BGB, § 307 Abs. 2 Nr. 1 BGB, § 31 Abs. 5 UrhG"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-08",
+      "id": "d08-marketing-t1",
+      "family": "marketing_reference",
+      "expectedType": "marketing_reference",
+      "labelNorm": "Art. 6 Abs. 1 lit. a DSGVO",
+      "normText": "Die betroffene Person hat ihre Einwilligung zu der Verarbeitung der sie betreffenden personenbezogenen Daten für einen oder mehrere bestimmte Zwecke gegeben;",
+      "source": "https://dsgvo-gesetz.de/art-6-dsgvo/",
+      "reason": "Die Nennung als Referenzkunde ist Werbung mit personenbezogenen Daten; die Klausel erlaubt sie ohne Einwilligung und damit ohne Rechtsgrundlage.",
+      "findingCitations": [
+        "§ 307 Abs. 1, Abs. 2 Nr. 1 BGB, Art. 6 Abs. 1 lit. a DSGVO"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-08",
+      "id": "d08-marketing-t2",
+      "family": "marketing_reference",
+      "expectedType": "marketing_reference",
+      "labelNorm": "Art. 6 Abs. 1 lit. a DSGVO",
+      "normText": "Die betroffene Person hat ihre Einwilligung zu der Verarbeitung der sie betreffenden personenbezogenen Daten für einen oder mehrere bestimmte Zwecke gegeben;",
+      "source": "https://dsgvo-gesetz.de/art-6-dsgvo/",
+      "reason": "Die Werbenutzung wird mit einem Ausschluss des Widerrufs verbunden; Art. 7 Abs. 3 DSGVO verlangt die jederzeitige Widerruflichkeit.",
+      "findingCitations": [
+        "§ 307 Abs. 1, Abs. 2 Nr. 1 BGB, Art. 6 Abs. 1 lit. a DSGVO"
+      ],
+      "status": "agree"
+    }
+  ],
+  "pass": true
+}

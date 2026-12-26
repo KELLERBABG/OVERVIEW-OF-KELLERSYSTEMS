@@ -1,6 +1,7 @@
 #![feature(rustc_private)]
 #![feature(box_patterns)]
 
+extern crate rustc_ast;
 extern crate rustc_driver;
 extern crate rustc_hir;
 extern crate rustc_interface;
@@ -9,44 +10,16 @@ extern crate rustc_session;
 extern crate rustc_span;
 
 mod langaudit;
-#[cfg(feature = "lang-asm")]
-mod asm;
-#[cfg(feature = "lang-c")]
-mod c;
-#[cfg(feature = "lang-cpp")]
-mod cpp;
-#[cfg(feature = "lang-csharp")]
-mod csharp;
-#[cfg(feature = "lang-dart")]
-mod dart;
-#[cfg(feature = "lang-go")]
-mod go;
-#[cfg(feature = "lang-java")]
-mod java;
-#[cfg(feature = "lang-kotlin")]
-mod kotlin;
-#[cfg(feature = "lang-php")]
-mod php;
-#[cfg(feature = "lang-r")]
-mod r;
-#[cfg(feature = "lang-ruby")]
-mod ruby;
-#[cfg(feature = "lang-scala")]
-mod scala;
-#[cfg(feature = "lang-sql")]
-mod sql;
-#[cfg(feature = "lang-swift")]
-mod swift;
-#[cfg(feature = "lang-ts")]
-mod typescript;
-#[cfg(feature = "lang-zig")]
-mod zig;
-#[cfg(feature = "lang-lua")]
-mod lua;
 #[cfg(feature = "lang-bash")]
 mod bash;
-#[cfg(feature = "lang-powershell")]
-mod powershell;
+#[cfg(feature = "lang-c")]
+mod c;
+#[cfg(feature = "lang-lua")]
+mod lua;
+#[cfg(feature = "lang-sql")]
+mod sql;
+#[cfg(feature = "lang-ts")]
+mod typescript;
 mod cache;
 mod compiler;
 #[allow(dead_code)]
@@ -62,16 +35,18 @@ mod diagnostics;
 #[allow(dead_code)]
 #[path = "host_env.rs"]
 mod host_env;
-mod html_report;
 #[allow(dead_code)]
 mod path_state;
 mod pointer;
 mod provenance;
+mod qf_bv;
+#[cfg_attr(not(feature = "lang-python"), allow(dead_code))]
 mod python;
 mod reachability;
 mod report;
 mod reproduce;
 mod run_context;
+mod security;
 mod summary;
 mod testgen;
 mod types;
@@ -139,8 +114,8 @@ Options:
                            and undecided verdicts. Explicit flags below still win.
   --solver <NAME>          SMT solver backend: `z3` (default), `cvc5`, `bitwuzla`,
                            or `portfolio` (races all available solvers concurrently)
-  --python                 verify Python codebase directly (auto-detected if python files present)
-  --lang <NAME>            explicit language frontend target (`rust`, `python`, etc.)
+  --python                 verify Python codebase (requires --features lang-python)
+  --lang <NAME>            explicit language frontend target (`rust`, `c`, `sql`, `lua`, `bash`, etc.)
   --no-cache               use a private cold build rather than the dependency cache
   --verify-deps            also verify external dependencies (default: verify workspace only)
   --release                run verification in release profile mode (cargo --release)
@@ -148,6 +123,14 @@ Options:
   --strict-coverage        fail on unsupported/undecided checks, even if baselined
   --deny-warn              treat a WARN as a failure: an undecided verdict, or a
                            function whose dataflow lost path sensitivity
+  --assume-trait-contracts decide the null/alignment checks of a pointer a method
+                           of an `unsafe trait` returns from that trait's
+                           documented contract. An assumption, not a proof: every
+                           use is reported and counted as assumed
+  --deny-assumptions       fail the gate when any assertion was decided by such an
+                           assumed contract
+  --high-signal-only       gate only on high-signal FAILs (ignore guard-limited and
+                           widening-limited findings at exit-code time)
   --only <PATTERN>         report and gate only findings whose `crate::function`
                            contains PATTERN. The summary says `scope: partial`, because
                            a narrowed run is not a statement about the whole crate.
@@ -165,7 +148,6 @@ Options:
   --baseline <FILE>        report findings in FILE but do not fail on them
   --write-baseline <FILE>  record the current findings in FILE and exit 0
   --sarif <FILE>           also write a SARIF 2.1.0 log of the gated findings
-  --html <FILE>            write an interactive HTML verification dashboard
   --error-format <FORMAT>  compiler diagnostics format: `human` (default) or `json`
   --json                   print the summary (counts and findings) as JSON
   --quiet                  print findings and the verdict, not progress
@@ -464,8 +446,16 @@ pub fn parse_args_with_base(args: &[String], base: VerifyOptions) -> Result<Invo
         index += 1;
         match *argument {
             "--watch" => options.watch = true,
+            "--lib" => options.target_lib = true,
+            "--bin" => {
+                let name = take_value(&rest, &mut index, "--bin")?;
+                options.target_bins.push(name.to_string());
+            }
             "--deny-warn" => options.deny_warn = true,
+            "--high-signal-only" => options.high_signal_only = true,
             "--strict-coverage" => options.strict_coverage = true,
+            "--assume-trait-contracts" => options.assume_trait_contracts = true,
+            "--deny-assumptions" => options.deny_assumptions = true,
             // A named contract rather than two flags a reader has to look up. The
             // flags that follow can still tighten or loosen it, so a profile is a
             // starting point and not a mode that ignores what was typed next to it.
@@ -531,9 +521,6 @@ pub fn parse_args_with_base(args: &[String], base: VerifyOptions) -> Result<Invo
             "--version" | "-V" => return Ok(Invocation::Version),
             "--sarif" => {
                 options.sarif = Some(PathBuf::from(take_value(&rest, &mut index, "--sarif")?))
-            }
-            "--html" => {
-                options.html = Some(PathBuf::from(take_value(&rest, &mut index, "--html")?))
             }
             "--error-format" => {
                 let val = take_value(&rest, &mut index, "--error-format")?;
@@ -607,7 +594,21 @@ fn take_value<'a>(rest: &[&'a str], index: &mut usize, flag: &str) -> Result<&'a
     Ok(value)
 }
 
+/// When this process started, so a worker can tell how much of `--run-timeout`
+/// is already gone. The worker cannot ask the parent — it is a separate process
+/// started by cargo — but it shares the deadline the cap describes.
+static PROCESS_START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+
+/// The instant this process started.
+pub fn process_start() -> std::time::Instant {
+    *PROCESS_START.get_or_init(std::time::Instant::now)
+}
+
 fn main() {
+    // Establish the run's origin before anything expensive happens: a worker's
+    // solver deadline is measured from here, and compiling the crate counts
+    // against `--run-timeout` just as solving does.
+    let _ = process_start();
     let args: Vec<String> = std::env::args().collect();
     let shared_report = Arc::new(Mutex::new(SharedReport::default()));
 
@@ -847,8 +848,16 @@ fn run_single_verify(options: &VerifyOptions) -> i32 {
             return crate::langaudit::run_audit(&lower, &current_dir, None);
         }
     }
+    #[cfg(feature = "lang-python")]
     if options.error_format.as_deref() == Some("python") || crate::python::detect_python_project(&current_dir) {
         return crate::python::run_python_verify(options, &current_dir);
+    }
+    #[cfg(not(feature = "lang-python"))]
+    if options.error_format.as_deref() == Some("python") {
+        eprintln!(
+            "[Keller-Pipeline] Python frontend is gated behind `--features lang-python` (currently below the 99% Proved Safe bar)."
+        );
+        return EXIT_USAGE;
     }
     if !options.quiet && !options.json {
         println!("[Keller-Pipeline] Initiating Automated Verification Infrastructure...");
@@ -906,6 +915,28 @@ fn run_single_verify(options: &VerifyOptions) -> i32 {
         .env_remove("RUSTC_WRAPPER")
         .env("RUSTC_WORKSPACE_WRAPPER", &run.wrapper)
         .env("KELLER_OUTPUT_WORKER", "1");
+
+    // Encode MIR in upstream dependency `.rmeta` files so cross-crate calls
+    // (e.g. `bytes::BytesMut::len`, `winnow::Offset::offset_from`, `smallvec::SmallVec::len`)
+    // have MIR available for return-value and mod-set summaries.
+    {
+        let mut flags: Vec<String> = if let Ok(encoded) = std::env::var("CARGO_ENCODED_RUSTFLAGS") {
+            if encoded.is_empty() {
+                Vec::new()
+            } else {
+                encoded.split('\x1f').map(str::to_string).collect()
+            }
+        } else if let Ok(raw) = std::env::var("RUSTFLAGS") {
+            raw.split_whitespace().map(str::to_string).collect()
+        } else {
+            Vec::new()
+        };
+        if !flags.iter().any(|f| f.contains("always-encode-mir")) {
+            flags.push("-Z".to_string());
+            flags.push("always-encode-mir=yes".to_string());
+        }
+        cargo.env("CARGO_ENCODED_RUSTFLAGS", flags.join("\x1f"));
+    }
 
     // Ensure the toolchain bin and Z3 bin are on PATH so that
     // RUSTC_WORKSPACE_WRAPPER can locate rustc_driver.dll and libz3.dll at process startup on Windows.
@@ -977,8 +1008,21 @@ fn run_single_verify(options: &VerifyOptions) -> i32 {
         cargo.arg("--release");
         cargo.env("KELLER_RELEASE", "1");
     }
+    if options.target_lib {
+        cargo.arg("--lib");
+    }
+    for bin_name in &options.target_bins {
+        cargo.arg("--bin").arg(bin_name);
+    }
     if let Some(ms) = options.solver_timeout_ms {
         cargo.env("KELLER_SOLVER_TIMEOUT_MS", ms.to_string());
+    }
+    // The decision itself is made inside the wrapper, which is another process, so
+    // the flag travels as an environment variable like the solver budget does. A
+    // run that did not ask for it leaves the variable unset, which is also what a
+    // cached verdict from an unconditional run was keyed on.
+    if options.assume_trait_contracts {
+        cargo.env("KELLER_ASSUME_TRAIT_CONTRACTS", "1");
     }
     // The per-verdict lines are printed by the workers, so the listing cap has to
     // reach them; the merge applies the same cap to the summary.
@@ -1002,6 +1046,13 @@ fn run_single_verify(options: &VerifyOptions) -> i32 {
             s => Some(std::time::Duration::from_secs(s)),
         },
     };
+
+    if let Some(cap) = cap {
+        // The workers cannot see the cap, but they can honour it: a worker that
+        // knows the deadline stops asking the solver before the parent has to
+        // kill the whole process tree.
+        cargo.env("KELLER_RUN_TIMEOUT_SECONDS", cap.as_secs().to_string());
+    }
 
     let build_started = std::time::Instant::now();
     // POSIX: a process group of its own, so the kill below reaches the wrappers
@@ -1142,20 +1193,6 @@ fn run_single_verify(options: &VerifyOptions) -> i32 {
             return EXIT_SETUP;
         }
     }
-    // Interactive HTML verification dashboard
-    let _ =
-        crate::html_report::write_html_report(&run.root.join("report.html"), &outcome, &options);
-    if let Some(path) = &options.html {
-        if let Err(err) = crate::html_report::write_html_report(path, &outcome, &options) {
-            eprintln!("[Keller-Pipeline] Could not write HTML report: {err}");
-            return EXIT_SETUP;
-        } else if !options.quiet && !options.json {
-            println!(
-                "[Keller-Pipeline] Interactive HTML dashboard generated at '{}'.",
-                path.display()
-            );
-        }
-    }
     // Compiler-style diagnostic stream annotations
     if options.error_format.as_deref() == Some("json") {
         crate::diagnostics::emit_json_diagnostics(&outcome.gated);
@@ -1207,6 +1244,21 @@ fn run_single_verify(options: &VerifyOptions) -> i32 {
         eprintln!(
             "[Keller-Pipeline] Strict coverage failed: {} assertions have no verdict.",
             outcome.coverage.totals.without_verdict
+        );
+        return EXIT_GATE;
+    }
+    // The escape hatch has to close as well as open: a project that adopted
+    // `--assume-trait-contracts` to read its own gaps needs a way to keep those
+    // assumptions out of the verdict.
+    if options.deny_assumptions && outcome.coverage.totals.assumed_assertions > 0 {
+        eprintln!(
+            "[Keller-Pipeline] --deny-assumptions: {} assertion(s) were decided by an assumed `unsafe trait` contract{}.",
+            outcome.coverage.totals.assumed_assertions,
+            if outcome.coverage.totals.assumed_kinds.is_empty() {
+                String::new()
+            } else {
+                format!(" [{}]", outcome.coverage.totals.assumed_kinds.join(", "))
+            }
         );
         return EXIT_GATE;
     }
@@ -1490,6 +1542,8 @@ mod tests {
             "verify",
             "--watch",
             "--deny-warn",
+            "--assume-trait-contracts",
+            "--deny-assumptions",
             "--no-cache",
             "--verify-deps",
             "--release",
@@ -1503,8 +1557,6 @@ mod tests {
             "90",
             "--sarif",
             "out.sarif",
-            "--html",
-            "out.html",
             "--error-format",
             "json",
             "--baseline",
@@ -1512,6 +1564,8 @@ mod tests {
         ]);
         assert!(options.watch);
         assert!(options.deny_warn);
+        assert!(options.assume_trait_contracts);
+        assert!(options.deny_assumptions);
         assert!(options.no_cache);
         assert!(options.verify_deps);
         assert!(options.release);
@@ -1521,10 +1575,44 @@ mod tests {
         assert_eq!(options.solver_timeout_ms, Some(250));
         assert_eq!(options.run_timeout_seconds, Some(90));
         assert_eq!(options.sarif, Some(PathBuf::from("out.sarif")));
-        assert_eq!(options.html, Some(PathBuf::from("out.html")));
         assert_eq!(options.error_format, Some("json".to_string()));
         assert_eq!(options.baseline, Some(PathBuf::from("base.json")));
         assert_eq!(options.write_baseline, None);
+    }
+
+    #[test]
+    fn assuming_trait_contracts_is_off_unless_asked_for() {
+        // The pair is the whole safety story of the flag: a run that did not ask
+        // for the assumption must not make one, and a run that did must be able to
+        // ask for the gate to reject it. Either defaulting to true would decide
+        // obligations on a contract nobody opted into.
+        let silent = options(&["keller-verify", "keller", "verify"]);
+        assert!(!silent.assume_trait_contracts);
+        assert!(!silent.deny_assumptions);
+
+        let assuming = options(&[
+            "keller-verify",
+            "keller",
+            "verify",
+            "--assume-trait-contracts",
+        ]);
+        assert!(assuming.assume_trait_contracts);
+        assert!(
+            !assuming.deny_assumptions,
+            "asking to assume must not also ask to deny"
+        );
+
+        let strict = options(&[
+            "keller-verify",
+            "keller",
+            "verify",
+            "--deny-assumptions",
+        ]);
+        assert!(strict.deny_assumptions);
+        assert!(
+            !strict.assume_trait_contracts,
+            "denying assumptions is not a request to make them"
+        );
     }
 
     #[test]

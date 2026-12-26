@@ -33,7 +33,7 @@ if (!section) {
 }
 
 const date = (/—\s*(\d{4}-\d{2}-\d{2})/.exec(heading[0]) || [])[1];
-const header = `## BauLens v${version}${date ? ` — ${date}` : ""}
+const header = `## BauVisier v${version}${date ? ` — ${date}` : ""}
 
 Deterministic DACH building-code pre-check engine. Pre-check only; not legal advice.
 

@@ -58,7 +58,7 @@ import { runChecks } from "./engine.js";
 import { generateMarkdownReport } from "./report.js";
 import { getRuleById, ALL_RULES, EXTRA_RULES } from "./rules/index.js";
 import { generateComplianceRepairs } from "./repair.js";
-import { exportBcfCollection } from "./bcf.js";
+import { exportBcfCollection, buildBcfArchive } from "./bcf.js";
 import { generateXBauXml, generateAbweichungsPaket } from "./xbau.js";
 import { getStatuteByQuery } from "./statutes.js";
 import { PROFILES } from "./profiles.js";
@@ -220,6 +220,9 @@ function check(params = {}) {
   }
   if (params.bcf) {
     result.bcf = exportBcfCollection(findings);
+    /* Das Archiv als Base64, damit der Desktop-Shell echte .bcfzip-Bytes
+       schreiben kann; die JSON-Sammlung bleibt für die Anzeige. */
+    result.bcfArchiveBase64 = buildBcfArchive(findings).toString("base64");
   }
   if (params.xbau) {
     result.xbau = generateXBauXml(spec, run);
@@ -322,14 +325,44 @@ function deriveModelFromSpec(spec = {}) {
 }
 
 /**
+ * Merges the values the user entered in the workspace into an ingested spec.
+ *
+ * A DXF carries geometry, not height or storeys, and an IFC often carries no
+ * plot area - those fields have to come from the project data the user is
+ * looking at. Only values that are actually present override; an empty field
+ * must not erase what the plan said.
+ */
+function mergeOverrides(spec, overrides) {
+  if (!overrides || typeof overrides !== "object" || Array.isArray(overrides)) return spec;
+
+  const merge = (base, extra) => {
+    const out = base && typeof base === "object" && !Array.isArray(base) ? { ...base } : {};
+    for (const [key, value] of Object.entries(extra)) {
+      if (value === null || value === undefined || value === "") continue;
+      if (typeof value === "object" && !Array.isArray(value)) {
+        out[key] = merge(out[key], value);
+      } else if (typeof value === "number" && Number.isFinite(value)) {
+        out[key] = value;
+      } else if (typeof value === "string" && value.trim()) {
+        out[key] = value.trim();
+      }
+    }
+    return out;
+  };
+
+  return merge(spec, overrides);
+}
+
+/**
  * Reads one plan file, ingests it, and runs the check on the resulting spec.
  */
 function checkFile(params = {}) {
   const targetPath = params.path ?? params.file;
   const { filePath, ingested } = readSpec(targetPath);
 
-  const result = check({ repair: true, ...params, spec: ingested.spec });
-  const model = deriveModelFromSpec(ingested.spec);
+  const spec = mergeOverrides(ingested.spec, params.overrides);
+  const result = check({ repair: true, ...params, spec });
+  const model = deriveModelFromSpec(spec);
 
   return {
     path: filePath,
@@ -338,7 +371,7 @@ function checkFile(params = {}) {
     model,
     project: ingested.project,
     notes: ingested.notes,
-    spec: ingested.spec,
+    spec,
     ...result,
   };
 }

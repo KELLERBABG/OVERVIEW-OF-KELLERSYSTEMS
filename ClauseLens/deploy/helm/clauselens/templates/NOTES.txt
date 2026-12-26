@@ -1,0 +1,13 @@
+ClauseLens {{ .Chart.AppVersion }} deployed as {{ include "clauselens.fullname" . }}.
+
+1. Create the offline licence secret before rollout:
+   kubectl -n {{ .Release.Namespace }} create secret generic {{ .Values.licence.existingSecret }} \
+     --from-file={{ .Values.licence.fileName }}=./clauselens.lic
+
+2. Verify egress is blocked:
+   kubectl -n {{ .Release.Namespace }} get networkpolicy {{ include "clauselens.fullname" . }}-default-deny
+
+3. The LLM layer is {{ if .Values.config.llmUrl }}ENABLED ({{ .Values.config.llmUrl }}){{ else }}OFF{{ end }}.
+   A pure symbolic deployment needs no model and no outbound network.
+
+4. Point the Word Add-in task pane at the in-cluster service or your ingress.

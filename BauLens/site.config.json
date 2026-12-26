@@ -1,12 +1,11 @@
 {
   "product": {
-    "name": "BauLens",
+    "name": "BauVisier",
     "vendor": "Keller Systems",
-    "version": "0.10.0",
+    "version": "0.10.1",
     "siteUrl": "https://lens.kellersystems.dev/",
     "repoUrl": "https://github.com/KELLERBABG/BauLens"
   },
-
   "billing": {
     "provider": "Polar",
     "providerLegalName": "Polar Software Inc.",
@@ -18,10 +17,9 @@
     "locale": "de-DE",
     "interval": "month",
     "taxBehavior": "inclusive",
-    "pricesNote": "Alle Preise in Euro. Die Umsatzsteuer ist im Preis enthalten; die Berechnung erfolgt im Checkout anhand deiner Rechnungsadresse. Polar tritt als Merchant of Record als Verkäufer auf. Die Checkout-Verweise werden hier eingetragen, sobald die Produkte in Polar angelegt sind — bis dahin führt jeder Kauf-Button in den Download-Hub, wo die Desktop-App 14 Tage lang kostenlos getestet werden kann.",
+    "pricesNote": "Alle Preise in Euro. Die Umsatzsteuer ist im Preis enthalten; die Berechnung erfolgt im Checkout anhand Ihrer Rechnungsadresse. Polar tritt als Merchant of Record als Verkäufer auf. Die Preise auf dieser Seite sind in Euro; im Checkout wird je nach Region in USD abgerechnet, verbindlich ist der dort angezeigte Betrag. Bei Professional und Team wählen Sie im Checkout zwischen Monats- und Jahresabo. Der Starter-Projekt-Pass ist noch nicht im Verkauf — sein Button führt in den Download-Hub, wo die Desktop-App 14 Tage lang kostenlos getestet werden kann.",
     "trialDays": 14
   },
-
   "legal": {
     "providerName": "Lukas Negenborn",
     "providerTradingAs": "Aureal Watermark Software Development",
@@ -31,6 +29,7 @@
     "providerCity": "Fellbach",
     "providerCountry": "Deutschland",
     "email": "info@kellersystems.dev",
+    "phone": "",
     "vatNote": "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet (Kleinunternehmerregelung). Beim Vertrieb über Polar als Merchant of Record tritt Polar als Wiederverkäufer und Steuerschuldner auf.",
     "hosting": {
       "name": "Cloudflare Pages",
@@ -40,14 +39,13 @@
     },
     "withdrawalGuaranteeDays": 14
   },
-
   "downloads": {
-    "releaseBaseUrl": "https://github.com/KELLERBABG/BauLens/releases/download/v{version}",
-    "releasesUrl": "https://github.com/KELLERBABG/BauLens/releases/latest",
+    "releaseBaseUrl": "https://github.com/KELLERBABG/baulens-release/releases/download/v{version}",
+    "releasesUrl": "https://github.com/KELLERBABG/baulens-release/releases/latest",
     "checksumFile": "SHA256SUMS.txt",
-    "intro": "BauLens ist eine lokale Anwendung. Der Installer prüft nichts im Netz nach, ruft keine Telemetrie ab und braucht keine Anmeldung.",
+    "intro": "BauVisier ist eine lokale Anwendung. Der Installer prüft nichts im Netz nach, ruft keine Telemetrie ab und braucht keine Anmeldung.",
     "privateNote": "100 Prozent lokale Datenverarbeitung — kein Byte verlässt Ihr Büro. Plandaten, IFC-Modelle und Dossiers bleiben auf dem Arbeitsplatz.",
-    "signatureNote": "Die Windows- und macOS-Pakete sind mit einem Entwicklerzertifikat signiert. Beim ersten Start kann SmartScreen oder Gatekeeper warnen, solange das Zertifikat noch kein Reputationsprofil aufgebaut hat; die Prüfsumme unten ist der Beleg, dass die Datei unverändert angekommen ist.",
+    "signatureNote": "Die Pakete sind derzeit nicht mit einem Code-Signaturzertifikat signiert; Windows SmartScreen und macOS Gatekeeper warnen beim ersten Start deshalb. Die SHA-256-Prüfsumme ist der Beleg, dass die Datei unverändert angekommen ist.",
     "checksumNote": "Zu jeder Veröffentlichung liegt eine SHA256SUMS.txt neben den Installationsdateien. Prüfen unter Windows: certutil -hashfile <Datei> SHA256; unter macOS und Linux: shasum -a 256 <Datei>.",
     "artifacts": [
       {
@@ -55,7 +53,7 @@
         "platform": "windows",
         "kind": "installer",
         "label": "Windows 10/11 — Installer",
-        "file": "BauLens_{version}_x64-setup.exe",
+        "file": "BauVisier_{version}_x64-setup.exe",
         "detail": "NSIS-Installer, 64-Bit, Installation für alle Benutzer, Deutsch und Englisch.",
         "primary": true
       },
@@ -64,7 +62,7 @@
         "platform": "macos",
         "kind": "installer",
         "label": "macOS — Apple Silicon & Intel",
-        "file": "BauLens_{version}_universal.dmg",
+        "file": "BauVisier_{version}_universal.dmg",
         "detail": "Universelles Datenträgerabbild für Apple Silicon (M-Serie) und Intel-Macs.",
         "primary": true
       },
@@ -73,7 +71,7 @@
         "platform": "linux",
         "kind": "installer",
         "label": "Linux — AppImage",
-        "file": "BauLens_{version}_amd64.AppImage",
+        "file": "BauVisier_{version}_amd64.AppImage",
         "detail": "Ohne Installation startbar (chmod +x und ausführen), 64-Bit x86-64.",
         "primary": true
       },
@@ -82,7 +80,7 @@
         "platform": "linux",
         "kind": "installer",
         "label": "Linux — Debian/Ubuntu",
-        "file": "BauLens_{version}_amd64.deb",
+        "file": "BauVisier_{version}_amd64.deb",
         "detail": "Debian-Paket für Debian, Ubuntu und Derivate; benötigt WebKitGTK.",
         "primary": false
       },
@@ -91,7 +89,7 @@
         "platform": "windows",
         "kind": "cli",
         "label": "CLI — Windows x64",
-        "file": "baulens-windows-x64.exe",
+        "file": "bauvisier-windows-x64.exe",
         "detail": "Eigenständige Kommandozeilen-Engine ohne Node-Installation, für Server und CI/CD.",
         "primary": false
       },
@@ -100,7 +98,7 @@
         "platform": "linux",
         "kind": "cli",
         "label": "CLI — Linux x64",
-        "file": "baulens-linux-x64",
+        "file": "bauvisier-linux-x64",
         "detail": "Eigenständige Kommandozeilen-Engine ohne Node-Installation, für Server und CI/CD.",
         "primary": false
       },
@@ -109,7 +107,7 @@
         "platform": "macos",
         "kind": "cli",
         "label": "CLI — macOS arm64",
-        "file": "baulens-macos-arm64",
+        "file": "bauvisier-macos-arm64",
         "detail": "Eigenständige Kommandozeilen-Engine für Apple Silicon, für Server und CI/CD.",
         "primary": false
       },
@@ -118,13 +116,12 @@
         "platform": "any",
         "kind": "cli",
         "label": "Engine als Skript",
-        "file": "baulens.cjs",
+        "file": "bauvisier.cjs",
         "detail": "Die geprüfte Regel-Engine als einzelne Datei, läuft mit Node.js ab 18 auch ohne Installation.",
         "primary": false
       }
     ]
   },
-
   "tiers": [
     {
       "id": "starter",
@@ -136,7 +133,7 @@
       "perSeat": false,
       "audience": "Der risikolose Einstieg für Skeptiker: ein konkretes Bauvorhaben 30 Tage lang prüfen.",
       "checkoutUrl": null,
-      "cta": "Desktop-App laden",
+      "cta": "Projekt-Pass kaufen",
       "ctaHref": "downloads/",
       "ctaStyle": "ghost",
       "features": [
@@ -145,19 +142,29 @@
         "<strong>DIN-A4-Dossier</strong> mit Prüfsiegel",
         "XBau 2.3 XML für den Antrag"
       ],
-      "note": "Einmalzahlung, kein Abonnement. Ab dem zweiten Vorhaben rechnet sich Pro."
+      "note": "Einmalzahlung, kein Abonnement. Ab dem zweiten Vorhaben rechnet sich Pro.",
+      "benefitId": null,
+      "capabilities": {
+        "matrix": false,
+        "repair": false
+      },
+      "limits": {
+        "projects": 1,
+        "reruns": 10,
+        "seats": 1
+      }
     },
     {
       "id": "pro",
-      "name": "Pro Architekt",
+      "name": "Professional",
       "flag": "Für Einzelbüros",
       "price": 89,
       "priceUnit": "Monat",
       "annualPrice": 890,
       "perSeat": true,
       "audience": "Für freie Architektinnen und Architekten und Einzelplaner. Ein Arbeitsplatz.",
-      "checkoutUrl": null,
-      "cta": "Desktop-App laden",
+      "checkoutUrl": "https://buy.polar.sh/polar_cl_zxJv0lZCCEAsuJ8hwBV0nzZYsCm1yDSOosG5Z0jxTWq",
+      "cta": "Pro abonnieren",
       "ctaHref": "downloads/",
       "ctaStyle": "primary",
       "features": [
@@ -166,37 +173,82 @@
         "Compliance-Repair-Engine mit Heilungsvorschlägen",
         "Alle 34 DACH-Regelprofile, 1 Arbeitsplatz"
       ],
-      "note": "Monatlich kündbar. Jahreszahlung 890 € — zwei Monate geschenkt."
+      "note": "Monats- oder Jahresabo, im Checkout wählbar. Monatlich kündbar, Jahreszahlung 890 € — zwei Monate geschenkt.",
+      "benefitId": "e166a604-9be4-435f-9286-75f1929adb10",
+      "capabilities": {
+        "matrix": false,
+        "repair": true
+      },
+      "limits": {
+        "projects": null,
+        "reruns": null,
+        "seats": 1
+      }
     },
     {
       "id": "buero",
-      "name": "Büro / Kanzlei",
+      "name": "Team",
       "flag": "Für Planungsbüros",
       "price": 199,
       "priceUnit": "Monat",
       "annualPrice": 1990,
-      "perSeat": true,
+      "perSeat": false,
       "audience": "Für Planungsbüros und Teams. Drei Arbeitsplätze inklusive, weitere zubuchbar.",
-      "checkoutUrl": null,
-      "cta": "Desktop-App laden",
+      "checkoutUrl": "https://buy.polar.sh/polar_cl_8r7ViQYgIp22daNvdR1G0PqNEabWWnvacdtuB1nwHSj",
+      "cta": "Team abonnieren",
       "ctaHref": "downloads/",
       "ctaStyle": "ghost",
       "features": [
         "<strong>3 Arbeitsplätze</strong> inklusive (~66 € je Platz)",
         "Jeder weitere Arbeitsplatz +49 € / Monat",
-        "Firmenlogo und Kopfzeile im Dossier",
         "DACH-Quervergleich über alle 34 Profile"
       ],
-      "note": "Monatlich kündbar, Jahreszahlung 1.990 €. Weiterer Arbeitsplatz 49 € / Monat."
+      "note": "Monats- oder Jahresabo, im Checkout wählbar. Monatlich kündbar, Jahreszahlung 1.990 €. Weiterer Arbeitsplatz 49 € / Monat.",
+      "benefitId": "bf241c3b-dc58-4dc6-9deb-53fb9b2c6322",
+      "capabilities": {
+        "matrix": true,
+        "repair": true
+      },
+      "limits": {
+        "projects": null,
+        "reruns": null,
+        "seats": 3
+      }
+    },
+    {
+      "id": "team-seat",
+      "name": "Team — zusätzlicher Arbeitsplatz",
+      "hidden": true,
+      "flag": "Zusatzplatz",
+      "price": 49,
+      "priceUnit": "Monat",
+      "annualPrice": null,
+      "perSeat": false,
+      "audience": "Ein weiterer Arbeitsplatz für ein bestehendes Team-Abo.",
+      "checkoutUrl": "https://buy.polar.sh/polar_cl_Gtf4qDExK9brLmwbvbMMBnxsONYXInhDR5fDf2impnC",
+      "cta": "Zusatzplatz buchen",
+      "ctaHref": "pricing/",
+      "ctaStyle": "ghost",
+      "features": [],
+      "note": "Wird nicht als Tarifkarte ausgespielt; dient der Zuordnung des Polar-Produkts für weitere Arbeitsplätze.",
+      "benefitId": "d09c522b-4d98-4b08-aad3-705a7f160fc0",
+      "capabilities": {
+        "matrix": true,
+        "repair": true
+      },
+      "limits": {
+        "projects": null,
+        "reruns": null,
+        "seats": 1
+      }
     }
   ],
-
   "enterprise": {
     "name": "Serien- und Fertighaushersteller",
     "price": 1490,
     "priceUnit": "Monat",
     "audience": "Massenprüfung von Typen- und Kataloglisten, API-Zugang und BCF-Pipeline in die eigene BIM-Umgebung.",
     "cta": "Enterprise anfragen",
-    "ctaHref": "mailto:info@kellersystems.dev?subject=BauLens%20Enterprise-Anfrage"
+    "ctaHref": "mailto:info@kellersystems.dev?subject=BauVisier%20Enterprise-Anfrage"
   }
 }

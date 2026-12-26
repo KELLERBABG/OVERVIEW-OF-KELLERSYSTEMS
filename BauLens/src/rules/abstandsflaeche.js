@@ -1,6 +1,11 @@
 import { fmtNum, isNum } from "../util.js";
+import { berechneGebaeudeklasse } from "./gebaeudeklasse.js";
 
-export const DEFAULT_PARAMS = { factor: 0.5, minM: 3 };
+/* 0,4 H, mindestens 3 m ist die Regel der MBO 2016 (§ 6 Abs. 5) und der meisten
+   Landesordnungen. Profile, die davon abweichen, überschreiben `factor`/`minM`;
+   Mecklenburg-Vorpommern setzt zusätzlich feste Mindesttiefen je Gebäudeklasse
+   über `minByGk`. */
+export const DEFAULT_PARAMS = { factor: 0.4, minM: 3 };
 
 const SEITEN_LABEL = {
   norden: "Nordseite",
@@ -15,11 +20,14 @@ const SEITEN_LABEL = {
 
 export default {
   id: "abstandsflaeche",
-  para: "§6 Abs. 2 MBO",
-  title: "Abstandsflächen zu den Grundstücksgrenzen (H/2, mind. 3 m)",
+  para: "§ 6 Abs. 5 MBO",
+  title: "Abstandsflächen zu den Grundstücksgrenzen (0,4 H, mind. 3 m)",
   evaluate(spec, ctx = {}) {
-    const { factor = DEFAULT_PARAMS.factor, minM: MIN_ABSTAND_M = DEFAULT_PARAMS.minM } =
-      ctx.params ?? {};
+    const {
+      factor = DEFAULT_PARAMS.factor,
+      minM: MIN_ABSTAND_M = DEFAULT_PARAMS.minM,
+      minByGk = null,
+    } = ctx.params ?? {};
     const h = spec?.gebaeude?.hoehe_m;
     const grenz = spec?.grundstueck?.grenzabstaende;
 
@@ -29,7 +37,13 @@ export default {
         message: `Gebäudehöhe fehlt – erforderliche Abstandsfläche (H×${fmtNum(factor)}, mind. ${fmtNum(MIN_ABSTAND_M)} m) nicht bestimmbar.`,
       }];
     }
-    const erforderlich = Math.max(MIN_ABSTAND_M, h * factor);
+    /* Ein Profil kann die Mindesttiefe an die Gebäudeklasse binden (MV: 3 m für
+       GK 1–3, 4 m für GK 4, 5 m für GK 5). Ohne Höhe ist keine Klasse bestimmbar
+       – dann bleibt es bei der allgemeinen Mindesttiefe des Profils. */
+    const gebaeudeklasse = minByGk ? berechneGebaeudeklasse(spec) : null;
+    const minM =
+      minByGk && Number.isFinite(minByGk[gebaeudeklasse]) ? minByGk[gebaeudeklasse] : MIN_ABSTAND_M;
+    const erforderlich = Math.max(minM, h * factor);
 
     if (typeof grenz !== "object" || grenz === null || Array.isArray(grenz) || Object.keys(grenz).length === 0) {
       return [{
@@ -74,7 +88,7 @@ export default {
       if (ist + 1e-9 < erforderlich) {
         findings.push({
           status: "fail",
-          message: `${label}: Abstand ${fmtNum(ist)} m < erforderliche Abstandsfläche ${fmtNum(erforderlich)} m (H×${fmtNum(factor)} aus Höhe ${fmtNum(h)} m, mindestens ${fmtNum(MIN_ABSTAND_M)} m).`,
+          message: `${label}: Abstand ${fmtNum(ist)} m < erforderliche Abstandsfläche ${fmtNum(erforderlich)} m (H×${fmtNum(factor)} aus Höhe ${fmtNum(h)} m, mindestens ${fmtNum(minM)} m${gebaeudeklasse ? ` für GK ${gebaeudeklasse}` : ""}).`,
         });
       } else {
         okSeiten.push(`${label} ${fmtNum(ist)} m`);
@@ -85,7 +99,7 @@ export default {
     } else if (findings.length === 0) {
       findings.push({
         status: "ok",
-        message: `Alle ${geprueft} angegebenen Grenzabstände (${okSeiten.join(", ")}) >= erforderliche Abstandsfläche ${fmtNum(erforderlich)} m.`,
+        message: `Alle ${geprueft} angegebenen Grenzabstände (${okSeiten.join(", ")}) >= erforderliche Abstandsfläche ${fmtNum(erforderlich)} m${gebaeudeklasse ? ` (GK ${gebaeudeklasse})` : ""}.`,
       });
     }
     return findings;

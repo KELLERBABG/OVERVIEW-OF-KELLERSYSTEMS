@@ -5,17 +5,38 @@ import { ENGINE_LABEL } from "./version.js";
  * Generates an SVG vector CAD site plan for embedding into printable dossiers.
  */
 export function generateCadSvgPlan(data) {
-  const { nord = 4.0, sued = 4.0, ost = 4.0, west = 4.0, reqSetback = 3.0, isPass = true } = data;
+  const { nord = null, sued = null, ost = null, west = null, reqSetback = null, isPass = true } = data;
+  const values = [nord, sued, ost, west];
+
+  /* Ohne gemessene Abstände wird kein Plan gezeichnet. Ein Rechteck mit vier
+     angenommenen 4,0 m sähe aus wie eine Vermessung; die Tabelle daneben sagt
+     dann "nicht angegeben". */
+  if (!values.some((value) => Number.isFinite(Number(value)) && value !== null && value !== "")) {
+    return `
+  <svg width="480" height="120" viewBox="0 0 480 120" xmlns="http://www.w3.org/2000/svg" style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:6px; font-family:monospace;">
+    <text x="24" y="52" font-size="12" fill="#64748b" font-weight="bold">KEIN LAGEPLAN GEZEICHNET</text>
+    <text x="24" y="74" font-size="11" fill="#64748b">Für dieses Vorhaben sind keine Grenzabstände angegeben.</text>
+    <text x="24" y="92" font-size="11" fill="#64748b">Die Prüfung der Abstandsflächen steht in der Befundtabelle.</text>
+  </svg>`;
+  }
+
   const w = 480, h = 260;
   const padX = 35, padY = 25;
   const plotW = w - padX * 2;
   const plotH = h - padY * 2;
 
   const scale = 6.8;
-  const offN = Math.max(12, Math.min(plotH / 2 - 10, nord * scale));
-  const offS = Math.max(12, Math.min(plotH / 2 - 10, sued * scale));
-  const offW = Math.max(25, Math.min(plotW / 2 - 20, west * scale));
-  const offO = Math.max(25, Math.min(plotW / 2 - 20, ost * scale));
+  /* Fehlt eine Seite, wird sie als 0 gezeichnet und beschriftet - nicht als
+     angenommene 4,0 m. */
+  const num = (value) => (Number.isFinite(Number(value)) && value !== null && value !== "" ? Number(value) : null);
+  const n = num(nord);
+  const s = num(sued);
+  const o = num(ost);
+  const wst = num(west);
+  const offN = Math.max(12, Math.min(plotH / 2 - 10, (n ?? 0) * scale));
+  const offS = Math.max(12, Math.min(plotH / 2 - 10, (s ?? 0) * scale));
+  const offW = Math.max(25, Math.min(plotW / 2 - 20, (wst ?? 0) * scale));
+  const offO = Math.max(25, Math.min(plotW / 2 - 20, (o ?? 0) * scale));
 
   const bldgX = padX + offW;
   const bldgY = padY + offN;
@@ -46,11 +67,11 @@ export function generateCadSvgPlan(data) {
     <!-- Dimension arrows -->
     <!-- North -->
     <line x1="${bldgX + bldgW / 2}" y1="${padY}" x2="${bldgX + bldgW / 2}" y2="${bldgY}" stroke="${strokeColor}" stroke-width="1.5"/>
-    <text x="${bldgX + bldgW / 2 + 6}" y="${padY + offN / 2 + 4}" font-size="10" fill="${strokeColor}" font-weight="bold">N: ${nord.toFixed(2)}m (Soll: ${reqSetback.toFixed(2)}m)</text>
+    <text x="${bldgX + bldgW / 2 + 6}" y="${padY + offN / 2 + 4}" font-size="10" fill="${strokeColor}" font-weight="bold">N: ${n === null ? "nicht angegeben" : `${n.toFixed(2)}m`}${reqSetback === null ? "" : ` (Soll: ${Number(reqSetback).toFixed(2)}m)`}</text>
 
     <!-- South -->
     <line x1="${bldgX + bldgW / 2}" y1="${bldgY + bldgH}" x2="${bldgX + bldgW / 2}" y2="${padY + plotH}" stroke="${strokeColor}" stroke-width="1.5"/>
-    <text x="${bldgX + bldgW / 2 + 6}" y="${bldgY + bldgH + offS / 2 + 4}" font-size="10" fill="${strokeColor}" font-weight="bold">S: ${sued.toFixed(2)}m</text>
+    <text x="${bldgX + bldgW / 2 + 6}" y="${bldgY + bldgH + offS / 2 + 4}" font-size="10" fill="${strokeColor}" font-weight="bold">S: ${s === null ? "nicht angegeben" : `${s.toFixed(2)}m`}</text>
 
     <!-- Orientation -->
     <text x="${w - 30}" y="${padY + 16}" font-size="12" fill="#0369a1" font-weight="bold" text-anchor="middle">N ↑</text>
@@ -86,11 +107,12 @@ function canonicalise(value) {
 /**
  * Computes a deterministic SHA-256 verification hash for the report.
  */
-export function computeReportHash(spec, verdict) {
+export function computeReportHash(spec, verdict, findings = null) {
   const content = JSON.stringify({
     spec: canonicalise(spec) ?? {},
     verdict: verdict ?? null,
-    generator: "BauLens Core v0.3",
+    generator: ENGINE_LABEL,
+    findings: canonicalise(findings),
   });
   return createHash("sha256").update(content).digest("hex");
 }
@@ -102,15 +124,18 @@ export function generateDossierHtml(projectData, runResult, options = {}) {
   const {
     projekt = "Bauvorhaben Neubau",
     aktenzeichen = "BV-2026-" + Math.floor(100000 + Math.random() * 900000),
-    flurstueck = "Flur 4, Flurstück 108/2",
-    gemarkung = "Musterhausen",
-    entwurfsverfasser = "Architekturbüro Dipl.-Ing. Muster",
-    bauherr = "Projektentwicklung GmbH & Co. KG",
+    /* Fehlende Angaben bleiben leer. Erfundene Musterdaten ("Musterhausen",
+       "Flurstück 108/2") landeten im Kopf eines Dokuments, das der Nutzer bei
+       der Behörde einreicht - dort liest sich ein Platzhalter wie ein Faktum. */
+    flurstueck = "",
+    gemarkung = "",
+    entwurfsverfasser = "",
+    bauherr = "",
   } = projectData;
 
   const { verdict, counts, results, profile, municipality } = runResult;
   const dateStr = options.datum || new Date().toLocaleDateString("de-DE");
-  const hash = computeReportHash(projectData, verdict);
+  const hash = computeReportHash(projectData, verdict, results);
 
   const isPass = counts.fail === 0;
   const statusColor = isPass ? "#059669" : "#dc2626";
@@ -119,13 +144,14 @@ export function generateDossierHtml(projectData, runResult, options = {}) {
     ? (counts.warn === 0 ? "BESTANDEN (VOLLSTÄNDIG GENEHMIGUNGSFÄHIG)" : "MIT AUFLAGEN (BEFREIUNGSERFORDERNISSE)")
     : "NICHT BESTANDEN (MATERIELLE MÄNGEL)";
 
-  // SVG Plan
+  // SVG Plan - nur mit den Abständen, die in der Planung stehen.
+  const grenz = projectData.grundstueck?.grenzabstaende ?? {};
   const svgPlan = generateCadSvgPlan({
-    nord: projectData.grundstueck?.grenzabstaende?.norden ?? 4.0,
-    sued: projectData.grundstueck?.grenzabstaende?.sueden ?? 4.0,
-    ost: projectData.grundstueck?.grenzabstaende?.osten ?? 4.0,
-    west: projectData.grundstueck?.grenzabstaende?.westen ?? 4.0,
-    reqSetback: 3.5,
+    nord: grenz.norden ?? null,
+    sued: grenz.sueden ?? null,
+    ost: grenz.osten ?? null,
+    west: grenz.westen ?? null,
+    reqSetback: null,
     isPass,
   });
 
@@ -156,6 +182,19 @@ export function generateDossierHtml(projectData, runResult, options = {}) {
   const countryCode = profile?.country ?? "DE";
   const authorityName = profile?.authorityTitle ?? (countryCode === "AT" ? "Zuständige Baubehörde (Magistrat / Gemeinde)" : (countryCode === "CH" ? "Zuständiges Bauinspektorat" : "Untere Bauaufsichtsbehörde / Bauamt"));
   const flag = countryCode === "AT" ? "🇦🇹" : (countryCode === "CH" ? "🇨🇭" : "🇩🇪");
+
+  /* Nur Angaben, die wirklich vorliegen. Eine Zeile "Lage / Parzelle" mit
+     leerem Wert ist ehrlicher als ein erfundener Flurstücksbezug. */
+  const lage = [flurstueck, gemarkung ? `Gem. ${gemarkung}` : ""].filter(Boolean).join(", ");
+  const locationRow = lage
+    ? `<div class="meta-item"><span class="meta-label">Lage / Parzelle:</span> <span class="meta-val">${lage}</span></div>`
+    : "";
+  const verfasserRow = entwurfsverfasser
+    ? `<div class="meta-item"><span class="meta-label">Entwurfsverfasser:</span> <span class="meta-val">${entwurfsverfasser}</span></div>`
+    : "";
+  const bauherrRow = bauherr
+    ? `<div class="meta-item"><span class="meta-label">Bauherrschaft:</span> <span class="meta-val">${bauherr}</span></div>`
+    : "";
 
   return `<!DOCTYPE html>
 <html lang="de">
@@ -202,12 +241,12 @@ export function generateDossierHtml(projectData, runResult, options = {}) {
   <div class="meta-grid">
     <div>
       <div class="meta-item"><span class="meta-label">Bauvorhaben / Projekt:</span> <span class="meta-val">${projekt}</span></div>
-      <div class="meta-item"><span class="meta-label">Lage / Parzelle:</span> <span class="meta-val">${flurstueck}, Gem. ${gemarkung}</span></div>
+      ${locationRow}
       <div class="meta-item"><span class="meta-label">Rechtsbereich:</span> <span class="meta-val">${flag} ${profile?.name ?? 'DACH'} (${profile?.citationBase ?? 'Referenz'})</span></div>
     </div>
     <div>
-      <div class="meta-item"><span class="meta-label">Entwurfsverfasser:</span> <span class="meta-val">${entwurfsverfasser}</span></div>
-      <div class="meta-item"><span class="meta-label">Bauherrschaft:</span> <span class="meta-val">${bauherr}</span></div>
+      ${verfasserRow}
+      ${bauherrRow}
       <div class="meta-item"><span class="meta-label">Kommune / Satzungen:</span> <span class="meta-val">${municipality ? municipality.name + ' (Satzungen aktiv)' : (countryCode === 'CH' ? 'Gemeinde / BZO' : (countryCode === 'AT' ? 'Gemeinde / Bebauungsplan' : 'Standard'))}</span></div>
     </div>
   </div>

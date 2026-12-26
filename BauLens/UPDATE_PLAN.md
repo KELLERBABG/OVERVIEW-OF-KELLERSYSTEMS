@@ -1,7 +1,7 @@
-# BauLens - Strategischer Transformations- & Entwicklungsplan
+# BauVisier - Strategischer Transformations- & Entwicklungsplan
 **Dokumentversion:** 1.0.0
 **Datum:** 05. Oktober 2026
-**Ziel:** Transformation von BauLens in eine dedizierte Multi-Projekt-Desktop-Workstation (Architekten-Workhorse mit interaktivem 3D/2D-Modell) und Neuausrichtung der Webpraesenz (Interaktive Demo-Animation, nativer Downloads-Hub, Entfernung des unlimitierten Web-Studios).
+**Ziel:** Transformation von BauVisier in eine dedizierte Multi-Projekt-Desktop-Workstation (Architekten-Workhorse mit interaktivem 3D/2D-Modell) und Neuausrichtung der Webpraesenz (Interaktive Demo-Animation, nativer Downloads-Hub, Entfernung des unlimitierten Web-Studios).
 
 ---
 
@@ -12,7 +12,7 @@
    - Die Website bot bisher das vollwertige Pruefstudio frei zugaenglich an. Das untergraebt das kommerzielle Lizenzmodell (Pro / Buero) und vermittelt den Eindruck einer simplen Web-App statt einer hochperformanten Profi-Software.
    - Architekturbueros arbeiten mit vertraulichen Plaenen (IFC, DXF, XPlanung) und zoegern bei browserbasierten Tools (Sorge vor Cloud-Uploads, DSGVO-Bedenken).
 2. **Bruch beim Download & GitHub-Umweg:**
-   - Nutzer wurden bisher auf GitHub Releases verwiesen. Architekten und Baupruefer nutzen kein GitHub, suchen muehsam nach Installationsdateien und laden versehentlich CLI-Tools (baulens-windows-x64.exe) herunter, die sich per Doppelklick sofort wieder schliessen.
+   - Nutzer wurden bisher auf GitHub Releases verwiesen. Architekten und Baupruefer nutzen kein GitHub, suchen muehsam nach Installationsdateien und laden versehentlich CLI-Tools (bauvisier-windows-x64.exe) herunter, die sich per Doppelklick sofort wieder schliessen.
 3. **Fehlender Multi-Projekt-Workflow (VS Code-Prinzip):**
    - Ein Architekturbuero bearbeitet parallel 5 bis 20 Bauantraege gleichzeitig. Das bisherige Studio kann immer nur ein einziges Vorhaben betrachten. Es fehlt eine Projektuebersicht, ein Datei-Explorer und die Moeglichkeit, Ordner mit mehreren Projekten im Stapel zu ueberwachen und abzuarbeiten.
 4. **Statisches 3D/2D-Modell:**
@@ -39,7 +39,7 @@
 
 ### 2.1 Entfernung des offenen Web-Studios & CTA-Restrukturierung
 - **Entfernung aus der Navigation:** Alle Buttons Studio oeffnen, Studio starten, Kostenlos pruefen (Web) in index.html, pricing/index.html und den Navigationsleisten werden entfernt.
-- **Neuer Haupt-Call-to-Action:** **BauLens herunterladen** bzw. **Downloads**.
+- **Neuer Haupt-Call-to-Action:** **BauVisier herunterladen** bzw. **Downloads**.
 - **Weiterleitung / Deprecation:** studio.html wird aus dem Web-Deployment entfernt bzw. auf downloads/index.html umgeleitet, um ein Ausbluten von IP und unlizenzierte Nutzung zu verhindern.
 
 ### 2.2 Der neue Download-Hub (downloads/index.html)
@@ -86,7 +86,7 @@ Architekten arbeiten in zwei typischen Szenarien:
 - **Use Case:** Das Buero betreut 5 bis 15 aktive Bauantraege parallel (z. B. Neubau MFH, Sanierung Villa, Gewerbehalle).
 - **Workflow:** Klick auf Projektordner oeffnen (oder Menue Datei -> Ordner oeffnen...).
 - **Verhalten:**
-  - BauLens indiziert den ausgewaehlten Bueroordner rekursiv nach CAD- und Plandaten (.ifc, .dxf, .gml, .json, .bcf).
+  - BauVisier indiziert den ausgewaehlten Bueroordner rekursiv nach CAD- und Plandaten (.ifc, .dxf, .gml, .json, .bcf).
   - Jedes Unterverzeichnis wird als eigenstaendiges Projekt erkannt.
   - Die linke Explorer-Sidebar listet alle Bauvorhaben mit kompakter Status-Ampel auf.
 
@@ -155,7 +155,7 @@ Das aktuelle Modell ist auf eine feste 30-Grad-Isometrie fixiert. Architekten mu
 
 ### 6.1 Pain-Driven Messaging
 Architekturbueros und Generaluebernehmer kaufen Software nicht aus Neugier, sondern zur Risikovermeidung und Zeiteinsparung:
-> **"Eine einzige bauaufsichtliche Nachforderung kostet Sie 3 bis 6 Wochen Verzoegerung und tausende Euro Nacharbeit. BauLens prueft Ihren Entwurf deterministisch vorab - ab 49 Euro."**
+> **"Eine einzige bauaufsichtliche Nachforderung kostet Sie 3 bis 6 Wochen Verzoegerung und tausende Euro Nacharbeit. BauVisier prueft Ihren Entwurf deterministisch vorab - ab 49 Euro."**
 
 ### 6.2 Die 3 Saeulen des neuen Preismodells (100 Prozent in Euro)
 Die bisherige Bindung an 1.499 USD jaehrlich war eine unueberwindbare Vertrauenshuerde fuer Neukunden. Das neue Modell senkt das Einstiegsrisiko radikal und setzt auf Product-Led Growth:

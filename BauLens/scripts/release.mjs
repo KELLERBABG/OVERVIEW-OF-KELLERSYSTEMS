@@ -226,7 +226,7 @@ try {
   if (unexpected.length) die(`unexpected files staged: ${unexpected.join(", ")}`);
 
   execFileSync("git", ["commit", "-m", message], { stdio: "inherit" });
-  execFileSync("git", ["tag", "-a", tag, "-m", `BauLens ${version}`], { stdio: "inherit" });
+  execFileSync("git", ["tag", "-a", tag, "-m", `BauVisier ${version}`], { stdio: "inherit" });
 } catch (error) {
   die(`git step failed: ${error.message}`);
 }

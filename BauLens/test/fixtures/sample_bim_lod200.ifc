@@ -1,14 +1,14 @@
 ISO-10303-21;
 HEADER;
 FILE_DESCRIPTION(('ViewDefinition [CoordinationView_V2.0]'),'2;1');
-FILE_NAME('Wohnanlage_LOD200.ifc','2026-09-28T12:00:00',('Keller Systems Architecture'),('BauLens CAD Engine'),'IFC2X3','Revit 2026','Munich Architecture Team');
+FILE_NAME('Wohnanlage_LOD200.ifc','2026-09-28T12:00:00',('Keller Systems Architecture'),('BauVisier CAD Engine'),'IFC2X3','Revit 2026','Munich Architecture Team');
 FILE_SCHEMA(('IFC2X3'));
 ENDSEC;
 DATA;
 #1=IFCPROJECT('2fD4Xk1Wv9R8sL90PqR3tY',#2,'Neubau MFH Sendling',$,$,$,$,(#20),#30);
 #2=IFCOWNERHISTORY(#3,#4,$,.ADDED.,$,$,$,1710000000);
 #3=IFCPERSONANDORGANIZATION(#5,#6,$);
-#4=IFCAPPLICATION(#6,'2026','BauLens BIM','BL');
+#4=IFCAPPLICATION(#6,'2026','BauVisier BIM','BL');
 #5=IFCPERSON($,'Keller','Developer',$,$,$,$,$);
 #6=IFCORGANIZATION($,'Keller Systems Architektur',$,$,$);
 #10=IFCPOSTALADDRESS($,$,$,$,('Sendlinger Str. 44','80331 München','Bayern','Deutschland'),$,$,$);

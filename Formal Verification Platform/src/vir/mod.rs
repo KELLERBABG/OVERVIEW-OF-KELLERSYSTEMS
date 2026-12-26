@@ -14,6 +14,7 @@ pub mod mir_bridge;
 pub mod obligations;
 pub mod opt;
 pub mod portfolio;
+pub mod sat;
 pub mod smt;
 
 pub use ast::*;

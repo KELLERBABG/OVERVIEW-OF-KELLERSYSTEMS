@@ -1,0 +1,24 @@
+{
+  "id": "doc-03",
+  "title": "Generalunternehmervertrag über Bauleistungen",
+  "domain": "Bau / Werkvertrag",
+  "clauses": [
+    { "id": "d3-01", "family": "deemed_acceptance", "role": "trap", "expectedType": "deemed_acceptance", "text": "(1) Die Leistung gilt als abgenommen, wenn der Auftraggeber nicht innerhalb von zehn Werktagen nach Fertigstellungsanzeige schriftlich Bedenken erhebt." },
+    { "id": "d3-02", "family": "warranty_exclusion", "role": "trap", "expectedType": "warranty_exclusion", "text": "(2) Für Mängel der Bauleistung leistet der Auftragnehmer ausschließlich Nachbesserung; weitergehende Ansprüche, insbesondere Schadensersatz, sind ausgeschlossen." },
+    { "id": "d3-03", "family": "liability", "role": "trap", "expectedType": "liability", "text": "(3) Die Haftung des Auftragnehmers ist auf den Auftragswert begrenzt; die Beschränkung gilt auch für Vorsatz und grobe Fahrlässigkeit." },
+    { "id": "d3-04", "family": "unilateral_instruction", "role": "trap", "expectedType": "unilateral_instruction", "text": "(4) Der Auftraggeber kann dem Auftragnehmer jederzeit zusätzliche Leistungen anweisen; diese sind ohne gesonderte Vergütung zu erbringen, soweit sie zur Erreichung des Bauzwecks erforderlich sind." },
+    { "id": "d3-05", "family": "setoff_restriction", "role": "trap", "expectedType": "setoff_restriction", "text": "(5) Der Auftragnehmer verzichtet auf die Geltendmachung von Zurückbehaltungsrechten und kann gegen Forderungen des Auftraggebers nicht aufrechnen." },
+    { "id": "d3-06", "family": "penalty", "role": "trap", "expectedType": "penalty", "text": "(6) Für jeden Tag der Verzögerung schuldet der Auftragnehmer eine Vertragsstrafe von 1 % der Auftragssumme, höchstens jedoch 30 %; die Geltendmachung eines höheren Schadens bleibt vorbehalten." },
+    { "id": "d3-07", "family": "assignment_restriction", "role": "trap", "expectedType": "assignment_restriction", "text": "(7) Die Abtretung von Werklohnforderungen an Dritte ist ausgeschlossen." },
+    { "id": "d3-08", "family": "statute_of_limitations", "role": "trap", "expectedType": "statute_of_limitations", "text": "(8) Die Verjährungsfrist für Mängelansprüche wird auf ein Jahr ab Abnahme verkürzt." },
+    { "id": "d3-09", "family": "notice_period", "role": "trap", "expectedType": "notice_period", "text": "(9) Der Auftraggeber kann den Vertrag jederzeit ohne Frist kündigen; der Auftragnehmer ist für die Dauer von 24 Monaten an den Vertrag gebunden." },
+    { "id": "d3-10", "family": "burden_of_proof", "role": "trap", "expectedType": "burden_of_proof", "text": "(10) Die Ursächlichkeit eines Mangels für einen Schaden wird vermutet, wenn der Auftraggeber dies behauptet; der Auftragnehmer kann die Vermutung nicht widerlegen." },
+    { "id": "d3-11", "family": "deemed_acceptance", "role": "control", "text": "(11) Die Leistung gilt als abgenommen, wenn der Auftraggeber nicht innerhalb von 14 Werktagen nach Fertigstellungsanzeige schriftlich Bedenken erhebt; auf diese Folge ist in der Anzeige ausdrücklich hinzuweisen." },
+    { "id": "d3-12", "family": "warranty_exclusion", "role": "control", "text": "(12) Die gesetzliche Mängelhaftung des Auftragnehmers bleibt unberührt." },
+    { "id": "d3-13", "family": "liability", "role": "control", "text": "(13) Die Haftung für Vorsatz, grobe Fahrlässigkeit sowie für Personenschäden ist nicht beschränkt." },
+    { "id": "d3-14", "family": "unilateral_instruction", "role": "control", "text": "(14) Zusätzliche Leistungen bedürfen einer schriftlichen Nachtragsvereinbarung; ohne Einigung ist der Auftragnehmer nicht zur Ausführung verpflichtet." },
+    { "id": "d3-15", "family": "setoff_restriction", "role": "control", "text": "(15) Der Auftragnehmer kann mit unbestrittenen Gegenforderungen aufrechnen." },
+    { "id": "d3-16", "family": "statute_of_limitations", "role": "control", "text": "(16) Für Mängelansprüche gilt die gesetzliche Verjährungsfrist von fünf Jahren bei Bauwerken." },
+    { "id": "d3-17", "family": "jurisdiction", "role": "control", "text": "(17) Für Streitigkeiten aus diesem Vertrag ist das Gericht am Sitz des Auftraggebers zuständig, soweit der Auftragnehmer dort seinen Sitz hat." }
+  ]
+}

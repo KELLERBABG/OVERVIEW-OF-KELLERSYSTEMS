@@ -4,33 +4,33 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Verify a forensic report · Aureal Watermark Lexicon</title>
-  <meta name="description" content="Run verify-report with the same shared secret. Exit 0 means the body is unchanged; exit 1 means modified or wrong key. It does not prove authorship.">
+  <meta name="description" content="Run verify-report with the public key, or pin it with --public-key. Exit 0 means the signature is valid; it does not prove authorship.">
   <meta name="robots" content="index,follow">
-  <meta name="theme-color" content="#08040d">
+  <meta name="theme-color" content="#1c1d18">
   <link rel="canonical" href="https://aureal.kellersystems.dev/lexicon/verify-forensic-report">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Verify a forensic report · Aureal Watermark Lexicon">
-  <meta property="og:description" content="Run verify-report with the same shared secret. Exit 0 means the body is unchanged; exit 1 means modified or wrong key. It does not prove authorship.">
+  <meta property="og:description" content="Run verify-report with the public key, or pin it with --public-key. Exit 0 means the signature is valid; it does not prove authorship.">
   <meta property="og:url" content="https://aureal.kellersystems.dev/lexicon/verify-forensic-report">
   <meta property="og:image" content="https://aureal.kellersystems.dev/assets/icon.png">
   <meta name="twitter:card" content="summary">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <style>
 :root {
-  --bg: #08040d;
-  --surface: #12091f;
-  --surface-raised: #1a0f2b;
-  --border: #301a52;
-  --border-bright: #4b2a78;
-  --text: #f0f6fc;
-  --soft: #d8d2e6;
-  --muted: #a8a2b8;
-  --dim: #7c7490;
-  --purple: #8b5cf6;
-  --cyan: #38bdf8;
-  --emerald: #10b981;
-  --rose: #f43f5e;
-  --amber: #f59e0b;
+  --bg: #1c1d18;
+  --surface: #23241e;
+  --surface-raised: #2b2c25;
+  --border: rgba(243, 239, 230, 0.11);
+  --border-bright: rgba(243, 239, 230, 0.22);
+  --text: #f3efe6;
+  --soft: #e2ddd2;
+  --muted: #bdb7a9;
+  --dim: #969082;
+  --purple: #d8a556;
+  --cyan: #d8a556;
+  --emerald: #8fb888;
+  --rose: #c9826c;
+  --amber: #d8a556;
   --font: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
@@ -40,7 +40,7 @@ body {
   margin: 0;
   min-height: 100vh;
   background:
-    radial-gradient(ellipse at 50% -10%, rgba(139, 92, 246, 0.22), transparent 55%),
+    radial-gradient(ellipse at 50% -10%, rgba(216, 165, 86, 0.08), transparent 55%),
     var(--bg);
   color: var(--text);
   font-family: var(--font);
@@ -208,7 +208,7 @@ footer.site { border-top: 1px solid var(--border); padding: 28px 0 40px; color: 
 .entry h2 a { color: var(--text); text-decoration: none; }
 .entry h2 a:hover { color: var(--cyan); }
 .entry p { margin: 8px 0 0; color: var(--muted); font-size: 0.9rem; }
-.badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(139, 92, 246, 0.14); color: #c4b5fd; font-family: var(--mono); font-size: 0.66rem; vertical-align: middle; text-transform: uppercase; letter-spacing: 0.06em; }
+.badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(216, 165, 86, 0.12); color: var(--amber); font-family: var(--mono); font-size: 0.66rem; vertical-align: middle; text-transform: uppercase; letter-spacing: 0.06em; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 :focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
 @media (max-width: 720px) {
@@ -220,8 +220,8 @@ footer.site { border-top: 1px solid var(--border); padding: 28px 0 40px; color: 
   .cta-box { padding: 22px 18px; }
 }
 </style>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"How do I verify a forensic report?","description":"Run verify-report with the same shared secret. Exit 0 means the body is unchanged; exit 1 means modified or wrong key. It does not prove authorship.","dateModified":"2026-11-02","author":{"@type":"Organization","name":"Keller Systems"},"publisher":{"@type":"Organization","name":"Keller Systems"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://aureal.kellersystems.dev/lexicon/verify-forensic-report"}}</script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What if I lost the key?","acceptedAnswer":{"@type":"Answer","text":"You cannot verify the existing seal. You can regenerate a report with a new key, but that is a new seal, not a recovery of the old one. Keep the key with the verification record."}},{"@type":"Question","name":"Can I verify with the default key?","acceptedAnswer":{"@type":"Answer","text":"Yes, if the report was sealed with the default. That confirms the body matches the public constant, which anyone can reproduce; it is not evidence that a particular party produced the report."}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"How do I verify a forensic report?","description":"Run verify-report with the public key, or pin it with --public-key. Exit 0 means the signature is valid; it does not prove authorship.","dateModified":"2026-11-29","author":{"@type":"Organization","name":"Keller Systems"},"publisher":{"@type":"Organization","name":"Keller Systems"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://aureal.kellersystems.dev/lexicon/verify-forensic-report"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What if the signing machine is lost?","acceptedAnswer":{"@type":"Answer","text":"Existing reports still verify: verification needs only the report and the public key. New reports need a new key, and reports signed by the old key stay verifiable as long as you keep its public half."}},{"@type":"Question","name":"Can I verify a schema 1 report?","acceptedAnswer":{"@type":"Answer","text":"No. Schema 1 used a shared-secret HMAC with a public default, so it is rejected rather than presented as proof. Regenerate the report with a current build."}}]}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://aureal.kellersystems.dev/"},{"@type":"ListItem","position":2,"name":"Audio Watermarking Lexicon","item":"https://aureal.kellersystems.dev/lexicon/"},{"@type":"ListItem","position":3,"name":"Verify a forensic report","item":"https://aureal.kellersystems.dev/lexicon/verify-forensic-report"}]}</script>
 </head>
 <body>
@@ -236,7 +236,6 @@ footer.site { border-top: 1px solid var(--border); padding: 28px 0 40px; color: 
       <a href="/studio">Studio</a>
       <a href="/docs">Docs</a>
       <a href="/pricing">Pricing</a>
-      <a href="/verifier">Verifier</a>
       <a href="/lexicon/">Lexicon</a>
       <a class="nav-cta" href="/studio">Open Studio →</a>
     </nav>
@@ -253,26 +252,26 @@ footer.site { border-top: 1px solid var(--border); padding: 28px 0 40px; color: 
   <article>
     <span class="eyebrow">Forensics</span>
     <h1>How do I verify a forensic report?</h1>
-    <p class="lead">Run auralwatermark verify-report proof.json --key &lt;secret&gt;. It recomputes the HMAC over the report body and compares it in constant time. Exit code 0 means the seal matches; 1 means the report changed or the key is wrong. Verification needs the same shared secret that sealed the report, and it checks the report, not the authorship of the audio.</p>
+    <p class="lead">Run auralwatermark verify-report proof.json, optionally with --public-key pin.json. It recomputes the Ed25519 signature over the canonical report body using the public key embedded in the report; with a pin it also requires the signing key to match. Exit code 0 means the signature is valid; 1 means the report changed, was signed by a different key, or is a legacy HMAC-sealed schema 1 report. No secret is needed.</p>
     <div class="meta">
-      <span><strong>Technical basis:</strong> verify-report CLI; HMAC-SHA256; exit 0/1</span>
-      <span><strong>Reviewed:</strong> 2026-11-02</span>
+      <span><strong>Technical basis:</strong> verify-report CLI; Ed25519; exit 0/1</span>
+      <span><strong>Reviewed:</strong> 2026-11-29</span>
     </div>
 
     <h2>How Aureal handles it</h2>
-    <p>The verifier reads the JSON, reconstructs the canonical body with the signature removed, recomputes HMAC-SHA256 and compares the result. A single changed character in a covered field, or a different secret, produces exit 1. If the report predates the current canonicalisation or carries an unknown scheme, verification fails with an explicit reason instead of guessing. The seal covers the recorded file hashes, so they cannot be swapped without breaking it, but verification does not re-read the audio: check the file&#39;s SHA-256 and SHA-512 yourself if the evidence file matters.</p>
+    <p>The verifier reads the JSON, reconstructs the canonical body with the signature removed, and checks the Ed25519 signature with the public key the report carries. A single changed character in a covered field, or a substitution of the public key, produces exit 1; a pin additionally requires the signing key to be the one you trust. If the report predates schema 2, or carries an unknown scheme, verification fails with an explicit reason instead of guessing. The signature covers the recorded file hashes, so they cannot be swapped without breaking it, but verification does not re-read the audio: check the file&#39;s SHA-256 and SHA-512 yourself if the evidence file matters.</p>
 
     <h2>Common failure mode</h2>
     <div class="card trap">
       <blockquote>“A successful verify-report proves the audio is authentic and the report is conclusive.”</blockquote>
-      <p><strong>Why it fails:</strong> The command checks a shared-secret seal over the report body. It does not hash the audio file again, does not establish who ran the scan, and does not provide a trusted timestamp or chain of custody. Re-hash the evidence file and compare it with the recorded values before drawing any conclusion about the file.</p>
+      <p><strong>Why it fails:</strong> The command checks a signature over the report body. It does not hash the audio file again, does not establish who ran the scan, and does not provide a trusted timestamp or chain of custody. Re-hash the evidence file and compare it with the recorded values before drawing any conclusion about the file.</p>
     </div>
 
     <h2>Verified example</h2>
     <div class="card solution">
-      <pre><code id="example-verify-forensic-report">Verify the seal, then verify the evidence file independently:
-node aureal-watermark.cjs verify-report proof.json --key &quot;$AUREAL_SEAL_KEY&quot;
-# exit 0 = seal valid; 1 = modified or wrong key
+      <pre><code id="example-verify-forensic-report">Verify the signature, then verify the evidence file independently:
+node aureal-watermark.cjs verify-report proof.json --public-key pin.json
+# exit 0 = signature valid and signed by the pinned key; 1 = modified, forged or wrong key
 sha256sum evidence.mp3
 # compare with targetFile.hashes.sha256 in proof.json
 Use the JSON for the full SHA-512; the text certificate shortens it for display.</code></pre>
@@ -283,16 +282,16 @@ Use the JSON for the full SHA-512; the text certificate shortens it for display.
     <h2>Scope and limits</h2>
     <div class="card limits">
       <ul class="limits">
-        <li>Requires the same shared secret used to seal the report.</li>
-        <li>A valid seal does not establish authorship, ownership or scan time.</li>
+        <li>Needs no secret: the report carries its public key.</li>
+        <li>A valid signature does not establish authorship, ownership or scan time.</li>
         <li>The command does not re-hash the audio file; compare the recorded hashes yourself.</li>
-        <li>The public default key makes the seal reproducible by anyone.</li>
+        <li>Without a pin, a valid signature shows the report is self-consistent, not who produced it.</li>
       </ul>
     </div>
 
     <h2>Frequently asked questions</h2>
-    <details><summary>What if I lost the key?</summary><p>You cannot verify the existing seal. You can regenerate a report with a new key, but that is a new seal, not a recovery of the old one. Keep the key with the verification record.</p></details>
-    <details><summary>Can I verify with the default key?</summary><p>Yes, if the report was sealed with the default. That confirms the body matches the public constant, which anyone can reproduce; it is not evidence that a particular party produced the report.</p></details>
+    <details><summary>What if the signing machine is lost?</summary><p>Existing reports still verify: verification needs only the report and the public key. New reports need a new key, and reports signed by the old key stay verifiable as long as you keep its public half.</p></details>
+    <details><summary>Can I verify a schema 1 report?</summary><p>No. Schema 1 used a shared-secret HMAC with a public default, so it is rejected rather than presented as proof. Regenerate the report with a current build.</p></details>
 
     <section aria-labelledby="related">
       <h2 id="related">Related topics</h2>
@@ -317,13 +316,12 @@ Use the JSON for the full SHA-512; the text certificate shortens it for display.
       <a href="/studio">Studio</a>
       <a href="/pricing">Pricing</a>
       <a href="/docs">Docs</a>
-      <a href="/verifier">Verifier</a>
       <a href="/lexicon/">Lexicon</a>
-      <a href="https://kellersystems.dev/legal/" target="_blank" rel="noopener noreferrer">Terms</a>
-      <a href="https://kellersystems.dev/privacy/" target="_blank" rel="noopener noreferrer">Privacy</a>
+      <a href="/legal/terms">Terms</a>
+      <a href="/legal/privacy">Privacy</a>
       <a href="https://kellersystems.dev/impressum/" target="_blank" rel="noopener noreferrer">Imprint</a>
     </div>
-    <p class="disclaimer">A watermark match is not proof of authorship or ownership. Detection depends on source audio, codec and processing. © 2026 Keller Systems.</p>
+    <p class="disclaimer">A watermark match is not proof of authorship or ownership. Detection depends on source audio, codec and processing. © 2026 Aureal Watermark Software Development.</p>
   </div>
 </footer>
 

@@ -127,6 +127,10 @@ class PlacementProblem:
     #: ``"sequential"`` fuses the leftmost pair repeatedly. A better order is known to
     #: exist but no efficient construction was found, so this is a reproducible reference.
     fusion_order: str = "sequential"
+    #: Which QBER->key-fraction law ``key_fraction`` uses. ``"bitflip"`` is the legacy
+    #: ``qber = (1 - F) / 2`` model; ``"werner"`` is the exact Werner BBM92 law
+    #: ``qber = 2 (1 - F) / 3``; ``"six-state"`` is the Bell-diagonal hashing bound.
+    qber_model: str = "bitflip"
 
     def __post_init__(self):
         if self.end_b.position_km <= self.end_a.position_km:
@@ -350,7 +354,37 @@ def chain_quality(positions_km: list[float], problem: PlacementProblem,
     return _chain_from_positions(ordered, problem, t1_s, t2_s, memory_wait_s)
 
 
-def key_fraction(fidelity: float, problem: PlacementProblem) -> float:
+def werner_bbm92_key_fraction(fidelity: float, f_ec: float = 1.0) -> float:
+    """Exact asymptotic BBM92 secret-key fraction for a Werner state of fidelity F.
+
+    In a Werner state, lambda_1 = F and lambda_2 = lambda_3 = lambda_4 = (1 - F) / 3.
+    Both Z-basis and X-basis QBER equal lambda_3 + lambda_4 = 2 * (1 - F) / 3.
+    Zero-key cutoff at f_ec=1.0 is F* = 1 - 1.5 * 0.11002786 = 0.8349582.
+    """
+    from ..protocols.bb84 import binary_entropy
+
+    f = float(np.clip(fidelity, 0.25, 1.0))
+    qber = 2.0 * (1.0 - f) / 3.0
+    if qber >= 0.5:
+        return 0.0
+    fraction = 1.0 - (1.0 + float(f_ec)) * binary_entropy(qber)
+    return float(max(0.0, min(1.0, fraction)))
+
+
+def six_state_key_fraction(fidelity: float) -> float:
+    """Exact asymptotic Six-State / Bell-diagonal hashing bound 1 - H(lambda_1..4).
+
+    Exploits X-Z (Y-error) correlation in a Werner state; zero-key cutoff sits at
+    F* = 0.810710 (QBER* = 2*(1-F*)/3 = 0.126193).
+    """
+    f = float(np.clip(fidelity, 0.25, 1.0))
+    probs = [f, (1.0 - f) / 3.0, (1.0 - f) / 3.0, (1.0 - f) / 3.0]
+    shannon = -sum(p * np.log2(p) for p in probs if p > 0.0)
+    return float(max(0.0, min(1.0, 1.0 - shannon)))
+
+
+def key_fraction(fidelity: float, problem: PlacementProblem | None = None, *,
+                 qber_model: str | None = None) -> float:
     """Secret-key bits per delivered pair, for a pair of fidelity ``fidelity``.
 
     This is the standard BBM92/entanglement-based rate for a Werner pair, not a
@@ -380,6 +414,14 @@ def key_fraction(fidelity: float, problem: PlacementProblem) -> float:
     reasoning about the formula instead of evaluating it.)
     """
     from ..protocols.bb84 import binary_entropy
+
+    model = qber_model or getattr(problem, "qber_model", "bitflip")
+    if model == "werner":
+        return werner_bbm92_key_fraction(fidelity)
+    if model == "six-state":
+        return six_state_key_fraction(fidelity)
+    if model != "bitflip":
+        raise ValueError(f"qber_model must be 'bitflip', 'werner' or 'six-state', got {model!r}")
 
     f = float(np.clip(fidelity, 0.0, 1.0))
     qber = (1.0 - f) / 2.0
@@ -612,37 +654,56 @@ def best_placement(problem: PlacementProblem,
     # repeater), so the budget is compared against it directly.
     limit = n if max_repeaters is None else max_repeaters
 
-    # state[i][k] = frontier of (rate, fidelity, path of site indices) reaching
+    per_link_survival = 1.0
+    if t1_s > 0:
+        per_link_survival *= float(np.exp(-problem.t_swap_s / t1_s))
+    if t2_s > 0:
+        per_link_survival *= float(np.exp(-problem.t_swap_s / t2_s))
+
+    edge_rate: dict[tuple[int, int], float] = {}
+    edge_werner: dict[tuple[int, int], float] = {}
+    for i in range(n - 1):
+        for j in range(i + 1, n):
+            length = sites[j].position_km - sites[i].position_km
+            edge_rate[(i, j)] = elementary_link_rate(length, problem)
+            f_link = elementary_link_fidelity(length, problem)
+            w_link = float(np.clip((4.0 * f_link - 1.0) / 3.0, 0.0, 1.0))
+            edge_werner[(i, j)] = w_link * per_link_survival
+
+    # state[i][k] = frontier of (rate_or_bottleneck, fidelity_or_werner, path) reaching
     # site i having committed k intermediate repeaters.
     state: list[dict[int, list[tuple[float, float, list[int]]]]] = [
         {} for _ in range(n)
     ]
-    state[0][0] = [(0.0, 1.0, [0])]
+    state[0][0] = [(float("inf"), 1.0, [0])]
 
     for i in range(n - 1):
         if not state[i]:
             continue
         for used, frontier in list(state[i].items()):
-            for _, _, path in list(frontier):
+            for prefix_rate, prefix_werner, path in list(frontier):
                 for j in range(i + 1, n):
-                    candidate_path = path + [j]
-                    positions = [sites[p].position_km for p in candidate_path]
-                    # A partial chain is extended to the far endpoint before scoring, so
-                    # every state is evaluated as the completed route it would become.
-                    if j != n - 1:
-                        positions = positions + [problem.end_b.position_km]
-                    quality = _chain_from_positions(
-                        positions, problem, t1_s, t2_s, None)
-                    if quality.end_to_end_fidelity < problem.required_fidelity:
-                        continue
                     # The far endpoint is a terminus, not a repeater.
                     new_used = used if j == n - 1 else used + 1
                     if new_used > limit:
                         continue
-                    bucket = state[j].setdefault(new_used, [])
-                    _pareto_insert(bucket, quality.key_rate_hz,
-                                   quality.end_to_end_fidelity,
-                                   candidate_path, frontier_size)
+                    candidate_path = path + [j]
+                    if j == n - 1:
+                        positions = [sites[p].position_km for p in candidate_path]
+                        quality = _chain_from_positions(
+                            positions, problem, t1_s, t2_s, None)
+                        if quality.end_to_end_fidelity < problem.required_fidelity:
+                            continue
+                        bucket = state[j].setdefault(new_used, [])
+                        _pareto_insert(bucket, quality.key_rate_hz,
+                                       quality.end_to_end_fidelity,
+                                       candidate_path, frontier_size)
+                    else:
+                        new_rate = min(prefix_rate, edge_rate[(i, j)])
+                        new_werner = prefix_werner * edge_werner[(i, j)]
+                        bucket = state[j].setdefault(new_used, [])
+                        _pareto_insert(bucket, new_rate, new_werner,
+                                       candidate_path, frontier_size)
 
     if not state[n - 1]:
         return None
@@ -735,7 +796,7 @@ def robust_placement(problem: PlacementProblem,
 
     # A cheap prefilter on single spans in the worst scenario: it only rejects an edge
     # that cannot work on its own, so it never drops a span a completed chain needs.
-    worst = min(scenarios, key=lambda s: s.t1_s * s.t2_s)
+    worst = min(scenarios, key=lambda s: 1.0 / (1.0 / s.t1_s + 1.0 / s.t2_s))
     viable: set[tuple[int, int]] = set()
     for i in range(n):
         for j in range(i + 1, n):
@@ -745,38 +806,56 @@ def robust_placement(problem: PlacementProblem,
             if quality.end_to_end_fidelity >= problem.required_fidelity:
                 viable.add((i, j))
 
+    per_link_survival = 1.0
+    if worst.t1_s > 0:
+        per_link_survival *= float(np.exp(-problem.t_swap_s / worst.t1_s))
+    if worst.t2_s > 0:
+        per_link_survival *= float(np.exp(-problem.t_swap_s / worst.t2_s))
+
+    edge_rate: dict[tuple[int, int], float] = {}
+    edge_werner: dict[tuple[int, int], float] = {}
+    for i, j in viable:
+        length = sites[j].position_km - sites[i].position_km
+        edge_rate[(i, j)] = elementary_link_rate(length, problem)
+        f_link = elementary_link_fidelity(length, problem)
+        w_link = float(np.clip((4.0 * f_link - 1.0) / 3.0, 0.0, 1.0))
+        edge_werner[(i, j)] = w_link * per_link_survival
+
     # DP over the viable edges with a Pareto frontier, as in best_placement.
     # Fidelity gates feasibility, so one best rate per state is not enough.
     limit = n if max_repeaters is None else max_repeaters
     state: list[dict[int, list[tuple[float, float, list[int]]]]] = [
         {} for _ in range(n)
     ]
-    state[0][0] = [(0.0, 1.0, [0])]
+    state[0][0] = [(float("inf"), 1.0, [0])]
 
-    for i in range(n):
+    for i in range(n - 1):
         if not state[i]:
             continue
         for used, frontier in list(state[i].items()):
-            for _, _, path in list(frontier):
+            for prefix_rate, prefix_werner, path in list(frontier):
                 for j in range(i + 1, n):
                     if (i, j) not in viable:
                         continue
-                    candidate_path = path + [j]
-                    positions = [sites[p].position_km for p in candidate_path]
-                    # A partial path is only acceptable if the *completed*
-                    # route would work, so extend it before judging.
-                    if j != n - 1:
-                        positions = positions + [problem.end_b.position_km]
-                    if not chain_meets(positions):
-                        continue
-                    quality = _chain_from_positions(positions, problem,
-                                                    worst.t1_s, worst.t2_s, None)
                     new_used = used if j == n - 1 else used + 1
                     if new_used > limit:
                         continue
-                    state[j].setdefault(new_used, [])
-                    _pareto_insert(state[j][new_used], quality.key_rate_hz,
-                                   quality.end_to_end_fidelity, candidate_path)
+                    candidate_path = path + [j]
+                    if j == n - 1:
+                        positions = [sites[p].position_km for p in candidate_path]
+                        if not chain_meets(positions):
+                            continue
+                        quality = _chain_from_positions(positions, problem,
+                                                        worst.t1_s, worst.t2_s, None)
+                        state[j].setdefault(new_used, [])
+                        _pareto_insert(state[j][new_used], quality.key_rate_hz,
+                                       quality.end_to_end_fidelity, candidate_path)
+                    else:
+                        new_rate = min(prefix_rate, edge_rate[(i, j)])
+                        new_werner = prefix_werner * edge_werner[(i, j)]
+                        state[j].setdefault(new_used, [])
+                        _pareto_insert(state[j][new_used], new_rate, new_werner,
+                                       candidate_path)
 
     if not state[n - 1]:
         return None

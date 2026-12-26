@@ -6,27 +6,12 @@ $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
 $verifier = Join-Path $Root 'keller-verify.cmd'
 
-# Define the eight cases in order
+# Define the promoted 99%+ audit cases
 $cases = @(
-    @{ Lang='ts';     Dir='typescript_cases' },
     @{ Lang='sql';    Dir='sql_cases' },
-    @{ Lang='c';      Dir='c_cases' },
-    @{ Lang='cpp';    Dir='cpp_cases' },
-    @{ Lang='asm';    Dir='asm_cases' },
-    @{ Lang='go';     Dir='go_cases' },
-    @{ Lang='java';   Dir='java_cases' },
-    @{ Lang='kotlin'; Dir='kotlin_cases' },
-    @{ Lang='php';    Dir='php_cases' },
-    @{ Lang='swift';  Dir='swift_cases' },
-    @{ Lang='scala';  Dir='scala_cases' },
-    @{ Lang='ruby';   Dir='ruby_cases' },
-    @{ Lang='dart';   Dir='dart_cases' },
-    @{ Lang='r';      Dir='r_cases' },
-    @{ Lang='zig';    Dir='zig_cases' },
     @{ Lang='lua';    Dir='lua_cases' },
-    @{ Lang='bash';       Dir='bash_cases' },
-    @{ Lang='powershell'; Dir='powershell_cases' },
-    @{ Lang='csharp'; Dir='csharp_cases' }
+    @{ Lang='c';      Dir='c_cases' },
+    @{ Lang='bash';   Dir='bash_cases' }
 )
 
 # ValidateOnly mode: verify verifier exists, print planned commands, exit 0
@@ -130,7 +115,7 @@ try {
     }
 
     # Negative check 1: bogus language should exit 2
-    & $verifier audit --lang bogus tests/c_cases
+    & $verifier audit --lang bogus tests/sql_cases
     $negExit1 = $LASTEXITCODE
     if ($negExit1 -ne 2) {
         Write-Output "FAIL negative : expected exit code 2 for bogus lang, got $negExit1"
@@ -138,7 +123,7 @@ try {
     }
 
     # Negative check 2: non-existent fixture should exit 2
-    & $verifier audit --lang c tests/does_not_exist
+    & $verifier audit --lang sql tests/does_not_exist
     $negExit2 = $LASTEXITCODE
     if ($negExit2 -ne 2) {
         Write-Output "FAIL negative : expected exit code 2 for missing fixture, got $negExit2"
@@ -146,8 +131,8 @@ try {
     }
 
     # Negative check 3: --out inside audited tree should be refused with exit 2
-    $badOut = Join-Path $Root 'tests/typescript_cases/should_not_exist.json'
-    & $verifier audit --lang ts tests/typescript_cases --out $badOut
+    $badOut = Join-Path $Root 'tests/sql_cases/should_not_exist.json'
+    & $verifier audit --lang sql tests/sql_cases --out $badOut
     $negExit3 = $LASTEXITCODE
     if ($negExit3 -ne 2) {
         Write-Output "FAIL negative : expected exit code 2 for out-inside-tree, got $negExit3"

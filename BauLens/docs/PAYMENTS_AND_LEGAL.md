@@ -25,20 +25,20 @@ node scripts/check-versions.mjs # Versionsstände prüfen
 | Tarif | Preis | Laufzeit | Polar-Produkt |
 |---|---|---|---|
 | Starter (Projekt-Pass) | 49 € einmalig | ein Vorhaben, 30 Tage | `checkoutUrl: null` — noch anzulegen |
-| Pro Architekt | 89 € / Monat (890 € / Jahr) | monatlich kündbar, 1 Arbeitsplatz | `checkoutUrl: null` — noch anzulegen |
-| Büro / Kanzlei | 199 € / Monat (1.990 € / Jahr) | monatlich kündbar, 3 Arbeitsplätze inklusive | `checkoutUrl: null` — noch anzulegen |
+| Professional | 89 € / Monat (890 € / Jahr) | monatlich kündbar, 1 Arbeitsplatz | Checkout-Link gesetzt, Benefit-ID `e166a604-9be4-435f-9286-75f1929adb10` |
+| Team | 199 € / Monat (1.990 € / Jahr) | monatlich kündbar, 3 Arbeitsplätze inklusive | Checkout-Link gesetzt, Benefit-ID `bf241c3b-dc58-4dc6-9deb-53fb9b2c6322` |
+| Team — zusätzlicher Arbeitsplatz | 49 € / Monat | je Lizenz ein weiterer Arbeitsplatz | `tiers[]` mit `id: "team-seat"`, `hidden: true`; Checkout-Link gesetzt, Benefit-ID `d09c522b-4d98-4b08-aad3-705a7f160fc0` |
 | Enterprise / Serien | ab 1.490 € / Monat | nach Vereinbarung | auf Anfrage per E-Mail |
 
 Die Preise werden in Euro geführt (`currency: EUR`) und erscheinen auf allen Oberflächen in dieser
 Währung. Die Steuer ist im Preis enthalten (`tax_behavior: inclusive`); die Berechnung erfolgt im
 Checkout anhand der Rechnungsadresse.
 
-> **Offener Punkt in diesem Repository.** Mit dem Preismodellwechsel sind die alten
-> Polar-Checkout-Links entfernt: sie zeigten auf Produkte in US-Dollar und hätten einen anderen
-> Betrag abgebucht, als die Seite anzeigt. Solange die Produkte nicht in Polar angelegt sind,
-> führt jeder Kauf-Button in den Download-Hub, und die Desktop-Anwendung läuft 14 Tage ohne
-> Schlüssel. Sobald ein Produkt existiert, wird sein Checkout-Link in `tiers[].checkoutUrl`
-> eingetragen; die Seiten zeigen ihn automatisch und `scripts/check-prices.mjs` prüft ihn mit.
+> **Offener Punkt in diesem Repository.** Professional und Team sind mit Checkout-Link und
+> Benefit-ID hinterlegt. Der Starter-Projekt-Pass ist noch nicht angelegt: sein Kauf-Button führt
+> deshalb in den Download-Hub, und die Desktop-Anwendung läuft dort 14 Tage ohne Schlüssel.
+> Sobald ein Produkt existiert, wird sein Checkout-Link in `tiers[].checkoutUrl` eingetragen; die
+> Seiten zeigen ihn automatisch und `scripts/check-prices.mjs` prüft ihn mit.
 
 **Einen Preis ändern:** `tiers[].price` (und `annualPrice`, falls vorhanden) in `site.config.json`
 anpassen, dann `node scripts/build-site.mjs` ausführen. Formatiert wird in `scripts/pricing-format.mjs`,
@@ -48,6 +48,34 @@ zum Produkt in Polar passt — die Anzeige folgt der Konfiguration, nicht dem Sh
 **Ein Produkt in Polar anlegen:** Im Polar-Dashboard ein Produkt mit dem gewünschten Preis und als
 Benefit einen **License Key** hinzufügen. Polar zeigt dann einen Checkout-Link der Form
 `https://buy.polar.sh/polar_cl_…` an, den du in `site.config.json` unter `checkoutUrl` einträgst.
+
+Die **Benefit-ID** (UUID des License-Key-Benefits, im Dashboard unter *Benefits*, nicht die
+Produkt-ID) gehört in dasselbe Tarifobjekt unter `benefitId`. Nur über sie ordnet die
+Desktop-Anwendung einen geprüften Schlüssel einem Tarif zu (`tierForLicense`); sie erscheint
+nirgends auf der Website.
+
+### Zusätzlicher Arbeitsplatz (Team)
+
+Weitere Arbeitsplätze sind ein eigenes Polar-Produkt mit eigenem License-Key-Benefit, damit jeder
+zusätzliche Platz einen eigenen Schlüssel bekommt und der Team-Schlüssel bei drei Aktivierungen
+bleibt. Der zugehörige Tarif steht bereits in `site.config.json`:
+
+```jsonc
+{
+  "id": "team-seat",
+  "hidden": true,        // nie als Tarifkarte oder Vergleichsspalte ausgespielt
+  "benefitId": "d09c522b-4d98-4b08-aad3-705a7f160fc0",  // UUID des License-Keys-Benefits
+  "checkoutUrl": "https://buy.polar.sh/polar_cl_…",  // Checkout-Link des Zusatzprodukts
+  "limits": { "projects": null, "reruns": null, "seats": 1 }
+}
+```
+
+`hidden: true` hält den Eintrag aus allen Käuferoberflächen heraus: `scripts/build-site.mjs`
+rendert nur `visibleTiers`, `scripts/check-prices.mjs` erwartet keinen Preis auf der Seite, und der
+Paywall-Link der Desktop-Anwendung ignoriert den Zusatz-Checkout. In der Lizenzkonfiguration der
+Anwendung ist der Tarif dagegen enthalten (`scripts/build-desktop-assets.mjs`), sonst ließe sich
+der Schlüssel eines Zusatzplatzes keinem Tarif zuordnen. Die Preisangabe im Zusatzobjekt dient nur
+der Dokumentation; angezeigt wird sie nicht.
 
 ## Anbieterangaben
 

@@ -60,6 +60,10 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition-duration: 0.001ms !important; animation-duration: 0.001ms !important; }
+    }
 
     body {
       background: var(--bg);
@@ -122,9 +126,7 @@
     /* —— Sticky Header & Topbar —————————————————————————————————————— */
     .top-header {
       border-bottom: 1px solid var(--border);
-      background: rgba(5, 7, 10, 0.85);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      background: rgba(5, 7, 10, 0.96);
       position: sticky;
       top: 0;
       z-index: 100;
@@ -217,8 +219,7 @@
       transition: all 0.2s;
     }
     .btn-repo:hover {
-      border-color: var(--accent);
-      box-shadow: 0 0 16px rgba(34, 211, 238, 0.25);
+      border-color: var(--border-glow);
     }
     .btn-action {
       display: inline-flex;
@@ -233,11 +234,10 @@
       font-family: var(--font-mono);
       font-weight: 600;
       text-decoration: none;
-      transition: all 0.2s;
+      transition: opacity 0.15s;
     }
     .btn-action:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 6px 20px rgba(34, 211, 238, 0.3);
+      opacity: 0.9;
     }
 
     /* —— Hero ———————————————————————————————————————————————————————— */
@@ -260,10 +260,7 @@
     }
     h1 em {
       font-style: normal;
-      background: linear-gradient(125deg, #22d3ee, #60a5fa 45%, #a78bfa);
-      -webkit-background-clip: text;
-      background-clip: text;
-      -webkit-text-fill-color: transparent;
+      color: var(--accent);
     }
     .lead {
       font-size: 19px;
@@ -285,9 +282,7 @@
     /* The anchor cards reuse the mode-card styling in a full-width section. */
     .anchor-grid { max-width: none; margin: 0; }
     .mode-card {
-      background: rgba(11, 15, 22, 0.7);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      background: var(--surface-card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 18px 20px;
@@ -341,7 +336,7 @@
       transition: transform .15s, box-shadow .15s, border-color .15s;
     }
     .btn-primary { background: var(--accent); color: #04161a; font-weight: 600; }
-    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(34, 211, 238, 0.28); }
+    .btn-primary:hover { opacity: 0.92; }
     .btn-ghost { border: 1px solid var(--border); color: var(--text); background: var(--surface); }
     .btn-ghost:hover { border-color: var(--border-glow); }
 
@@ -440,7 +435,6 @@
       border: 1px solid var(--border);
       border-radius: var(--radius);
       background: var(--surface-card);
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.36);
       -webkit-overflow-scrolling: touch;
     }
     .sota-table {
@@ -679,6 +673,7 @@
       </a>
       <div class="nav-links">
         <a href="/docs" class="nav-link">Documentation</a>
+        <a href="/docs#changelog" class="nav-link">Update Logs</a>
         <a href="https://github.com/KELLERBABG/Vantablack" target="_blank" rel="noopener" class="btn-repo" aria-label="GitHub Repository">
           <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
           <span class="repo-label">Repository</span>
@@ -1099,6 +1094,7 @@
       </div>
       <div class="footer-right">
         <a href="/docs">Documentation</a>
+        <a href="/docs#changelog">Update Logs</a>
         <a href="https://kellersystems.dev" target="_blank" rel="noopener">kellersystems.dev</a>
         <a href="https://github.com/KELLERBABG/Vantablack" target="_blank" rel="noopener">GitHub</a>
       </div>

@@ -12,7 +12,7 @@
 **TerraFlux (FieldSense Precision Viticulture Engine)** — A precision viticulture and micro-irrigation platform that pairs low-cost soil moisture sensor arrays with weather evapotranspiration models to deliver automated irrigation advisories directly to farmers via messaging.
 
 ### Current Engineering Baseline
-A Python precision viticulture and micro-irrigation platform (`src/core/advisor.py`, `water_balance.py`, `models.py`, `api/main.py`, `scheduler.py`, `bot/handler.py`, `bot/telegram_client.py`, `bot/twilio_client.py`, `ingestion/lorawan_decoder.py`, `weather.py`, `actuation/controller.py`) with 21 passing test suites in `tests/`.
+A Python precision viticulture and micro-irrigation platform (`src/core/advisor.py`, `water_balance.py`, `models.py`, `api/main.py`, `scheduler.py`, `bot/handler.py`, `bot/telegram_client.py`, `bot/twilio_client.py`, `ingestion/lorawan_decoder.py`, `weather.py`, `actuation/controller.py`) with 20 passing test suites (142 tests) in `tests/`.
 
 ---
 
@@ -48,7 +48,7 @@ The following 12 architectural pillars and formal invariants define the target e
 
 ## 4. Codebase Architecture & Module Inventory
 
-Total tracked source and configuration files in `TerraFlux/`: **56**
+Total tracked source and configuration files in `TerraFlux/`: **57**
 
 | File Path | Lines | Architectural Role |
 | :--- | :---: | :--- |
@@ -65,12 +65,12 @@ Total tracked source and configuration files in `TerraFlux/`: **56**
 | `src/api/__init__.py` | 1 | Core Implementation Module |
 | `src/api/database.py` | 413 | Core Implementation Module |
 | `src/api/main.py` | 1808 | Core Implementation Module |
-| `src/api/scheduler.py` | 476 | Core Implementation Module |
+| `src/api/scheduler.py` | 481 | Core Implementation Module |
 | `src/bot/__init__.py` | 1 | Core Implementation Module |
 | `src/bot/dispatch.py` | 156 | Core Implementation Module |
-| `src/bot/formatter.py` | 217 | Core Implementation Module |
-| `src/bot/handler.py` | 388 | Core Implementation Module |
-| `src/bot/i18n.py` | 183 | Core Implementation Module |
+| `src/bot/formatter.py` | 235 | Core Implementation Module |
+| `src/bot/handler.py` | 454 | Core Implementation Module |
+| `src/bot/i18n.py` | 193 | Core Implementation Module |
 | `src/bot/telegram_client.py` | 92 | Core Implementation Module |
 | `src/bot/twilio_client.py` | 96 | Core Implementation Module |
 | `src/core/__init__.py` | 1 | Core Implementation Module |
@@ -96,6 +96,7 @@ Total tracked source and configuration files in `TerraFlux/`: **56**
 | `tests/test_auth_and_onboarding.py` | 166 | Verification & Test Suite |
 | `tests/test_auth_hardening.py` | 155 | Verification & Test Suite |
 | `tests/test_bom_economics.py` | 46 | Verification & Test Suite |
+| `tests/test_bot_handler.py` | 166 | Verification & Test Suite |
 | `tests/test_field_crud.py` | 175 | Verification & Test Suite |
 | `tests/test_history_and_dispatch.py` | 176 | Verification & Test Suite |
 | `tests/test_i18n_and_notifications.py` | 243 | Verification & Test Suite |
@@ -123,8 +124,8 @@ Total tracked source and configuration files in `TerraFlux/`: **56**
 
 Each task below is synchronized with `DEV/ROADMAP.md` and `DEV/TASKS.json` for automated or manual execution:
 
-| Task ID | Title | Target Files | Verification Command |
-| :---: | :--- | :--- | :--- |
-| **TASK-01** | Enforce FAO-56 RAW depletion bounds and deep percolation prevention in water_balance.py | `src/core/water_balance.py`, `tests/test_advisor.py` | `pytest tests/test_advisor.py -q` |
-| **TASK-02** | Implement phenological growth stage Kc curve and Regulated Deficit Irrigation (RDI) | `src/core/advisor.py`, `tests/test_advisor.py` | `pytest tests/test_advisor.py -q` |
-| **TASK-03** | Harden two-way bot command state machine and audit log in bot/handler.py | `src/bot/handler.py`, `tests/test_bot_handler.py` | `pytest tests/test_bot_handler.py -q` |
+| Task ID | Title | Status | Verification Command |
+| :---: | :--- | :---: | :--- |
+| **TASK-01** | Enforce FAO-56 RAW depletion bounds and deep percolation prevention in water_balance.py | ✅ 2026-11-10 (per-event bound, remaining refill split over cycles) | `pytest tests/test_advisor.py tests/test_agronomy_rules.py -q` |
+| **TASK-02** | Implement phenological growth stage Kc curve and Regulated Deficit Irrigation (RDI) | ✅ 2026-11-10 (Kc from crops.yaml; RDI via raised depletion fraction) | `pytest tests/test_agronomy_rules.py -q` |
+| **TASK-03** | Harden two-way bot command state machine and audit log in bot/handler.py | ✅ 2026-12-01 (idempotent DONE, 6 regression tests) | `pytest tests/test_bot_handler.py -q` |

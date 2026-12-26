@@ -1,10 +1,12 @@
-# Keller-Verify: Formal Verification Platform for Rust & Python (+ SQL Update)
+# Keller-Verify: Formal Verification Platform for Rust (+ C, SQL, Lua & Bash Updates)
 
-A compile-time **SMT-based formal verification platform** for **Rust** and **Python** powered by the Z3 theorem prover, with an opt-in **SQL verification update** (`--features lang-sql`).
+A compile-time **SMT-based formal verification platform** for **Rust** powered by the Z3 theorem prover, with opt-in **99%+ language verification updates** (`lang-c`, `lang-sql`, `lang-lua`, `lang-bash`).
 
-* **Standard Build (`cargo build --release`)**: Includes **Rust** (MIR-level symbolic execution & Z3) and **Python** (`keller-verify --python`) out of the box.
-* **SQL Update (`cargo build --release --features lang-sql`)**: Opt-in static + Z3 SQL analyzer (`keller-verify audit --lang sql <path>`), verified at **99.32% proved safe** across 7 large SQL repositories (`2,437` files, `42,137` functions, `296,778 / 298,824` obligations).
-* **Additional Languages (Feature-Gated)**: Other language frontends (`c`, `cpp`, `asm`, `go`, `java`, `kotlin`, `php`, `swift`, `scala`, `ruby`, `dart`, `r`, `zig`, `lua`, `bash`, `powershell`, `csharp`, `ts`) are preserved in the repository behind Cargo `lang-*` feature flags and will be unlocked once they reach the **99%** verification threshold.
+* **Standard Build (`cargo build --release`)**: Includes **Rust** (MIR-level symbolic execution & Z3) out of the box.
+* **C Update (`--features lang-c`)**: Opt-in C analyzer (`keller-verify audit --lang c <path>`), verified at **99.37% proved safe** across 5 large C repositories (`2,381` files, `29,633` functions, `274,211 / 275,943` obligations).
+* **SQL Update (`--features lang-sql`)**: Opt-in static + Z3 SQL analyzer (`keller-verify audit --lang sql <path>`), verified at **99.32% proved safe** across 7 large SQL repositories (`2,437` files, `42,137` functions, `296,778 / 298,824` obligations).
+* **Lua / Luau Update (`--features lang-lua`)**: Opt-in Lua & Luau analyzer (`keller-verify audit --lang lua <path>`), verified at **99.36% proved safe** on Lua (`2,877` files, `14,783` functions, `4,368 / 4,396` obligations) and **99.08% proved safe** on Luau (`2,253` files, `10,850` functions, `5,833 / 5,887` obligations).
+* **Bash Update (`--features lang-bash`)**: Opt-in Bash / shell analyzer (`keller-verify audit --lang bash <path>`), verified at **99.07% proved safe** across 7 large shell repositories (`773` files, `2,984` functions, `33,197 / 33,509` obligations).
 
 `keller-verify` intercepts the Rust compiler's Mid-level Intermediate Representation (MIR), symbolically traverses program execution paths, and proves the mathematical absence of runtime failures—including arithmetic overflows, out-of-bounds indexing, division by zero, invalid pointer dereferences, and coroutine state violations.
 
@@ -21,7 +23,7 @@ When an invariant can be violated, `keller-verify` extracts the exact counterexa
 * **Multi-Crate Workspace Analysis**: Operates seamlessly across entire Cargo workspaces via `cargo keller verify`. Aggregates individual crate worker receipts into unified JSON reports, SARIF logs, and interactive HTML dashboards.
 * **Content-Addressed Verification Caching**: Caches per-function verification outcomes based on MIR and environment hashes, accelerating incremental verification in local development and CI pipelines.
 * **Deterministic SMT-LIB Obligations**: Emits standalone `.smt2` proof obligations for every checked term (`[PASS]` UNSAT proofs, `[FAIL]` SAT counterexamples, and folded constants), enabling independent verification with `z3 -smt2`.
-* **High Decision Coverage**: Decides **94.3%** of obligations across the standard internal test corpus with **0 unsupported assertions**, and demonstrated **95.9% decision coverage** on large-scale real-world crates (e.g. `SymEx-EVM` with 439 analyzed functions).
+* **High Decision Coverage**: Decides **99.05%** of obligations across the standard internal test corpus with **0 unsupported assertions**, and demonstrated **95.9% decision coverage** on large-scale real-world crates (e.g. `SymEx-EVM` with 439 analyzed functions).
 
 ---
 
@@ -43,11 +45,15 @@ When an invariant can be violated, `keller-verify` extracts the exact counterexa
 git clone https://github.com/KELLERBABG/Formal-Verification.git
 cd Formal-Verification
 
-# Standard build: Rust + Python
+# Standard build: Rust
 cargo build --release
 
-# With the SQL verification update enabled
+# With C, SQL, Lua/Luau and/or Bash updates enabled
+cargo build --release --features lang-c
 cargo build --release --features lang-sql
+cargo build --release --features lang-lua
+cargo build --release --features lang-bash
+cargo build --release --features all-langs
 ```
 
 The build generates two primary binaries in `target/release/`:
@@ -124,15 +130,24 @@ cargo keller verify --baseline .keller-baseline.json --sarif keller.sarif
 
 Upload `keller.sarif` to GitHub Actions to render findings directly on pull request diffs via the GitHub Security / Code Scanning tab.
 
-### 4. Python & SQL Verification
+### 4. C, SQL, Lua/Luau & Bash Verification
 
 ```bash
-# Python verification (included in standard build)
-keller-verify --python path/to/project
+# C audit (requires --features lang-c)
+cargo build --release --features lang-c
+keller-verify audit --lang c path/to/c_files --out c_report.json
 
-# SQL audit (requires building with --features lang-sql)
+# SQL audit (requires --features lang-sql)
 cargo build --release --features lang-sql
 keller-verify audit --lang sql path/to/sql_files --out sql_report.json
+
+# Lua / Luau audit (requires --features lang-lua)
+cargo build --release --features lang-lua
+keller-verify audit --lang lua path/to/lua_files --out lua_report.json
+
+# Bash audit (requires --features lang-bash)
+cargo build --release --features lang-bash
+keller-verify audit --lang bash path/to/bash_files --out bash_report.json
 ```
 
 ---
@@ -176,6 +191,36 @@ keller-verify audit --lang sql path/to/sql_files --out sql_report.json
 * **`OP-Roboter/op-math`**: Analyzed **108 mathematical functions** spanning 3D vectors, quaternions, rotation matrices, and spatial isometries in 1.28s.
 * **`CityOS/city-types`**: Formally analyzed 20 spatial and municipal data-structure functions with a **100% clean PASS rate**.
 * **Self-Verification**: Successfully verifies the entire `keller-verify` codebase itself (677 functions) clean in CI.
+
+---
+
+## 2027 Roadmap & Verification Pipeline
+
+Full timeline, 23-repo-per-language baselines, and [`verify-rust-std`](https://github.com/model-checking/verify-rust-std) contest criteria live in [`ROADMAP.md`](ROADMAP.md).
+
+```mermaid
+flowchart LR
+    P0["2027-01-01<br/>Phase 0: Unified 23-Repo<br/>Benchmark Gate"] --> P1["2027-02-15<br/>Phase 1: Systems &amp; Scripting<br/>C / C++ / Asm / Bash / PS at MAX"]
+    P1 --> P2["2027-05-01<br/>Phase 2: Enterprise &amp; Backend<br/>C# / Java / Go >= 85-90%"]
+    P2 --> P3["2027-08-01<br/>Phase 3: Rust at MAX >= 93-95%<br/>+ verify-rust-std Contest"]
+    P3 --> P4["2027-10-01<br/>Phase 4: Long-Tail Languages<br/>PHP / Zig / Ruby / Scala / Dart / Kotlin / Swift >= 80%"]
+```
+
+<details>
+<summary><b>Interactive Phase Breakdown &amp; Measured Baselines (click to expand)</b></summary>
+
+- **Phase 0 (`2027-01-01` → `2027-01-15`) — Unified 23-Repo Benchmark Gate**
+  - Consolidate `main` (`Python 100.00%`, `Bash 100.00%` blind-20, `Lua 99.98%` / `99.97%` blind-20, `Luau 99.97%`, `SQL 99.81%`, `C 99.59%`, `TS 99.10%` / `96.84%` blind-20, `JS 97.67%` / `96.69%` blind-20, `Rust 86.31%`) and `wip-all-langs` runners under `scripts/`.
+- **Phase 1 (`2027-01-16` → `2027-02-15`) — Systems &amp; Scripting at MAX**
+  - **C** (`99.59%` → `99.8%+` + SV-COMP C regression suite), **C++** (`90.95%` / `92.50%` blind-20), **Assembly** (`97.93%` / `99.65%` blind-20), **PowerShell** (`100.00%` / `100.00%` blind-20), **R** (`99.19%` / `97.08%` blind-20).
+- **Phase 2 (`2027-02-16` → `2027-05-01`) — Enterprise &amp; Backend (`C#`, `Java`, `Go`)**
+  - **C#** (`54.56%`, `2.28M` obligations → `85–90%+`), **Java** (`70.76%`, `1.48M` obligations → `90%+`), **Go** (`39.12%` → `85%+`).
+- **Phase 3 (`2027-05-01` → `2027-08-01`) — Rust at MAX + `verify-rust-std` Contest**
+  - **Rust** (`86.31%` / `88.08%` sound → `93–95%` sound), `#![no_std]` / `library/core` support, and automated CI integration for [`verify-rust-std`](https://github.com/model-checking/verify-rust-std) UB-freedom challenges (`NonZero`, `CStr`, `slice`, `ptr`).
+- **Phase 4 (`2027-08-01` → `2027-10-01`) — Long-Tail Languages (`>= 80%`)**
+  - **PHP** (`84.66%` / `93.90%` blind-20), **Zig** (`57.98%`), **Ruby** (`55.86%`), **Scala** (`33.44%`), **Dart** (`21.97%`), **Kotlin** (`42.73%` / `12.90%` blind-20 / `22.71%` 43-repo — *exempted & archived, `< 90%` sound*; `66.67%` Vantablack), **Swift** (`18.97%`).
+
+</details>
 
 ---
 

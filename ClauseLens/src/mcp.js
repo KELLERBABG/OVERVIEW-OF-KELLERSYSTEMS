@@ -9,10 +9,12 @@
  */
 
 import readline from "node:readline";
-import { resolve, isAbsolute } from "node:path";
-import { existsSync } from "node:fs";
-import { analyzeContract } from "./analyze.js";
+import { resolve, isAbsolute, sep, dirname } from "node:path";
+import { existsSync, realpathSync } from "node:fs";
+import { analyzeContract, RULES, STATUTORY_CITATIONS } from "./analyze.js";
 import { extractText } from "./textio.js";
+import { compareTexts } from "./compare.js";
+import { requireActiveAccount, resolveActiveLicense } from "./account.js";
 
 const SERVER_NAME = "clauselens-mcp";
 const SERVER_VERSION = "1.0.0";
@@ -78,10 +80,74 @@ const BGB_KNOWLEDGE = [
   }
 ];
 
+/**
+ * Every tool call requires a licensed seat, exactly like the CLI. Without this
+ * an MCP client (or a prompt-injected agent) got the full engine for free.
+ */
+function assertLicensed() {
+  const account = requireActiveAccount();
+  const licence = resolveActiveLicense();
+  if (!licence.valid) throw new Error(licence.error || "Lizenz ungültig.");
+  return { account, licence };
+}
+
+/**
+ * audit_file may only read inside CLAUSELENS_MCP_ROOT (default: cwd). Symlinks
+ * are resolved first, so a link inside the root cannot point outside it.
+ */
+function resolveAuditPath(filePath) {
+  const root = realpathSync(resolve(process.env.CLAUSELENS_MCP_ROOT || process.cwd()));
+  const candidate = isAbsolute(filePath) ? resolve(filePath) : resolve(root, filePath);
+  let real;
+  try {
+    real = realpathSync(candidate);
+  } catch {
+    throw new Error(`Datei nicht gefunden: ${candidate}`);
+  }
+  if (real !== root && !real.startsWith(root + sep)) {
+    throw new Error(
+      `Zugriff verweigert: "${filePath}" liegt außerhalb des freigegebenen Wurzelverzeichnisses (${root}). ` +
+      "Setzen Sie CLAUSELENS_MCP_ROOT, um ein anderes Verzeichnis freizugeben."
+    );
+  }
+  return real;
+}
+
+/** Human title for detectors that have no curated knowledge entry. */
+function humanizeDetectorType(type) {
+  return String(type)
+    .split("_")
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+}
+
+/**
+ * Curated entries stay hand-written; every other detector in RULES is added
+ * automatically so the knowledge tool covers all detected clause types instead
+ * of seven.
+ */
+const FULL_BGB_KNOWLEDGE = (() => {
+  const curated = new Map(BGB_KNOWLEDGE.map((entry) => [entry.type, entry]));
+  return RULES.map((rule) => {
+    const entry = curated.get(rule.type);
+    if (entry) return entry;
+    return {
+      type: rule.type,
+      title: humanizeDetectorType(rule.type),
+      basis: rule.citation || STATUTORY_CITATIONS[rule.type] || "BGB (siehe Audit-Bericht)",
+      b2bScope:
+        "Deterministischer Detektor. Die konkrete Einordnung hängt von Vertragstyp, " +
+        "Rollenverteilung und AGB-Status ab; der Audit-Bericht nennt die geprüfte Norm.",
+      keywords: [rule.type, ...(rule.tags || [])],
+      curated: false,
+    };
+  });
+})();
+
 const TOOLS_MANIFEST = [
   {
     name: "audit_contract",
-    description: "Auditiert einen deutschen Vertragstext oder AGB-Abschnitt nach §§ 305–310 BGB. Erkennt 47 Klauselfallen (Haftungsausschluss, Vertragsstrafen, automatische Verlängerung, Kündigungsfristen, Abwerbeverbote, etc.), berechnet einen Risikoscore (0–100) und liefert sofort BGB-konforme Redlines.",
+    description: "Auditiert einen deutschen Vertragstext oder AGB-Abschnitt nach §§ 305–310 BGB. Erkennt 51 Klauselfallen (Haftungsausschluss, Vertragsstrafen, automatische Verlängerung, Kündigungsfristen, Abwerbeverbote, etc.), berechnet einen Risikoscore (0–100) und liefert sofort BGB-konforme Redlines. Erfordert eine aktive Lizenzsitzung.",
     inputSchema: {
       type: "object",
       properties: {
@@ -93,6 +159,17 @@ const TOOLS_MANIFEST = [
           type: "string",
           enum: ["default", "b2b_saas", "freelance_consulting", "procurement_strict"],
           description: "Prüfprofil: 'default' (ausgewogen), 'b2b_saas' (Cloud/Software), 'freelance_consulting' (Dienstleistung), 'procurement_strict' (strenger Einkauf)."
+        },
+        context: {
+          type: "object",
+          description: "Optionale 5-Achsen-Rechtskontext; fehlende Achsen werden aus dem Dokument abgeleitet.",
+          properties: {
+            regime: { type: "string", enum: ["b2b", "b2c", "employment", "public"] },
+            agbStatus: { type: "string", enum: ["agb", "individual"] },
+            contractType: { type: "string", enum: ["general", "saas", "it_project_werk", "consulting_dienst", "purchase_kauf", "commercial_lease", "employment", "ma_spa", "dpa_avv", "nda"] },
+            partyRole: { type: "string", enum: ["customer", "vendor", "neutral_dd"] },
+            jurisdiction: { type: "string", enum: ["DE", "AT", "CH", "EN"] }
+          }
         }
       },
       required: ["text"]
@@ -100,18 +177,29 @@ const TOOLS_MANIFEST = [
   },
   {
     name: "audit_file",
-    description: "Liest eine lokale Vertragsdatei (.pdf, .docx, .txt) 100 % offline ein und auditiert sie nach deutschem AGB-Recht. Es werden keinerlei Daten ins Internet übertragen.",
+    description: "Liest eine lokale Vertragsdatei (.pdf, .docx, .txt) 100 % offline ein und auditiert sie nach deutschem AGB-Recht. Es werden keinerlei Daten ins Internet übertragen. Der Pfad muss innerhalb von CLAUSELENS_MCP_ROOT (Standard: Arbeitsverzeichnis) liegen.",
     inputSchema: {
       type: "object",
       properties: {
         filePath: {
           type: "string",
-          description: "Absoluter oder relativer Dateipfad zum Vertrag (.pdf, .docx oder .txt)."
+          description: "Dateipfad zum Vertrag (.pdf, .docx oder .txt), absolut oder relativ zu CLAUSELENS_MCP_ROOT. Pfade außerhalb dieses Wurzelverzeichnisses werden abgelehnt."
         },
         profile: {
           type: "string",
           enum: ["default", "b2b_saas", "freelance_consulting", "procurement_strict"],
           description: "Optionales Prüfprofil."
+        },
+        context: {
+          type: "object",
+          description: "Optionale 5-Achsen-Rechtskontext; fehlende Achsen werden aus dem Dokument abgeleitet.",
+          properties: {
+            regime: { type: "string", enum: ["b2b", "b2c", "employment", "public"] },
+            agbStatus: { type: "string", enum: ["agb", "individual"] },
+            contractType: { type: "string", enum: ["general", "saas", "it_project_werk", "consulting_dienst", "purchase_kauf", "commercial_lease", "employment", "ma_spa", "dpa_avv", "nda"] },
+            partyRole: { type: "string", enum: ["customer", "vendor", "neutral_dd"] },
+            jurisdiction: { type: "string", enum: ["DE", "AT", "CH", "EN"] }
+          }
         }
       },
       required: ["filePath"]
@@ -161,7 +249,7 @@ function formatAnalysisMarkdown(res, titleLabel = "Vertragsprüfung") {
 
   if (res.findings.length === 0) {
     lines.push("### Ergebnis: Keine auffälligen AGB-Fallen gefunden");
-    lines.push("Der geprüfte Text enthält keine der 47 bekannten unwirksamen Klauselstrukturen.");
+    lines.push("Der geprüfte Text enthält keine der 51 bekannten unwirksamen Klauselstrukturen.");
     return lines.join("\n");
   }
 
@@ -189,31 +277,33 @@ function formatAnalysisMarkdown(res, titleLabel = "Vertragsprüfung") {
   }
 
   lines.push("---");
-  lines.push("💡 *Tipp: Für einen versiegelten DIN-A4 PDF-Auditbericht oder Portfolio-Audits nutze ClauseLens Studio: https://clause.kellersystems.dev/studio.html*");
+  lines.push(`*${res.disclaimer || "Automatisierte Erstprüfung, keine Rechtsberatung."}*`);
 
   return lines.join("\n");
 }
 
 function handleAuditContract(args) {
+  assertLicensed();
   if (!args || typeof args.text !== "string" || !args.text.trim()) {
     throw new Error("Parameter 'text' muss ein nicht-leerer String sein.");
   }
   const profile = args.profile || "default";
-  const result = analyzeContract(args.text, { profile });
+  const result = analyzeContract(args.text, { profile, context: args.context });
   return formatAnalysisMarkdown(result, `Textprüfung (${args.text.length} Zeichen)`);
 }
 
 function handleAuditFile(args) {
+  assertLicensed();
   if (!args || typeof args.filePath !== "string" || !args.filePath.trim()) {
     throw new Error("Parameter 'filePath' ist erforderlich.");
   }
-  const absPath = isAbsolute(args.filePath) ? args.filePath : resolve(process.cwd(), args.filePath);
+  const absPath = resolveAuditPath(args.filePath);
   if (!existsSync(absPath)) {
     throw new Error(`Datei nicht gefunden: ${absPath}`);
   }
   const extracted = extractText(absPath, "auto");
   const profile = args.profile || "default";
-  const result = analyzeContract(extracted.text, { profile });
+  const result = analyzeContract(extracted.text, { profile, context: args.context });
   return formatAnalysisMarkdown(result, `${extracted.format.toUpperCase()}-Datei: ${absPath}`);
 }
 
@@ -223,14 +313,15 @@ function handleGetBgbKnowledge(args) {
     throw new Error("Parameter 'query' ist erforderlich.");
   }
 
-  const matches = BGB_KNOWLEDGE.filter(k =>
+  const matches = FULL_BGB_KNOWLEDGE.filter((k) =>
     k.type.includes(q) ||
     k.title.toLowerCase().includes(q) ||
-    k.basis.toLowerCase().includes(q)
+    k.basis.toLowerCase().includes(q) ||
+    (k.keywords || []).some((kw) => String(kw).toLowerCase().includes(q))
   );
 
   if (matches.length === 0) {
-    return `Kein direkter Treffer für '${args.query}'. Verfügbare Hauptthemen: ${BGB_KNOWLEDGE.map(k => k.title).join(", ")}.\nAusführliches Klausel-Lexikon: https://clause.kellersystems.dev/klauseln/`;
+    return `Kein direkter Treffer für '${args.query}'. Verfügbare Klauseltypen: ${FULL_BGB_KNOWLEDGE.map((k) => k.type).join(", ")}.`;
   }
 
   const out = [];
@@ -238,58 +329,80 @@ function handleGetBgbKnowledge(args) {
     out.push(`## BGB-Klauselwissen: ${item.title}`);
     out.push(`- **Rechtsnorm:** ${item.basis}`);
     out.push(`- **B2B- vs. B2C-Geltung:** ${item.b2bScope}`);
-    out.push(`- **Typische unwirksame Formulierung:**`);
-    out.push(`  > "${item.trap}"`);
-    out.push(`- **BGB-konforme Muster-Alternative:**`);
-    out.push("```text");
-    out.push(item.redline);
-    out.push("```");
-    out.push(`- **Vertiefung im Lexikon:** https://clause.kellersystems.dev/klauseln/`);
+    if (item.trap) {
+      out.push(`- **Typische unwirksame Formulierung:**`);
+      out.push(`  > "${item.trap}"`);
+    }
+    if (item.redline) {
+      out.push(`- **BGB-konforme Muster-Alternative:**`);
+      out.push("```text");
+      out.push(item.redline);
+      out.push("```");
+    } else {
+      out.push(
+        "- **Muster-Redline:** Für diesen Detektor ist kein kuratierter Mustertext hinterlegt; `audit_contract` liefert den konkreten Gegenvorschlag zur gefundenen Klausel."
+      );
+    }
     out.push("");
   }
   return out.join("\n");
 }
 
 function handleCompareContracts(args) {
+  assertLicensed();
   if (!args || typeof args.originalText !== "string" || typeof args.revisedText !== "string") {
     throw new Error("Sowohl 'originalText' als auch 'revisedText' sind erforderlich.");
   }
-  const r1 = analyzeContract(args.originalText);
-  const r2 = analyzeContract(args.revisedText);
-
-  const deltaScore = r2.riskScore - r1.riskScore;
-  const scoreBadge = deltaScore < 0 ? `Verbessert um ${Math.abs(deltaScore)} Punkte` : deltaScore > 0 ? `Verschlechtert um ${deltaScore} Punkte` : `Unverändert (${r1.riskScore}/100)`;
-
-  const t1 = new Set(r1.findings.map(f => f.type));
-  const t2 = new Set(r2.findings.map(f => f.type));
-
-  const resolved = r1.findings.filter(f => !t2.has(f.type));
-  const added = r2.findings.filter(f => !t1.has(f.type));
+  // Clause-aligned diff: a trap that moved to another section is reported as
+  // resolved + introduced, not as an unchanged type.
+  const diff = compareTexts(args.originalText, args.revisedText, {
+    label1: "Ursprüngliche Fassung",
+    label2: "Neue Fassung",
+  });
+  const deltaScore = diff.delta.deltaScore;
+  const scoreBadge =
+    deltaScore < 0
+      ? `Verbessert um ${Math.abs(deltaScore)} Punkte`
+      : deltaScore > 0
+      ? `Verschlechtert um ${deltaScore} Punkte`
+      : `Unverändert (${diff.v1.riskScore}/100)`;
 
   const lines = [];
   lines.push(`## ClauseLens Vertragsvergleich & Risikodelta`);
-  lines.push(`- **Ursprünglicher Risikoscore:** ${r1.riskScore}/100 (${r1.riskLevel.toUpperCase()})`);
-  lines.push(`- **Neuer Risikoscore:** ${r2.riskScore}/100 (${r2.riskLevel.toUpperCase()})`);
+  lines.push(`- **Ursprünglicher Risikoscore:** ${diff.v1.riskScore}/100 (${diff.v1.riskLevel.toUpperCase()})`);
+  lines.push(`- **Neuer Risikoscore:** ${diff.v2.riskScore}/100 (${diff.v2.riskLevel.toUpperCase()})`);
   lines.push(`- **Veränderung:** **${scoreBadge}**`);
   lines.push("");
 
-  if (resolved.length > 0) {
-    lines.push(`### ✅ Entschärfte Klauselfallen (${resolved.length}):`);
-    for (const f of resolved) {
-      lines.push(`- **${f.titlePlainGerman}** (\`${f.citation || f.type}\`)`);
+  if (diff.changes.resolved.length > 0) {
+    lines.push(`### ✅ Entschärfte Klauselfallen (${diff.changes.resolved.length}):`);
+    for (const f of diff.changes.resolved) {
+      lines.push(`- **${f.titlePlainGerman}** (\`${f.citation || f.type}\`): Zeilen ${f.lineNumbers.join("-")} in V1`);
     }
     lines.push("");
   }
 
-  if (added.length > 0) {
-    lines.push(`### ⚠️ Neu hinzugekommene Risiken (${added.length}):`);
-    for (const f of added) {
+  if (diff.changes.introduced.length > 0) {
+    lines.push(`### ⚠️ Neu hinzugekommene Risiken (${diff.changes.introduced.length}):`);
+    for (const f of diff.changes.introduced) {
       lines.push(`- **[${f.severity.toUpperCase()}] ${f.titlePlainGerman}** (\`${f.citation || f.type}\`): "${f.excerpt}"`);
     }
     lines.push("");
   }
 
-  if (resolved.length === 0 && added.length === 0) {
+  if (diff.changes.modified.length > 0) {
+    lines.push(`### Geänderte Schweregrade (${diff.changes.modified.length}):`);
+    for (const m of diff.changes.modified) {
+      lines.push(`- **${m.v1.titlePlainGerman}**: ${m.v1.severity} → ${m.v2.severity}`);
+    }
+    lines.push("");
+  }
+
+  if (
+    diff.changes.resolved.length === 0 &&
+    diff.changes.introduced.length === 0 &&
+    diff.changes.modified.length === 0
+  ) {
     lines.push("Keine strukturellen Änderungen der AGB-Risiken festgestellt.");
   }
 

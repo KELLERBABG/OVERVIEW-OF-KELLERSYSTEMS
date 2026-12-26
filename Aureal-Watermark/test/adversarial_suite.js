@@ -9,25 +9,18 @@ import { readWavFile, writeWavFile } from "../src/wav.js";
 import { synthesizeSpeechLike } from "../src/synth.js";
 import { embedWatermark } from "../src/embed.js";
 import { detectWatermark } from "../src/detect.js";
+import { FFMPEG_SKIP_REASON, resolveFfmpeg } from "./ffmpeg-bin.js";
 
 const RATE = 48000;
 const DURATION = 12; // 12 seconds
 const ID = 0x5a3c91; // 5913745
 const KEY = "adversarial-key-77";
+const FFMPEG = resolveFfmpeg();
 
 const dir = mkdtempSync(join(tmpdir(), "aural-torture-"));
 
-function haveFfmpeg() {
-  try {
-    execFileSync("ffmpeg", ["-version"], { stdio: "pipe" });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 function ffmpeg(args) {
-  execFileSync("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", ...args], {
+  execFileSync(FFMPEG, ["-hide_banner", "-loglevel", "error", "-y", ...args], {
     stdio: ["ignore", "pipe", "pipe"],
   });
 }
@@ -248,11 +241,12 @@ async function runTortureSuite() {
   }
 }
 
-if (haveFfmpeg()) {
+if (FFMPEG) {
   runTortureSuite().catch((err) => {
     console.error("Suite failed:", err);
     process.exit(1);
   });
 } else {
-  console.log("ffmpeg not available - adversarial transcode tests skipped (like codec.test.js).");
+  rmSync(dir, { recursive: true, force: true });
+  console.log(`adversarial transcode tests skipped: ${FFMPEG_SKIP_REASON}`);
 }

@@ -1,6 +1,6 @@
 # Master-Blueprint: Programmatic SEO & Generative Engine Optimization (GEO)
 **Das autonome Inbound-Wachstumssystem für B2B- & KMU-Softwareprojekte**
-*Erstellt für die Projekte im Ökosystem von Keller Systems (ClauseLens, BauLens, BriefHelfer etc.)*
+*Erstellt für die Projekte im Ökosystem von Keller Systems (ClauseLens, BauVisier, BriefHelfer etc.)*
 
 ---
 
@@ -117,7 +117,7 @@ Mit einem **MCP-Server** wird dein Tool direkt Teil des KI-Arbeitsplatzes:
 
 ## 6. Vorlage: Wiederverwendbares Generator-Skript (`tools/build_seo.mjs`)
 
-Kopiere diese Vorlage in jedes neue Projekt (z. B. `BauLens`, `BriefHelfer`), passe das `CONFIG`-Array an und starte es mit `node tools/build_seo.mjs`:
+Kopiere diese Vorlage in jedes neue Projekt (z. B. `BauVisier`, `BriefHelfer`), passe das `CONFIG`-Array an und starte es mit `node tools/build_seo.mjs`:
 
 ```javascript
 #!/usr/bin/env node

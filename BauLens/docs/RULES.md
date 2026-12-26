@@ -1,4 +1,4 @@
-# BauLens — Regelkatalog
+# BauVisier — Regelkatalog
 
 Dieses Dokument beschreibt jedes implementierte Prüfmodul: Prüfgröße, Formel, Fundstelle,
 Vereinfachungen und die Vertrauensstufe der hinterlegten Parameter. Es ist die verbindliche
@@ -6,7 +6,7 @@ Beschreibung dessen, was die Engine tatsächlich rechnet — nicht dessen, was s
 
 > **Einordnung:** Die Musterbauordnung ist ein *Muster*gesetz. Rechtlich verbindlich ist im
 > Einzelfall ausschließlich die Landesbauordnung des jeweiligen Landes bzw. das kantonale Recht.
-> BauLens bildet **bekannte Abweichungen über Profile** ab (Abschnitt 16). Jede Prüfung bleibt eine
+> BauVisier bildet **bekannte Abweichungen über Profile** ab (Abschnitt 16). Jede Prüfung bleibt eine
 > **Vorprüfung, keine Rechtsberatung**.
 
 ---
@@ -197,7 +197,7 @@ Diese Module laufen nur, wenn das aktive Profil sie aktiviert oder die nötigen 
 
 Aktiv in den Profilen **Bayern** und **Berlin**. Das Modul gibt ausschließlich `warn`-Befunde aus:
 Ob eine Grenzwand oder ein Anbau an die Grenze zulässig ist, hängt von Bebauungsplan bzw.
-Innenbereichslage (§34 BauGB) und den Grenzwand-Anforderungen ab. BauLens weist darauf hin, statt
+Innenbereichslage (§34 BauGB) und den Grenzwand-Anforderungen ab. BauVisier weist darauf hin, statt
 eine Zulässigkeit zu behaupten.
 
 ### 11. `gruendach` — Dachbegrünung

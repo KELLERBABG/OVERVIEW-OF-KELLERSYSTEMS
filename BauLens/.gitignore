@@ -21,3 +21,6 @@ desktop/src-tauri/target/
 desktop/src-tauri/gen/
 # The staged engine is rebuilt by scripts/build-desktop-sidecar.mjs
 desktop/src-tauri/resources/
+
+# Public web output; regenerate with `node scripts/build-public.mjs`
+dist-site/

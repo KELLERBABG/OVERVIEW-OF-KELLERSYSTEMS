@@ -73,14 +73,16 @@ async function hmacKey(secret) {
   );
 }
 
-// Matches signPayload() in src/licensing.js: first 16 hex chars of HMAC-SHA256.
+// Matches signPayload() in src/licensing.js: first 32 hex chars (128 bit) of
+// HMAC-SHA256. Keys minted with the former 16-char (64-bit) signature no longer
+// verify; rotate LICENSE_SECRET and re-issue instead of accepting both lengths.
 async function signPayload(payloadB64, secret) {
   const signature = await crypto.subtle.sign(
     "HMAC",
     await hmacKey(secret),
     new TextEncoder().encode(payloadB64),
   );
-  return bytesToHex(new Uint8Array(signature)).slice(0, 16);
+  return bytesToHex(new Uint8Array(signature)).slice(0, 32);
 }
 
 function timingSafeEqual(a, b) {
@@ -105,10 +107,12 @@ export function parseLicenseKey(licenseKey) {
   if (firstDash <= 0) return null;
   const tier = rest.slice(0, firstDash);
   const remainder = rest.slice(firstDash + 1);
-  if (remainder.length < 18) return null;
-  const expectedSig = remainder.slice(-16);
-  if (remainder.charAt(remainder.length - 17) !== "-") return null;
-  const payloadB64 = remainder.slice(0, remainder.length - 17);
+  // 128-bit MAC (32 hex). Shorter tails are rejected outright: accepting the
+  // former 64-bit signature would keep the weakness alive for old keys.
+  if (remainder.length < 34) return null;
+  const expectedSig = remainder.slice(-32);
+  if (remainder.charAt(remainder.length - 33) !== "-") return null;
+  const payloadB64 = remainder.slice(0, remainder.length - 33);
   if (!payloadB64) return null;
   return { tier: tier.toLowerCase(), payloadB64, expectedSig };
 }
@@ -222,6 +226,131 @@ export async function verifyPolarSeat(licenseKey, machineId) {
 async function sha256Short(value) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(value || "")));
   return bytesToHex(new Uint8Array(digest)).slice(0, 8);
+}
+
+// --- Seat ledger -----------------------------------------------------------
+//
+// An issued CL- key used to be valid forever on any number of machines: the
+// signature only proves we minted it. The ledger is a KV namespace (env.SEATS)
+// that records which machines hold a seat for a key, how many seats that key may
+// have, and whether the key was revoked by a refund or cancellation.
+//
+// KV layout:
+//   key:<keyId>                  -> { tier, seatLimit, status, revokedAt, ... }
+//   seat:<keyId>:<machineId>     -> { seatId, email, tier, activatedAt, lastSeenAt }
+//   order:<polarOrderId>         -> keyId
+//
+// keyId is sha256(licenseKey) truncated: stable across calls, and it never
+// stores the key itself in the namespace.
+
+const SEAT_LIMITS = { community: 1, pro: 1, team: 5, enterprise: null }; // null = unlimited
+const KEY_PREFIX = "key:";
+const SEAT_PREFIX = "seat:";
+const ORDER_PREFIX = "order:";
+const REVOCATION_EVENTS = new Set([
+  "order.refunded",
+  "order.canceled",
+  "subscription.canceled",
+  "subscription.revoked",
+]);
+
+export function seatLimitForTier(tier) {
+  const key = String(tier || "").toLowerCase();
+  return Object.prototype.hasOwnProperty.call(SEAT_LIMITS, key) ? SEAT_LIMITS[key] : 1;
+}
+
+async function sha256Hex(value) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(value || "")));
+  return bytesToHex(new Uint8Array(digest));
+}
+
+export async function keyIdOf(licenseKey) {
+  return (await sha256Hex(licenseKey)).slice(0, 32);
+}
+
+function seatStore(env) {
+  const kv = env && env.SEATS;
+  return kv && typeof kv.get === "function" && typeof kv.put === "function" ? kv : null;
+}
+
+async function kvJson(kv, name) {
+  const raw = await kv.get(name, "json");
+  if (raw === null || raw === undefined) return null;
+  if (typeof raw === "string") {
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+  return raw;
+}
+
+async function kvNames(kv, prefix) {
+  const names = [];
+  let cursor;
+  do {
+    const page = await kv.list({ prefix, ...(cursor ? { cursor } : {}) });
+    for (const entry of (page && page.keys) || []) names.push(entry.name);
+    cursor = page && page.list_complete === false ? page.cursor : undefined;
+  } while (cursor);
+  return names;
+}
+
+function seatKey(keyId, machineId) {
+  return `${SEAT_PREFIX}${keyId}:${encodeURIComponent(String(machineId))}`;
+}
+
+async function listSeats(kv, keyId) {
+  const seats = [];
+  for (const name of await kvNames(kv, `${SEAT_PREFIX}${keyId}:`)) {
+    const seat = await kvJson(kv, name);
+    if (!seat) continue;
+    seats.push({
+      ...seat,
+      machineId: seat.machineId || decodeURIComponent(name.slice((SEAT_PREFIX + keyId + ":").length)),
+    });
+  }
+  return seats;
+}
+
+/**
+ * Registers a key on first use and returns its record. An existing record wins,
+ * so a seat limit raised by hand (or a revocation) is never overwritten here.
+ */
+async function ensureKeyRecord(kv, keyId, { tier, seatLimit }) {
+  const existing = await kvJson(kv, KEY_PREFIX + keyId);
+  if (existing) return existing;
+  const record = {
+    tier,
+    seatLimit: seatLimit === undefined ? seatLimitForTier(tier) : seatLimit,
+    status: "active",
+    createdAt: new Date().toISOString(),
+    revokedAt: null,
+    revokedReason: null,
+  };
+  await kv.put(KEY_PREFIX + keyId, JSON.stringify(record));
+  return record;
+}
+
+async function revokeKey(kv, keyId, reason) {
+  const record = (await kvJson(kv, KEY_PREFIX + keyId)) || {
+    tier: "pro",
+    seatLimit: 1,
+    createdAt: new Date().toISOString(),
+  };
+  await kv.put(
+    KEY_PREFIX + keyId,
+    JSON.stringify({
+      ...record,
+      status: "revoked",
+      revokedAt: new Date().toISOString(),
+      revokedReason: reason || "revoked",
+    }),
+  );
+  const seats = await listSeats(kv, keyId);
+  for (const seat of seats) await kv.delete(seatKey(keyId, seat.machineId));
+  return seats.length;
 }
 
 // Standard Webhooks (Svix) verification, the format Polar sends.
@@ -371,16 +500,193 @@ async function handleSeatVerify(request, env) {
 
   const license = await verifyClLicense(licenseKey, secretOf(env && env.LICENSE_SECRET));
   if (!license.valid) return json(401, { error: `Ungültiger Lizenzschlüssel: ${license.error}` });
-  const seatId = `seat_${await sha256Short(machineId)}`;
+
+  const keyId = await keyIdOf(licenseKey);
+  const kv = seatStore(env);
+  // Fail closed: without the ledger one key could run on an unlimited number of
+  // machines. Production must bind SEATS; unit tests opt into the stateless
+  // path explicitly instead of this being the silent default (MASTER_PLAN § 5).
+  if (!kv && String((env && env.ALLOW_STATELESS_TEST) || "") !== "1") {
+    return json(503, {
+      error:
+        "Seat-Ledger ist nicht konfiguriert (SEATS-Binding fehlt). Ohne Ledger lässt sich kein Seat verbindlich zählen; die Aktivierung wird abgelehnt.",
+    });
+  }
+  let seatId = `seat_${await sha256Short(machineId)}`;
+  let activatedAt = new Date().toISOString();
+  let seatsUsed = null;
+  let seatLimit = seatLimitForTier(license.tier);
+
+  if (kv) {
+    const record = await ensureKeyRecord(kv, keyId, { tier: license.tier });
+    if (record.status === "revoked") {
+      return json(403, {
+        error:
+          "Dieser Lizenzschlüssel wurde widerrufen (z. B. nach Rückerstattung oder Kündigung) und kann nicht mehr aktiviert werden.",
+        revokedAt: record.revokedAt || null,
+      });
+    }
+    seatLimit = record.seatLimit === undefined ? seatLimitForTier(license.tier) : record.seatLimit;
+
+    const seats = await listSeats(kv, keyId);
+    const existing = seats.find((seat) => seat.machineId === machineId);
+    if (!existing && seatLimit !== null && seats.length >= seatLimit) {
+      return json(409, {
+        error: `Alle ${seatLimit} Seats dieses Lizenzschlüssels sind belegt. Geben Sie ein Gerät frei (clauselens logout) oder erweitern Sie die Lizenz.`,
+        seatsUsed: seats.length,
+        seatLimit,
+      });
+    }
+
+    seatId = (existing && existing.seatId) || seatId;
+    activatedAt = (existing && existing.activatedAt) || activatedAt;
+    await kv.put(
+      seatKey(keyId, machineId),
+      JSON.stringify({
+        seatId,
+        email: email || null,
+        tier: license.tier,
+        activatedAt,
+        lastSeenAt: new Date().toISOString(),
+      }),
+    );
+
+    // Compensating check: KV has no conditional write, so two simultaneous
+    // activations can both pass the count above. The loser removes its own seat.
+    const after = await listSeats(kv, keyId);
+    if (!existing && seatLimit !== null && after.length > seatLimit) {
+      await kv.delete(seatKey(keyId, machineId));
+      return json(409, {
+        error: `Alle ${seatLimit} Seats dieses Lizenzschlüssels sind belegt.`,
+        seatsUsed: seatLimit,
+        seatLimit,
+      });
+    }
+    seatsUsed = after.length;
+  }
+
   const token = await issueLicenseToken({ tier: license.tier, seatId, machineId, email: email || null }, signingKey);
   return json(200, {
     valid: true,
     tier: license.tier,
     seatId,
-    activatedAt: new Date().toISOString(),
+    activatedAt,
     expiresAt: license.expiresAt,
     token,
+    // Only reachable with ALLOW_STATELESS_TEST=1 (unit tests). A production
+    // worker without the SEATS binding fails closed above instead of handing
+    // out unlimited seats.
+    seatLedger: kv ? "kv" : "not-configured",
+    ...(kv ? { seatsUsed, seatLimit } : {}),
   });
+}
+
+// Releases the seat held by one machine (clauselens logout, browser logout).
+async function handleSeatDeactivate(request, env) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json(400, { error: "JSON-Body erforderlich." });
+  }
+  const licenseKey = String(body.licenseKey || "").trim();
+  const machineId = String(body.machineId || "").trim();
+  if (!licenseKey) return json(400, { error: "Lizenzschlüssel ist erforderlich." });
+  if (!machineId) return json(400, { error: "Geräte-ID ist erforderlich." });
+
+  // Polar keeps its own activation record, so a logout has to release the
+  // activation there as well — otherwise a customer who wipes a laptop keeps
+  // occupying a seat until they find the customer portal.
+  if (!licenseKey.startsWith("CL-")) {
+    // Polar's /deactivate identifies the activation by activation_id, not by the
+    // activation label (an /activate-only field). Without it Polar answers 422
+    // and the seat stays booked forever, which is exactly the silent failure the
+    // old label-based call produced in production.
+    const activationId = String(body.seatId || body.activationId || "").trim();
+    if (!activationId) {
+      return json(400, {
+        error:
+          "Für Polar-Schlüssel ist die Aktivierungs-ID erforderlich (seatId aus der Anmeldung). Ohne sie kann der Seat nicht freigegeben werden.",
+      });
+    }
+    const released = await polarFetch("/deactivate", {
+      key: licenseKey,
+      organization_id: POLAR_ORGANIZATION_ID,
+      activation_id: activationId,
+    });
+    if (released.status === 0) {
+      return json(502, {
+        error:
+          "Polar ist nicht erreichbar; der Seat wurde nicht freigegeben. Erneut versuchen oder im Polar-Kundenportal freigeben.",
+      });
+    }
+    // 404/422: Polar kennt den Schlüssel nicht oder die Aktivierung ist bereits
+    // beendet — der Seat ist frei, das ist kein Fehler für den Kunden.
+    if (released.status === 404 || released.status === 422) {
+      return json(200, {
+        released: false,
+        seatLedger: "polar",
+        message: "Polar meldet keine offene Aktivierung für diesen Schlüssel; der Seat ist bereits frei.",
+      });
+    }
+    if (!released.ok) {
+      return json(502, { error: `Polar konnte den Seat nicht freigeben (HTTP ${released.status}).` });
+    }
+    return json(200, { released: true, seatLedger: "polar" });
+  }
+
+  // Holding the key is the authorisation to release one of its seats.
+  const license = await verifyClLicense(licenseKey, secretOf(env && env.LICENSE_SECRET));
+  if (!license.valid) return json(401, { error: `Ungültiger Lizenzschlüssel: ${license.error}` });
+
+  const kv = seatStore(env);
+  if (!kv) return json(503, { error: "Seat-Ledger ist nicht konfiguriert (SEATS-Binding fehlt)." });
+
+  const keyId = await keyIdOf(licenseKey);
+  const existing = await kvJson(kv, seatKey(keyId, machineId));
+  if (!existing) {
+    const seats = await listSeats(kv, keyId);
+    return json(200, {
+      released: false,
+      seatsUsed: seats.length,
+      message: "Für dieses Gerät war kein Seat aktiviert.",
+    });
+  }
+  await kv.delete(seatKey(keyId, machineId));
+  const seats = await listSeats(kv, keyId);
+  return json(200, { released: true, seatId: existing.seatId || null, seatsUsed: seats.length });
+}
+
+// Refund / cancellation: revoke the key and free every seat it held.
+async function handleRevocationEvent(event, env) {
+  const kv = seatStore(env);
+  if (!kv) return json(503, { error: "Seat-Ledger ist nicht konfiguriert (SEATS-Binding fehlt)." });
+
+  const data = event.data || {};
+  const metadata = data.metadata || {};
+  const explicitKey = data.licenseKey || data.license_key || metadata.license_key || metadata.licenseKey;
+
+  let keyId = null;
+  if (explicitKey) {
+    keyId = await keyIdOf(String(explicitKey));
+  } else {
+    const orderId = data.order_id || data.orderId || data.id;
+    if (orderId) {
+      const mapped = await kv.get(`${ORDER_PREFIX}${orderId}`);
+      if (mapped) keyId = String(mapped);
+    }
+  }
+
+  if (!keyId) {
+    return json(200, {
+      received: true,
+      revoked: false,
+      reason: "Zu diesem Ereignis ist kein Lizenzschlüssel hinterlegt.",
+    });
+  }
+
+  const releasedSeats = await revokeKey(kv, keyId, event.type);
+  return json(200, { received: true, revoked: true, releasedSeats });
 }
 
 async function handlePolarWebhook(request, env) {
@@ -397,6 +703,9 @@ async function handlePolarWebhook(request, env) {
     event = JSON.parse(rawBody);
   } catch {
     return json(400, { error: "Webhook-Body ist kein JSON." });
+  }
+  if (REVOCATION_EVENTS.has(event.type)) {
+    return handleRevocationEvent(event, env);
   }
   if (event.type !== "order.created") {
     return json(200, { received: true, ignored: true });
@@ -415,6 +724,16 @@ async function handlePolarWebhook(request, env) {
     expiresAt,
     secret: licenseSecret,
   });
+
+  // Register the key in the ledger and remember which order produced it, so a
+  // later refund/cancellation event can be mapped back to this key.
+  const kv = seatStore(env);
+  if (kv) {
+    const keyId = await keyIdOf(licenseKey);
+    await ensureKeyRecord(kv, keyId, { tier });
+    const orderId = order.id || order.order_id;
+    if (orderId) await kv.put(`${ORDER_PREFIX}${orderId}`, keyId);
+  }
   const customerEmail = String((order.customer && order.customer.email) || "").trim();
   const delivery = customerEmail
     ? await sendLicenseEmail({ email: customerEmail, licensee: String(licensee), tier, licenseKey, expiresAt }, env)
@@ -435,6 +754,9 @@ export default {
     }
     if (url.pathname === "/api/v1/seats/verify" && request.method === "POST") {
       return handleSeatVerify(request, env);
+    }
+    if (url.pathname === "/api/v1/seats/deactivate" && request.method === "POST") {
+      return handleSeatDeactivate(request, env);
     }
     if (
       (url.pathname === "/api/v1/webhook/polar" || url.pathname === "/api/v1/webhook/checkout") &&

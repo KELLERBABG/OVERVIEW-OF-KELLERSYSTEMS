@@ -1,6 +1,6 @@
-# BauCheck / BauLens — Commercialization & Product Roadmap (Target 9/10 & 10/10)
+# BauCheck / BauVisier — Commercialization & Product Roadmap (Target 9/10 & 10/10)
 
-**Project:** BauLens / BauCheck — Regulatory German Building Code & CAD/BIM Dossier Engine  
+**Project:** BauVisier / BauCheck — Regulatory German Building Code & CAD/BIM Dossier Engine  
 **Current Version:** `0.10.0` (Desktop Licensing Unreleased)  
 **Current Readiness Score:** **7.5/10 (Advanced Desktop Product)**  
 **Target Milestone:** **9/10 (Commercially Shippable / Zero-Friction Product)**  
@@ -10,7 +10,7 @@
 
 ## 1. Executive Summary & Philosophy
 
-BauLens provides precision German building code compliance checks (LBO § 6 Abstandsflächen, B-Plan parsing, XPlanung, and DIN A4 dossier PDF generation). The software exists as both a tested CLI engine and a standalone Tauri v2 desktop application.
+BauVisier provides precision German building code compliance checks (LBO § 6 Abstandsflächen, B-Plan parsing, XPlanung, and DIN A4 dossier PDF generation). The software exists as both a tested CLI engine and a standalone Tauri v2 desktop application.
 
 To reach **9/10**, the project must transition from local builds to an automated, code-signed release pipeline, activate live Polar checkout links, and deliver prebuilt installers directly from the public download hub.
 
@@ -30,8 +30,8 @@ To reach **9/10**, the project must transition from local builds to an automated
 
 ```
 [git tag v0.10.1] ───> GitHub Actions Runner
-                         ├──> Windows: tauri build ──> signed BauLens-Setup.exe / .msi
-                         ├──> macOS:   tauri build ──> notarized BauLens.dmg
+                         ├──> Windows: tauri build ──> signed BauVisier-Setup.exe / .msi
+                         ├──> macOS:   tauri build ──> notarized BauVisier.dmg
                          └──> Release Assets Published ──> downloads/index.html updated
 ```
 
@@ -72,12 +72,12 @@ To reach **9/10**, the project must transition from local builds to an automated
 ## 6. Milestone 4: Customer Documentation & Onboarding (Target 9/10)
 
 - [ ] **Live Tutorial & Video Walkthrough:**
-  - Embed a 2-minute video walkthrough on `baulens.kellersystems.dev` demonstrating:
+  - Embed a 2-minute video walkthrough on `bauvisier.kellersystems.dev` demonstrating:
     1. Drag-and-drop DXF plan loading.
     2. Real-time 3D setback envelope inspection.
     3. Generating an official DIN A4 dossier PDF.
 - [ ] **Regulatory Assurance Paper:**
-  - Publish `docs/LEGAL_VALIDITY.md` outlining how BauLens seals fulfill evidentiary requirements for preliminary municipal building inquiries (*Bauvoranfrage*).
+  - Publish `docs/LEGAL_VALIDITY.md` outlining how BauVisier seals fulfill evidentiary requirements for preliminary municipal building inquiries (*Bauvoranfrage*).
 
 ---
 
@@ -86,8 +86,8 @@ To reach **9/10**, the project must transition from local builds to an automated
 10/10 requires real-world deployment across professional German architectural offices:
 
 1. **Pilot Office Deployment:**
-   - Deploy BauLens in 10 architecture firms across Germany, Austria, and Switzerland.
+   - Deploy BauVisier in 10 architecture firms across Germany, Austria, and Switzerland.
 2. **Official Bauamt Inquiries:**
-   - Validate 50+ real planning submissions where municipal building authorities (*Bauämter*) accepted BauLens dossier PDFs as supplementary compliance evidence.
+   - Validate 50+ real planning submissions where municipal building authorities (*Bauämter*) accepted BauVisier dossier PDFs as supplementary compliance evidence.
 3. **Continuous Regulatory Tracking:**
    - Establish a 48-hour response protocol for updates to state building laws (*LBO Novellierungen*).

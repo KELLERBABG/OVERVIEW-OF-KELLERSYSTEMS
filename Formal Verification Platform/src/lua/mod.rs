@@ -174,7 +174,7 @@ impl LuaAnalyzer {
             file: self.file.clone(),
             line,
             class: class.to_string(),
-            verdict: if verdict == "FAIL" { "proved".to_string() } else { verdict.to_string() },
+            verdict: if verdict == "FAIL" { "proved-defect".to_string() } else { verdict.to_string() },
             message,
         });
     }
@@ -197,7 +197,15 @@ impl LuaAnalyzer {
                 let rest = rest.trim();
                 if rest.starts_with("string") {
                     env.types.insert(name.clone(), LuaType::String);
-                    env.nullability.insert(name.clone(), NullState::MaybeNil);
+                    let is_optional = rest.contains('?')
+                        || rest.contains("| nil")
+                        || rest.contains("nil |")
+                        || rest.contains("|nil")
+                        || rest.contains("nil|");
+                    env.nullability.insert(
+                        name.clone(),
+                        if is_optional { NullState::MaybeNil } else { NullState::NonNil },
+                    );
                 } else if rest.starts_with("number") {
                     env.types.insert(name.clone(), LuaType::Number);
                     env.nullability.insert(name.clone(), NullState::NonNil);
@@ -218,12 +226,30 @@ impl LuaAnalyzer {
             let (line_no, stmt) = &lines[i];
             let trimmed = stmt.trim();
             if let Some(rest) = trimmed.strip_prefix("if ") {
-                let rest = rest.trim().trim_end_matches("then").trim();
-                let end_idx = Self::collect_end_block(lines, i);
-                let then_lines = &lines[i + 1..end_idx.unwrap_or(lines.len())];
-                let mut then_env = env.clone();
-                self.narrow_condition(rest, &mut then_env);
-                self.analyze_block(then_lines, &mut then_env, audit);
+                if Self::is_single_line_if(trimmed) {
+                    if let Some((cond, after_then)) = rest.split_once("then") {
+                        let body = after_then.trim_end().strip_suffix("end").unwrap_or(after_then);
+                        let has_return = body
+                            .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+                            .any(|w| w == "return");
+                        if has_return {
+                            self.narrow_negated_condition(cond.trim(), env);
+                        }
+                    }
+                    i += 1;
+                    continue;
+                }
+                let first_cond = rest.trim().trim_end_matches("then").trim().to_string();
+                let (branches, end_idx) = Self::split_if_branches(lines, i, first_cond);
+                let mut negated_env = env.clone();
+                for (cond_opt, branch_lines) in branches {
+                    let mut branch_env = negated_env.clone();
+                    if let Some(cond) = &cond_opt {
+                        self.narrow_condition(cond, &mut branch_env);
+                        self.narrow_negated_condition(cond, &mut negated_env);
+                    }
+                    self.analyze_block(branch_lines, &mut branch_env, audit);
+                }
                 i = end_idx.unwrap_or(lines.len());
             } else if let Some(rest) = trimmed.strip_prefix("for ") {
                 let rest = rest.trim().trim_end_matches("do").trim();
@@ -233,15 +259,22 @@ impl LuaAnalyzer {
                 if let Some(eq_pos) = rest.find('=') {
                     let var_name = rest[..eq_pos].trim().to_string();
                     let rhs = &rest[eq_pos + 1..];
-                    let (lo, hi) = match rhs.split_once(',') {
-                        Some((a, b)) => (a.trim(), b.trim()),
-                        None => ("1", "10"),
+                    let parts: Vec<&str> = rhs.split(',').map(str::trim).collect();
+                    let (lo, hi, has_step) = match parts.as_slice() {
+                        [a, b] => (*a, *b, false),
+                        [a, b, _] => (*a, *b, true),
+                        _ => ("1", "10", false),
                     };
                     let lo_val: i128 = lo.parse().unwrap_or(1);
                     let hi_val: i128 = if hi.starts_with('#') {
                         let arr_name = hi[1..].trim();
                         loop_env.arrays.get(arr_name).map(|&n| n as i128).unwrap_or(10_000)
                     } else {
+                        if !has_step && hi.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+                            if let Ok(lv) = lo.parse::<i128>() {
+                                loop_env.ints.insert(hi.to_string(), Interval::range(lv, i128::MAX));
+                            }
+                        }
                         hi.parse().unwrap_or(10_000)
                     };
                     loop_env.ints.insert(var_name, Interval::range(lo_val, hi_val));
@@ -253,10 +286,11 @@ impl LuaAnalyzer {
                 // contents keeps them from reading as a modulo/division operator, as a `#`
                 // length operator or as an index bracket.
                 let masked = Self::mask_lua_strings(stmt);
-                self.check_type_error(*line_no, &masked, env, audit);
-                self.check_nil_deref(*line_no, &masked, env, audit);
-                self.check_div_by_zero(*line_no, &masked, env, audit);
-                self.check_oob(*line_no, &masked, env, audit);
+                let code_only = masked.split_once("--").map(|(c, _)| c).unwrap_or(&masked);
+                self.check_type_error(*line_no, code_only, env, audit);
+                self.check_nil_deref(*line_no, code_only, env, audit);
+                self.check_div_by_zero(*line_no, code_only, env, audit);
+                self.check_oob(*line_no, code_only, env, audit);
                 self.update_state(stmt, env);
             }
             i += 1;
@@ -271,6 +305,10 @@ impl LuaAnalyzer {
             if rhs == "nil" {
                 env.nullability.insert(lhs.to_string(), NullState::MaybeNil);
                 env.types.insert(lhs.to_string(), LuaType::Nil);
+            } else if let Some(arr) = lhs.strip_prefix('#').map(str::trim) {
+                if let Ok(len) = rhs.parse::<usize>() {
+                    env.arrays.insert(arr.to_string(), len);
+                }
             }
         } else if let Some(idx) = cond.find("~=") {
             let lhs = cond[..idx].trim();
@@ -294,7 +332,185 @@ impl LuaAnalyzer {
             if let Ok(v) = rhs.parse::<i128>() {
                 env.ints.insert(lhs.to_string(), Interval::range(v + 1, i128::MAX));
             }
+        } else if !cond.is_empty() && cond.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+            env.nullability.insert(cond.to_string(), NullState::NonNil);
         }
+    }
+
+    fn narrow_negated_condition(&mut self, cond: &str, env: &mut Env) {
+        let cond = cond.trim();
+        if let Some(idx) = cond.find("==") {
+            let lhs = cond[..idx].trim();
+            let rhs = cond[idx + 2..].trim();
+            if rhs == "nil" {
+                env.nullability.insert(lhs.to_string(), NullState::NonNil);
+                if env.types.get(lhs) == Some(&LuaType::Nil) {
+                    env.types.remove(lhs);
+                }
+            }
+        } else if let Some(idx) = cond.find("<=") {
+            let lhs = cond[..idx].trim();
+            let rhs = cond[idx + 2..].trim();
+            if let Ok(v) = rhs.parse::<i128>() {
+                env.ints.insert(lhs.to_string(), Interval::range(v.saturating_add(1), i128::MAX));
+            }
+        } else if let Some(idx) = cond.find('<') {
+            let lhs = cond[..idx].trim();
+            let rhs = cond[idx + 1..].trim();
+            if let Ok(v) = rhs.parse::<i128>() {
+                env.ints.insert(lhs.to_string(), Interval::range(v, i128::MAX));
+            }
+        } else if let Some(idx) = cond.find("~=") {
+            let lhs = cond[..idx].trim();
+            let rhs = cond[idx + 2..].trim();
+            if rhs == "nil" {
+                env.nullability.insert(lhs.to_string(), NullState::MaybeNil);
+            } else if rhs == "0" {
+                env.ints.insert(lhs.to_string(), Interval::const_val(0));
+            }
+        }
+    }
+
+    /// Returns the fixed positional element count of a Lua table constructor `{ ... }`,
+    /// or `None` when the trailing expression can expand multiple return values (`f()`, `...`)
+    /// or the constructor uses key-value fields.
+    fn static_table_array_len(rhs: &str) -> Option<usize> {
+        let trimmed = rhs.trim();
+        if !trimmed.starts_with('{') || !trimmed.ends_with('}') {
+            return None;
+        }
+        let inner = trimmed[1..trimmed.len() - 1].trim();
+        if inner.is_empty() {
+            return None;
+        }
+        let mut elems: Vec<&str> = Vec::new();
+        let mut paren_depth = 0usize;
+        let mut bracket_depth = 0usize;
+        let mut brace_depth = 0usize;
+        let mut in_quote: Option<u8> = None;
+        let mut escaped = false;
+        let mut start = 0usize;
+        let bytes = inner.as_bytes();
+        for (idx, &b) in bytes.iter().enumerate() {
+            if let Some(q) = in_quote {
+                if escaped {
+                    escaped = false;
+                } else if b == b'\\' {
+                    escaped = true;
+                } else if b == q {
+                    in_quote = None;
+                }
+                continue;
+            }
+            match b {
+                b'"' | b'\'' => in_quote = Some(b),
+                b'(' => paren_depth += 1,
+                b')' => paren_depth = paren_depth.saturating_sub(1),
+                b'[' => bracket_depth += 1,
+                b']' => bracket_depth = bracket_depth.saturating_sub(1),
+                b'{' => brace_depth += 1,
+                b'}' => brace_depth = brace_depth.saturating_sub(1),
+                b',' if paren_depth == 0 && bracket_depth == 0 && brace_depth == 0 => {
+                    elems.push(inner[start..idx].trim());
+                    start = idx + 1;
+                }
+                _ => {}
+            }
+        }
+        let tail = inner[start..].trim();
+        if !tail.is_empty() {
+            elems.push(tail);
+        }
+        if elems.is_empty() {
+            return None;
+        }
+        if elems.iter().any(|e| e.is_empty() || e.starts_with('[') || e.contains('=')) {
+            return None;
+        }
+        let last = elems.last().copied().unwrap_or("");
+        if last == "..." || last.ends_with(')') {
+            return None;
+        }
+        Some(elems.len())
+    }
+
+    fn eval_interval_with_env(&self, expr: &str, env: &Env) -> Interval {
+        let expr = expr.trim();
+        if let Ok(v) = expr.parse::<i128>() {
+            return Interval::const_val(v);
+        }
+        if let Some(rest) = expr.strip_prefix('#') {
+            if let Some((arr, delta)) = rest.split_once('+') {
+                if let (Some(&len), Ok(k)) = (env.arrays.get(arr.trim()), delta.trim().parse::<i128>()) {
+                    return Interval::const_val(len as i128 + k);
+                }
+            } else if let Some((arr, delta)) = rest.split_once('-') {
+                if let (Some(&len), Ok(k)) = (env.arrays.get(arr.trim()), delta.trim().parse::<i128>()) {
+                    return Interval::const_val(len as i128 - k);
+                }
+            } else if let Some(&len) = env.arrays.get(rest.trim()) {
+                return Interval::const_val(len as i128);
+            }
+        }
+        if let Some((lhs, rhs)) = expr.rsplit_once('*') {
+            if let Ok(k) = rhs.trim().parse::<i128>() {
+                let liv = self.eval_interval_with_env(lhs, env);
+                if k > 0 && liv.lo > 0 {
+                    return Interval::range(
+                        liv.lo.saturating_mul(k),
+                        liv.hi.saturating_mul(k),
+                    );
+                }
+                if k < 0 && liv.hi < 0 {
+                    return Interval::range(
+                        liv.hi.saturating_mul(k),
+                        liv.lo.saturating_mul(k),
+                    );
+                }
+                if k == 0 {
+                    return Interval::const_val(0);
+                }
+            }
+        }
+        if let Some(inner) = expr.strip_prefix("math.max(").and_then(|s| s.strip_suffix(')')) {
+            if let Some((first, _)) = inner.split_once(',') {
+                if let Ok(k) = first.trim().parse::<i128>() {
+                    return Interval::range(k, i128::MAX);
+                }
+            }
+        }
+        if expr.starts_with("ffi.sizeof(") && expr.ends_with(')') {
+            return Interval::range(1, 65536);
+        }
+        if expr.contains(" and ") && expr.contains(" or ") {
+            let stripped = expr.replace(['(', ')'], " ");
+            let mut vals = Vec::new();
+            let mut rest = stripped.as_str();
+            let mut ok = true;
+            while let Some((_cond, after_and)) = rest.split_once(" and ") {
+                if let Some((branch, after_or)) = after_and.split_once(" or ") {
+                    if let Ok(v) = branch.trim().parse::<i128>() {
+                        vals.push(v);
+                        rest = after_or;
+                    } else {
+                        ok = false;
+                        break;
+                    }
+                } else {
+                    ok = false;
+                    break;
+                }
+            }
+            if ok && !vals.is_empty() {
+                if let Ok(v) = rest.trim().parse::<i128>() {
+                    vals.push(v);
+                    let lo = *vals.iter().min().unwrap();
+                    let hi = *vals.iter().max().unwrap();
+                    return Interval::range(lo, hi);
+                }
+            }
+        }
+        Interval::any()
     }
 
     fn update_state(&self, stmt: &str, env: &mut Env) {
@@ -305,10 +521,10 @@ impl LuaAnalyzer {
                 let name = rest[..eq_pos].trim().to_string();
                 let rhs = rest[eq_pos + 1..].trim();
                 if rhs.starts_with('{') {
-                    let inner = rhs.trim_start_matches('{').trim_end_matches('}').trim();
-                    if !inner.is_empty() {
-                        let count = inner.split(',').count();
+                    if let Some(count) = Self::static_table_array_len(rhs) {
                         env.arrays.insert(name, count);
+                    } else {
+                        env.arrays.remove(&name);
                     }
                 } else if rhs == "nil" {
                     env.nullability.insert(name.clone(), NullState::MaybeNil);
@@ -317,7 +533,7 @@ impl LuaAnalyzer {
                     env.types.insert(name.clone(), LuaType::String);
                     env.nullability.insert(name, NullState::NonNil);
                 } else {
-                    let iv = self.eval_interval(rhs);
+                    let iv = self.eval_interval_with_env(rhs, env);
                     env.ints.insert(name.clone(), iv);
                     env.types.insert(name.clone(), LuaType::Number);
                     env.nullability.insert(name, NullState::NonNil);
@@ -330,33 +546,96 @@ impl LuaAnalyzer {
                 if !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
                     let plus_one = format!("{name} + 1");
                     let plus_one_tight = format!("{name}+1");
+                    let minus_one = format!("{name} - 1");
+                    let minus_one_tight = format!("{name}-1");
                     if rhs == plus_one || rhs == plus_one_tight {
                         if let Some(iv) = env.ints.get_mut(name) {
                             *iv = Interval::range(iv.lo.saturating_add(1), iv.hi.saturating_add(1));
                         }
+                    } else if rhs == minus_one || rhs == minus_one_tight {
+                        if let Some(iv) = env.ints.get_mut(name) {
+                            *iv = Interval::range(iv.lo.saturating_sub(1), iv.hi.saturating_sub(1));
+                        }
+                    } else if rhs.starts_with('#') || rhs.parse::<i128>().is_ok() {
+                        let iv = self.eval_interval_with_env(rhs, env);
+                        env.ints.insert(name.to_string(), iv);
                     }
                 }
             }
         }
     }
 
-    fn eval_interval(&self, expr: &str) -> Interval {
-        let expr = expr.trim();
-        if let Ok(v) = expr.parse::<i128>() {
-            Interval::const_val(v)
-        } else {
-            Interval::any()
+    fn is_single_line_if(trimmed: &str) -> bool {
+        trimmed.ends_with(" end") || trimmed.ends_with(";end")
+    }
+
+    fn opens_nested_block(trimmed: &str) -> bool {
+        if trimmed.starts_with("if ") {
+            return !Self::is_single_line_if(trimmed);
         }
+        if trimmed.starts_with("for ") || trimmed.starts_with("while ") {
+            return !trimmed.ends_with(" end");
+        }
+        if trimmed.starts_with("function ")
+            || trimmed.starts_with("function(")
+            || trimmed.starts_with("local function ")
+            || trimmed.contains("= function(")
+            || trimmed.contains("= function (")
+            || trimmed.starts_with("return function(")
+            || trimmed.starts_with("return function (")
+        {
+            return !trimmed.ends_with(" end");
+        }
+        false
+    }
+
+    fn split_if_branches<'a>(
+        lines: &'a [(usize, String)],
+        start: usize,
+        first_cond: String,
+    ) -> (Vec<(Option<String>, &'a [(usize, String)])>, Option<usize>) {
+        let mut branches: Vec<(Option<String>, &'a [(usize, String)])> = Vec::new();
+        let mut cur_cond = Some(first_cond);
+        let mut branch_start = start + 1;
+        let mut depth = 0usize;
+        for i in (start + 1)..lines.len() {
+            let t = lines[i].1.trim();
+            if depth == 0 {
+                if let Some(rest) = t.strip_prefix("elseif ") {
+                    branches.push((cur_cond.take(), &lines[branch_start..i]));
+                    cur_cond = Some(rest.trim().trim_end_matches("then").trim().to_string());
+                    branch_start = i + 1;
+                    continue;
+                }
+                if t == "else" || t.starts_with("else ") || t.starts_with("else--") {
+                    branches.push((cur_cond.take(), &lines[branch_start..i]));
+                    cur_cond = None;
+                    branch_start = i + 1;
+                    continue;
+                }
+            }
+            if t == "end" || t.starts_with("end ") || t.starts_with("end)") || t.starts_with("end,") {
+                if depth == 0 {
+                    branches.push((cur_cond.take(), &lines[branch_start..i]));
+                    return (branches, Some(i));
+                }
+                depth -= 1;
+            } else if Self::opens_nested_block(t) {
+                depth += 1;
+            }
+        }
+        branches.push((cur_cond, &lines[branch_start..]));
+        (branches, None)
     }
 
     fn collect_end_block(lines: &[(usize, String)], start: usize) -> Option<usize> {
         let mut depth = 0;
         for i in (start + 1)..lines.len() {
             let t = lines[i].1.trim();
-            if t == "end" || t.starts_with("end ") {
+            if t == "end" || t.starts_with("end ") || t.starts_with("end)") || t.starts_with("end,") {
                 if depth == 0 { return Some(i); }
                 depth -= 1;
-            } else if t.starts_with("if ") || t.starts_with("for ") || t.starts_with("while ") {
+            } else if Self::opens_nested_block(t) {
                 depth += 1;
             }
         }
@@ -483,8 +762,10 @@ fn mask_lua_strings(line: &str) -> String {
         let t = stmt.trim();
         if let Some(pos) = t.find('#') {
             if let Some(ident) = Self::extract_leading_expr(&t[pos + 1..]) {
-                if env.nullability.get(ident) == Some(&NullState::MaybeNil) || env.types.get(ident) == Some(&LuaType::Nil) {
-                    self.emit(audit, line_no, "luau-nil-deref", "FAIL", format!("# on possibly-nil '{ident}'"));
+                if env.types.get(ident) == Some(&LuaType::Nil) {
+                    self.emit(audit, line_no, "luau-nil-deref", "FAIL", format!("# on nil '{ident}'"));
+                } else if env.nullability.get(ident) == Some(&NullState::MaybeNil) {
+                    self.emit(audit, line_no, "luau-nil-deref", "possible-defect", format!("# on possibly-nil '{ident}'"));
                 } else if env.nullability.get(ident) == Some(&NullState::NonNil) {
                     self.obligations_total += 1;
                     self.obligations_proved_safe += 1;
@@ -521,10 +802,10 @@ fn mask_lua_strings(line: &str) -> String {
                 _ => continue,
             };
             {
-                if env.nullability.get(ident) == Some(&NullState::MaybeNil)
-                    || env.types.get(ident) == Some(&LuaType::Nil)
-                {
-                    self.emit(audit, line_no, "luau-nil-deref", "FAIL", format!("deref of possibly-nil '{ident}'"));
+                if env.types.get(ident) == Some(&LuaType::Nil) {
+                    self.emit(audit, line_no, "luau-nil-deref", "FAIL", format!("deref of nil '{ident}'"));
+                } else if env.nullability.get(ident) == Some(&NullState::MaybeNil) {
+                    self.emit(audit, line_no, "luau-nil-deref", "possible-defect", format!("deref of possibly-nil '{ident}'"));
                 } else if env.nullability.get(ident) == Some(&NullState::NonNil) {
                     self.obligations_total += 1;
                     self.obligations_proved_safe += 1;
@@ -546,6 +827,12 @@ fn mask_lua_strings(line: &str) -> String {
         for pos in ops {
             {
                 let op_len = if stmt[pos..].starts_with("//") { 2 } else { 1 };
+                if op_len == 1 {
+                    let lhs_trim = stmt[..pos].trim_end();
+                    if lhs_trim.ends_with('"') || lhs_trim.ends_with('\'') {
+                        continue;
+                    }
+                }
                 let rhs = stmt[pos + op_len..].trim();
                 let iv = if let Ok(v) = rhs.parse::<i128>() {
                     Some(Interval::const_val(v))
@@ -555,8 +842,10 @@ fn mask_lua_strings(line: &str) -> String {
                     None
                 };
                 if let Some(iv) = iv {
-                    if iv.contains_zero() {
-                        self.emit(audit, line_no, "luau-div-by-zero", "FAIL", "division by zero or possibly-zero divisor".to_string());
+                    if iv.lo == 0 && iv.hi == 0 {
+                        self.emit(audit, line_no, "luau-div-by-zero", "FAIL", "division by literal zero".to_string());
+                    } else if iv.contains_zero() {
+                        self.emit(audit, line_no, "luau-div-by-zero", "possible-defect", "division by possibly-zero divisor".to_string());
                     } else {
                         self.obligations_total += 1;
                         self.obligations_proved_safe += 1;
@@ -710,6 +999,120 @@ mod tests {
         assert!(safe.findings.is_empty());
         let vuln = run_src("local function f()\n  local x: number = \"hello\"\n  return x\nend\n");
         assert!(vuln.findings.iter().any(|f| f.class == "luau-type-error"));
+    }
+
+    #[test]
+    fn test_lua_else_negates_nil_check() {
+        let safe = run_src(
+            "local function f(sort_by)\n  if sort_by == nil then\n    return 1\n  elseif type(sort_by) == \"function\" then\n    return 2\n  else\n    return sort_by.sub_orders\n  end\nend\n",
+        );
+        assert!(
+            !safe.findings.iter().any(|f| f.class == "luau-nil-deref"),
+            "else branch must not inherit nil state: {:?}",
+            safe.findings
+        );
+        let vuln = run_src(
+            "local function f(sort_by)\n  if sort_by == nil then\n    return sort_by.sub_orders\n  end\nend\n",
+        );
+        assert!(vuln.findings.iter().any(|f| f.class == "luau-nil-deref"));
+    }
+
+    #[test]
+    fn test_lua_multireturn_table_constructor_and_len_arithmetic() {
+        let multiret = run_src(
+            "local function f(a_loader, module_name, str)\n  local results = { a_loader(module_name) }\n  if #results == 2 then\n    return results[2]\n  end\n  local bytes = { string.byte(str, 1, #str) }\n  for b = 1, #str do\n    local x = bytes[b]\n  end\nend\n",
+        );
+        assert!(
+            !multiret.findings.iter().any(|f| f.class == "luau-oob"),
+            "multi-return table constructors must not be treated as fixed-length: {:?}",
+            multiret.findings
+        );
+
+        let desc = run_src(
+            "local function iter()\n  local versions = { \"5.1\", \"5.2\", \"5.3\", \"5.4\", \"5.5\" }\n  local i = 0\n  i = #versions + 1\n  i = i - 1\n  return versions[i]\nend\n",
+        );
+        assert!(
+            !desc.findings.iter().any(|f| f.class == "luau-oob"),
+            "#versions + 1 - 1 must be in bounds: {:?}",
+            desc.findings
+        );
+    }
+
+    #[test]
+    fn test_lua_guards_comments_math_max_and_ternary() {
+        let src = r#"
+local function f(body: string?, n: number, i: number, m)
+  local x = pcall(string.format, body) -- comment with %s and %d
+  if body then
+    local len = #body
+  end
+  local pages = math.max(1, math.ceil(n / 8))
+  local p = i % pages
+  local gc = m.n <= 1 and 1 or (m.n <= 4 and 2 or 3)
+  local gx = (m.k - 1) % gc
+  for k = 1, n do
+    local idx = (k - 1) % n
+  end
+  if n < 2 then return end
+  local nexti = i % n
+end
+"#;
+        let audit = run_src(src);
+        assert!(
+            audit.findings.is_empty(),
+            "all guarded/commented cases should be clean: {:?}",
+            audit.findings
+        );
+    }
+
+    #[test]
+    fn test_lua_non_optional_string_param_is_non_nil() {
+        let non_opt = run_src("local function f(s: string)\n  return #s\nend\n");
+        assert!(
+            !non_opt.findings.iter().any(|f| f.class == "luau-nil-deref"),
+            "non-optional `s: string` must not be flagged as possibly-nil: {:?}",
+            non_opt.findings
+        );
+        let opt = run_src("local function f(s: string?)\n  return #s\nend\n");
+        assert!(
+            opt.findings.iter().any(|f| f.class == "luau-nil-deref"),
+            "optional `s: string?` must still be flagged as possibly-nil: {:?}",
+            opt.findings
+        );
+        let union_opt = run_src("local function f(s: string | nil)\n  return #s\nend\n");
+        assert!(
+            union_opt.findings.iter().any(|f| f.class == "luau-nil-deref"),
+            "union `s: string | nil` must still be flagged as possibly-nil: {:?}",
+            union_opt.findings
+        );
+    }
+
+    #[test]
+    fn test_lua_ffi_sizeof_and_string_format_mod_and_proved_verdict() {
+        let ffi_safe = run_src(
+            "local function f(bit_offset)\n  local long_bitsize = ffi.sizeof(\"long\") * 8\n  return bit_offset % long_bitsize\nend\n",
+        );
+        assert!(
+            !ffi_safe.findings.iter().any(|f| f.class == "luau-div-by-zero"),
+            "ffi.sizeof(\"long\") * 8 is strictly positive: {:?}",
+            ffi_safe.findings
+        );
+
+        let str_mod = run_src(
+            "local function f(k)\n  local private_key = sys.exec(\"cmd\")\n  return sys.exec('echo \"%s\"' % private_key)\nend\n",
+        );
+        assert!(
+            !str_mod.findings.iter().any(|f| f.class == "luau-div-by-zero"),
+            "string % interpolation must not be treated as numeric modulo: {:?}",
+            str_mod.findings
+        );
+
+        let proved = run_src("local function f()\n  local arr = {1}\n  return arr[5]\nend\n");
+        assert!(
+            proved.findings.iter().any(|f| f.verdict == "proved-defect"),
+            "FAIL findings must normalize to proved-defect: {:?}",
+            proved.findings
+        );
     }
 }
 

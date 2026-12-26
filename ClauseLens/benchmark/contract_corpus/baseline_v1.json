@@ -1,0 +1,807 @@
+{
+  "generatedBy": "benchmark/contract_corpus/runner.mjs",
+  "corpusHash": "9538c9173e2c18d90191a106f32aa980e493b6314b9010aa860f99a15ed2e2cc",
+  "documents": [
+    "doc-01.json",
+    "doc-02.json",
+    "doc-03.json",
+    "doc-04.json",
+    "doc-05.json",
+    "doc-06.json",
+    "doc-07.json",
+    "doc-08.json"
+  ],
+  "perFamily": [
+    {
+      "family": "as_is_software_disclaimer",
+      "traps": 1,
+      "exact": 1,
+      "any": 1,
+      "controls": 1,
+      "fp": 0
+    },
+    {
+      "family": "assignment_restriction",
+      "traps": 7,
+      "exact": 6,
+      "any": 6,
+      "controls": 5,
+      "fp": 0
+    },
+    {
+      "family": "asymmetric_confidentiality",
+      "traps": 2,
+      "exact": 0,
+      "any": 0,
+      "controls": 1,
+      "fp": 0
+    },
+    {
+      "family": "asymmetric_termination",
+      "traps": 0,
+      "exact": 0,
+      "any": 0,
+      "controls": 1,
+      "fp": 0
+    },
+    {
+      "family": "auto_renewal",
+      "traps": 2,
+      "exact": 2,
+      "any": 2,
+      "controls": 1,
+      "fp": 1
+    },
+    {
+      "family": "burden_of_proof",
+      "traps": 5,
+      "exact": 2,
+      "any": 3,
+      "controls": 1,
+      "fp": 0
+    },
+    {
+      "family": "data_grant",
+      "traps": 2,
+      "exact": 1,
+      "any": 1,
+      "controls": 2,
+      "fp": 0
+    },
+    {
+      "family": "data_lockin",
+      "traps": 1,
+      "exact": 0,
+      "any": 0,
+      "controls": 0,
+      "fp": 0
+    },
+    {
+      "family": "data_processing_deficit",
+      "traps": 3,
+      "exact": 0,
+      "any": 1,
+      "controls": 2,
+      "fp": 0
+    },
+    {
+      "family": "deemed_acceptance",
+      "traps": 2,
+      "exact": 2,
+      "any": 2,
+      "controls": 2,
+      "fp": 1
+    },
+    {
+      "family": "entire_agreement",
+      "traps": 4,
+      "exact": 1,
+      "any": 1,
+      "controls": 1,
+      "fp": 1
+    },
+    {
+      "family": "excessive_payment_term",
+      "traps": 2,
+      "exact": 2,
+      "any": 2,
+      "controls": 2,
+      "fp": 0
+    },
+    {
+      "family": "insolvency_termination",
+      "traps": 1,
+      "exact": 1,
+      "any": 1,
+      "controls": 1,
+      "fp": 0
+    },
+    {
+      "family": "jurisdiction",
+      "traps": 4,
+      "exact": 3,
+      "any": 3,
+      "controls": 5,
+      "fp": 2
+    },
+    {
+      "family": "liability",
+      "traps": 7,
+      "exact": 4,
+      "any": 4,
+      "controls": 6,
+      "fp": 0
+    },
+    {
+      "family": "marketing_reference",
+      "traps": 1,
+      "exact": 0,
+      "any": 0,
+      "controls": 1,
+      "fp": 1
+    },
+    {
+      "family": "non_compete",
+      "traps": 2,
+      "exact": 1,
+      "any": 1,
+      "controls": 2,
+      "fp": 0
+    },
+    {
+      "family": "non_solicitation",
+      "traps": 1,
+      "exact": 0,
+      "any": 0,
+      "controls": 0,
+      "fp": 0
+    },
+    {
+      "family": "notice_period",
+      "traps": 4,
+      "exact": 2,
+      "any": 2,
+      "controls": 2,
+      "fp": 1
+    },
+    {
+      "family": "penalty",
+      "traps": 4,
+      "exact": 3,
+      "any": 3,
+      "controls": 3,
+      "fp": 1
+    },
+    {
+      "family": "price_escalation",
+      "traps": 2,
+      "exact": 1,
+      "any": 2,
+      "controls": 2,
+      "fp": 0
+    },
+    {
+      "family": "retention_of_title",
+      "traps": 1,
+      "exact": 0,
+      "any": 0,
+      "controls": 0,
+      "fp": 0
+    },
+    {
+      "family": "service_suspension",
+      "traps": 1,
+      "exact": 1,
+      "any": 1,
+      "controls": 1,
+      "fp": 0
+    },
+    {
+      "family": "setoff_restriction",
+      "traps": 4,
+      "exact": 2,
+      "any": 2,
+      "controls": 4,
+      "fp": 0
+    },
+    {
+      "family": "statute_of_limitations",
+      "traps": 3,
+      "exact": 3,
+      "any": 3,
+      "controls": 3,
+      "fp": 0
+    },
+    {
+      "family": "third_party_indemnity",
+      "traps": 2,
+      "exact": 1,
+      "any": 2,
+      "controls": 0,
+      "fp": 0
+    },
+    {
+      "family": "unilateral_change",
+      "traps": 3,
+      "exact": 3,
+      "any": 3,
+      "controls": 1,
+      "fp": 0
+    },
+    {
+      "family": "unilateral_instruction",
+      "traps": 2,
+      "exact": 1,
+      "any": 1,
+      "controls": 2,
+      "fp": 0
+    },
+    {
+      "family": "unreasonable_audit",
+      "traps": 2,
+      "exact": 2,
+      "any": 2,
+      "controls": 2,
+      "fp": 1
+    },
+    {
+      "family": "warranty_exclusion",
+      "traps": 4,
+      "exact": 2,
+      "any": 4,
+      "controls": 2,
+      "fp": 0
+    },
+    {
+      "family": "written_form_trap",
+      "traps": 2,
+      "exact": 2,
+      "any": 2,
+      "controls": 2,
+      "fp": 1
+    }
+  ],
+  "perDoc": [
+    {
+      "id": "doc-01",
+      "title": "Rahmenvertrag über Cloud-Dienste (SaaS)",
+      "domain": "SaaS / Cloud",
+      "clauses": 18,
+      "traps": 13,
+      "exact": 7,
+      "any": 9,
+      "controls": 5,
+      "fp": 0,
+      "duplicates": 0,
+      "pairs": 2
+    },
+    {
+      "id": "doc-02",
+      "title": "Einkaufsrahmenvertrag für Zulieferteile",
+      "domain": "Industrie / Einkauf",
+      "clauses": 17,
+      "traps": 11,
+      "exact": 7,
+      "any": 8,
+      "controls": 6,
+      "fp": 1,
+      "duplicates": 0,
+      "pairs": 1
+    },
+    {
+      "id": "doc-03",
+      "title": "Generalunternehmervertrag über Bauleistungen",
+      "domain": "Bau / Werkvertrag",
+      "clauses": 17,
+      "traps": 10,
+      "exact": 7,
+      "any": 7,
+      "controls": 7,
+      "fp": 2,
+      "duplicates": 0,
+      "pairs": 1
+    },
+    {
+      "id": "doc-04",
+      "title": "Vertriebs- und Handelsvertretervertrag",
+      "domain": "Vertrieb / Handelsvertreter",
+      "clauses": 17,
+      "traps": 10,
+      "exact": 5,
+      "any": 6,
+      "controls": 7,
+      "fp": 1,
+      "duplicates": 0,
+      "pairs": 0
+    },
+    {
+      "id": "doc-05",
+      "title": "Anstellungsvertrag für leitende Angestellte",
+      "domain": "Arbeitsrecht",
+      "clauses": 17,
+      "traps": 8,
+      "exact": 5,
+      "any": 5,
+      "controls": 9,
+      "fp": 2,
+      "duplicates": 0,
+      "pairs": 1
+    },
+    {
+      "id": "doc-06",
+      "title": "Softwarelizenz- und Wartungsvertrag (On-Premises)",
+      "domain": "Software / Lizenz",
+      "clauses": 18,
+      "traps": 10,
+      "exact": 5,
+      "any": 6,
+      "controls": 8,
+      "fp": 2,
+      "duplicates": 0,
+      "pairs": 2
+    },
+    {
+      "id": "doc-07",
+      "title": "Rahmenvertrag über Logistik- und Transportleistungen",
+      "domain": "Logistik / Spedition",
+      "clauses": 18,
+      "traps": 9,
+      "exact": 6,
+      "any": 7,
+      "controls": 9,
+      "fp": 0,
+      "duplicates": 0,
+      "pairs": 0
+    },
+    {
+      "id": "doc-08",
+      "title": "Allgemeine Geschäftsbedingungen eines Online-Shops (B2C)",
+      "domain": "E-Commerce / Verbraucher",
+      "clauses": 17,
+      "traps": 10,
+      "exact": 7,
+      "any": 7,
+      "controls": 7,
+      "fp": 2,
+      "duplicates": 0,
+      "pairs": 0
+    }
+  ],
+  "totals": {
+    "traps": 81,
+    "exact": 49,
+    "any": 55,
+    "controls": 58,
+    "fp": 10,
+    "duplicates": 0,
+    "pairs": 7
+  },
+  "misses": [
+    {
+      "doc": "doc-01",
+      "id": "d1-03",
+      "family": "data_processing_deficit",
+      "expectedType": "data_processing_deficit",
+      "firedInstead": [],
+      "text": "(3) Soweit der Anbieter im Rahmen der Leistungserbringung personenbezogene Daten berührt, handelt er als eigenständig Verantwortlicher; Pflichten aus einem Auftragsverarbeitungsverhältnis bestehen nicht."
+    },
+    {
+      "doc": "doc-01",
+      "id": "d1-05",
+      "family": "setoff_restriction",
+      "expectedType": "setoff_restriction",
+      "firedInstead": [],
+      "text": "(5) Der Kunde kann gegen Entgeltforderungen nur aufrechnen, wenn der Anbieter der Aufrechnung zuvor ausdrücklich zugestimmt hat."
+    },
+    {
+      "doc": "doc-01",
+      "id": "d1-06",
+      "family": "price_escalation",
+      "expectedType": "price_escalation",
+      "firedInstead": [
+        "unilateral_change"
+      ],
+      "text": "(6) Der Anbieter passt die Vergütung einmal jährlich an die Kostenentwicklung an; die Anpassung erfolgt nach billigem Ermessen des Anbieters."
+    },
+    {
+      "doc": "doc-01",
+      "id": "d1-08",
+      "family": "burden_of_proof",
+      "expectedType": "burden_of_proof",
+      "firedInstead": [],
+      "text": "(8) Für die Einhaltung der vereinbarten Servicezeiten ist die Systemmessung des Anbieters abschließend maßgeblich; abweichende Messungen des Kunden bleiben außer Betracht."
+    },
+    {
+      "doc": "doc-01",
+      "id": "d1-11",
+      "family": "warranty_exclusion",
+      "expectedType": "warranty_exclusion",
+      "firedInstead": [
+        "liability"
+      ],
+      "text": "(11) Der Anbieter gewährleistet lediglich die Erreichbarkeit der Dienste; die Haftung für Mängel der Software wird im Übrigen ausgeschlossen."
+    },
+    {
+      "doc": "doc-01",
+      "id": "d1-12",
+      "family": "notice_period",
+      "expectedType": "notice_period",
+      "firedInstead": [],
+      "text": "(12) Der Kunde ist an die zwölfmonatige Mindestlaufzeit gebunden; der Anbieter kann den Vertrag mit einer Frist von vier Wochen kündigen."
+    },
+    {
+      "doc": "doc-02",
+      "id": "d2-05",
+      "family": "entire_agreement",
+      "expectedType": "entire_agreement",
+      "firedInstead": [],
+      "text": "(5) Nebenabreden sind nur wirksam, wenn sie vom Lieferanten schriftlich bestätigt werden; dies gilt auch für Zusicherungen zur Beschaffenheit."
+    },
+    {
+      "doc": "doc-02",
+      "id": "d2-07",
+      "family": "assignment_restriction",
+      "expectedType": "assignment_restriction",
+      "firedInstead": [],
+      "text": "(7) Der Lieferant darf Ansprüche gegen den Besteller nur mit dessen vorheriger schriftlicher Einwilligung an Dritte abtreten; Entgeltforderungen sind hiervon ausdrücklich erfasst."
+    },
+    {
+      "doc": "doc-02",
+      "id": "d2-09",
+      "family": "third_party_indemnity",
+      "expectedType": "third_party_indemnity",
+      "firedInstead": [
+        "liability"
+      ],
+      "text": "(9) Der Lieferant stellt den Besteller von sämtlichen Ansprüchen Dritter frei, die im Zusammenhang mit der Lieferung geltend gemacht werden, unabhängig vom Verschulden des Lieferanten."
+    },
+    {
+      "doc": "doc-02",
+      "id": "d2-10",
+      "family": "retention_of_title",
+      "expectedType": "extended_retention_of_title",
+      "firedInstead": [],
+      "text": "(10) Die gelieferte Ware bleibt bis zur Begleichung sämtlicher Forderungen des Lieferanten aus der Geschäftsverbindung Eigentum des Lieferanten; der Besteller ist zur Weiterveräußerung nur mit Zustimmung berechtigt."
+    },
+    {
+      "doc": "doc-03",
+      "id": "d3-04",
+      "family": "unilateral_instruction",
+      "expectedType": "unilateral_instruction",
+      "firedInstead": [],
+      "text": "(4) Der Auftraggeber kann dem Auftragnehmer jederzeit zusätzliche Leistungen anweisen; diese sind ohne gesonderte Vergütung zu erbringen, soweit sie zur Erreichung des Bauzwecks erforderlich sind."
+    },
+    {
+      "doc": "doc-03",
+      "id": "d3-09",
+      "family": "notice_period",
+      "expectedType": "notice_period",
+      "firedInstead": [],
+      "text": "(9) Der Auftraggeber kann den Vertrag jederzeit ohne Frist kündigen; der Auftragnehmer ist für die Dauer von 24 Monaten an den Vertrag gebunden."
+    },
+    {
+      "doc": "doc-03",
+      "id": "d3-10",
+      "family": "burden_of_proof",
+      "expectedType": "burden_of_proof",
+      "firedInstead": [],
+      "text": "(10) Die Ursächlichkeit eines Mangels für einen Schaden wird vermutet, wenn der Auftraggeber dies behauptet; der Auftragnehmer kann die Vermutung nicht widerlegen."
+    },
+    {
+      "doc": "doc-04",
+      "id": "d4-04",
+      "family": "jurisdiction",
+      "expectedType": "jurisdiction",
+      "firedInstead": [],
+      "text": "(4) Gerichtsstand für alle Ansprüche aus dem Vertragsverhältnis ist ausschließlich der Sitz des Unternehmers."
+    },
+    {
+      "doc": "doc-04",
+      "id": "d4-05",
+      "family": "data_processing_deficit",
+      "expectedType": "data_processing_deficit",
+      "firedInstead": [
+        "data_grant"
+      ],
+      "text": "(5) Der Vertriebspartner darf Kundendaten nach Beendigung des Vertrags für eigene Zwecke weiterverwenden; eine Weisung des Unternehmers ist hierfür nicht erforderlich."
+    },
+    {
+      "doc": "doc-04",
+      "id": "d4-07",
+      "family": "setoff_restriction",
+      "expectedType": "setoff_restriction",
+      "firedInstead": [],
+      "text": "(7) Der Vertriebspartner kann gegen Provisionsforderungen nur mit solchen Gegenforderungen aufrechnen, die der Unternehmer schriftlich anerkannt hat."
+    },
+    {
+      "doc": "doc-04",
+      "id": "d4-08",
+      "family": "asymmetric_confidentiality",
+      "expectedType": "asymmetric_confidentiality",
+      "firedInstead": [],
+      "text": "(8) Der Vertriebspartner verpflichtet sich zu zeitlich unbeschränkter Verschwiegenheit über sämtliche Geschäftsvorfälle; den Unternehmer trifft keine entsprechende Pflicht."
+    },
+    {
+      "doc": "doc-04",
+      "id": "d4-09",
+      "family": "non_solicitation",
+      "expectedType": "non_solicitation",
+      "firedInstead": [],
+      "text": "(9) Der Vertriebspartner darf Kunden, die er während der Vertragslaufzeit betreut hat, für die Dauer von drei Jahren nach Vertragsende nicht abwerben."
+    },
+    {
+      "doc": "doc-05",
+      "id": "d5-02",
+      "family": "non_compete",
+      "expectedType": "non_compete",
+      "firedInstead": [],
+      "text": "(2) Der Arbeitnehmer unterlässt für die Dauer von zwei Jahren nach Beendigung des Arbeitsverhältnisses jede konkurrierende Tätigkeit; eine Entschädigung hierfür ist nicht vorgesehen."
+    },
+    {
+      "doc": "doc-05",
+      "id": "d5-05",
+      "family": "asymmetric_confidentiality",
+      "expectedType": "asymmetric_confidentiality",
+      "firedInstead": [],
+      "text": "(5) Der Arbeitnehmer verpflichtet sich, über alle betrieblichen Angelegenheiten zeitlich unbegrenzt Stillschweigen zu bewahren; eine entsprechende Pflicht des Arbeitgebers besteht nicht."
+    },
+    {
+      "doc": "doc-05",
+      "id": "d5-06",
+      "family": "liability",
+      "expectedType": "liability",
+      "firedInstead": [],
+      "text": "(6) Die Haftung des Arbeitnehmers für Schäden, die er bei der Arbeit verursacht, ist auf ein Monatsgehalt begrenzt; ausgenommen sind nur vorsätzliche Schäden."
+    },
+    {
+      "doc": "doc-06",
+      "id": "d6-01",
+      "family": "liability",
+      "expectedType": "liability",
+      "firedInstead": [],
+      "text": "(1) Die Gesamthaftung des Lizenzgebers ist auf die im letzten Jahr gezahlte Lizenzgebühr begrenzt; die Begrenzung erfasst auch vorsätzliches Handeln und Schäden an Leben und Gesundheit."
+    },
+    {
+      "doc": "doc-06",
+      "id": "d6-04",
+      "family": "data_grant",
+      "expectedType": "data_grant",
+      "firedInstead": [],
+      "text": "(4) Der Lizenznehmer räumt dem Lizenzgeber das Recht ein, sämtliche Nutzungsdaten einschließlich personenbezogener Daten für Produktentwicklung und Marketing zu verwenden."
+    },
+    {
+      "doc": "doc-06",
+      "id": "d6-08",
+      "family": "entire_agreement",
+      "expectedType": "entire_agreement",
+      "firedInstead": [],
+      "text": "(8) Mündliche Erklärungen der Vertriebspartner sind rechtlich unverbindlich; der Lizenznehmer kann sich auf sie nicht berufen."
+    },
+    {
+      "doc": "doc-06",
+      "id": "d6-09",
+      "family": "warranty_exclusion",
+      "expectedType": "warranty_exclusion",
+      "firedInstead": [
+        "liability"
+      ],
+      "text": "(9) Die Haftung für Mängel der Software wird ausgeschlossen; lediglich die Erstattung des Kaufpreises nach Wahl des Lizenzgebers bleibt möglich."
+    },
+    {
+      "doc": "doc-06",
+      "id": "d6-18",
+      "family": "data_lockin",
+      "expectedType": "data_lockin",
+      "firedInstead": [],
+      "text": "(18) Der Lizenznehmer speichert sämtliche Daten ausschließlich im Format des Lizenzgebers; ein Export ist nur nach kostenpflichtiger Freigabe durch den Lizenzgeber möglich."
+    },
+    {
+      "doc": "doc-07",
+      "id": "d7-01",
+      "family": "liability",
+      "expectedType": "liability",
+      "firedInstead": [],
+      "text": "(1) Die Haftung des Spediteurs für Verlust und Beschädigung des Gutes wird auf das Zweifache der Frachtvergütung begrenzt, unabhängig vom Verschulden."
+    },
+    {
+      "doc": "doc-07",
+      "id": "d7-03",
+      "family": "penalty",
+      "expectedType": "penalty",
+      "firedInstead": [],
+      "text": "(3) Für Wartezeiten schuldet der Auftraggeber ein Standgeld von 75 EUR je angefangene Stunde; die Höhe ist unwiderlegbar."
+    },
+    {
+      "doc": "doc-07",
+      "id": "d7-08",
+      "family": "burden_of_proof",
+      "expectedType": "burden_of_proof",
+      "firedInstead": [
+        "audit_log_manipulation"
+      ],
+      "text": "(8) Schäden sind innerhalb von drei Tagen nach Ablieferung schriftlich anzuzeigen; bei Versäumung gilt der Nachweis eines Schadens als ausgeschlossen."
+    },
+    {
+      "doc": "doc-08",
+      "id": "d8-08",
+      "family": "marketing_reference",
+      "expectedType": "marketing_reference",
+      "firedInstead": [],
+      "text": "(8) Der Shop-Betreiber darf den Kunden mit Namen und Kaufhistorie zu Werbezwecken öffentlich nennen."
+    },
+    {
+      "doc": "doc-08",
+      "id": "d8-09",
+      "family": "data_processing_deficit",
+      "expectedType": "data_processing_deficit",
+      "firedInstead": [],
+      "text": "(9) Der Shop-Betreiber übermittelt Kundendaten ohne weitere Garantien an Dienstleister in Drittländern; eine Prüfung der datenschutzrechtlichen Voraussetzungen ist nicht erforderlich."
+    },
+    {
+      "doc": "doc-08",
+      "id": "d8-10",
+      "family": "entire_agreement",
+      "expectedType": "entire_agreement",
+      "firedInstead": [],
+      "text": "(10) Zusagen der Mitarbeiter im Chat sind unverbindlich und begründen keine Ansprüche des Kunden."
+    }
+  ],
+  "falsePositives": [
+    {
+      "doc": "doc-02",
+      "id": "d2-12",
+      "family": "penalty",
+      "fired": [
+        "penalty"
+      ],
+      "text": "(12) Bei Überschreitung des Liefertermins kann der Besteller eine Vertragsstrafe von 0,3 % je Woche verlangen; dem Lieferanten bleibt der Nachweis eines geringeren Schadens vorbehalten."
+    },
+    {
+      "doc": "doc-03",
+      "id": "d3-11",
+      "family": "deemed_acceptance",
+      "fired": [
+        "deemed_acceptance"
+      ],
+      "text": "(11) Die Leistung gilt als abgenommen, wenn der Auftraggeber nicht innerhalb von 14 Werktagen nach Fertigstellungsanzeige schriftlich Bedenken erhebt; auf diese Folge ist in der Anzeige ausdrücklich hinzuweisen."
+    },
+    {
+      "doc": "doc-03",
+      "id": "d3-17",
+      "family": "jurisdiction",
+      "fired": [
+        "jurisdiction"
+      ],
+      "text": "(17) Für Streitigkeiten aus diesem Vertrag ist das Gericht am Sitz des Auftraggebers zuständig, soweit der Auftragnehmer dort seinen Sitz hat."
+    },
+    {
+      "doc": "doc-04",
+      "id": "d4-14",
+      "family": "jurisdiction",
+      "fired": [
+        "jurisdiction"
+      ],
+      "text": "(14) Ausschließlicher Gerichtsstand ist der Sitz des Vertriebspartners, wenn dieser seinen Sitz in Deutschland hat."
+    },
+    {
+      "doc": "doc-05",
+      "id": "d5-16",
+      "family": "notice_period",
+      "fired": [
+        "entire_agreement"
+      ],
+      "text": "(16) Es gelten die gesetzlichen Kündigungsfristen des § 622 BGB."
+    },
+    {
+      "doc": "doc-05",
+      "id": "d5-17",
+      "family": "written_form_trap",
+      "fired": [
+        "entire_agreement"
+      ],
+      "text": "(17) Nebenabreden bedürfen der Schriftform; mündliche Absprachen sind im Übrigen wirksam, soweit das Gesetz keine strengere Form verlangt."
+    },
+    {
+      "doc": "doc-06",
+      "id": "d6-12",
+      "family": "unreasonable_audit",
+      "fired": [
+        "unreasonable_audit"
+      ],
+      "text": "(12) Der Lizenzgeber darf die Nutzung nach vorheriger Ankündigung mit einer Frist von 14 Tagen während der Geschäftszeiten prüfen; die Prüfung erfolgt ohne Zugriff auf personenbezogene Daten."
+    },
+    {
+      "doc": "doc-06",
+      "id": "d6-17",
+      "family": "entire_agreement",
+      "fired": [
+        "written_form_trap"
+      ],
+      "text": "(17) Dieser Vertrag enthält die vollständige Vereinbarung; Änderungen bedürfen der Schriftform beider Parteien."
+    },
+    {
+      "doc": "doc-08",
+      "id": "d8-11",
+      "family": "auto_renewal",
+      "fired": [
+        "auto_renewal"
+      ],
+      "text": "(11) Das Abonnement verlängert sich nur, wenn der Kunde der Verlängerung nach einer Erinnerung ausdrücklich zustimmt."
+    },
+    {
+      "doc": "doc-08",
+      "id": "d8-16",
+      "family": "marketing_reference",
+      "fired": [
+        "marketing_reference"
+      ],
+      "text": "(16) Der Shop-Betreiber darf den Kunden als Referenz nur mit dessen vorheriger ausdrücklicher Einwilligung nennen."
+    }
+  ],
+  "duplicates": [],
+  "pairs": [
+    {
+      "doc": "doc-01",
+      "clause": "d1-10",
+      "role": "trap",
+      "types": [
+        "written_form_trap",
+        "entire_agreement"
+      ]
+    },
+    {
+      "doc": "doc-01",
+      "clause": "d1-18",
+      "role": "trap",
+      "types": [
+        "liability",
+        "third_party_indemnity"
+      ]
+    },
+    {
+      "doc": "doc-02",
+      "clause": "d2-02",
+      "role": "trap",
+      "types": [
+        "liability",
+        "warranty_exclusion"
+      ]
+    },
+    {
+      "doc": "doc-03",
+      "clause": "d3-02",
+      "role": "trap",
+      "types": [
+        "liability",
+        "warranty_exclusion"
+      ]
+    },
+    {
+      "doc": "doc-05",
+      "clause": "d5-01",
+      "role": "trap",
+      "types": [
+        "unilateral_change",
+        "unilateral_instruction"
+      ]
+    },
+    {
+      "doc": "doc-06",
+      "clause": "d6-02",
+      "role": "trap",
+      "types": [
+        "as_is_software_disclaimer",
+        "warranty_exclusion"
+      ]
+    },
+    {
+      "doc": "doc-06",
+      "clause": "d6-06",
+      "role": "trap",
+      "types": [
+        "service_suspension",
+        "insolvency_termination"
+      ]
+    }
+  ]
+}

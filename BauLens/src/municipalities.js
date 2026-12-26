@@ -1,5 +1,5 @@
 /**
- * BauLens Municipal Engine (Kommunale Satzungen)
+ * BauVisier Municipal Engine (Kommunale Satzungen)
  *
  * Implements local city statutes enacted under state empowerment clauses
  * (e.g. §89 BayBO, §74 LBO BW, §89 BauO NRW, §88 HBO).

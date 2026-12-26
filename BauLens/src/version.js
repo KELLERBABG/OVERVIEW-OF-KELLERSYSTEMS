@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
-export const PRODUCT = "BauLens";
+export const PRODUCT = "BauVisier";
 export const VENDOR = "Keller Systems";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -24,7 +24,7 @@ function readVersion() {
 
 export const VERSION = readVersion();
 
-/** Cache-busting-free label for banners and headings, e.g. `BauLens v0.6.0`. */
+/** Cache-busting-free label for banners and headings, e.g. `BauVisier v0.6.0`. */
 export const PRODUCT_LABEL = `${PRODUCT} v${VERSION}`;
 
 /** Engine label as printed on formal documents. */

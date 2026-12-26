@@ -1,4 +1,6 @@
 """Tests for zone level advisories and the scoped Telegram callback payloads."""
+from datetime import datetime, timezone
+
 from sqlmodel import Session, select
 
 from src.api.database import engine
@@ -38,9 +40,13 @@ def _make_zone_field(phone: str = '+4915123456789') -> int:
         session.refresh(field)
         field_id = field.id
         session.add(SensorModel(deveui=f'ZONEPROBE{suffix}1', name='Probe A1', field_id=field_id,
-                                zone='A1', valve_id='V1', last_moisture_pct=15.0))
+                                zone='A1', valve_id='V1', last_moisture_pct=15.0,
+                                last_seen=datetime.now(timezone.utc),
+                                last_measurement_at=datetime.now(timezone.utc)))
         session.add(SensorModel(deveui=f'ZONEPROBE{suffix}2', name='Probe A2', field_id=field_id,
-                                zone='A2', valve_id='V2', last_moisture_pct=21.0))
+                                zone='A2', valve_id='V2', last_moisture_pct=21.0,
+                                last_seen=datetime.now(timezone.utc),
+                                last_measurement_at=datetime.now(timezone.utc)))
         session.commit()
     return field_id
 
@@ -124,6 +130,24 @@ def test_scoped_callback_for_a_foreign_block_is_refused(client):
 
 
 def test_plain_done_still_works(client):
-    resp = client.post('/api/v1/whatsapp/webhook', data={'From': '+4915123456789', 'Body': 'DONE'})
+    """A plain DONE on a fresh block logs the documented manual fallback depth."""
+    import uuid
+    phone = f'+49{uuid.uuid4().int % 10**9:09d}'
+    with Session(engine) as session:
+        field = FieldModel(name='Plain Done Block', crop_key='grapevine', growth_stage='mid_season',
+                           soil_key='sandy_loam', farmer_phone=phone)
+        session.add(field)
+        session.commit()
+        session.refresh(field)
+        field_id = field.id
+
+    resp = client.post('/api/v1/whatsapp/webhook', data={'From': phone, 'Body': 'DONE'})
     assert resp.status_code == 200
     assert 'Logged' in resp.json()['reply']
+
+    with Session(engine) as session:
+        event = session.exec(
+            select(IrrigationEventModel).where(IrrigationEventModel.field_id == field_id)
+        ).first()
+        assert event is not None
+        assert event.depth_applied_mm == 10.0

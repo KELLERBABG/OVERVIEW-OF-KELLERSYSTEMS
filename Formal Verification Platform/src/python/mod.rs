@@ -70,7 +70,116 @@ pub fn resolve_python_interpreter() -> Result<String, String> {
     Err("Python interpreter not found on PATH. Please ensure Python 3.8+ is installed.".to_string())
 }
 
+/// Parse the scanner payload, repairing the one escape strict JSON rejects.
+///
+/// The payload is UTF-8 JSON, but the scanned source can hold a Python string
+/// constant written as a lone surrogate escape (pandas' own tests write their
+/// emoji as one surrogate half each). Python keeps such an escape as a single
+/// surrogate code point, `json.dumps` writes it back as a six-byte escape, and a
+/// surrogate half has no UTF-8 form: `serde_json` reports `unexpected end of hex
+/// escape` and the whole verification stopped with a setup error because of one
+/// constant in one file. Repairing that escape in place (six bytes stay six
+/// bytes) keeps the scan usable, and only a payload that failed to parse is ever
+/// rewritten.
+fn parse_scan_output(raw: &[u8]) -> Result<PythonScanResult, serde_json::Error> {
+    match serde_json::from_slice(raw) {
+        Ok(parsed) => Ok(parsed),
+        Err(first) => match repair_lone_surrogate_escapes(raw) {
+            Some(repaired) => serde_json::from_slice(&repaired).map_err(|_| first),
+            None => Err(first),
+        },
+    }
+}
+
+fn hex4(bytes: &[u8], at: usize) -> Option<u16> {
+    let mut value: u16 = 0;
+    for byte in bytes.get(at..at + 4)? {
+        value = value * 16 + (*byte as char).to_digit(16)? as u16;
+    }
+    Some(value)
+}
+
+/// Replace escaped lone surrogates inside JSON strings with U+FFFD.
+///
+/// Returns `None` when the payload needs no repair, so a normal scan is never
+/// copied. A valid surrogate pair is left alone: serde_json accepts those.
+fn repair_lone_surrogate_escapes(raw: &[u8]) -> Option<Vec<u8>> {
+    const REPLACEMENT: &[u8; 4] = b"fffd";
+    let mut repaired: Option<Vec<u8>> = None;
+    let mut in_string = false;
+    let mut index = 0;
+    while index < raw.len() {
+        let byte = raw[index];
+        if !in_string {
+            if byte == b'"' {
+                in_string = true;
+            }
+            index += 1;
+            continue;
+        }
+        match byte {
+            b'"' => {
+                in_string = false;
+                index += 1;
+            }
+            b'\\' => {
+                if raw.get(index + 1) != Some(&b'u') {
+                    // An escaped byte: `\\` is one backslash, so the `u` after it
+                    // is text and not the start of a unicode escape.
+                    index += 2;
+                    continue;
+                }
+                let Some(code) = hex4(raw, index + 2) else {
+                    // A malformed escape is left for serde_json to report.
+                    index += 2;
+                    continue;
+                };
+                if (0xD800..0xDC00).contains(&code) {
+                    let paired = raw.get(index + 6) == Some(&b'\\')
+                        && raw.get(index + 7) == Some(&b'u')
+                        && hex4(raw, index + 8).is_some_and(|low| (0xDC00..0xE000).contains(&low));
+                    if paired {
+                        index += 12;
+                        continue;
+                    }
+                } else if !(0xDC00..0xE000).contains(&code) {
+                    index += 6;
+                    continue;
+                }
+                repaired
+                    .get_or_insert_with(|| raw.to_vec())
+                    .get_mut(index + 2..index + 6)
+                    .expect("surrogate escape is six bytes")
+                    .copy_from_slice(REPLACEMENT);
+                index += 6;
+            }
+            _ => index += 1,
+        }
+    }
+    repaired
+}
+
 /// Run Python formal verification.
+fn is_test_path(file: &str) -> bool {
+    let norm = file.replace('\\', "/");
+    let mut parts = norm.split('/').peekable();
+    while let Some(seg) = parts.next() {
+        let low = seg.to_ascii_lowercase();
+        let is_last = parts.peek().is_none();
+        if !is_last && matches!(low.as_str(), "test" | "tests" | "__tests__" | "testing") {
+            return true;
+        }
+        if is_last
+            && (low.starts_with("test_")
+                || low.ends_with("_test.py")
+                || low == "conftest.py")
+        {
+            return true;
+        }
+    }
+    false
+}
+
 pub fn run_python_verify(options: &VerifyOptions, target_path: &Path) -> i32 {
     let start_time = Instant::now();
     let current_dir = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
@@ -133,7 +242,7 @@ pub fn run_python_verify(options: &VerifyOptions, target_path: &Path) -> i32 {
         return EXIT_SETUP;
     }
 
-    let scan_result: PythonScanResult = match serde_json::from_slice(&output.stdout) {
+    let scan_result: PythonScanResult = match parse_scan_output(&output.stdout) {
         Ok(res) => res,
         Err(e) => {
             eprintln!("[Keller-Pipeline] Failed to parse AST scanner output: {e}");
@@ -149,11 +258,16 @@ pub fn run_python_verify(options: &VerifyOptions, target_path: &Path) -> i32 {
     }
 
     let timeout_ms = options.solver_timeout_ms.unwrap_or(DEFAULT_SOLVER_TIMEOUT_MS);
+    let run_started = std::time::Instant::now();
+    let run_cap_secs = options.run_timeout_seconds.filter(|s| *s > 0);
+    let mut created_dirs: std::collections::HashSet<String> = std::collections::HashSet::new();
     let mut findings: Vec<VerificationEvent> = Vec::new();
     let mut obligation_records: Vec<ObligationRecord> = Vec::new();
 
     let mut proved_count = 0;
     let mut fail_count = 0;
+    let mut prod_fail_count = 0;
+    let mut test_fail_count = 0;
     let mut warn_count = 0;
     let mut handled_count = 0;
     let mut panic_sites_count = 0;
@@ -188,6 +302,13 @@ pub fn run_python_verify(options: &VerifyOptions, target_path: &Path) -> i32 {
     }
 
     for (callee_name, sites) in &call_sites_by_callee {
+        if run_cap_secs.is_some_and(|cap| run_started.elapsed().as_secs() >= cap) {
+            eprintln!(
+                "[Keller-Pipeline] Stopped at the --run-timeout cap ({} s) during Python helper analysis.",
+                run_cap_secs.unwrap()
+            );
+            return EXIT_SETUP;
+        }
         if sites.is_empty() {
             continue;
         }
@@ -271,18 +392,66 @@ pub fn run_python_verify(options: &VerifyOptions, target_path: &Path) -> i32 {
         }
     }
 
-    for raw in scan_result.obligations {
-        let extra_guards: Vec<PyExpr> = if let Some((ref precond, _)) = helper_summaries.get(&raw.function) {
-            vec![precond.clone()]
-        } else {
-            Vec::new()
-        };
+    let raw_obligations = scan_result.obligations;
+    let total_obls = raw_obligations.len();
+    let worker_count = std::thread::available_parallelism()
+        .map(|n| n.get().clamp(1, 8))
+        .unwrap_or(4)
+        .min(total_obls.max(1));
+    let next_idx = std::sync::atomic::AtomicUsize::new(0);
+    let timed_out = std::sync::atomic::AtomicBool::new(false);
+    let mut solved_items: Vec<Option<(PythonObligation, SolverVerdict)>> =
+        (0..total_obls).map(|_| None).collect();
+    let mutex_results: Vec<std::sync::Mutex<Option<(PythonObligation, SolverVerdict)>>> =
+        solved_items.into_iter().map(std::sync::Mutex::new).collect();
 
-        let obl = PythonObligation::from_raw_with_extra_guards(raw.clone(), &extra_guards);
-        let verdict = obl.solve_with_options(options, &z3_bin, timeout_ms);
+    std::thread::scope(|s| {
+        for _ in 0..worker_count {
+            s.spawn(|| loop {
+                if timed_out.load(std::sync::atomic::Ordering::Relaxed) {
+                    break;
+                }
+                if run_cap_secs.is_some_and(|cap| run_started.elapsed().as_secs() >= cap) {
+                    timed_out.store(true, std::sync::atomic::Ordering::Relaxed);
+                    break;
+                }
+                let idx = next_idx.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                if idx >= total_obls {
+                    break;
+                }
+                let raw = &raw_obligations[idx];
+                let extra_guards: Vec<PyExpr> =
+                    if let Some((ref precond, _)) = helper_summaries.get(&raw.function) {
+                        vec![precond.clone()]
+                    } else {
+                        Vec::new()
+                    };
+                let obl = PythonObligation::from_raw_with_extra_guards(raw.clone(), &extra_guards);
+                let verdict = obl.solve_with_options(options, &z3_bin, timeout_ms);
+                *mutex_results[idx].lock().unwrap() = Some((obl, verdict));
+            });
+        }
+    });
+
+    if timed_out.load(std::sync::atomic::Ordering::Relaxed) {
+        eprintln!(
+            "[Keller-Pipeline] Stopped at the --run-timeout cap ({} s) during Python verification.",
+            run_cap_secs.unwrap()
+        );
+        return EXIT_SETUP;
+    }
+
+    let skip_pass_smt_files = options.quiet && options.json;
+    for slot in mutex_results {
+        let Some((obl, verdict)) = slot.into_inner().unwrap() else {
+            continue;
+        };
+        let raw = obl.raw.clone();
 
         let module_dir = obligations_root.join(&raw.module);
-        let _ = fs::create_dir_all(&module_dir);
+        if !skip_pass_smt_files && created_dirs.insert(raw.module.clone()) {
+            let _ = fs::create_dir_all(&module_dir);
+        }
 
         let is_handled = raw.handled;
         if is_handled {
@@ -304,6 +473,11 @@ pub fn run_python_verify(options: &VerifyOptions, target_path: &Path) -> i32 {
                     ("PASS", "PASS (handled)", "".to_string(), format!("Handled exception: {} caught by try/except at line {}", raw.kind, raw.line), Vec::new())
                 } else {
                     fail_count += 1;
+                    if is_test_path(&raw.file) {
+                        test_fail_count += 1;
+                    } else {
+                        prod_fail_count += 1;
+                    }
                     let defect = match raw.kind.as_str() {
                         "div_zero" => "python-zero-division",
                         "index_bounds" => "python-index-out-of-bounds",
@@ -369,12 +543,21 @@ pub fn run_python_verify(options: &VerifyOptions, target_path: &Path) -> i32 {
             header_lines.push(format!("; witness: {} = {} (arg)", w.symbol, w.value));
         }
 
-        let full_smt_content = format!("{}\n{}", header_lines.join("\n"), obl.smt_content);
-        let _ = fs::write(&art_path, &full_smt_content);
+        let write_smt = !skip_pass_smt_files || status_str != "PASS";
+        if write_smt && created_dirs.insert(raw.module.clone()) {
+            let _ = fs::create_dir_all(&module_dir);
+        }
+        if write_smt {
+            let full_smt_content = format!("{}\n{}", header_lines.join("\n"), obl.smt_content);
+            let _ = fs::write(&art_path, &full_smt_content);
+        }
 
         let mut pinned_art = String::new();
         if let SolverVerdict::Fail { ref model } = verdict {
             if !is_handled {
+                if created_dirs.insert(raw.module.clone()) {
+                    let _ = fs::create_dir_all(&module_dir);
+                }
                 let pinned_content = format!("{}\n{}", header_lines.join("\n"), obl.generate_pinned_witness_smt2(model));
                 let p_art = format!("{}.witness.smt2", raw.id);
                 let _ = fs::write(module_dir.join(&p_art), pinned_content);
@@ -461,6 +644,11 @@ pub fn run_python_verify(options: &VerifyOptions, target_path: &Path) -> i32 {
         supported_assertions: total_assertions,
         unsupported_assertions: 0,
         unsupported_kinds: Vec::new(),
+        external_boundaries: 0,
+        // The Python frontend has no `unsafe trait` contract channel; a field left
+        // at zero says that, and the coverage headline reports it as such.
+        assumed_assertions: 0,
+        assumed_kinds: Vec::new(),
         passed: proved_count,
         failed: fail_count,
         warnings: warn_count,
@@ -478,6 +666,8 @@ pub fn run_python_verify(options: &VerifyOptions, target_path: &Path) -> i32 {
         "language": "python",
         "completed": true,
         "coverage": coverage,
+        "prod_failed": prod_fail_count,
+        "test_failed": test_fail_count,
         "findings": findings,
         "evidence": [],
         "obligations": obligation_records,
@@ -509,6 +699,8 @@ pub fn run_python_verify(options: &VerifyOptions, target_path: &Path) -> i32 {
         let summary = serde_json::json!({
             "language": "python",
             "coverage": coverage,
+            "prod_failed": prod_fail_count,
+            "test_failed": test_fail_count,
             "findings_count": findings.len(),
             "findings": findings
         });
@@ -517,8 +709,8 @@ pub fn run_python_verify(options: &VerifyOptions, target_path: &Path) -> i32 {
         println!();
         println!("------------------------------------------------------------");
         println!(
-            "Keller Formal Verification Summary [Python]: {} checked | {} proved | {} failed | {} undecided",
-            coverage.supported_assertions, coverage.passed, coverage.failed, coverage.warnings
+            "Keller Formal Verification Summary [Python]: {} checked | {} proved | {} failed (PROD FAILS: {} | TEST FAILS: {}) | {} undecided",
+            coverage.supported_assertions, coverage.passed, coverage.failed, prod_fail_count, test_fail_count, coverage.warnings
         );
         if coverage.panic_sites_decided > 0 {
             println!("  ✅ Panic sites / exceptions decided: {} handled", coverage.panic_sites_decided);
@@ -535,5 +727,86 @@ pub fn run_python_verify(options: &VerifyOptions, target_path: &Path) -> i32 {
         EXIT_GATE
     } else {
         EXIT_OK
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[derive(serde::Deserialize)]
+    struct Payload {
+        val: String,
+    }
+
+    const PAIR: &str = "{\"val\":\"\\ud83d\\udc0d\"}";
+    const LONE_HIGH: &str = "{\"val\":\"\\ud83d\"}";
+    const LONE_LOW: &str = "{\"val\":\"\\udc0d\"}";
+    const ESCAPED_BACKSLASH: &str = "{\"val\":\"\\\\ud83d\"}";
+
+    #[test]
+    fn a_valid_surrogate_pair_is_not_rewritten() {
+        assert!(repair_lone_surrogate_escapes(PAIR.as_bytes()).is_none());
+        let parsed: Payload = serde_json::from_str(PAIR).expect("a pair is valid JSON");
+        assert_eq!(parsed.val.chars().count(), 1, "the pair decodes to one character");
+        assert_eq!(parsed.val, "\u{1f40d}");
+    }
+
+    #[test]
+    fn an_escaped_lone_high_surrogate_is_repaired() {
+        let repaired = repair_lone_surrogate_escapes(LONE_HIGH.as_bytes())
+            .expect("a lone high surrogate must be repaired");
+        assert_eq!(repaired.len(), LONE_HIGH.len(), "repair keeps the payload length");
+        let parsed: Payload = serde_json::from_slice(&repaired).expect("repaired payload parses");
+        assert_eq!(parsed.val, "\u{fffd}");
+    }
+
+    #[test]
+    fn an_escaped_lone_low_surrogate_is_repaired() {
+        let repaired = repair_lone_surrogate_escapes(LONE_LOW.as_bytes())
+            .expect("a lone low surrogate must be repaired");
+        let parsed: Payload = serde_json::from_slice(&repaired).expect("repaired payload parses");
+        assert_eq!(parsed.val, "\u{fffd}");
+    }
+
+    #[test]
+    fn an_escaped_backslash_is_not_read_as_a_unicode_escape() {
+        assert!(repair_lone_surrogate_escapes(ESCAPED_BACKSLASH.as_bytes()).is_none());
+        let parsed: Payload = serde_json::from_str(ESCAPED_BACKSLASH).expect("valid JSON");
+        assert_eq!(parsed.val, "\\ud83d");
+    }
+
+    #[test]
+    fn a_symbol_that_starts_with_a_digit_is_renamed() {
+        use crate::python::solver::sanitize_ident;
+        // A subscript of an unlowerable expression rendered as `0_0`, which Z3
+        // rejected as a declaration; the whole obligation stayed undecided.
+        assert_eq!(sanitize_ident("0_0"), "v_0_0");
+        assert_eq!(sanitize_ident("2d"), "v_2d");
+        assert_eq!(sanitize_ident("len_items"), "len_items");
+        // `_` is reserved in SMT-LIB and is Python's throwaway variable name.
+        assert_eq!(sanitize_ident("_"), "v__");
+        assert_eq!(sanitize_ident("__"), "v___");
+        // A rendered expression keeps no symbol-breaking characters, and two
+        // different expressions must not collapse into one symbol.
+        let lowered = sanitize_ident("v_0 (- 1)");
+        assert!(lowered.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'), "{lowered}");
+        assert_eq!(lowered, sanitize_ident("v_0 (- 1)"));
+        assert_ne!(lowered, sanitize_ident("v_0 (+ 1)"));
+    }
+
+    #[test]
+    fn a_scan_payload_with_a_lone_surrogate_still_parses() {
+        let escape = format!("{}{}", char::from(92), "ud83d");
+        let payload = format!(
+            "{{\"project_root\":\"r\",\"files_scanned\":1,\"total_obligations\":1,\"obligations\":[{{\"id\":\"o\",\"file\":\"f\",\"module\":\"m\",\"function\":\"fn\",\"line\":3,\"col\":0,\"kind\":\"assert\",\"target\":{{\"type\":\"str\",\"val\":\"{escape}\"}}}}]}}"
+        );
+        assert!(
+            serde_json::from_str::<PythonScanResult>(&payload).is_err(),
+            "the payload is the shape that used to abort the whole run"
+        );
+        let parsed = parse_scan_output(payload.as_bytes()).expect("repaired scan output parses");
+        assert_eq!(parsed.obligations.len(), 1);
+        assert_eq!(parsed.obligations[0].file, "f");
     }
 }

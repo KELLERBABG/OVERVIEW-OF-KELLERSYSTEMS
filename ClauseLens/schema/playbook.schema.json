@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clauselens.dev/schemas/v2/playbook.json",
+  "title": "ClauseLensPlaybook",
+  "description": "Deterministic firm playbook: clause positions, three-tier drafting language, escalation triggers and missing-clause checklists. Draft wording is explicitly marked as structurally valid but pending Volljurist sign-off.",
+  "type": "object",
+  "required": ["id", "version", "title", "clauses"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{2,63}$" },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "title": { "type": "string", "minLength": 3 },
+    "jurisdiction": { "type": "string", "enum": ["DE", "AT", "CH", "EN", "EU"] },
+    "reviewStatus": {
+      "type": "string",
+      "enum": ["draft_pending_volljurist", "volljurist_signed_off"],
+      "default": "draft_pending_volljurist"
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "regime": { "type": "string" },
+        "agbStatus": { "type": "string" },
+        "contractType": { "type": "string" },
+        "partyRole": { "type": "string" },
+        "jurisdiction": { "type": "string" }
+      }
+    },
+    "checklists": {
+      "type": "array",
+      "items": { "type": "string", "enum": ["dsgvo_art28_avv", "dora_art30_ict", "eu_data_act_art25_switching"] }
+    },
+    "clauses": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/ClausePosition" }
+    }
+  },
+  "$defs": {
+    "ClausePosition": {
+      "type": "object",
+      "required": ["id", "title", "detectorTypes", "preferred", "fallback", "walkAway"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$" },
+        "title": { "type": "string", "minLength": 3 },
+        "detectorTypes": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" },
+          "uniqueItems": true
+        },
+        "citation": { "type": "string" },
+        "preferred": { "type": "string", "minLength": 10 },
+        "fallback": { "type": "string", "minLength": 10 },
+        "walkAway": { "type": "string", "minLength": 10 },
+        "rationaleForCounterparty": { "type": "string" },
+        "tierOnMatch": { "type": "string", "enum": ["preferred", "fallback", "walkAway"], "default": "fallback" },
+        "acceptedCarveOuts": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Regexes (case-insensitive) that describe a lawful carve-out; a finding whose excerpt matches one is recorded as accepted, not as a deviation."
+        },
+        "escalateIf": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Escalation" }
+        },
+        "walkAwayIf": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Condition" }
+        }
+      }
+    },
+    "Escalation": {
+      "type": "object",
+      "required": ["when", "to", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "when": { "$ref": "#/$defs/Condition" },
+        "to": { "type": "string", "enum": ["Partner", "Knowledge Lawyer", "Legal Counsel"] },
+        "reason": { "type": "string", "minLength": 5 }
+      }
+    },
+    "Condition": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "excerptMatches": { "type": "string" },
+        "whyMatches": { "type": "string" },
+        "severityAtLeast": { "type": "string", "enum": ["niedrig", "mittel", "hoch"] },
+        "countAtLeast": { "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}

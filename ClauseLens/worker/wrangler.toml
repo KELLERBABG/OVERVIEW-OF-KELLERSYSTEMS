@@ -3,7 +3,24 @@ main = "index.js"
 compatibility_date = "2026-01-01"
 
 routes = [{ pattern = "license.kellersystems.dev", custom_domain = true }]
-workers_dev = true
+# The worker is reachable only through the custom domain. A second
+# *.workers.dev hostname would be a second egress endpoint for CLI clients and a
+# host no law firm can whitelist; `wrangler dev` still works locally without it.
+workers_dev = false
 
 [vars]
 POLAR_ORGANIZATION_ID = "6898f4c5-7bc8-4ec5-bc97-a16b69b0498c"
+
+# --- Seat ledger (KV) -------------------------------------------------------
+# Tracks activations per CL- key, enforces the seat limit and stores revocation
+# state. Create the namespace once, then paste its id below:
+#
+#   npx wrangler kv namespace create SEATS --config worker/wrangler.toml
+#
+# Without this binding the worker still verifies keys, but reports
+# "seatLedger": "not-configured" and a key is valid on unlimited machines.
+# The block is commented out so a deploy without a namespace does not fail.
+#
+[[kv_namespaces]]
+binding = "SEATS"
+id = "0f9a73158dfc4bb2b3aba562f10de261"

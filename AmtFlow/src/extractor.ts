@@ -14,6 +14,117 @@ export interface LetterMetadata {
   isActionRequired: boolean;
 }
 
+/** Fixed-date German public holidays (nationwide) for a given year. */
+function germanHolidays(year: number): Set<string> {
+  const key = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  const set = new Set<string>();
+  const fixed: Array<[number, number]> = [[0, 1], [4, 1], [9, 3], [11, 25], [11, 26]];
+  for (const [m, d] of fixed) set.add(key(new Date(year, m, d)));
+  const easter = easterSunday(year);
+  for (const offset of [-2, 1, 39, 50]) {
+    set.add(key(new Date(year, easter.getMonth(), easter.getDate() + offset)));
+  }
+  return set;
+}
+
+/** Anonymous Gregorian algorithm for Easter Sunday. */
+function easterSunday(year: number): Date {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31);
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(year, month - 1, day);
+}
+
+function isWorkingDay(d: Date, holidays: Map<number, Set<string>>): boolean {
+  const dow = d.getDay();
+  if (dow === 0 || dow === 6) return false;
+  const year = d.getFullYear();
+  if (!holidays.has(year)) holidays.set(year, germanHolidays(year));
+  return !holidays.get(year)!.has(`${year}-${d.getMonth()}-${d.getDate()}`);
+}
+
+/** § 193 BGB: a period ending on a Saturday, Sunday or holiday ends on the next working day. */
+function rollToWorkingDay(d: Date): Date {
+  const holidays = new Map<number, Set<string>>();
+  const out = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  while (!isWorkingDay(out, holidays)) out.setDate(out.getDate() + 1);
+  return out;
+}
+
+export interface StatutoryDeadline {
+  /** Bekanntgabedatum: issue date + postal fiction days, rolled to a working day. */
+  notificationDate: string;
+  /** Last day of the objection period (ISO yyyy-mm-dd), rolled per § 193 BGB. */
+  deadlineDate: string;
+}
+
+function toIso(d: Date): string {
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
+/**
+ * Calculates the statutory objection deadline (§ 70 VwGO / § 84 SGG / § 355 AO).
+ * - Bekanntgabefiktion: the letter counts as delivered on the `postalFictionDays`-th day after issue (§ 41 Abs. 2 VwVfG / § 122 Abs. 2 AO), rolled to a working day if needed.
+ * - Period: `periodMonths` months starting the day after notification (§§ 187 Abs. 1, 188 Abs. 2 BGB).
+ * - § 193 BGB: a period ending on a weekend or holiday ends on the next working day.
+ */
+export function calculateStatutoryDeadline(
+  issueDate: Date,
+  postalFictionDays = 3,
+  periodMonths = 1
+): StatutoryDeadline {
+  const notification = new Date(issueDate.getFullYear(), issueDate.getMonth(), issueDate.getDate() + postalFictionDays);
+  const notificationDate = rollToWorkingDay(notification);
+
+  // § 187 Abs. 1 BGB: the period starts the day after notification; § 188 Abs. 2 BGB: it ends with the day
+  // of the last month that has the same number as the notification day.
+  const rawEnd = new Date(notificationDate.getFullYear(), notificationDate.getMonth() + periodMonths, notificationDate.getDate());
+  const deadline = rollToWorkingDay(rawEnd);
+
+  return { notificationDate: toIso(notificationDate), deadlineDate: toIso(deadline) };
+}
+
+export interface PIIRedactionResult {
+  redactedText: string;
+  redactions: Array<{ type: string; count: number }>;
+}
+
+/** Deterministically replaces personal identifiers with [REDACTED:TYPE] placeholders. */
+export function redactPII(text: string): PIIRedactionResult {
+  const rules: Array<{ type: string; pattern: RegExp }> = [
+    { type: "IBAN", pattern: /\bDE\d{2}\s?(?:\d{4}\s?){4}\d{2}\b/g },
+    { type: "SOZIALVERSICHERUNGSNUMMER", pattern: /\b\d{2}\s?\d{6}\s?[A-Z]\s?\d{3}\b/g },
+    { type: "STEUER_ID", pattern: /\b\d{2}\s?\d{3}\s?\d{3}\s?\d{3}\b/g },
+    { type: "EMAIL", pattern: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g },
+    { type: "PHONE", pattern: /(?:\+49|0049|\b0)[\d \/-]{6,}\d/g }
+  ];
+
+  let redacted = text;
+  const redactions: Array<{ type: string; count: number }> = [];
+  for (const rule of rules) {
+    let count = 0;
+    redacted = redacted.replace(rule.pattern, () => {
+      count++;
+      return `[REDACTED:${rule.type}]`;
+    });
+    if (count > 0) redactions.push({ type: rule.type, count });
+  }
+  return { redactedText: redacted, redactions };
+}
+
 export class LetterExtractor {
   public static extractMetadata(rawOcrText: string, currentDate: Date = new Date()): LetterMetadata {
     const text = rawOcrText.trim();

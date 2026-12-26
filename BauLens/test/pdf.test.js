@@ -53,7 +53,7 @@ const infoString = (buffer, key) => {
 };
 
 const buildSample = () => {
-  const doc = createPdf({ title: "BauLens PDF Writer", author: "BauLens" });
+  const doc = createPdf({ title: "BauVisier PDF Writer", author: "BauVisier" });
   doc.setFont("helvetica-bold").setSize(14);
   doc.drawText("Bauaufsichtlicher Vorprüfungsbefund", 56, 70);
   doc.setFont("helvetica").setSize(10);
@@ -71,7 +71,7 @@ test("pdf writer: a document is a well-formed PDF with a readable xref table", (
 
   assert.ok(text.startsWith("%PDF-1.4"));
   assert.ok(text.trimEnd().endsWith("%%EOF"));
-  assert.equal(infoString(buffer, "Title"), "BauLens PDF Writer", "the metadata travels with the file");
+  assert.equal(infoString(buffer, "Title"), "BauVisier PDF Writer", "the metadata travels with the file");
   assert.ok(text.includes("/BaseFont /Helvetica-Bold"));
   assert.ok(text.includes("/Encoding /WinAnsiEncoding"));
 
@@ -91,7 +91,7 @@ test("pdf writer: metadata is a PDF text string, so non-ASCII survives a reader"
   /* Regression: an en dash in the title used to be written as its WinAnsi byte
      0x96, which is "Œ" in PDFDocEncoding -- the encoding of Info strings. The
      file opened, and its title was wrong in every reader. */
-  const doc = createPdf({ title: "Vorprüfung – Bauherr Müller GmbH & Co. KG", author: "BauLens" });
+  const doc = createPdf({ title: "Vorprüfung – Bauherr Müller GmbH & Co. KG", author: "BauVisier" });
   doc.setFont("helvetica").setSize(10).drawText("Inhalt", 56, 70);
   const buffer = doc.toBuffer();
 

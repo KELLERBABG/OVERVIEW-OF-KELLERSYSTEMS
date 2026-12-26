@@ -13,8 +13,11 @@
 // What this case pins, and why each half is here:
 //
 //   * `call_writes`, `drop_writes`, `intrinsic_writes`, `asm_writes` are the four
-//     shapes. The check downstream of each must be *undecided with the reason
-//     named* — a `WARN` saying which write cost the value — and never `PASS`.
+//     shapes. Each body is read now — the callee's one-block store, the
+//     destructor this crate defines, `copy_nonoverlapping`'s own semantics, and
+//     the one-instruction asm template — so the check downstream of each is a
+//     counterexample, never `PASS` from the value the write destroyed and never a
+//     decline that refuses to say what the value is.
 //   * `asm_writes` carries a second assertion: the reachability walk did not know
 //     the `InlineAsm` terminator either, so the assertion *after* the asm block
 //     was not checked at all. A walk that stops at a terminator it does not know
@@ -29,10 +32,12 @@
 //     touch would report those two instead, which is a false positive bought for
 //     nothing.
 //
-// The verdict is `WARN`, not `FAIL`, for the same reason `tests/unnamed_write`
-// and `tests/undecided` are: what the analysis declines to do is *claim* the
-// counterexample. Without aliasing it cannot say the callee's pointer points at
-// `v`; what it must not do is keep the value the program already replaced.
+// The verdict is `FAIL`, because the programs have one: every one of the four
+// writes 250 into `v` and then adds 240 to it in a `u8`. What the analysis must
+// not do is keep the value the program already replaced, and what it must not do
+// either is decline to say what the value is when the writing body is right
+// there to read. `tests/undecided` stays the case where the solver genuinely
+// cannot answer.
 
 /// A callee that writes through the pointer it is given.
 fn bump(v: &mut u8) {

@@ -4,12 +4,15 @@ import {
   buildSyncPreamble,
   bandList,
 } from "./signal.js";
-import { packCodeword } from "./payload.js";
+import { packFrameV2, keyId16, FRAME_V2_BITS, LEGACY_V1_BITS } from "./frame.js";
 
 const DEFAULT_KEY = "aural-watermark-default-key";
 const MAX_AMPLITUDE = 0.0085;
 const MULTI_BAND_SCALE = 0.85;
 const MID_BAND_PERCEPTUAL_WEIGHT = 0.42;
+// Reporting threshold for the delivered peak. The watermark is never rescaled to stay
+// under it; the caller is told how much of the buffer exceeds it (see `peakOut`).
+const OUTPUT_CEILING = 0.999;
 
 export function embedWatermark(pcm, fmt, opts) {
   if (!opts || !Number.isInteger(opts.payloadId)) {
@@ -18,15 +21,24 @@ export function embedWatermark(pcm, fmt, opts) {
   const { sampleRate, channels } = validateFmt(fmt, pcm.length);
   const key = typeof opts.key === "string" && opts.key.length ? opts.key : DEFAULT_KEY;
   const bands = bandList(opts.band, sampleRate);
+  const namespace = Number.isInteger(opts.namespace) ? opts.namespace & 0xff : 0;
 
   let strength = Number.isFinite(opts.strength) ? Math.min(1, Math.max(0.01, opts.strength)) : 0.5;
+  // The frame is twice as wide as v1 (80 symbols vs 48) but still one second long, so
+  // each symbol carries 80/48 less energy. Scale the delivered level by the inverse
+  // square root so per-symbol SNR — and therefore the codec matrix — does not regress
+  // merely because the frame grew. Measured cost: docs/evidence/PERCEPTUAL-REPORT.md.
+  const ENERGY_SCALE = Math.sqrt(FRAME_V2_BITS / LEGACY_V1_BITS);
   const amp =
     Math.min(MAX_AMPLITUDE, Math.max(0.001, strength) * MAX_AMPLITUDE) *
+    ENERGY_SCALE *
     (bands.length > 1 ? MULTI_BAND_SCALE : 1);
 
   const perChannel = pcm.length / channels;
-  const geometry = deriveGeometry(sampleRate, perChannel);
-  const codeword = packCodeword(opts.payloadId);
+  // v2 emits 80 symbols. The frame stays ~1 s long, so `reps` is unchanged; see
+  // docs/FRAME-V2.md §1 for the geometry and why the symbol count grew.
+  const geometry = deriveGeometry(sampleRate, perChannel, { bits: FRAME_V2_BITS, minChipLen: 8 });
+  const codeword = packFrameV2({ payloadId: opts.payloadId, key, namespace });
   const { slotLen, frameLen, reps, bits } = geometry;
 
   let peakDelta = 0;
@@ -81,17 +93,16 @@ export function embedWatermark(pcm, fmt, opts) {
     }
   }
 
-  // Headroom protection & soft-peak limiting (prevent digital clipping when peak > 0.999)
-  let maxPeak = 0;
+  // No global limiter. Rescaling the file here would change the level of the approved
+  // master (by up to -12 dB for an over-0 dBFS float master) and break any null test
+  // against the reference. The buffer may exceed 0 dBFS in float; integer writers clamp
+  // (writeWav) and the caller is told via `peakOut` / `overCeilingSamples` so it can warn.
+  let peakOut = 0;
+  let overCeilingSamples = 0;
   for (let i = 0; i < out.length; i++) {
-    const abs = Math.abs(out[i]);
-    if (abs > maxPeak) maxPeak = abs;
-  }
-  if (maxPeak > 0.999) {
-    const headroomScale = 0.995 / maxPeak;
-    for (let i = 0; i < out.length; i++) {
-      out[i] *= headroomScale;
-    }
+    const a = Math.abs(out[i]);
+    if (a > peakOut) peakOut = a;
+    if (a > OUTPUT_CEILING) overCeilingSamples++;
   }
 
   return attachMeta(out, {
@@ -99,9 +110,16 @@ export function embedWatermark(pcm, fmt, opts) {
     key,
     strength,
     amplitude: amp,
+    energyScale: ENERGY_SCALE,
     peakWatermark: peakDelta,
+    peakOut,
+    overCeilingSamples,
     band: bands.length > 1 ? "dual" : bands[0],
     bands,
+    frameVersion: 2,
+    frameBits: FRAME_V2_BITS,
+    keyId: keyId16(key),
+    namespace,
     geometry: { slotLen, chipLen: geometry.chipLen, frameLen, reps, bits },
   });
 }
@@ -149,4 +167,3 @@ function synthesizeWatermarkFrame({ key, sampleRate, geometry, bands, codeword, 
   }
   return wm;
 }
-

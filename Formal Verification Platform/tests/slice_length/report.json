@@ -1,0 +1,50 @@
+[
+  {
+    "crate": "slice_length",
+    "function": "array_unguarded",
+    "block": "bb0",
+    "status": "FAIL",
+    "kind": "bounds",
+    "defect_class": "unguarded",
+    "file": "src/main.rs",
+    "line": 61,
+    "details": "Slice Boundary Analysis -> Exploit path found! [_5 = 5, _7 = 3]",
+    "witness": [
+      {
+        "input": "_5",
+        "symbol": "idx",
+        "value": "5"
+      },
+      {
+        "input": "_7",
+        "symbol": "len",
+        "value": "3"
+      }
+    ],
+    "witness_kind": "pinned"
+  },
+  {
+    "crate": "slice_length",
+    "function": "bytes_unguarded",
+    "block": "bb1",
+    "status": "FAIL",
+    "kind": "bounds",
+    "defect_class": "unguarded",
+    "file": "src/main.rs",
+    "line": 46,
+    "details": "Slice Boundary Analysis -> Exploit path found! [_3 = 5, _4 = 0]",
+    "witness": [
+      {
+        "input": "_3",
+        "symbol": "idx",
+        "value": "5"
+      },
+      {
+        "input": "_4",
+        "symbol": "len",
+        "value": "0"
+      }
+    ],
+    "witness_kind": "one-of-many"
+  }
+]

@@ -12,7 +12,7 @@ use crate::types::{FunctionEvidence, VerificationEvent};
 /// wholesale, because a half-restored entry produces a receipt whose counts
 /// disagree with its findings, or an obligation manifest that indexes files no
 /// longer on disk - and that receipt is the evidence, not a diagnostic.
-const CACHE_VERSION: u64 = 3;
+const CACHE_VERSION: u64 = 4;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct VerificationCache {
@@ -128,6 +128,16 @@ pub fn compute_mir_fingerprint(mir: &Body<'_>, contracts: &FnContracts) -> u64 {
     std::env::var("KELLER_RELEASE")
         .unwrap_or_default()
         .hash(&mut hasher);
+    // A run that trusted `unsafe trait` contracts decides obligations a
+    // provenance-only run leaves undecided, so the two must never share an entry.
+    std::env::var("KELLER_ASSUME_TRAIT_CONTRACTS")
+        .unwrap_or_default()
+        .hash(&mut hasher);
+    // The tool's own version, so a cache written by one build is not replayed by
+    // another. An analysis change — a new model, a rule that now decides an
+    // assertion — alters verdicts without altering the MIR, and a cached entry
+    // from the older build would report the older answer for this one.
+    env!("CARGO_PKG_VERSION").hash(&mut hasher);
 
     mir.basic_blocks.len().hash(&mut hasher);
     mir.local_decls.len().hash(&mut hasher);

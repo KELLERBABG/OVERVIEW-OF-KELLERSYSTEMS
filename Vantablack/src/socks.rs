@@ -14,20 +14,118 @@ use tokio::time::sleep;
 
 use vantablack::ghost::net::coalesce::CoalescedShard;
 use vantablack::ghost::net::reassembly::ReassemblyBuffer;
-use vantablack::ghost::net::relay::build_onion_route;
+use vantablack::ghost::net::relay::{build_encrypted_onion_route, AsnDiversityConstraint};
+
+async fn diffuse_unroutable(
+    nc: &Arc<GhostNode>,
+    peers: &Arc<DashMap<String, SocketAddr>>,
+    ctx: &SealCtx,
+    carriers: &[Vec<u8>],
+    tag: &[u8; 16],
+    routed: crate::daemon::relay_fallback::Routed,
+) {
+    use crate::daemon::relay_fallback::Routed;
+    if routed != Routed::Unroutable || !vantablack::ghost::net::diffusion::is_enabled() {
+        return;
+    }
+    for (i, shard) in carriers.iter().take(3).enumerate() {
+        let datagram = vantablack::ghost::net::build_gtf_v2_frame(
+            &ctx.data_header(i as u8, false, 0),
+            shard,
+            tag,
+        );
+        let reached = crate::daemon::diffusion::flood(nc, peers, &datagram).await;
+        tracing::debug!(
+            shard = i,
+            reached,
+            "Diffusion: flooded a carrier no route could carry"
+        );
+    }
+}
 
 static NEXT_STREAM_ID: AtomicU32 = AtomicU32::new(1);
+static PINNED_GUARD: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 
-/// Maximum stream flow credit (64 KB window) to prevent congestion and bufferbloat.
-pub const MAX_STREAM_CREDIT: usize = 65536;
+pub fn select_diverse_hops(
+    candidates: &[String],
+    exit_fp: &str,
+    hop_count: usize,
+    peer_asns: &std::collections::HashMap<String, u32>,
+    pinned_guard: &std::sync::Mutex<Option<String>>,
+) -> Option<Vec<String>> {
+    if !(2..=3).contains(&hop_count) {
+        return None;
+    }
+    let mut other_peers: Vec<String> = candidates
+        .iter()
+        .filter(|p| p.as_str() != exit_fp)
+        .cloned()
+        .collect();
+    other_peers.sort();
+    other_peers.dedup();
+    if other_peers.len() < hop_count.saturating_sub(1) {
+        return None;
+    }
 
-/// Maximum TCP payload bytes coalesced into a single tunnel frame so that
-/// `[stream_id (4B) || payload]` plus optional multi-hop `RLY!` + XChaCha20 E2E
-/// headers always fit inside a single 2-data + 1-parity RS(2,1) coding group.
+    let mut constraint = AsnDiversityConstraint::new(1);
+    let asn_for = |fp: &str, fallback_idx: u32| -> u32 {
+        peer_asns
+            .get(fp)
+            .copied()
+            .unwrap_or(0x8000_0000u32.saturating_add(fallback_idx))
+    };
+    let exit_asn = asn_for(exit_fp, 999);
+    constraint.assign_shard_asn(hop_count.saturating_sub(1) as u8, exit_asn);
+
+    let mut guard_guard = pinned_guard.lock().ok()?;
+    let guard_fp = if let Some(ref pinned) = *guard_guard {
+        if other_peers.contains(pinned) && constraint.is_asn_permitted(0, asn_for(pinned, 1)) {
+            pinned.clone()
+        } else {
+            let chosen = other_peers
+                .iter()
+                .enumerate()
+                .find(|(i, p)| {
+                    constraint.is_asn_permitted(0, asn_for(p, (*i as u32).saturating_add(1)))
+                })
+                .map(|(_, p)| p.clone())?;
+            *guard_guard = Some(chosen.clone());
+            chosen
+        }
+    } else {
+        let chosen = other_peers
+            .iter()
+            .enumerate()
+            .find(|(i, p)| {
+                constraint.is_asn_permitted(0, asn_for(p, (*i as u32).saturating_add(1)))
+            })
+            .map(|(_, p)| p.clone())?;
+        *guard_guard = Some(chosen.clone());
+        chosen
+    };
+    drop(guard_guard);
+
+    constraint.assign_shard_asn(0, asn_for(&guard_fp, 1));
+
+    if hop_count == 2 {
+        return Some(vec![guard_fp, exit_fp.to_string()]);
+    }
+
+    let middle_fp = other_peers
+        .iter()
+        .enumerate()
+        .filter(|(_, p)| p.as_str() != guard_fp)
+        .find(|(i, p)| constraint.is_asn_permitted(1, asn_for(p, (*i as u32).saturating_add(100))))
+        .map(|(_, p)| p.clone())?;
+    constraint.assign_shard_asn(1, asn_for(&middle_fp, 100));
+
+    Some(vec![guard_fp, middle_fp, exit_fp.to_string()])
+}
+
+pub const MAX_STREAM_CREDIT: usize = 2 * 1024 * 1024;
+
 const MAX_STREAM_COALESCE_BYTES: usize = 850;
 
-/// Seal `payload` end-to-end for `exit_fp` using XChaCha20-Poly1305 and wrap it
-/// in the `RLY!` onion headers for `route` (`[guard, exit]` or `[guard, middle, exit]`).
 fn wrap_onion_e2e(
     nn: &GhostNode,
     exit_fp: &str,
@@ -36,11 +134,11 @@ fn wrap_onion_e2e(
     route: &[String],
     payload: &[u8],
 ) -> Option<Vec<u8>> {
-    let dctr = nn
+    let (dctr, exit_epoch) = nn
         .sessions
         .get(exit_fp)
-        .map(|s| s.next_tx_counter())
-        .unwrap_or(2);
+        .map(|s| (s.next_tx_counter(), s.epoch()))
+        .unwrap_or((2, 0));
     let mut blob = (payload.len() as u16).to_be_bytes().to_vec();
     blob.extend_from_slice(payload);
     if !blob.len().is_multiple_of(2) {
@@ -50,7 +148,7 @@ fn wrap_onion_e2e(
     vantablack::ghost::layers::l2_aead::xchacha_seal_in_place(
         exit_key,
         &wire_nonce,
-        0,
+        exit_epoch,
         dir_for(exit_role),
         &mut blob,
     )
@@ -60,25 +158,30 @@ fn wrap_onion_e2e(
     inner.extend_from_slice(&wire_nonce);
     inner.extend_from_slice(&blob);
     let route_refs: Vec<&str> = route.iter().map(|s| s.as_str()).collect();
-    build_onion_route(&route_refs, &inner)
+    let hop_keys: Vec<[u8; 32]> = route
+        .iter()
+        .map(|fp| {
+            if fp == exit_fp {
+                *exit_key
+            } else {
+                nn.sessions
+                    .get(fp.as_str())
+                    .map(|s| s.master_key)
+                    .unwrap_or(*exit_key)
+            }
+        })
+        .collect();
+    build_encrypted_onion_route(&route_refs, &hop_keys, &inner)
 }
 
-/// Hop and routing policy for SOCKS5 connections.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HopPolicy {
-    /// Port :1080 (Auto Mode): dynamically chooses hop count based on active swarm size.
-    /// N >= 3 -> 3-hop onion; N == 2 -> 2-hop circuit; N == 1 -> 1-hop direct fast path.
     Auto,
-    /// Port :1081 (1-Hop Fast Path): direct Client -> Exit low-latency high-bandwidth path.
     OneHop,
-    /// Port :1082 (2-Hop Circuit): Client -> Relay -> Exit.
     TwoHop,
-    /// Port :1083 (Strict 3-Hop Onion): Client -> Guard -> Middle -> Exit.
-    /// If active swarm size N < 3, refuses connection (0x05) instead of silently degrading privacy.
     StrictThreeHop,
 }
 
-/// Copy bytes from `r` to `w` until the reader closes.
 pub async fn pump<R, W>(mut r: R, mut w: W) -> std::io::Result<()>
 where
     R: tokio::io::AsyncRead + Unpin,
@@ -96,11 +199,10 @@ where
     Ok(())
 }
 
-/// Answer a SOCKS5 CONNECT with success and relay the client to an upstream
-/// socket we already opened locally. Used by split tunneling, where the target
-/// is deliberately *not* sent through the mesh.
 pub async fn socks_relay_direct(s: tokio::net::TcpStream, upstream: tokio::net::TcpStream) {
     let mut s = s;
+    let _ = s.set_nodelay(true);
+    let _ = upstream.set_nodelay(true);
     if s.write_all(&[5, 0, 0, 1, 0, 0, 0, 0, 0, 0]).await.is_err() {
         return;
     }
@@ -111,7 +213,6 @@ pub async fn socks_relay_direct(s: tokio::net::TcpStream, upstream: tokio::net::
     let _ = tokio::join!(up, down);
 }
 
-/// Handle a single incoming SOCKS5 connection under a specified HopPolicy.
 #[allow(clippy::too_many_arguments)]
 pub async fn handle_socks5_connection(
     mut s: tokio::net::TcpStream,
@@ -169,7 +270,15 @@ pub async fn handle_socks5_connection(
     }
     let port = u16::from_be_bytes(pb);
 
-    // ── Split tunneling bypass ───────────────────────────────────────
+    if vantablack::ghost::net::adblock::is_shielded_target(&addr)
+        || vantablack::ghost::net::adblock::is_blocked_port(port)
+    {
+        vantablack::ghost::net::adblock::record_blocked();
+        tracing::debug!(dest = %addr, port = port, "SOCKS5: blocked ad/tracker/DoH target");
+        let _ = s.write_all(&[5, 2, 0, 1, 0, 0, 0, 0, 0, 0]).await;
+        return;
+    }
+
     if cs2.read().should_bypass(&addr) {
         let dest_direct = format!("{addr}:{port}");
         tracing::info!(dest = %dest_direct, "SOCKS5: bypassing mesh (split tunnel)");
@@ -183,7 +292,6 @@ pub async fn handle_socks5_connection(
         return;
     }
 
-    // ── Swarm Policy Verification ────────────────────────────────────
     let active_sessions = nn.sessions.len();
     match policy {
         HopPolicy::StrictThreeHop => {
@@ -217,40 +325,55 @@ pub async fn handle_socks5_connection(
         }
     }
 
-    // ── Exit Node Selection ──────────────────────────────────────────
-    let fp = match de2.lock().unwrap().clone() {
-        Some(fp) if aa.contains_key(&fp) => Some(fp),
-        _ => None,
-    };
-    let (fp, tgt) = match fp {
-        Some(fp) => {
-            let addr = aa
-                .get(&fp)
-                .map(|v| *v.value())
-                .unwrap_or(SocketAddr::from(([127, 0, 0, 1], 0)));
-            (fp, addr)
-        }
-        None => match nn.sessions.iter().next() {
-            Some(e) => {
-                let fp = e.key().clone();
-                let addr = aa
-                    .get(&fp)
-                    .map(|v| *v.value())
-                    .unwrap_or(SocketAddr::from(([127, 0, 0, 1], 0)));
-                (fp, addr)
-            }
-            None => {
-                tracing::warn!("SOCKS5: No session available.");
+    let pinned_home = vantablack::ghost::v2::boomerang::selected();
+    let (fp, tgt) = match pinned_home {
+        Some(home_fp) => {
+            if !nn.sessions.contains_key(&home_fp) {
+                tracing::warn!(exit = %home_fp, "SOCKS5 refused: pinned home exit has no live session");
                 let _ = s.write_all(&[5, 5, 0, 1, 0, 0, 0, 0, 0, 0]).await;
                 return;
             }
-        },
+            tracing::info!(exit = %home_fp, "SOCKS5: using pinned home exit");
+            let addr = aa
+                .get(&home_fp)
+                .map(|v| *v.value())
+                .unwrap_or(SocketAddr::from(([127, 0, 0, 1], 0)));
+            (home_fp, addr)
+        }
+        None => {
+            let chosen = match de2.lock().unwrap().clone() {
+                Some(fp) if aa.contains_key(&fp) => Some(fp),
+                _ => None,
+            };
+            match chosen {
+                Some(fp) => {
+                    let addr = aa
+                        .get(&fp)
+                        .map(|v| *v.value())
+                        .unwrap_or(SocketAddr::from(([127, 0, 0, 1], 0)));
+                    (fp, addr)
+                }
+                None => match nn.sessions.iter().next() {
+                    Some(e) => {
+                        let fp = e.key().clone();
+                        let addr = aa
+                            .get(&fp)
+                            .map(|v| *v.value())
+                            .unwrap_or(SocketAddr::from(([127, 0, 0, 1], 0)));
+                        (fp, addr)
+                    }
+                    None => {
+                        tracing::warn!("SOCKS5: No session available.");
+                        let _ = s.write_all(&[5, 5, 0, 1, 0, 0, 0, 0, 0, 0]).await;
+                        return;
+                    }
+                },
+            }
+        }
     };
 
-    // Allocate monotonic stream ID for this SOCKS5 TCP connection
     let stream_id = NEXT_STREAM_ID.fetch_add(1, Ordering::Relaxed);
 
-    // ── Circuit Route & First-Hop Resolution ─────────────────────────
     let effective_policy = match policy {
         HopPolicy::Auto => {
             if active_sessions >= 3 {
@@ -272,18 +395,16 @@ pub async fn handle_socks5_connection(
                 let _ = s.write_all(&[5, 5, 0, 1, 0, 0, 0, 0, 0, 0]).await;
                 return;
             }
-            let exit_fp = fp.clone();
-            let other_peers: Vec<String> =
-                candidates.into_iter().filter(|p| p != &exit_fp).collect();
-            if other_peers.len() < 2 {
-                tracing::warn!("SOCKS5 :1083 Strict 3-Hop: distinct peers unavailable");
+            let empty_asns = std::collections::HashMap::new();
+            let Some(route) = select_diverse_hops(&candidates, &fp, 3, &empty_asns, &PINNED_GUARD)
+            else {
+                tracing::warn!("SOCKS5 :1083 Strict 3-Hop: diverse peers unavailable");
                 let _ = s.write_all(&[5, 5, 0, 1, 0, 0, 0, 0, 0, 0]).await;
                 return;
-            }
-            let guard_fp = other_peers[0].clone();
-            let middle_fp = other_peers[1].clone();
+            };
+            let guard_fp = route[0].clone();
             let guard_addr = aa.get(&guard_fp).map(|v| *v.value()).unwrap_or(tgt);
-            let route = vec![guard_fp.clone(), middle_fp, exit_fp];
+            vantablack::ghost::v2::boomerang::record_circuit(&route, "StrictThreeHop");
             (guard_fp, guard_addr, Some(route))
         }
         HopPolicy::TwoHop => {
@@ -293,16 +414,15 @@ pub async fn handle_socks5_connection(
                 let _ = s.write_all(&[5, 5, 0, 1, 0, 0, 0, 0, 0, 0]).await;
                 return;
             }
-            let exit_fp = fp.clone();
-            let other_peers: Vec<String> =
-                candidates.into_iter().filter(|p| p != &exit_fp).collect();
-            if other_peers.is_empty() {
+            let empty_asns = std::collections::HashMap::new();
+            let Some(route) = select_diverse_hops(&candidates, &fp, 2, &empty_asns, &PINNED_GUARD)
+            else {
                 let _ = s.write_all(&[5, 5, 0, 1, 0, 0, 0, 0, 0, 0]).await;
                 return;
-            }
-            let relay_fp = other_peers[0].clone();
+            };
+            let relay_fp = route[0].clone();
             let relay_addr = aa.get(&relay_fp).map(|v| *v.value()).unwrap_or(tgt);
-            let route = vec![relay_fp.clone(), exit_fp];
+            vantablack::ghost::v2::boomerang::record_circuit(&route, "TwoHop");
             (relay_fp, relay_addr, Some(route))
         }
         HopPolicy::OneHop | HopPolicy::Auto => (fp.clone(), tgt, None),
@@ -334,7 +454,6 @@ pub async fn handle_socks5_connection(
     let role = ss.role;
     drop(ss);
 
-    // Return traffic and OK!{stream_id}! from the exit arrive under `exit_sh`.
     let (tx, mut rx) = mpsc::unbounded_channel::<Vec<u8>>();
     chh.insert((exit_sh, stream_id), tx);
 
@@ -364,6 +483,7 @@ pub async fn handle_socks5_connection(
             direction: dir_for(role),
             session_hash: sh,
             ratchet_due: false,
+            tail: vantablack::ghost::net::random_tail(),
         });
 
     let connect_payload = match onion_route.as_ref() {
@@ -388,18 +508,20 @@ pub async fn handle_socks5_connection(
             .await;
         }
         None => {
-            send3_mixed(
+            // The parity decision is the runtime one: full RS(2,1) unless the
+            // single path is clean and the regime allows the bypass.
+            crate::daemon::framing::send3_mixed_shards(
                 Arc::clone(&nn.socket),
                 &first_hop_addr,
                 &connect_ctx,
                 &f,
                 &tag,
+                shard_router_proxy.parity_mode().shard_count(),
             )
             .await
         }
     }
 
-    // Wait for the exit's framed "OK!{stream_id}!" or "OK" (delivered via handle_pkt).
     let mut connected = false;
     for _ in 0..50 {
         if ak2
@@ -422,12 +544,13 @@ pub async fn handle_socks5_connection(
         return;
     }
     tracing::info!(stream_id = stream_id, "SOCKS5 CONNECT_OK established");
+    vantablack::ghost::v2::racs::note_real_traffic();
     if s.write_all(&[5, 0, 0, 1, 0, 0, 0, 0, 0, 0]).await.is_err() {
         chh.remove(&(exit_sh, stream_id));
         return;
     }
+    let _ = s.set_nodelay(true);
 
-    // ── Ingress & Egress Data Pump with Credit-Based Flow Control ─────
     let (mut rd, mut wr) = s.into_split();
     let nn2 = Arc::clone(&nn);
     let first_hop_out = first_hop_fp.clone();
@@ -451,13 +574,10 @@ pub async fn handle_socks5_connection(
     let stream_credit = Arc::new(AtomicUsize::new(MAX_STREAM_CREDIT));
     let credit_in = Arc::clone(&stream_credit);
 
-    // Client -> Mesh pumping task: coalesces small TCP writes within a 200 µs
-    // window up to MAX_STREAM_COALESCE_BYTES and dispatches each batch as a
-    // single SIMD RS(2,1) coding group (zero double-RS amplification, zero
-    // request-response deadlock).
     tokio::spawn(async move {
         let mut rbuf = vec![0u8; MAX_STREAM_COALESCE_BYTES];
         let mut coalesce_buf: Vec<u8> = Vec::with_capacity(4 + MAX_STREAM_COALESCE_BYTES);
+        let mut checked_sni = port != 443;
 
         loop {
             while credit_in.load(Ordering::Relaxed) == 0 {
@@ -472,6 +592,23 @@ pub async fn handle_socks5_connection(
                 match rd.read(&mut rbuf[..max_read]).await {
                     Ok(0) | Err(_) => break,
                     Ok(n) => {
+                        if !checked_sni {
+                            checked_sni = true;
+                            if let Some(sni) =
+                                vantablack::ghost::net::adblock::extract_tls_sni(&rbuf[..n])
+                            {
+                                if vantablack::ghost::net::adblock::is_shielded_target(&sni) {
+                                    vantablack::ghost::net::adblock::record_blocked();
+                                    tracing::debug!(
+                                        sni = %sni,
+                                        stream_id = stream_id,
+                                        "SOCKS5: blocked TLS ClientHello SNI"
+                                    );
+                                    break;
+                                }
+                            }
+                        }
+                        vantablack::ghost::v2::racs::note_real_traffic();
                         let current_credit = credit_in.load(Ordering::Relaxed);
                         credit_in.fetch_sub(n.min(current_credit), Ordering::Relaxed);
                         coalesce_buf.extend_from_slice(&stream_id.to_be_bytes());
@@ -486,7 +623,8 @@ pub async fn handle_socks5_connection(
                         match res {
                             Ok(0) | Err(_) => break,
                             Ok(n) => {
-                                let current_credit = credit_in.load(Ordering::Relaxed);
+                                vantablack::ghost::v2::racs::note_real_traffic();
+                        let current_credit = credit_in.load(Ordering::Relaxed);
                                 credit_in.fetch_sub(n.min(current_credit), Ordering::Relaxed);
                                 coalesce_buf.extend_from_slice(&rbuf[..n]);
                                 coalesce_buf.len() >= 4 + MAX_STREAM_COALESCE_BYTES
@@ -519,6 +657,7 @@ pub async fn handle_socks5_connection(
                         direction: dir_for(role_out),
                         session_hash: sh_out,
                         ratchet_due: false,
+                        tail: vantablack::ghost::net::random_tail(),
                     });
 
                 let wire_payload = match onion_route_out.as_ref() {
@@ -538,7 +677,7 @@ pub async fn handle_socks5_connection(
                 let me = nn2.fingerprint();
                 let plan = nn2.contact_plan.read().await;
                 let route = routes_out.path(&first_hop_out);
-                let _ = send3_adaptive(
+                let routed = send3_adaptive(
                     &nn2,
                     &nn2.socket,
                     &tgt_out,
@@ -555,10 +694,10 @@ pub async fn handle_socks5_connection(
                     Some(&carrier_out),
                 )
                 .await;
+                diffuse_unroutable(&nn2, &aa_proxy, &ctx_out, &f, &tag, routed).await;
             }
         }
 
-        // Flush any remaining buffered bytes on stream EOF
         if !coalesce_buf.is_empty() {
             let c = nn2
                 .sessions
@@ -577,6 +716,7 @@ pub async fn handle_socks5_connection(
                     direction: dir_for(role_out),
                     session_hash: sh_out,
                     ratchet_due: false,
+                    tail: vantablack::ghost::net::random_tail(),
                 });
             let wire_payload = match onion_route_out.as_ref() {
                 Some(route) => wrap_onion_e2e(
@@ -594,7 +734,7 @@ pub async fn handle_socks5_connection(
             let me = nn2.fingerprint();
             let plan = nn2.contact_plan.read().await;
             let route = routes_out.path(&first_hop_out);
-            let _ = send3_adaptive(
+            let routed = send3_adaptive(
                 &nn2,
                 &nn2.socket,
                 &tgt_out,
@@ -611,9 +751,9 @@ pub async fn handle_socks5_connection(
                 Some(&carrier_out),
             )
             .await;
+            diffuse_unroutable(&nn2, &aa_proxy, &ctx_out, &f, &tag, routed).await;
         }
 
-        // Send CLOSE notification to exit node
         let close_msg = format!("CLOSE!{stream_id}!");
         let close_payload = match onion_route_out.as_ref() {
             Some(route) => wrap_onion_e2e(
@@ -644,12 +784,13 @@ pub async fn handle_socks5_connection(
                 direction: dir_for(role_out),
                 session_hash: sh_out,
                 ratchet_due: false,
+                tail: vantablack::ghost::net::random_tail(),
             });
         let (f, tag) = enc_split(&ctx_close, &close_payload);
         let me = nn2.fingerprint();
         let plan = nn2.contact_plan.read().await;
         let route = routes_out.path(&first_hop_out);
-        let _ = send3_adaptive(
+        let routed = send3_adaptive(
             &nn2,
             &nn2.socket,
             &tgt_out,
@@ -666,13 +807,12 @@ pub async fn handle_socks5_connection(
             Some(&carrier_out),
         )
         .await;
+        diffuse_unroutable(&nn2, &aa_proxy, &ctx_close, &f, &tag, routed).await;
 
         chh2.remove(&(exit_sh_out, stream_id));
         ak2_out.remove(&(exit_sh_out, stream_id));
     });
 
-    // Mesh -> Client pumping task: delivers reassembled exit chunks and replenishes flow credits.
-    // Note: `handle_pkt` already strips the 4-byte `stream_id` header before pushing to `sessions_rx`.
     let mut reassembly_buf = ReassemblyBuffer::new();
     while let Some(chunk) = rx.recv().await {
         let len = chunk.len();
@@ -685,18 +825,12 @@ pub async fn handle_socks5_connection(
         } else if wr.write_all(&chunk).await.is_err() {
             break;
         }
-        // Replenish credit window
         stream_credit.fetch_add(len, Ordering::Relaxed);
     }
     chh.remove(&(exit_sh, stream_id));
     ak2.remove(&(exit_sh, stream_id));
 }
 
-/// Spawns the port-multiplexed SOCKS5 proxy server listeners:
-/// - `:1080` (Auto Mode): dynamically selects hop count based on active swarm size.
-/// - `:1081` (1-Hop Fast Path): direct Client -> Exit.
-/// - `:1082` (2-Hop Circuit): Client -> Relay -> Exit.
-/// - `:1083` (Strict 3-Hop Onion): Client -> Guard -> Middle -> Exit (rejects if N < 3).
 pub fn spawn_socks5_server(
     socks_port: u16,
     nc: Arc<GhostNode>,
@@ -710,25 +844,29 @@ pub fn spawn_socks5_server(
     fallback_routes: Arc<fallback::Fallback>,
     carrier: Arc<net::carrier::Carrier>,
     turn_path: Option<Arc<TurnPath>>,
+    regime_policy: Option<HopPolicy>,
 ) {
-    let port_policies = [
-        (socks_port, HopPolicy::Auto, "Auto (Adaptive)"),
-        (
-            socks_port.saturating_add(1),
-            HopPolicy::OneHop,
-            "1-Hop Fast Path",
-        ),
-        (
-            socks_port.saturating_add(2),
-            HopPolicy::TwoHop,
-            "2-Hop Circuit",
-        ),
-        (
-            socks_port.saturating_add(3),
-            HopPolicy::StrictThreeHop,
-            "Strict 3-Hop Onion",
-        ),
-    ];
+    let port_policies: Vec<(u16, HopPolicy, &str)> = match regime_policy {
+        Some(policy) => vec![(socks_port, policy, "Regime")],
+        None => vec![
+            (socks_port, HopPolicy::Auto, "Auto (Adaptive)"),
+            (
+                socks_port.saturating_add(1),
+                HopPolicy::OneHop,
+                "1-Hop Fast Path",
+            ),
+            (
+                socks_port.saturating_add(2),
+                HopPolicy::TwoHop,
+                "2-Hop Circuit",
+            ),
+            (
+                socks_port.saturating_add(3),
+                HopPolicy::StrictThreeHop,
+                "Strict 3-Hop Onion",
+            ),
+        ],
+    };
 
     for (port, policy, desc) in port_policies {
         let nc = Arc::clone(&nc);
@@ -815,6 +953,7 @@ mod tests {
             fallback_routes,
             carrier,
             None,
+            None,
         );
 
         sleep(Duration::from_millis(150)).await;
@@ -838,7 +977,6 @@ mod tests {
             stream.read_exact(&mut resp).await.expect("read handshake");
             assert_eq!(resp, [5, 0], "SOCKS5 handshake must succeed on {port}");
 
-            // Send CONNECT 127.0.0.1:8080
             stream
                 .write_all(&[5, 1, 0, 1, 127, 0, 0, 1, 0x1F, 0x90])
                 .await
@@ -884,19 +1022,29 @@ mod tests {
         )
         .expect("3-hop onion envelope must build");
 
-        // Guard peels outer RLY! layer -> points to middle_fp_002 with remaining_hops == 2
         let hop1 = vantablack::ghost::net::relay::parse_relay_header(&onion)
             .expect("guard layer must parse");
         assert_eq!(hop1.next_hop_fingerprint, "middle_fp_002");
         assert_eq!(hop1.remaining_hops, 2);
+        assert!(
+            !hop1
+                .inner_payload
+                .windows(b"exit_fp_00003".len())
+                .any(|w| w == b"exit_fp_00003"),
+            "Guard must not see Exit fingerprint in cleartext"
+        );
 
-        // Middle peels second RLY! layer -> points to exit_fp_00003 with remaining_hops == 1
-        let hop2 = vantablack::ghost::net::relay::parse_relay_header(&hop1.inner_payload)
+        let middle_key = exit_key;
+        let middle_plain = vantablack::ghost::net::relay::peel_encrypted_relay_layer(
+            &middle_key,
+            &hop1.inner_payload,
+        )
+        .expect("middle encrypted layer must decrypt");
+        let hop2 = vantablack::ghost::net::relay::parse_relay_header(&middle_plain)
             .expect("middle layer must parse");
         assert_eq!(hop2.next_hop_fingerprint, "exit_fp_00003");
         assert_eq!(hop2.remaining_hops, 1);
 
-        // Exit unwraps inner [dctr (8B)][wire_nonce (12B)][xchacha_seal([len u16][payload])]
         let inner = &hop2.inner_payload;
         assert!(inner.len() >= 20 + 16);
         let mut wire_nonce = [0u8; 12];
@@ -912,5 +1060,72 @@ mod tests {
         .expect("Exit must authenticate and decrypt E2E inner layer");
         let unpacked = frame_payload(pt).expect("frame_payload must strip u16 length prefix");
         assert_eq!(unpacked, original);
+    }
+
+    #[test]
+    fn test_guard_pinning_and_asn_diversity() {
+        let pinned = std::sync::Mutex::new(None);
+        let mut asns = std::collections::HashMap::new();
+        asns.insert("peer_a".to_string(), 64501);
+        asns.insert("peer_b".to_string(), 64501); // Same ASN as peer_a
+        asns.insert("peer_c".to_string(), 64502);
+        asns.insert("exit_z".to_string(), 64503);
+
+        let candidates = vec![
+            "peer_c".to_string(),
+            "peer_b".to_string(),
+            "peer_a".to_string(),
+            "exit_z".to_string(),
+        ];
+
+        let route1 = select_diverse_hops(&candidates, "exit_z", 3, &asns, &pinned)
+            .expect("diverse 3-hop route");
+        assert_eq!(route1, vec!["peer_a", "peer_c", "exit_z"]);
+        assert_eq!(pinned.lock().unwrap().as_deref(), Some("peer_a"));
+
+        let candidates2 = vec![
+            "peer_0".to_string(),
+            "peer_a".to_string(),
+            "peer_c".to_string(),
+            "exit_z".to_string(),
+        ];
+        asns.insert("peer_0".to_string(), 64504);
+        let route2 = select_diverse_hops(&candidates2, "exit_z", 3, &asns, &pinned)
+            .expect("pinned guard route");
+        assert_eq!(route2[0], "peer_a");
+
+        let route_2hop =
+            select_diverse_hops(&candidates2, "exit_z", 2, &asns, &pinned).expect("2-hop route");
+        assert_eq!(route_2hop, vec!["peer_a", "exit_z"]);
+    }
+
+    #[test]
+    fn test_telescoping_circuit_isolation_in_socks() {
+        use ml_kem::kem::{Kem, KeyExport};
+        use ml_kem::MlKem768;
+        use vantablack::ghost::net::relay::{
+            CircuitId, CircuitSwapTable, ExtendPqCell, TelescopingCircuit,
+        };
+
+        let x_sk = x25519_dalek::StaticSecret::random_from_rng(rand::rngs::OsRng);
+        let x_pk = x25519_dalek::PublicKey::from(&x_sk).to_bytes();
+        let (dk, ek) = MlKem768::generate_keypair();
+        let ek_bytes = ek.to_bytes().as_slice().to_vec();
+
+        let cid_in = CircuitId::random();
+        let (cell, client_key) =
+            ExtendPqCell::initiate(cid_in, None, &x_pk, &ek_bytes).expect("initiate");
+        let exit_key = cell.accept(&x_sk, &dk).expect("accept");
+        assert_eq!(client_key, exit_key);
+
+        let exit_table = CircuitSwapTable::new();
+        exit_table.insert(cid_in, None, cid_in, exit_key);
+
+        let mut circuit = TelescopingCircuit::new(cid_in);
+        circuit.extend_hop("exit_fp".into(), cid_in, client_key);
+        let sealed = circuit.seal_onion(b"socks_telescoping_test").expect("seal");
+        let (next, _out_id, plain) = exit_table.swap_and_peel(&cid_in, &sealed).expect("peel");
+        assert!(next.is_none());
+        assert_eq!(plain, b"socks_telescoping_test");
     }
 }

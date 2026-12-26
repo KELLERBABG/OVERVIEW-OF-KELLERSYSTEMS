@@ -534,7 +534,7 @@ A real-time observability and remote control engine is embedded directly within 
 
 - **HTTP Server:** Default port `2270` (configurable via `GHOST_WEB_PORT` or `GHOST_METRICS_PORT`; port `8080` in `wan_mesh` Docker simulation).
 - **Interface Modes:**
-  - **Consumer Connect View:** A single-column card layout that mirrors the landing page's visual language (Space Grotesk for prose, JetBrains Mono reserved for values). A connection card carries the one-click connect/disconnect action and the mesh mode switch ("Open mesh" vs "Only my devices"), followed by a this-device card (friendly name, platform icon, reachable address) and the device list — friendly names, platform icons, presence, in-place renaming. Measured counters are deliberately *not* on the default screen: paths in use, per-packet overhead, fault tolerance and bytes sent/received live inside a collapsed **Mesh details** disclosure. The pairing modal renders a genuine ISO/IEC 18004 encoder (versions 1–10, ECC level M, GF(256) Reed–Solomon parity, penalty-scored data masks, BCH format/version information) encoding `ggn://pair?nid=…&fp=…&host=…`, and console PIN protection is enforced (not merely reported).
+  - **Consumer Connect View:** A single-column card layout that mirrors the landing page's visual language (Space Grotesk for prose, JetBrains Mono reserved for values). A connection card carries the one-click connect/disconnect action and the mesh mode switch ("Open mesh" vs "Only my devices"), followed by a this-device card (friendly name, platform icon, reachable address) and the device list — friendly names, platform icons, presence, in-place renaming. Measured counters are deliberately *not* on the default screen: paths in use, per-packet overhead, fault tolerance and bytes sent/received live inside a collapsed **Mesh details** disclosure. The pairing modal renders a genuine ISO/IEC 18004 encoder (ECC level **L**, versions **1–22**, byte mode, GF(256) Reed–Solomon parity, penalty-scored data masks, BCH format/version information) encoding the `vb://` `PeerDescriptorV2` invite URI, capped at **1003 bytes** — `fleet::qr_symbol_parameters()` returns those values and a test pins them. The `ggn://pair?nid=…&fp=…&host=…` string is a separate `pair_uri` text field, not the QR payload. Console PIN protection is enforced (not merely reported).
   - **Settings View:** Egress-mode picker (`system_vpn` vs `app_socks`) with an explicit "selected but not in effect" state, a split-tunnel bypass list (hosts, `*.wildcard`, IPv4, CIDR) enforced by the SOCKS5 initiator, and a multi-path speedtest that measures the real per-packet pipeline (see `POST /api/speedtest`).
   - **Level 2 Carrier WAN Simulation View:** Real-time 7-node carrier fleet topology monitor, active route latency bars, autonomous Chaos Monkey failover metrics, Byzantine tamper isolation alert banner, and live public WAN egress header ingestion logs.
 - **REST Endpoints:**
@@ -601,8 +601,9 @@ The split is `QuicLink::send_frame`'s decision, reported back as `CarrierPath::D
 so a caller — and the transport bench — can see which route a frame took instead of
 guessing. `send_frame_as` forces a framing when a caller has an opinion.
 
-A datagram that finds no room waits up to **50 ms** (`DATAGRAM_ROOM_TIMEOUT`) for space and is
-then reported as *not carried*. It deliberately does **not** use quinn's `send_datagram`, which
+A datagram that finds no room waits for the connection's own send window to open
+(`send_datagram_wait`) — there is no fixed 50 ms deadline any more — and the frame is then
+reported as *not carried* if the carrier refuses it. It deliberately does **not** use quinn's `send_datagram`, which
 frees space by discarding the oldest *queued* datagrams: silently dropping a shard would turn
 this carrier back into the lossy one it was chosen to improve on. "Not carried" lets the egress
 fall through to UDP with the frame intact.
@@ -750,3 +751,181 @@ limits, which are load-bearing: three paths are needed for the whitepaper's disp
 shards over two paths split 2 + 1), the address set is named rather than discovered, and the gate
 is loopback-only.
 
+
+### 11.5 HPEB bonding in the live path (§Phase 5)
+
+`ghost::v2::hpeb` owns the scheduler and handover state; `daemon::bonding` supplies the platform
+binder and the live sockets, so a multi-homed node sends **one GTFv2 carrier per physical
+interface** instead of three carriers down one route.
+
+The three carriers of a message are already RS(2,1) shards of one ciphertext, so bonding is applied
+at that level rather than by running a second AONT/RS stage over them: the peer's spool rebuilds
+from any two, and each shard leaves by a socket pinned to a different interface. `HpebScheduler`
+chooses the assignment (cost-ordered, round-robin), `HandoverState` owns preference and the
+anti-flap cooldown, and a failed send marks the path unavailable for 30 s before retrying it. The
+standalone `ggn hpeb` multipath client keeps using `HpebScheduler::bond` for arbitrary payloads.
+
+Wire shape of one bonded shard: `[GBND 4][version 1][carrier index 1][sender mesh port 2][GTFv2
+carrier …]`. The sender's mesh port travels with the shard because the datagram arrives on the
+*bond* port while every reply the daemon builds must go to the peer's mesh address. The carrier
+inside is unchanged, so a shard that arrives this way enters `RxContext::ingest` exactly like a
+plain UDP datagram.
+
+| Variable | Effect |
+| :-- | :-- |
+| `GHOST_BOND=1` | Enables bonded sending and the bond listeners. |
+| `GHOST_BOND_PATHS` | `interface=local_ip` entries, comma separated (e.g. `wlan0=192.168.1.42`). |
+| `GHOST_BOND_INDEX` | `interface=index` map for Windows/macOS, whose binders take an index. |
+| `GHOST_BOND_PORT` | Port the peer's bond listener uses (default `2272`). |
+| `GHOST_BOND_COOLDOWN_MS` | Handover cooldown (default `500`). |
+
+Binders: Linux/Android `SO_BINDTODEVICE` (socket2), macOS/iOS `IP_BOUND_IF`, Windows
+`IP_UNICAST_IF` (Winsock directly — socket2 0.5 exposes no Windows binding for it). Android's
+`Network.bindSocket()` has no Rust entry point, so that target refuses with an explicit error
+rather than claiming a path is pinned. Fewer than two bound paths is **not** a bond: the daemon
+logs it and keeps the ordinary UDP send.
+
+### 11.6 MASQUE (HTTP/3 CONNECT-UDP) in the live path (§Phase 4)
+
+`ghost::v2::masque` implements HTTP/3 SETTINGS, extended CONNECT, capsules and datagrams;
+`daemon::masque` admits a peer by **post-quantum session binding** and carries ordinary GTFv2
+frames as datagram capsules.
+
+Admission is no longer a string. The CONNECT request carries `ghost-identity` (the peer's mesh
+fingerprint) and `ghost-proof`: a signature over `GGN_MASQUE_V1 ‖ connection exporter ‖ fingerprint`,
+using the TLS exporter value from RFC 5705 (`EXPORT-Vantablack-Masque`). The server verifies it
+against `Session::peer_identity_pk()` — the key the hybrid handshake pinned — so a peer that holds
+no session cannot be admitted, and a proof captured on one connection does not transfer to another.
+Label admission remains for the standalone `ggn masque` endpoint, where it authenticates a name and
+nothing else.
+
+| Variable | Effect |
+| :-- | :-- |
+| `GHOST_MASQUE=1` | Runs the HTTP/3 endpoint (requires `--features quic`). |
+| `GHOST_MASQUE_LISTEN` | Bind address (default `0.0.0.0:8444`). |
+| `GHOST_MASQUE_DIAL=1` | Dial a peer's endpoint when its UDP path fails. |
+| `GHOST_MASQUE_PORT` | Port a peer's endpoint listens on (default `8444`). |
+| `GHOST_MASQUE_SNI` | SNI presented when dialing (default `masque.origin.test`). |
+
+A dialed or admitted stream is registered under the peer's mesh address and under every session
+hash seen on it, so `srtp::send_v2`/`send_raw` and the fallback ladder find it without knowing a
+QUIC connection exists. `send3_adaptive` skips a relay route for a peer a MASQUE stream already
+reaches, for the same reason it skips one for a REALITY front: the stream goes to the peer itself.
+
+---
+
+## Appendix A — Cryptographic Deep Dive
+
+> **Companion to §1, §2.3, §3, §5 and §9.** This appendix sets out the mathematical and
+algorithmic foundations of the cryptographic suite: hybrid key exchange, authenticated data
+transport, ShardSec per-shard Byzantine tamper resistance, and anti-replay session mechanics.
+Where its wording differs from a numbered section above, that section is normative.
+
+### A.1 Threat Model & Post-Quantum Transition
+
+Classical public-key cryptography (RSA, ECDH, Diffie-Hellman) relies on mathematical problems such as prime factorization and discrete logarithms. These problems can be solved in polynomial time by Shor’s algorithm running on a cryptographically relevant quantum computer (CRQC).
+
+Mass-surveillance adversaries frequently engage in **"Store Now, Decrypt Later"** attacks: capturing and archiving encrypted network traffic today with the objective of decrypting it once quantum computing hardware matures.
+
+To neutralize this threat, Vantablack employs a **hybrid post-quantum cryptographic architecture**:
+1. **Classical Hard Problem:** Elliptic curve discrete logarithm over Curve25519 (128-bit classical security).
+2. **Post-Quantum Hard Problem:** Module Learning with Errors (MLWE) over polynomial rings via ML-KEM-768 (Kyber / FIPS 203).
+
+### A.2 Ephemeral Hybrid Key Encapsulation (L1)
+
+Every peer session negotiates an ephemeral symmetric key using a dual-primitive key exchange:
+
+#### Step 1: Ephemeral Key Generation
+Both the initiator (Node A) and responder (Node B) generate fresh, ephemeral key pairs per session:
+- **Node A:** Generates an ephemeral X25519 scalar key pair.
+- **Node B:** Generates an ephemeral ML-KEM-768 key pair (encapsulation key `ek`, decapsulation key `dk`) and an ephemeral X25519 key pair.
+
+#### Step 2: Encapsulation & Exchange
+1. Node A encapsulates a 32-byte post-quantum shared secret against Node B's encapsulation key:
+   ```text
+   (ciphertext_kem, shared_secret_kem) = ML-KEM-768_Encapsulate(ek_B)
+   ```
+2. Node A computes the classical Diffie-Hellman shared secret:
+   ```text
+   shared_secret_ecdh = X25519(sk_A, pk_B)
+   ```
+
+#### Step 3: Key Derivation Function (HKDF-SHA256)
+The master session key is derived by concatenating both shared secrets and feeding them into an HKDF extract-and-expand pipeline:
+
+```text
+PRK = HKDF-Extract(Salt: SessionSalt XOR PSK, shared_secret_ecdh || shared_secret_kem)
+MasterKey = HKDF-Expand(PRK, Info: "vantablack-v1-hybrid-master", Length: 32 bytes)
+```
+
+**Security Guarantee:** If a quantum computer solves X25519, the master key remains secret due to the lattice-based ML-KEM-768 secret. Conversely, if an unforeseen algebraic shortcut weakens lattice cryptography, the proven security of X25519 protects the tunnel.
+
+### A.3 Authenticated Data Transport (L2)
+
+Payload frames are authenticated and encrypted using **ChaCha20-Poly1305** (RFC 8439):
+- **Symmetric Cipher:** 256-bit key from the hybrid derivation.
+- **Directional Nonce Generation:**
+  Nonce reuse in ChaCha20-Poly1305 catastrophically destroys authenticity. To make nonce collision impossible:
+  ```text
+  Nonce = [4-byte SessionHash] + [1-byte Direction] + [8-byte MonotonicCounter]
+  ```
+  - `Direction`: `0x00` for initiator-to-responder, `0x01` for responder-to-initiator.
+  - `MonotonicCounter`: Atomic 64-bit integer advancing per packet across the session.
+
+### A.4 Byzantine Tamper Isolation: ShardSec + Combinatorial RS(2,1) / Poly1305
+
+When operating over untrusted carrier networks, adversarial nodes may alter encrypted bytes in flight without knowledge of the decryption key. The production daemon's defense is **ShardSec (default-on since 0.8.0)**: after RS(2,1) encoding, each shard is sealed under its own HKDF-derived key (session secret, epoch, message nonce, shard index) with its own Poly1305 tag (`ghost::net::shardsec`). A tampered shard therefore fails *its own* tag during receive — before reconstruction — and is discarded; the remaining pristine shards (any 2 of 3) rebuild the message. Tampering is rejected at the shard and never propagates.
+
+Underneath, Reed-Solomon RS(2,1) erasure coding mathematically enables payload recovery from any 2 of 3 shards, while Poly1305 provides cryptographic integrity verification:
+
+```mermaid
+flowchart TD
+    Payload["Outbound Plaintext Payload"] --> Encrypt["RS(2,1) Erasure Split + XChaCha20-Poly1305 AEAD + ShardSec Tags"]
+    Encrypt --> S0["Shard 0 — Data Low<br/>(Path A: Intact ✓)"]
+    Encrypt --> S1["Shard 1 — Data High<br/>(Carrier B: Byzantine Corrupted ✗)"]
+    Encrypt --> S2["Shard 2 — GF(2⁸) Parity<br/>(Path C: Intact ✓)"]
+    S0 --> Rec["Receiver Combinatorial / ShardSec Verifier"]
+    S1 -.->|"Rejected by Poly1305 Tag"| Rec
+    S2 --> Rec
+    Rec --> Out["Reconstructed Plaintext (Zero Retransmission)"]
+```
+
+#### Pairwise Combinatorial Verification Algorithm (Level 2 simulation mechanism)
+The pairwise evaluation below is the demonstration mechanism exercised by the Level 2 WAN simulation (`dec_join_tamper_resistant`); the shipped daemon relies on ShardSec's per-shard tags, which make the pairing unnecessary — a bad shard is already excluded before any pair is formed. When the receiver gathers $\ge 2$ shards, it attempts pair reconstruction:
+1. **Pair $(0, 1)$:** Reconstruct with $S_0, S_1 \rightarrow$ Compute Poly1305 tag $\rightarrow$ **Tag mismatch (rejected)**.
+2. **Pair $(1, 2)$:** Reconstruct with $S_1, S_2 \rightarrow$ Compute Poly1305 tag $\rightarrow$ **Tag mismatch (rejected)**.
+3. **Pair $(0, 2)$:** Reconstruct with $S_0, S_2 \rightarrow$ Compute Poly1305 tag $\rightarrow$ **Tag valid (ACCEPTED)**.
+
+Through this combinatorial elimination:
+- The tampered shard ($S_1$) is mathematically and cryptographically identified.
+- The carrier path is flagged as Byzantine (`TAMPER REJECTED`).
+- Plaintext payload is reconstructed without corruption and without requesting retransmission.
+
+### A.5 Layer 6 SessionGuard: Replay Sliding Window Mechanics
+
+Session freshness is enforced via `SessionGuard` using an atomic bitmask window covering 128 sequence numbers:
+- **Leading Bit Progression:** When counter $C > V_{\text{max}}$, the bitmask is shifted left by $(C - V_{\text{max}})$ and the lowest bit is set.
+- **In-Window Verification:** When $C \le V_{\text{max}}$, the offset $(V_{\text{max}} - C)$ is checked against the bitmask. If the bit is already set, the packet is an active replay attack and is dropped immediately before decryption.
+- **Trailing Window Bounds:** Counters lagging behind $(V_{\text{max}} - 128)$ are immediately discarded.
+
+### A.6 Layer 5 Traffic Shaping & Wire Jitter
+
+To prevent passive network observers from inferring packet contents via size or inter-arrival timing:
+- Payloads are prepended with a 2-byte big-endian length prefix.
+- $16..64$ cryptographically secure pseudorandom bytes are appended to every frame.
+- Receivers parse the true length prefix and slice off the padding, rendering wire packet lengths unpredictable and uncorrelated with payload size.
+
+### A.7 In-Memory Security & Zeroization (L8)
+
+- **Volatile Zeroization on Drop:** Sensitive cryptographic keys implement `Zeroize` and `ZeroizeOnDrop`. When a session terminates or a key is rotated, the operating system memory addresses are wiped with zero bytes through compiler-barrier memory fences.
+- **AES-256-XTS In-Memory Protection:** High-security session rings use AES-XTS memory encryption to protect transit frames while buffered in system RAM against unauthorized DMA reads or host memory dump exploits.
+
+### A.8 Multi-Hop Mesh Validation & Observability
+
+The cryptographic invariants are continually benchmarked across a 7-node Level 2 carrier mesh simulation topology under four explicit flight test scenarios:
+
+1. **Scenario 1 (Byzantine Tamper Resistance):** In-flight corrupted shards are isolated from compromised carriers without retransmission — in the daemon via ShardSec per-shard Poly1305 tags (default-on), and in the simulation additionally via pairwise combinatorial RS(2,1) evaluation.
+2. **Scenario 2 (L6 Anti-Replay Defense):** Monotonic sequence tracking through `SessionGuard`'s sliding window rejects cloned packets and injected replay counters.
+3. **Scenario 3 (L5 Traffic Shaping & Analysis Resistance):** The daemon's constant-size 576-byte frames (fixed keyed jitter tail, AEAD-associated) plus Poisson cover traffic frustrate passive statistical timing and size analysis; the simulation additionally demonstrates the variable-length variant — trailing 16–64B of randomized noise padding canonical 512-byte GTF frames.
+4. **Scenario 4 (Real-time Convergence Latency):** Autonomous Chaos Monkey severing triggers sub-55ms failover to hot-standby carrier routes.
+5. **Telemetry Surface:** Real-time state metrics are exposed via JSON at `/api/telemetry` and displayed on the reactive dashboard (`assets/wan_dashboard.html`) on port 8080.

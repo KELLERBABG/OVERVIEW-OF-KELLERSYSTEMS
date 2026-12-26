@@ -25,14 +25,18 @@
 //! - LAN readers pause at TX headroom < 25 %, resume > 75 %. Signalling is
 //!   STATE-based (Condvar around the headroom value) — a reader that starts
 //!   late always sees current truth, never a missed edge.
-//! - Driver sleep capped at `iface.poll_delay()`.
+//! - The driver sleeps until `iface.poll_delay()`, capped at `POLL_CAP_MS`,
+//!   and is woken by an edge ([`Wake`]) the moment a packet is fed or the
+//!   node shuts down — there is no 1 ms polling loop in the packet path.
+//! - A LAN reader blocked on a full `lan_in_tx` waits on [`Wake`], which the
+//!   driver notifies as soon as it drains a chunk from that queue.
 //! - Teardown wakes everything (done-flag Condvar).
 //! - Every channel bounded (sync_channel). SocketSet fixed-size:
 //!   SYN overflow → SYN dropped → client TCP retries (L4 backpressure).
 //! - No unbounded_channel anywhere in the data path.
 
 use std::collections::{HashMap, VecDeque};
-use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, TcpStream};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV4, TcpStream};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{mpsc, Arc};
 use std::time::{Duration, Instant};
@@ -44,37 +48,46 @@ use smoltcp::iface::{SocketHandle, SocketSet};
 use smoltcp::socket::tcp;
 use smoltcp::wire::{IpAddress, IpCidr};
 
-// ── Address plan ────────────────────────────────────────────────────
-
-/// Overlay address clients use to reach the hub.
 pub const HUB_ADDR: Ipv4Addr = Ipv4Addr::new(10, 66, 0, 1);
-/// smoltcp interface address (link /30 with the NAT alias).
 pub const NETSTACK_ADDR: Ipv4Addr = Ipv4Addr::new(10, 200, 0, 1);
-/// NAT source address for rewritten client packets.
 pub const NAT_ADDR: Ipv4Addr = Ipv4Addr::new(10, 200, 0, 2);
 
-/// Exclusive end of the per-flow local port pool (20000..40000: 20k flows max).
+/// C3: the IPv6 side of the same overlay. The Android TUN is given
+/// `fd00:66::2/64` and the route `fd00:66::/64`, so a v6 packet addressed to
+/// the hub reaches this stack instead of leaking around the tunnel.
+pub const OVERLAY_V6_PREFIX: u16 = 0xfd00;
+pub const HUB_ADDR_V6: std::net::Ipv6Addr = std::net::Ipv6Addr::new(0xfd00, 0x66, 0, 0, 0, 0, 0, 1);
+pub const NETSTACK_ADDR_V6: std::net::Ipv6Addr =
+    std::net::Ipv6Addr::new(0xfd00, 0x66, 0, 0, 0, 0, 0x0200, 0x0001);
+/// C3: the v6 twin of [`NAT_ADDR`], the source address the NAT rewrites a v6
+/// client packet to before smoltcp sees it.
+pub const NAT_ADDR_V6: Ipv6Addr = Ipv6Addr::new(0xfd00, 0x66, 0, 0, 0, 0, 0x0200, 0x0002);
+
 const LOCAL_PORT_END: u16 = 40000;
 
-// ── Capacity constants ──────────────────────────────────────────────
-
 const MAX_TCP_SOCKETS: usize = 512;
-const SOCK_BUF: usize = 512 * 1024;
+// 1 MiB per direction is the ~152-Mbps bandwidth-delay product at the 54 ms
+// Frankfurt round trip. 512 KiB capped every flow at ~76 Mbps — below the
+// measured 75 Mbps 5G uplink, so the socket rings throttled real bulk
+// transfers instead of the wire. Memory stays bounded: 512 sockets x 2 x 1 MiB
+// is a hard ceiling, and a flow only gets the rings once it is created.
+const SOCK_BUF: usize = 1024 * 1024;
 const RX_QUEUE: usize = 2048;
 const TX_QUEUE: usize = 2048;
 const FLOW_QUEUE: usize = 512;
-/// Cap on per-flow stack→LAN pending bytes (full proxy channel). Matches the
-/// channel bound × chunk size in spirit: bounded memory, never unbounded.
 const S2C_PENDING_CAP: usize = 512;
 const PAUSE_AT: f64 = 0.25;
 const RESUME_AT: f64 = 0.75;
-const POLL_CAP_MS: u64 = 2;
-/// Idle TCP flows are torn down after this long without traffic.
+// The driver is edge-woken on every fed packet and on shutdown, so this only
+// bounds how long a purely timer-driven poll (retransmit / delayed ACK) can
+// wait. It used to be 2 ms with a 1 ms sleep loop underneath, which burned a
+// core's worth of wakeups per second for latency the event already provides.
+const POLL_CAP_MS: u64 = 50;
+// Safety net for the channel-space event: if the driver never drains (stuck
+// underneath), the reader re-checks instead of sleeping forever.
+const SPACE_WAIT: Duration = Duration::from_millis(250);
 const FLOW_IDLE: Duration = Duration::from_secs(300);
 
-// ── Signalling primitives (state-based, no missed wakeups) ──────────
-
-/// TX-headroom fraction (0.0..1.0) broadcast to the LAN reader.
 pub struct Headroom {
     v: Mutex<f64>,
     cv: Condvar,
@@ -94,11 +107,6 @@ impl Headroom {
     pub fn get(&self) -> f64 {
         *self.v.lock()
     }
-    /// Block until headroom >= `min` or shutdown.
-    ///
-    /// Uses a bounded wait so a teardown (`done.set()`) is observed within
-    /// WAKE_LATENCY even though `Done` has its own Condvar: the loop
-    /// re-checks BOTH conditions (state-based — no missed wakeups possible).
     pub fn wait_resume(&self, min: f64, done: &Done) {
         let mut g = self.v.lock();
         while *g < min && !done.is_set() {
@@ -107,10 +115,67 @@ impl Headroom {
     }
 }
 
-/// Max latency for observing a done-flag while blocked on headroom.
 const WAKE_LATENCY: std::time::Duration = std::time::Duration::from_millis(10);
 
-/// Teardown flag.
+/// Edge-triggered wakeup for the single synchronous driver thread.
+///
+/// The driver has to sleep when smoltcp has nothing to do, but it must not
+/// poll: every packet fed from the mesh, every drained chunk and every
+/// shutdown notifies this edge, so the `Condvar` wait returns immediately
+/// instead of after a fixed sleep. The flag is sticky (notify before wait is
+/// never lost), which is what makes this safe without a generation counter.
+pub struct Wake {
+    pending: Mutex<bool>,
+    cv: Condvar,
+}
+
+impl Default for Wake {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Wake {
+    pub fn new() -> Self {
+        Self {
+            pending: Mutex::new(false),
+            cv: Condvar::new(),
+        }
+    }
+
+    pub fn notify(&self) {
+        *self.pending.lock() = true;
+        self.cv.notify_all();
+    }
+
+    /// Waits up to `max` for a notify or for teardown; `true` when woken by a
+    /// notify (the flag is consumed), `false` on timeout or shutdown.
+    pub fn wait(&self, max: Duration, done: &Done) -> bool {
+        let mut g = self.pending.lock();
+        if *g {
+            *g = false;
+            return true;
+        }
+        let deadline = Instant::now() + max;
+        loop {
+            if done.is_set() {
+                return false;
+            }
+            let now = Instant::now();
+            if now >= deadline {
+                return false;
+            }
+            if self.cv.wait_for(&mut g, deadline - now).timed_out() && !*g {
+                return false;
+            }
+            if *g {
+                *g = false;
+                return true;
+            }
+        }
+    }
+}
+
 pub struct Done {
     v: Mutex<bool>,
     cv: Condvar,
@@ -136,7 +201,6 @@ impl Done {
     pub fn is_set(&self) -> bool {
         *self.v.lock()
     }
-    /// Block until set.
     pub fn wait(&self) {
         let mut g = self.v.lock();
         while !*g {
@@ -145,15 +209,12 @@ impl Done {
     }
 }
 
-// ── Handle ──────────────────────────────────────────────────────────
-
 #[derive(Debug)]
 pub enum NetstackError {
     QueueFull,
     Stopped,
 }
 
-/// Statistics snapshot for the console.
 #[derive(Debug, Clone, Default)]
 pub struct NetstackStats {
     pub tcp_flows: u64,
@@ -174,22 +235,20 @@ struct DriverStats {
     bytes_s2c: AtomicU64,
 }
 
-/// Handle to a running netstack.
 pub struct Netstack {
     rx_tx: mpsc::SyncSender<Vec<u8>>,
     out_rx: Mutex<mpsc::Receiver<Vec<u8>>>,
     stats: Arc<DriverStats>,
     stop: Arc<Done>,
+    wake: Arc<Wake>,
     join: std::thread::JoinHandle<()>,
 }
 
 impl Netstack {
-    /// Spawn the driver thread with default routing.
     pub fn start() -> Self {
         Self::start_with_rotator(None)
     }
 
-    /// Spawn the driver thread with optional ExitIpRotator for round-robin egress IP rotation.
     pub fn start_with_rotator(
         rotator: Option<Arc<crate::ghost::net::mesh::ExitIpRotator>>,
     ) -> Self {
@@ -197,12 +256,14 @@ impl Netstack {
         let (tx_q, out_rx) = mpsc::sync_channel::<Vec<u8>>(TX_QUEUE);
         let stats = Arc::new(DriverStats::default());
         let stop = Arc::new(Done::new());
+        let wake = Arc::new(Wake::new());
         let join = std::thread::Builder::new()
             .name("ggn-netstack".into())
             .spawn({
                 let stats = Arc::clone(&stats);
                 let stop = Arc::clone(&stop);
-                move || driver_loop(rx_q, tx_q, stats, stop, rotator)
+                let wake = Arc::clone(&wake);
+                move || driver_loop(rx_q, tx_q, stats, stop, wake, rotator)
             })
             .expect("spawn netstack thread");
         Self {
@@ -210,13 +271,11 @@ impl Netstack {
             out_rx: Mutex::new(out_rx),
             stats,
             stop,
+            wake,
             join,
         }
     }
 
-    /// Feed one decrypted mesh packet (raw IPv4, dst = hub overlay IP).
-    /// Non-blocking: a full RX queue drops the packet (IP is lossy by
-    /// design; inner TCP retransmits). This is the tunnel-datagram rule.
     pub fn try_feed(&self, packet: Vec<u8>) -> Result<(), NetstackError> {
         if self.stop.is_set() {
             return Err(NetstackError::Stopped);
@@ -224,6 +283,9 @@ impl Netstack {
         match self.rx_tx.try_send(packet) {
             Ok(()) => {
                 self.stats.packets_in.fetch_add(1, Ordering::Relaxed);
+                // Edge, not a poll: the driver may be asleep until its next
+                // timer, and this packet must not wait for it.
+                self.wake.notify();
                 Ok(())
             }
             Err(mpsc::TrySendError::Full(_)) => Err(NetstackError::QueueFull),
@@ -231,7 +293,6 @@ impl Netstack {
         }
     }
 
-    /// Pop one emitted packet (stack → mesh). Non-blocking.
     pub fn poll_outgoing(&self) -> Option<Vec<u8>> {
         self.out_rx.lock().try_recv().ok()
     }
@@ -247,50 +308,42 @@ impl Netstack {
         }
     }
 
-    /// Stop the driver thread.
     pub fn shutdown(self) {
         self.stop.set();
+        self.wake.notify();
         let _ = self.join.join();
     }
 }
 
-// ── Per-flow driver-side state ──────────────────────────────────────
-
-type Tuple = (std::net::Ipv4Addr, u16, std::net::Ipv4Addr, u16);
+/// One NAT tuple. C3: both families share the map and the local port pool, so a
+/// v6 flow cannot collide with a v4 flow on the same port number.
+type Tuple = (IpAddr, u16, IpAddr, u16);
 
 struct Flow {
     handle: SocketHandle,
     tuple: Tuple,
-    /// LAN → stack (proxy thread pushes; driver drains into smoltcp).
     lan_in_rx: mpsc::Receiver<Vec<u8>>,
     lan_in_tx: mpsc::SyncSender<Vec<u8>>,
-    /// Stack → LAN (driver pushes; proxy drains to the OS socket).
     stack_out_tx: mpsc::SyncSender<Vec<u8>>,
-    /// Receiver handed to the proxy thread at spawn (taken once).
     stack_out_rx: Option<mpsc::Receiver<Vec<u8>>>,
     headroom: Arc<Headroom>,
+    space: Arc<Wake>,
     done: Arc<Done>,
     spawned: bool,
     paused: bool,
     last_activity: Instant,
     bytes_c2s: u64,
     bytes_s2c: u64,
-    /// Partially accepted LAN→stack chunk (ring was full mid-chunk).
-    /// Queued — dropping ACKed bytes would corrupt the inner stream.
     c2s_pending: VecDeque<Vec<u8>>,
-    /// Consumed-from-ring stack→LAN bytes when the proxy channel is full.
-    /// recv_slice already consumed them; the only alternatives are queueing
-    /// or stream corruption. Capped at S2C_PENDING_CAP.
     s2c_pending: VecDeque<Vec<u8>>,
 }
-
-// ── Driver loop ─────────────────────────────────────────────────────
 
 fn driver_loop(
     rx_q: mpsc::Receiver<Vec<u8>>,
     tx_q: mpsc::SyncSender<Vec<u8>>,
     stats: Arc<DriverStats>,
     stop: Arc<Done>,
+    wake: Arc<Wake>,
     rotator: Option<Arc<crate::ghost::net::mesh::ExitIpRotator>>,
 ) {
     let reverse: Arc<Mutex<HashMap<u16, Tuple>>> = Arc::new(Mutex::new(HashMap::new()));
@@ -303,6 +356,9 @@ fn driver_loop(
     );
     iface.update_ip_addrs(|a| {
         let _ = a.push(IpCidr::new(IpAddress::Ipv4(NETSTACK_ADDR), 30));
+        // C3: a v6 address on the overlay interface, so smoltcp owns the v6
+        // packets it is fed instead of rejecting them as foreign.
+        let _ = a.push(IpCidr::new(IpAddress::Ipv6(NETSTACK_ADDR_V6), 64));
     });
     let mut sockets: SocketSet<'static> = SocketSet::new(Vec::new());
 
@@ -314,12 +370,14 @@ fn driver_loop(
 
     while !stop.is_set() {
         let mut had_work = false;
-        // ── 1. Ingest mesh packets ──
         while let Ok(pkt) = rx_q.try_recv() {
             had_work = true;
-            let Some((rewritten, tuple, is_syn, local_port)) =
+            let ingress = if pkt.first().map(|b| b >> 4) == Some(6) {
+                nat_ingress_v6(&pkt, &mut next_port, &mut nat)
+            } else {
                 nat_ingress(&pkt, &mut next_port, &mut nat)
-            else {
+            };
+            let Some((rewritten, tuple, is_syn, local_port)) = ingress else {
                 continue;
             };
             if let std::collections::hash_map::Entry::Vacant(entry) = flows.entry(local_port) {
@@ -330,12 +388,14 @@ fn driver_loop(
                     stats.refused_syns.fetch_add(1, Ordering::Relaxed);
                     continue; // SYN dropped → client TCP retries
                 }
-                let Some(h) = make_listen_socket(&mut sockets, local_port) else {
+                let Some(h) = make_listen_socket(&mut sockets, local_port, tuple.0.is_ipv6())
+                else {
                     continue;
                 };
                 let (lan_in_tx, lan_in_rx) = mpsc::sync_channel::<Vec<u8>>(FLOW_QUEUE);
                 let (stack_out_tx, stack_out_rx) = mpsc::sync_channel::<Vec<u8>>(FLOW_QUEUE);
                 let headroom = Arc::new(Headroom::new(1.0));
+                let space = Arc::new(Wake::new());
                 let done = Arc::new(Done::new());
                 entry.insert(Flow {
                     handle: h,
@@ -345,6 +405,7 @@ fn driver_loop(
                     stack_out_tx,
                     stack_out_rx: Some(stack_out_rx),
                     headroom: Arc::clone(&headroom),
+                    space: Arc::clone(&space),
                     done: Arc::clone(&done),
                     spawned: false,
                     paused: false,
@@ -360,7 +421,6 @@ fn driver_loop(
             device.rx_push(rewritten);
         }
 
-        // ── 2. Pump every flow ──
         let ports: Vec<u16> = flows.keys().copied().collect();
         for local_port in ports {
             let Some(f) = flows.get_mut(&local_port) else {
@@ -376,37 +436,41 @@ fn driver_loop(
                         f.lan_in_tx.clone(),
                         rx,
                         Arc::clone(&f.headroom),
+                        Arc::clone(&f.space),
                         Arc::clone(&f.done),
                         rotator.clone(),
                     );
                 }
             }
 
-            // LAN → stack. Pending remainder first: send_slice may accept
-            // less than a full chunk; the rest is queued (never dropped —
-            // these bytes are already ACKed to the phone). When can_send()
-            // goes false we stop; smoltcp's window to the phone closes and
-            // the LAN reader pauses on the headroom signal (rule 4).
+            let mut lan_drained = false;
             while sock.can_send() {
                 let data = if let Some(front) = f.c2s_pending.pop_front() {
                     front
                 } else {
                     match f.lan_in_rx.try_recv() {
-                        Ok(data) => data,
+                        Ok(data) => {
+                            lan_drained = true;
+                            data
+                        }
                         Err(_) => break,
                     }
                 };
                 had_work = true;
                 let n = sock.send_slice(&data).unwrap_or(0);
-                f.bytes_c2s += n as u64;
+                f.bytes_c2s = f.bytes_c2s.saturating_add(n as u64);
                 f.last_activity = Instant::now();
                 if n < data.len() {
                     f.c2s_pending.push_back(data[n..].to_vec());
                     break; // ring full — window throttles the phone
                 }
             }
+            if lan_drained {
+                // A LAN reader parked on a full `lan_in_tx` waits for this
+                // edge instead of retrying every millisecond.
+                f.space.notify();
+            }
 
-            // headroom state → LAN reader (hysteresis tracked here)
             let cap = sock.send_capacity() as f64;
             if cap > 0.0 {
                 let headroom = 1.0 - (sock.send_queue() as f64 / cap);
@@ -418,15 +482,9 @@ fn driver_loop(
                 f.headroom.set(headroom);
             }
 
-            // stack → LAN. Pending first, then freshly received bytes. On a
-            // full proxy channel the consumed bytes stay in s2c_pending
-            // (recv_slice already consumed them — dropping would corrupt the
-            // stream); the queue is capped, and overflowing it marks the flow
-            // dead rather than growing memory unboundedly.
             loop {
                 if f.s2c_pending.len() >= S2C_PENDING_CAP {
                     break; // proxy backed up: stop draining the ring — its
-                           // advertised window to the phone shrinks (rule 4)
                 }
                 let chunk = if let Some(front) = f.s2c_pending.pop_front() {
                     front
@@ -435,7 +493,7 @@ fn driver_loop(
                         Ok(0) | Err(_) => break,
                         Ok(n) => {
                             had_work = true;
-                            f.bytes_s2c += n as u64;
+                            f.bytes_s2c = f.bytes_s2c.saturating_add(n as u64);
                             f.last_activity = Instant::now();
                             rx_buf[..n].to_vec()
                         }
@@ -461,8 +519,6 @@ fn driver_loop(
             }
         }
 
-        // ── 3. GC: dead flows + idle teardown (BEFORE poll — a socket
-        // flagged dead must never serve another poll) ──
         let dead: Vec<u16> = flows
             .iter()
             .filter(|(_, f)| f.done.is_set() && f.last_activity.elapsed() > Duration::from_secs(2))
@@ -479,12 +535,8 @@ fn driver_loop(
         }
         flows.retain(|local_port, f| {
             if f.last_activity.elapsed() > FLOW_IDLE {
-                // Aggregate the flow's byte counters into the global stats
-                // (same as the dead path) — VPNSTATS must not undercount.
                 stats.bytes_c2s.fetch_add(f.bytes_c2s, Ordering::Relaxed);
                 stats.bytes_s2c.fetch_add(f.bytes_s2c, Ordering::Relaxed);
-                // Close the socket and free the tuple/port — same invariants
-                // as the dead path above (empty slot panics get_mut).
                 sockets.remove(f.handle);
                 nat.remove(&f.tuple);
                 reverse.lock().remove(local_port);
@@ -495,7 +547,6 @@ fn driver_loop(
         });
         stats.tcp_flows.store(flows.len() as u64, Ordering::Relaxed);
 
-        // ── 4. smoltcp poll (device RX → sockets → device TX → mesh queue) ──
         let t_ms = start_instant.elapsed().as_millis() as i64;
         let ts = smoltcp::time::Instant::from_millis(t_ms);
         let prev_tx = device.tx_count.load(Ordering::Relaxed);
@@ -506,7 +557,6 @@ fn driver_loop(
         }
         stats.packets_out.store(now_tx, Ordering::Relaxed);
 
-        // ── 5. Sleep capped by poll_delay ──
         let delay = iface.poll_delay(ts, &sockets);
         let sleep_for = match delay {
             Some(d) if d.total_millis() == 0 => Duration::ZERO,
@@ -518,28 +568,38 @@ fn driver_loop(
         if sleep_for.is_zero() || had_work {
             std::thread::yield_now();
         } else {
-            // wake early on stop
-            let deadline = Instant::now() + sleep_for;
-            while Instant::now() < deadline {
-                if stop.is_set() {
-                    break;
-                }
-                std::thread::sleep(Duration::from_millis(1));
-            }
+            // Sleep until the timer is due or a packet arrives — whichever is
+            // first. No 1 ms polling: an idle tunnel is actually idle.
+            let _ = wake.wait(sleep_for, &stop);
         }
     }
-    stats.bytes_c2s.fetch_add(0, Ordering::Relaxed);
 }
 
-fn make_listen_socket(sockets: &mut SocketSet<'static>, local_port: u16) -> Option<SocketHandle> {
+fn make_listen_socket(
+    sockets: &mut SocketSet<'static>,
+    local_port: u16,
+    ipv6: bool,
+) -> Option<SocketHandle> {
     let rx_buf = vec![0u8; SOCK_BUF];
     let tx_buf = vec![0u8; SOCK_BUF];
     let mut sock = tcp::Socket::new(
         tcp::SocketBuffer::new(rx_buf),
         tcp::SocketBuffer::new(tx_buf),
     );
-    sock.listen(SocketAddrV4::new(NETSTACK_ADDR, local_port))
+    // C3: a v6 flow listens on its own stack address, so a v4 and a v6 socket
+    // may carry the same local port without shadowing each other.
+    if ipv6 {
+        sock.listen(std::net::SocketAddrV6::new(
+            NETSTACK_ADDR_V6,
+            local_port,
+            0,
+            0,
+        ))
         .ok()?;
+    } else {
+        sock.listen(SocketAddrV4::new(NETSTACK_ADDR, local_port))
+            .ok()?;
+    }
     Some(sockets.add(sock))
 }
 
@@ -574,17 +634,17 @@ fn bind_and_connect(
         .or_else(|_| TcpStream::connect(target))
 }
 
-/// Spawn the LAN proxy thread for an established flow.
 fn spawn_proxy(
     tuple: Tuple,
     lan_in_tx: mpsc::SyncSender<Vec<u8>>,
     stack_out_rx: mpsc::Receiver<Vec<u8>>,
     headroom: Arc<Headroom>,
+    space: Arc<Wake>,
     done: Arc<Done>,
     rotator: Option<Arc<crate::ghost::net::mesh::ExitIpRotator>>,
 ) {
     let (_c, _cp, t, tp) = tuple;
-    let target = SocketAddr::from((std::net::Ipv4Addr::from(t.octets()), tp));
+    let target = SocketAddr::new(t, tp);
     let ok = std::thread::Builder::new()
         .name("ggn-flow".into())
         .spawn(move || {
@@ -607,7 +667,6 @@ fn spawn_proxy(
                 }
             };
             let done_r = Arc::clone(&done);
-            // LAN reader → stack
             let reader = std::thread::spawn(move || {
                 use std::io::Read;
                 let mut rd = rd;
@@ -625,20 +684,20 @@ fn spawn_proxy(
                     match rd.read(&mut buf) {
                         Ok(0) | Err(_) => break,
                         Ok(n) => {
-                            // bounded blocking send: backpressure into the
-                            // LAN socket; give up after ~500 ms or shutdown
+                            let mut chunk = buf[..n].to_vec();
                             let mut sent = false;
-                            for _ in 0..50 {
-                                match lan_in_tx.try_send(buf[..n].to_vec()) {
+                            while !done_r.is_set() {
+                                match lan_in_tx.try_send(chunk) {
                                     Ok(()) => {
                                         sent = true;
                                         break;
                                     }
-                                    Err(mpsc::TrySendError::Full(_)) => {
-                                        if done_r.is_set() {
-                                            break;
-                                        }
-                                        std::thread::sleep(Duration::from_millis(10));
+                                    Err(mpsc::TrySendError::Full(c)) => {
+                                        chunk = c;
+                                        // The driver notifies `space` when it
+                                        // drains this queue; wait for that edge
+                                        // instead of retrying every 1 ms.
+                                        let _ = space.wait(SPACE_WAIT, &done_r);
                                     }
                                     Err(mpsc::TrySendError::Disconnected(_)) => break,
                                 }
@@ -651,7 +710,6 @@ fn spawn_proxy(
                 }
                 done_r.set();
             });
-            // stack → LAN writer
             {
                 use std::io::Write;
                 let mut wr = &lan;
@@ -668,12 +726,13 @@ fn spawn_proxy(
     drop(ok);
 }
 
-// ── MSS clamp (PMTUD blackhole guard) ───────────────────────────────
+/// Reads a big-endian `u16` at `at`, with no add that can overflow.
+fn be_u16_at(buf: &[u8], at: usize) -> Option<u16> {
+    let hi = *buf.get(at)?;
+    let lo = *buf.get(at.checked_add(1)?)?;
+    Some(u16::from_be_bytes([hi, lo]))
+}
 
-/// Clamp the TCP MSS option of a SYN/SYN-ACK to OVERLAY_MSS. Only shrinks:
-/// a smaller advertised MSS is kept. Walks the TCP option list in place
-/// (kind 2), fixes the checksum, and leaves non-TCP or option-less packets
-/// untouched. Returns true when the packet was modified.
 fn clamp_mss(pkt: &mut [u8], ihl: usize) -> bool {
     let tcp_min = match ihl.checked_add(20) {
         Some(v) => v,
@@ -682,7 +741,7 @@ fn clamp_mss(pkt: &mut [u8], ihl: usize) -> bool {
     if pkt.len() < tcp_min || pkt.get(9).copied() != Some(6) {
         return false;
     }
-    let doff_byte = match pkt.get(ihl + 12) {
+    let doff_byte = match ihl.checked_add(12).and_then(|at| pkt.get(at)) {
         Some(b) => *b,
         None => return false,
     };
@@ -696,7 +755,9 @@ fn clamp_mss(pkt: &mut [u8], ihl: usize) -> bool {
     }
     let mut off = tcp_min;
     while off.checked_add(1).is_some_and(|next| next < end) {
-        let kind = pkt[off];
+        let Some(&kind) = pkt.get(off) else {
+            break;
+        };
         if kind == 0 {
             break; // EOL
         }
@@ -704,7 +765,7 @@ fn clamp_mss(pkt: &mut [u8], ihl: usize) -> bool {
             off = off.saturating_add(1);
             continue; // NOP
         }
-        let len = match pkt.get(off + 1) {
+        let len = match pkt.get(off.saturating_add(1)) {
             Some(&l) => l as usize,
             None => break,
         };
@@ -716,13 +777,21 @@ fn clamp_mss(pkt: &mut [u8], ihl: usize) -> bool {
             break; // malformed — leave the packet alone
         }
         if kind == 2 && len == 4 {
-            if let Some(mss_slice) = pkt.get(off + 2..off + 4) {
-                let mss = u16::from_be_bytes([mss_slice[0], mss_slice[1]]);
-                if mss > OVERLAY_MSS {
-                    pkt[off + 2..off + 4].copy_from_slice(&OVERLAY_MSS.to_be_bytes());
-                    fix_checksums(pkt, ihl, true);
-                    return true;
+            let Some(mss_at) = off.checked_add(2) else {
+                return false;
+            };
+            let Some(mss_end) = off.checked_add(4) else {
+                return false;
+            };
+            let Some(mss) = be_u16_at(pkt, mss_at) else {
+                return false;
+            };
+            if mss > OVERLAY_MSS {
+                if let Some(slot) = pkt.get_mut(mss_at..mss_end) {
+                    slot.copy_from_slice(&OVERLAY_MSS.to_be_bytes());
                 }
+                fix_checksums(pkt, ihl, true);
+                return true;
             }
             return false;
         }
@@ -731,8 +800,6 @@ fn clamp_mss(pkt: &mut [u8], ihl: usize) -> bool {
     false
 }
 
-/// Rewrite client→hub: src C:p → NAT_ADDR:p, dst T:q → NETSTACK_ADDR:L.
-/// Allocates L for new tuples. Returns (packet, tuple, is_syn, L).
 fn nat_ingress(
     pkt: &[u8],
     next_port: &mut u16,
@@ -749,18 +816,15 @@ fn nat_ingress(
     if proto != 6 && proto != 17 {
         return None; // ICMP handled elsewhere
     }
-    let oct = |o: usize| std::net::Ipv4Addr::new(pkt[o], pkt[o + 1], pkt[o + 2], pkt[o + 3]);
-    let src = oct(12);
-    let dst = oct(16);
+    let src = std::net::Ipv4Addr::new(pkt[12], pkt[13], pkt[14], pkt[15]);
+    let dst = std::net::Ipv4Addr::new(pkt[16], pkt[17], pkt[18], pkt[19]);
     let sport = u16::from_be_bytes([pkt[ihl], pkt[ihl + 1]]);
     let dport = u16::from_be_bytes([pkt[ihl + 2], pkt[ihl + 3]]);
-    let tuple: Tuple = (src, sport, dst, dport);
+    let tuple: Tuple = (IpAddr::V4(src), sport, IpAddr::V4(dst), dport);
     let is_syn = {
         let off = ihl + 13;
         pkt.len() > off && (pkt[off] & 0x12) == 0x02 && (pkt[off] & 0x10) == 0
     };
-    // New tuple → allocate a unique local port for this flow. Non-SYN packets
-    // for unknown tuples are dropped here (mid-flow race after GC).
     let local_port = match nat.get(&tuple) {
         Some(&l) => l,
         None if is_syn => {
@@ -781,17 +845,16 @@ fn nat_ingress(
     out[ihl + 3] = (local_port & 0xFF) as u8;
     fix_checksums(&mut out, ihl, proto == 6);
     if is_syn {
-        // PMTUD guard: the client's advertised MSS must fit the tunnel MTU
-        // (audit round 2, rule 3). Applied AFTER the port/addr rewrite.
         clamp_mss(&mut out, ihl);
     }
     Some((out, tuple, is_syn, local_port))
 }
 
-/// Rewrite hub→client: src NETSTACK_ADDR:L stays, src port L stays,
-/// dst NAT_ADDR:p → client C:p, src addr NETSTACK_ADDR → T:q... precisely:
-/// src T:q (the real target), dst C:p (the real client).
+/// Rewrites a stack reply back to the real target and client, for either family.
 pub fn nat_egress(pkt: &[u8], reverse: &HashMap<u16, Tuple>) -> Option<Vec<u8>> {
+    if pkt.first().map(|b| b >> 4) == Some(6) {
+        return nat_egress_v6(pkt, reverse);
+    }
     if pkt.len() < 20 || pkt[0] >> 4 != 4 {
         return None;
     }
@@ -803,9 +866,11 @@ pub fn nat_egress(pkt: &[u8], reverse: &HashMap<u16, Tuple>) -> Option<Vec<u8>> 
     if proto != 6 && proto != 17 {
         return None;
     }
-    // Demux key = reply SOURCE port (the unique local port of the flow).
     let local_port = u16::from_be_bytes([pkt[ihl], pkt[ihl + 1]]);
     let (c, cp, t, tp) = *reverse.get(&local_port)?;
+    let (IpAddr::V4(c), IpAddr::V4(t)) = (c, t) else {
+        return None;
+    };
     let mut out = pkt.to_vec();
     out[12..16].copy_from_slice(&t.octets()); // src addr = real target
     out[16..20].copy_from_slice(&c.octets()); // dst addr = real client
@@ -814,15 +879,182 @@ pub fn nat_egress(pkt: &[u8], reverse: &HashMap<u16, Tuple>) -> Option<Vec<u8>> 
     out[ihl + 2] = (cp >> 8) as u8; // dst port = client port
     out[ihl + 3] = (cp & 0xFF) as u8;
     fix_checksums(&mut out, ihl, proto == 6);
-    // Defense-in-depth for the hub→client direction: smoltcp already derives
-    // its own MSS from the 1280 device MTU, but a LAN server's SYN-ACK that
-    // somehow carries a larger option must not survive egress.
     clamp_mss(&mut out, ihl);
     Some(out)
 }
 
+/// C3: the IPv6 half of the same full-cone NAT.
+///
+/// A plain IPv6/TCP packet is rewritten to `fd00:66::200:2` →
+/// `fd00:66::200:1:L` and fed to the stack. Extension headers and fragments are
+/// refused here, not misparsed: the hub rejects those before this point anyway.
+fn nat_ingress_v6(
+    pkt: &[u8],
+    next_port: &mut u16,
+    nat: &mut HashMap<Tuple, u16>,
+) -> Option<(Vec<u8>, Tuple, bool, u16)> {
+    if pkt.len() < 60 || pkt[0] >> 4 != 6 || pkt[6] != 6 {
+        return None;
+    }
+    let payload_len = u16::from_be_bytes([pkt[4], pkt[5]]) as usize;
+    if payload_len < 20 || pkt.len() < 40 + payload_len {
+        return None;
+    }
+    let mut s = [0u8; 16];
+    s.copy_from_slice(&pkt[8..24]);
+    let mut d = [0u8; 16];
+    d.copy_from_slice(&pkt[24..40]);
+    let src = Ipv6Addr::from(s);
+    let dst = Ipv6Addr::from(d);
+    let sport = u16::from_be_bytes([pkt[40], pkt[41]]);
+    let dport = u16::from_be_bytes([pkt[42], pkt[43]]);
+    let tuple: Tuple = (IpAddr::V6(src), sport, IpAddr::V6(dst), dport);
+    let is_syn = (pkt[53] & 0x12) == 0x02 && (pkt[53] & 0x10) == 0;
+    let local_port = match nat.get(&tuple) {
+        Some(&l) => l,
+        None if is_syn => {
+            if *next_port >= LOCAL_PORT_END {
+                return None; // port space exhausted — SYN dropped, client retries
+            }
+            let l = *next_port;
+            *next_port = next_port.saturating_add(1);
+            nat.insert(tuple, l);
+            l
+        }
+        None => return None,
+    };
+    let mut out = pkt.to_vec();
+    out[8..24].copy_from_slice(&NAT_ADDR_V6.octets()); // src → NAT alias
+    out[24..40].copy_from_slice(&NETSTACK_ADDR_V6.octets()); // dst → stack
+    out[42] = (local_port >> 8) as u8; // dst port → local port
+    out[43] = (local_port & 0xFF) as u8;
+    fix_checksums_v6(&mut out, 40, true);
+    if is_syn {
+        clamp_mss_v6(&mut out, 40);
+    }
+    Some((out, tuple, is_syn, local_port))
+}
+
+fn nat_egress_v6(pkt: &[u8], reverse: &HashMap<u16, Tuple>) -> Option<Vec<u8>> {
+    if pkt.len() < 60 || pkt[0] >> 4 != 6 || pkt[6] != 6 {
+        return None;
+    }
+    let local_port = u16::from_be_bytes([pkt[40], pkt[41]]);
+    let (c, cp, t, tp) = *reverse.get(&local_port)?;
+    let (IpAddr::V6(c), IpAddr::V6(t)) = (c, t) else {
+        return None;
+    };
+    let mut out = pkt.to_vec();
+    out[8..24].copy_from_slice(&t.octets()); // src = real target
+    out[24..40].copy_from_slice(&c.octets()); // dst = real client
+    out[40] = (tp >> 8) as u8; // src port = target port
+    out[41] = (tp & 0xFF) as u8;
+    out[42] = (cp >> 8) as u8; // dst port = client port
+    out[43] = (cp & 0xFF) as u8;
+    fix_checksums_v6(&mut out, 40, true);
+    clamp_mss_v6(&mut out, 40);
+    Some(out)
+}
+
+/// IPv6 has no header checksum: only the L4 one is recomputed, over the RFC
+/// 8200 pseudo-header instead of the IPv4 12-byte prefix.
+fn fix_checksums_v6(pkt: &mut [u8], l4: usize, is_tcp: bool) {
+    let Some(min_end) = l4.checked_add(20) else {
+        return;
+    };
+    if l4 < 40 || pkt.len() < min_end {
+        return;
+    }
+    let delta = if is_tcp { 16 } else { 6 };
+    let Some(csum_off) = l4.checked_add(delta) else {
+        return;
+    };
+    let Some(csum_end) = csum_off.checked_add(2) else {
+        return;
+    };
+    let Some(field) = pkt.get_mut(csum_off..csum_end) else {
+        return;
+    };
+    field.copy_from_slice(&[0, 0]);
+    let l4_len = pkt.len().saturating_sub(l4);
+    let mut buf = Vec::with_capacity(40 + l4_len);
+    buf.extend_from_slice(&pkt[8..40]);
+    buf.extend_from_slice(&(l4_len as u32).to_be_bytes());
+    buf.extend_from_slice(&[0u8; 3]);
+    buf.push(pkt[6]);
+    buf.extend_from_slice(&pkt[l4..]);
+    let sum = internet_checksum(&buf);
+    if let Some(field) = pkt.get_mut(csum_off..csum_end) {
+        field.copy_from_slice(&sum.to_be_bytes());
+    }
+}
+
+/// MSS clamping for the v6 half; TCP always starts at offset 40.
+fn clamp_mss_v6(pkt: &mut [u8], tcp: usize) -> bool {
+    let Some(min_end) = tcp.checked_add(20) else {
+        return false;
+    };
+    if pkt.len() < min_end {
+        return false;
+    }
+    let Some(&doff_byte) = tcp.checked_add(12).and_then(|at| pkt.get(at)) else {
+        return false;
+    };
+    let doff = ((doff_byte >> 4) as usize).saturating_mul(4);
+    let Some(end) = tcp.checked_add(doff) else {
+        return false;
+    };
+    if doff < 20 || pkt.len() < end {
+        return false;
+    }
+    let mut off = min_end;
+    while off.checked_add(1).is_some_and(|next| next < end) {
+        let Some(&kind) = pkt.get(off) else {
+            break;
+        };
+        if kind == 0 {
+            break; // EOL
+        }
+        if kind == 1 {
+            off = off.saturating_add(1);
+            continue; // NOP
+        }
+        let Some(&raw_len) = off.checked_add(1).and_then(|at| pkt.get(at)) else {
+            break;
+        };
+        let len = raw_len as usize;
+        let Some(next_off) = off.checked_add(len) else {
+            break;
+        };
+        if len < 2 || next_off > end {
+            break; // malformed — leave the packet alone
+        }
+        if kind == 2 && len == 4 {
+            let Some(mss_at) = off.checked_add(2) else {
+                break;
+            };
+            let Some(mss_end) = off.checked_add(4) else {
+                break;
+            };
+            let Some(mss) = be_u16_at(pkt, mss_at) else {
+                break;
+            };
+            if mss > OVERLAY_MSS {
+                if let Some(slot) = pkt.get_mut(mss_at..mss_end) {
+                    slot.copy_from_slice(&OVERLAY_MSS.to_be_bytes());
+                }
+                fix_checksums_v6(pkt, tcp, true);
+                return true;
+            }
+            return false;
+        }
+        off = next_off;
+    }
+    false
+}
+
 fn fix_checksums(pkt: &mut [u8], ihl: usize, is_tcp: bool) {
-    if pkt.len() < 12 || pkt.len() < ihl {
+    if ihl < 20 || pkt.len() < ihl {
         return;
     }
     pkt[10] = 0;
@@ -858,24 +1090,19 @@ fn fix_checksums(pkt: &mut [u8], ihl: usize, is_tcp: bool) {
 
 fn internet_checksum(buf: &[u8]) -> u16 {
     let mut sum = 0u32;
-    let mut i = 0;
-    while i + 1 < buf.len() {
-        sum += u16::from_be_bytes([buf[i], buf[i + 1]]) as u32;
-        i += 2;
+    let (chunks, remainder) = buf.as_chunks::<2>();
+    for chunk in chunks {
+        sum = sum.saturating_add(u16::from_be_bytes(*chunk) as u32);
     }
-    if i < buf.len() {
-        sum += (buf[i] as u32) << 8;
+    if let [odd] = remainder {
+        sum = sum.saturating_add((*odd as u32) << 8);
     }
     while sum >> 16 != 0 {
-        sum = (sum & 0xFFFF) + (sum >> 16);
+        sum = (sum & 0xFFFF).saturating_add(sum >> 16);
     }
     !(sum as u16)
 }
 
-// ── Virtual device ──────────────────────────────────────────────────
-
-/// smoltcp Device: RX from an internal queue, TX reverse-NATed into the
-/// mesh-bound bounded queue.
 pub struct VirtualDevice {
     rx: Arc<Mutex<std::collections::VecDeque<Vec<u8>>>>,
     reverse: Arc<Mutex<HashMap<u16, Tuple>>>,
@@ -901,7 +1128,6 @@ impl VirtualDevice {
     fn emit(&self, pkt: Vec<u8>) {
         self.tx_count.fetch_add(1, Ordering::Relaxed);
         if let Some(tx) = &self.tx {
-            // bounded queue: full → drop (IP lossy; inner TCP retransmits)
             let _ = tx.try_send(pkt);
         }
     }
@@ -941,7 +1167,9 @@ impl smoltcp::phy::Device for VirtualDevice {
     fn capabilities(&self) -> smoltcp::phy::DeviceCapabilities {
         let mut c = smoltcp::phy::DeviceCapabilities::default();
         c.medium = smoltcp::phy::Medium::Ip;
-        c.max_transmission_unit = 1280;
+        // Same overlay MTU the phone's TUN uses: the stack must never emit a
+        // segment the tunnel framing would have to fragment.
+        c.max_transmission_unit = crate::ghost::net::vpn::TUN_MTU as usize;
         c
     }
 }
@@ -992,8 +1220,6 @@ impl smoltcp::phy::TxToken for TxTok<'_> {
     }
 }
 
-// ── Tests ───────────────────────────────────────────────────────────
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1021,12 +1247,10 @@ mod tests {
         let mut next_port = 20000u16;
         let mut nat = HashMap::new();
         let syn = tcp_packet(([10, 66, 0, 10], 51234), ([192, 168, 1, 50], 445), 0x02);
-        // first pass: unknown SYN tuple → nat_ingress allocates port 20000
-        // (first from the pool) and registers it.
         let tuple = (
-            std::net::Ipv4Addr::new(10, 66, 0, 10),
+            IpAddr::V4(std::net::Ipv4Addr::new(10, 66, 0, 10)),
             51234,
-            std::net::Ipv4Addr::new(192, 168, 1, 50),
+            IpAddr::V4(std::net::Ipv4Addr::new(192, 168, 1, 50)),
             445,
         );
         let (rewritten, t2, is_syn, local_port) =
@@ -1035,11 +1259,9 @@ mod tests {
         assert!(is_syn);
         assert_eq!(local_port, 20000);
         assert_eq!(nat.get(&tuple), Some(&20000));
-        // rewritten packet must carry a valid checksum
         assert_eq!(internet_checksum(&rewritten[..20]), 0);
         assert_eq!(rewritten[12..16], NAT_ADDR.octets());
         assert_eq!(rewritten[16..20], NETSTACK_ADDR.octets());
-        // egress of a reply restores the original 5-tuple
         let mut reply = rewritten.clone();
         reply[12..16].copy_from_slice(&NETSTACK_ADDR.octets());
         reply[16..20].copy_from_slice(&NAT_ADDR.octets());
@@ -1058,17 +1280,58 @@ mod tests {
 
     #[test]
     fn nat_ingress_requires_registered_tuple() {
-        // non-SYN packets for unknown tuples are dropped (mid-flow race)
         let mut next_port = 20000u16;
         let mut nat = HashMap::new();
         let data = tcp_packet(([10, 66, 0, 10], 999), ([192, 168, 1, 1], 80), 0x18);
         assert!(nat_ingress(&data, &mut next_port, &mut nat).is_none());
-        // unknown SYN tuples are auto-allocated (the fix for dead flow creation)
         let syn = tcp_packet(([10, 66, 0, 10], 999), ([192, 168, 1, 1], 80), 0x02);
         let (_, _, is_syn, local_port) = nat_ingress(&syn, &mut next_port, &mut nat).unwrap();
         assert!(is_syn);
         assert_eq!(local_port, 20000);
         assert_eq!(next_port, 20001);
+    }
+
+    #[test]
+    fn wake_is_edge_triggered_and_sticky() {
+        let done = Arc::new(Done::new());
+        let wake = Wake::new();
+
+        // A notify that lands before the wait is never lost: the flag is
+        // state, not an edge, so a fast producer cannot miss a foregone wake.
+        wake.notify();
+        assert!(wake.wait(Duration::from_millis(200), &done));
+
+        // ... and it is consumed by exactly one wait, so the driver does not
+        // spin on a stale edge.
+        let start = Instant::now();
+        assert!(!wake.wait(Duration::from_millis(20), &done));
+        assert!(
+            start.elapsed() >= Duration::from_millis(15),
+            "consumed edge must let the wait block until its timeout"
+        );
+    }
+
+    #[test]
+    fn wake_releases_a_blocked_waiter_fast() {
+        let done = Arc::new(Done::new());
+        let wake = Arc::new(Wake::new());
+        let waiter = {
+            let wake = Arc::clone(&wake);
+            let done = Arc::clone(&done);
+            std::thread::spawn(move || {
+                let start = Instant::now();
+                let woken = wake.wait(Duration::from_secs(5), &done);
+                (woken, start.elapsed())
+            })
+        };
+        std::thread::sleep(Duration::from_millis(50));
+        wake.notify();
+        let (woken, elapsed) = waiter.join().unwrap();
+        assert!(woken, "a fed packet must wake the driver");
+        assert!(
+            elapsed < Duration::from_secs(1),
+            "driver must not sit out its 5 s timeout (waited {elapsed:?})"
+        );
     }
 
     #[test]
@@ -1099,9 +1362,6 @@ mod tests {
 
     #[test]
     fn proxy_pump_end_to_end_localhost() {
-        // Real end-to-end through the proxy plumbing (no smoltcp):
-        // a local listener acts as the LAN target; bytes flow both ways and
-        // backpressure wakes correctly.
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let addr = listener.local_addr().unwrap();
         std::thread::spawn(move || {
@@ -1116,9 +1376,9 @@ mod tests {
         let headroom = Arc::new(Headroom::new(1.0));
         let done = Arc::new(Done::new());
         let t = (
-            std::net::Ipv4Addr::new(127, 0, 0, 1),
+            IpAddr::V4(std::net::Ipv4Addr::new(127, 0, 0, 1)),
             0,
-            std::net::Ipv4Addr::new(127, 0, 0, 1),
+            IpAddr::V4(std::net::Ipv4Addr::new(127, 0, 0, 1)),
             addr.port(),
         );
         spawn_proxy(
@@ -1126,6 +1386,7 @@ mod tests {
             lan_in_tx,
             stack_out_rx,
             Arc::clone(&headroom),
+            Arc::new(Wake::new()),
             Arc::clone(&done),
             None,
         );
@@ -1140,9 +1401,6 @@ mod tests {
 
     #[test]
     fn netstack_syn_establish_echo() {
-        // The critical path the unit tests miss: a client SYN must create a
-        // flow, complete a handshake with smoltcp, spawn the LAN proxy, and
-        // deliver stack→client data through the real driver thread.
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let addr = listener.local_addr().unwrap();
         std::thread::spawn(move || {
@@ -1161,7 +1419,6 @@ mod tests {
         let cport = 40000u16;
         let cisn: u32 = 1000;
 
-        // 1. SYN → driver must create the flow and smoltcp must SYN-ACK.
         let mut syn = tcp_packet(
             (client_ip.octets(), cport),
             (target_ip.octets(), addr.port()),
@@ -1184,7 +1441,6 @@ mod tests {
         }
         let sisn = synack_seq.expect("no SYN-ACK from netstack — flow creation broken");
 
-        // 2. ACK the handshake (client seq cisn+1, ack sisn+1).
         let mut ack = tcp_packet(
             (client_ip.octets(), cport),
             (target_ip.octets(), addr.port()),
@@ -1196,7 +1452,6 @@ mod tests {
         ns.try_feed(ack).unwrap();
         std::thread::sleep(Duration::from_millis(50));
 
-        // 3. Push data: "hello" must reach the echo server and come back.
         let mut data = tcp_packet(
             (client_ip.octets(), cport),
             (target_ip.octets(), addr.port()),
@@ -1210,15 +1465,12 @@ mod tests {
         fix_checksums(&mut data, 20, true);
         ns.try_feed(data).unwrap();
 
-        // 4. Drain egress for the echoed payload (seq advances by 1+5).
         let deadline = Instant::now() + Duration::from_secs(3);
         let mut got: Option<Vec<u8>> = None;
         while Instant::now() < deadline {
             while let Some(pkt) = ns.poll_outgoing() {
                 let ihl = ((pkt[0] & 0x0F) as usize) * 4;
                 if pkt.len() > ihl + 20 && pkt[ihl + 13] & 0x08 != 0 {
-                    // PSH-ACK from the stack side — extract payload after the
-                    // data offset.
                     let off = ((pkt[ihl + 12] >> 4) as usize) * 4;
                     let payload = &pkt[ihl + off..];
                     if payload == b"hello" {
@@ -1242,9 +1494,6 @@ mod tests {
         ns.shutdown();
     }
 
-    // ── MSS clamp ──
-
-    /// Build a TCP packet with an MSS option (data offset 6, 24-byte header).
     fn syn_with_mss(src: ([u8; 4], u16), dst: ([u8; 4], u16), mss: u16) -> Vec<u8> {
         let mut pkt = vec![0u8; 20 + 24];
         pkt[0] = 0x45;
@@ -1259,7 +1508,6 @@ mod tests {
         pkt[32] = 0x60; // data offset 6 → 4 bytes of options
         pkt[33] = 0x02; // SYN
         pkt[34..36].copy_from_slice(&0xFFFFu16.to_be_bytes());
-        // MSS option: kind 2, len 4, value
         pkt[40] = 2;
         pkt[41] = 4;
         pkt[42..44].copy_from_slice(&mss.to_be_bytes());
@@ -1273,12 +1521,10 @@ mod tests {
 
     #[test]
     fn clamp_mss_shrinks_oversized_and_keeps_smaller() {
-        // 1460 → 1240, checksum stays valid
         let mut pkt = syn_with_mss(([10, 66, 0, 10], 500), ([192, 168, 1, 1], 80), 1460);
         assert!(clamp_mss(&mut pkt, 20));
         assert_eq!(read_mss(&pkt), OVERLAY_MSS);
         assert_eq!(internet_checksum(&pkt[..20]), 0, "IP checksum");
-        // TCP checksum via pseudo-header
         let mut buf = Vec::new();
         buf.extend_from_slice(&pkt[12..20]);
         buf.extend_from_slice(&[0, 6]);
@@ -1286,7 +1532,6 @@ mod tests {
         buf.extend_from_slice(&pkt[20..]);
         assert_eq!(internet_checksum(&buf), 0, "TCP checksum");
 
-        // a smaller advertised MSS is kept (clamp only shrinks)
         let mut pkt = syn_with_mss(([10, 66, 0, 10], 500), ([192, 168, 1, 1], 80), 1000);
         assert!(!clamp_mss(&mut pkt, 20));
         assert_eq!(read_mss(&pkt), 1000);
@@ -1294,14 +1539,11 @@ mod tests {
 
     #[test]
     fn clamp_mss_ignores_non_tcp_and_optionless() {
-        // UDP packet: untouched
         let mut pkt = tcp_packet(([10, 66, 0, 10], 500), ([192, 168, 1, 1], 53), 0);
         pkt[9] = 17;
         assert!(!clamp_mss(&mut pkt, 20));
-        // TCP without options (doff 5): untouched
         let mut pkt = tcp_packet(([10, 66, 0, 10], 500), ([192, 168, 1, 1], 80), 0x02);
         assert!(!clamp_mss(&mut pkt, 20));
-        // malformed option length: left alone, no panic
         let mut pkt = syn_with_mss(([10, 66, 0, 10], 500), ([192, 168, 1, 1], 80), 1460);
         pkt[41] = 1; // bogus len < 2
         assert!(!clamp_mss(&mut pkt, 20));
@@ -1320,6 +1562,113 @@ mod tests {
             "client SYN must be clamped before smoltcp sees it"
         );
         assert_eq!(internet_checksum(&rewritten[..20]), 0);
+    }
+
+    fn tcp_packet_v6(src: Ipv6Addr, sport: u16, dst: Ipv6Addr, dport: u16, flags: u8) -> Vec<u8> {
+        let mut pkt = vec![0u8; 40 + 20];
+        pkt[0] = 0x60;
+        pkt[4..6].copy_from_slice(&20u16.to_be_bytes());
+        pkt[6] = 6;
+        pkt[7] = 64;
+        pkt[8..24].copy_from_slice(&src.octets());
+        pkt[24..40].copy_from_slice(&dst.octets());
+        pkt[40..42].copy_from_slice(&sport.to_be_bytes());
+        pkt[42..44].copy_from_slice(&dport.to_be_bytes());
+        pkt[52] = 0x50; // data offset 5 → no options
+        pkt[53] = flags;
+        fix_checksums_v6(&mut pkt, 40, true);
+        pkt
+    }
+
+    #[test]
+    fn an_ipv6_syn_is_natted_onto_the_stack_and_reverses() {
+        let client = Ipv6Addr::new(0xfd00, 0x66, 0, 0, 0, 0, 0, 2);
+        let target = Ipv6Addr::new(0x2001, 0xdb8, 0, 0, 0, 0, 0, 0x10);
+        let syn = tcp_packet_v6(client, 50000, target, 443, 0x02);
+        assert_eq!(
+            internet_checksum(&{
+                let mut buf = Vec::new();
+                buf.extend_from_slice(&syn[8..40]);
+                buf.extend_from_slice(&(20u32).to_be_bytes());
+                buf.extend_from_slice(&[0u8; 3]);
+                buf.push(6);
+                buf.extend_from_slice(&syn[40..]);
+                buf
+            }),
+            0,
+            "the helper builds a valid v6 TCP packet"
+        );
+
+        let mut next_port = 20000u16;
+        let mut nat = HashMap::new();
+        let (rewritten, tuple, is_syn, local_port) =
+            nat_ingress_v6(&syn, &mut next_port, &mut nat).expect("v6 SYN is natted");
+        assert!(is_syn);
+        assert_eq!(&rewritten[8..24], &NAT_ADDR_V6.octets());
+        assert_eq!(&rewritten[24..40], &NETSTACK_ADDR_V6.octets());
+        assert_eq!(tuple.0, IpAddr::V6(client));
+        assert_eq!(tuple.2, IpAddr::V6(target));
+
+        // The stack's reply comes back from its own address and is reversed.
+        let mut reply = tcp_packet_v6(NETSTACK_ADDR_V6, local_port, NAT_ADDR_V6, 50000, 0x12);
+        fix_checksums_v6(&mut reply, 40, true);
+        let reverse: HashMap<u16, Tuple> = [(local_port, tuple)].into_iter().collect();
+        let out = nat_egress(&reply, &reverse).expect("v6 reply reverses");
+        assert_eq!(&out[8..24], &target.octets(), "src = real target");
+        assert_eq!(&out[24..40], &client.octets(), "dst = real client");
+        assert_eq!(u16::from_be_bytes([out[40], out[41]]), 443);
+        assert_eq!(u16::from_be_bytes([out[42], out[43]]), 50000);
+        let pseudo = {
+            let mut buf = Vec::new();
+            buf.extend_from_slice(&out[8..40]);
+            buf.extend_from_slice(&((out.len() - 40) as u32).to_be_bytes());
+            buf.extend_from_slice(&[0u8; 3]);
+            buf.push(6);
+            buf.extend_from_slice(&out[40..]);
+            buf
+        };
+        assert_eq!(internet_checksum(&pseudo), 0, "TCP checksum verifies");
+    }
+
+    #[test]
+    fn a_v6_syn_mss_is_clamped_before_the_stack_sees_it() {
+        let client = Ipv6Addr::new(0xfd00, 0x66, 0, 0, 0, 0, 0, 2);
+        let target = Ipv6Addr::new(0x2001, 0xdb8, 0, 0, 0, 0, 0, 0x10);
+        let mut syn = vec![0u8; 40 + 24];
+        syn[0] = 0x60;
+        syn[4..6].copy_from_slice(&24u16.to_be_bytes());
+        syn[6] = 6;
+        syn[7] = 64;
+        syn[8..24].copy_from_slice(&client.octets());
+        syn[24..40].copy_from_slice(&target.octets());
+        syn[40..42].copy_from_slice(&51000u16.to_be_bytes());
+        syn[42..44].copy_from_slice(&80u16.to_be_bytes());
+        syn[52] = 0x60; // data offset 6 → 4 bytes of options
+        syn[53] = 0x02;
+        syn[60] = 2;
+        syn[61] = 4;
+        syn[62..64].copy_from_slice(&1460u16.to_be_bytes());
+        fix_checksums_v6(&mut syn, 40, true);
+
+        let mut next_port = 20000u16;
+        let mut nat = HashMap::new();
+        let (rewritten, ..) = nat_ingress_v6(&syn, &mut next_port, &mut nat).expect("natted");
+        assert_eq!(
+            u16::from_be_bytes([rewritten[62], rewritten[63]]),
+            OVERLAY_MSS
+        );
+    }
+
+    #[test]
+    fn a_v6_fragment_header_is_refused_not_reinterpreted() {
+        let client = Ipv6Addr::new(0xfd00, 0x66, 0, 0, 0, 0, 0, 2);
+        let target = Ipv6Addr::new(0x2001, 0xdb8, 0, 0, 0, 0, 0, 0x10);
+        let mut pkt = tcp_packet_v6(client, 50000, target, 443, 0x02);
+        pkt[6] = 44; // fragment header instead of TCP
+        let mut next_port = 20000u16;
+        let mut nat = HashMap::new();
+        assert!(nat_ingress_v6(&pkt, &mut next_port, &mut nat).is_none());
+        assert!(nat_egress(&pkt, &HashMap::new()).is_none());
     }
 
     impl Done {

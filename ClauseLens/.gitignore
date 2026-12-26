@@ -16,3 +16,6 @@ __pycache__/
 .reasonix/
 *reasonix*
 .outreach/
+# Lead/PII material and CI logs never belong in the repository (M0 hygiene).
+outreach/
+_ci_log.zip

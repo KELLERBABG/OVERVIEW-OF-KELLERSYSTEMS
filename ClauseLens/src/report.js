@@ -47,6 +47,10 @@ export function renderMarkdownReport(result, meta = {}) {
     lines.push("");
     lines.push(`**Klauseltyp:** \`${finding.type}\``);
     lines.push("");
+    if (finding.citation) {
+      lines.push(`**Fundstelle im Gesetz:** ${finding.citation}`);
+      lines.push("");
+    }
     lines.push(`**Zeilen:** ${from}\u2013${to}`);
     lines.push("");
     lines.push("**Warum kritisch:**");

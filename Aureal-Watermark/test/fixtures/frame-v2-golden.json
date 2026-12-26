@@ -1,0 +1,24 @@
+{
+  "comment": "Normative golden vector for the v2 frame. Regenerate only via scripts/make-frame-vector.mjs when docs/FRAME-V2.md changes.",
+  "input": {
+    "payloadId": 305419896,
+    "key": "golden-key",
+    "namespace": 0
+  },
+  "keyId16": 35880,
+  "bytesHex": "028c280012345678cb6c",
+  "bytes": [
+    2,
+    140,
+    40,
+    0,
+    18,
+    52,
+    86,
+    120,
+    203,
+    108
+  ],
+  "symbols": "------+-+---++----+-+--------------+--+---++-+---+-+-++--++++---++--+-++-++-++--",
+  "symbolsLength": 80
+}

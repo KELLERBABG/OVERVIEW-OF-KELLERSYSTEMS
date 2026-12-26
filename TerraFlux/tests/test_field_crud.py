@@ -33,7 +33,7 @@ def test_create_field_assigns_the_caller(grower_client):
     data = resp.json()
     assert data['name'] == 'New Block'
     assert data['invite_token']
-    assert 't.me/TerraFluxBot' in data['telegram_deep_link']
+    assert 't.me/terraflux_test_bot' in data['telegram_deep_link']
 
 
 def test_create_field_rejects_unknown_agronomy(grower_client):
@@ -78,7 +78,7 @@ def test_update_and_deactivate_field(grower_client):
 def test_update_rejects_invalid_efficiency(grower_client):
     created = grower_client.post('/api/v1/fields', json={'name': 'Efficiency Block'}).json()
     resp = grower_client.patch(f"/api/v1/fields/{created['id']}", json={'irrigation_efficiency': 3.0})
-    assert resp.status_code == 400
+    assert resp.status_code == 422  # Pydantic bound (0.1 - 1.0)
 
 
 def test_probe_registration_and_zone_mapping(grower_client):
@@ -112,11 +112,14 @@ def test_duplicate_deveui_is_rejected(grower_client):
     assert resp.status_code == 409
 
 
-def test_orphan_probe_can_be_bound(grower_client):
-    """A probe auto-registered by a TTN uplink (no field) can be bound later."""
+def test_orphan_probe_requires_an_administrator_to_bind(grower_client, admin_headers):
+    """A probe auto-registered by a TTN uplink can only be claimed by an administrator.
+
+    DevEUIs are broadcast over the air, so allowing any grower to bind an orphan would
+    let them steal another farm's probe.
+    """
     created = grower_client.post('/api/v1/fields', json={'name': 'Binding Target'}).json()
 
-    # Simulate the TTN auto-registration path
     with Session(engine) as session:
         orphan = SensorModel(deveui='ORPHANPROBE01', name='Orphan Probe')
         session.add(orphan)
@@ -124,7 +127,12 @@ def test_orphan_probe_can_be_bound(grower_client):
         session.refresh(orphan)
         orphan_id = orphan.id
 
-    resp = grower_client.post(f'/api/v1/sensors/{orphan_id}/bind', json={'field_id': created['id'], 'zone': 'B2'})
+    denied = grower_client.post(f'/api/v1/sensors/{orphan_id}/bind', json={'field_id': created['id'], 'zone': 'B2'})
+    assert denied.status_code == 403
+
+    admin_client = TestClient(app)
+    admin_client.headers.update(admin_headers)
+    resp = admin_client.post(f'/api/v1/sensors/{orphan_id}/bind', json={'field_id': created['id'], 'zone': 'B2'})
     assert resp.status_code == 200
     assert resp.json()['field_id'] == created['id']
     assert resp.json()['zone'] == 'B2'

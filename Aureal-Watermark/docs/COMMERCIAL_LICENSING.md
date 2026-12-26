@@ -1,4 +1,4 @@
-# Aureal Watermark — Commercial Licensing & Enterprise SLA
+# Aureal Watermark — Commercial Licensing & Platform Terms
 
 Aureal Watermark provides audio watermarking software for embedding and detecting keyed identifiers in supported audio workflows. 
 
@@ -10,11 +10,13 @@ While personal, hobby, and academic research use is completely free under the **
 
 | License Tier | Target Audience | Key Features Included | Price |
 | :--- | :--- | :--- | :--- |
-| **Solo Creator / Indie Studio** | Independent producers, artists, mixing engineers | • Unrestricted commercial rights on all personal releases & beats<br>• Full access to Universal CLI (`aureal-watermark.cjs`)<br>• Offline Web Studio with 60 FPS Web Worker engine<br>• Lifetime updates on major v0.x releases | **$249** *(one-time / perpetual)* |
-| **Boutique Label & A&R Desk** | Record labels, artist managers, DJ promo pools | • Everything in Indie Studio tier<br>• Automated Promo Leak Batch Generator (`batch_distribute.js`)<br>• One-Click Forensic Leak Audit Inspector (`audit_leak.js`)<br>• `recipients.json` distribution manifest with per-file SHA-256 (unsigned JSON that also records the watermark key)<br>• Priority email support for leak disputes | **$499** *(one-time / seat)* |
-| **B2B Audio Marketplace** | Beat marketplaces, stem distribution, stock libraries | • Headless Node.js backend integration rights<br>• Commercial export hook SLA<br>• Unlimited automated watermarking loops<br>• Dual-band heavy lossy compression resilience | **$2,900 / yr** *(<50k tracks/mo)*<br>**$5,900 / yr** *(Unlimited)* |
-| **Voice AI & Speech Platform** | Text-to-Speech (TTS), AI voice cloning, AI podcasting | • Custom technical integration support<br>• Audio watermark embedding and detection workflows<br>• No regulatory or C2PA certification is included | **From $4,900 / yr** *(Growth)*<br>Custom Foundation Model scaling |
-| **Audio Forensics & Legal Lab** | Digital forensic labs, copyright lawyers, expert witnesses | • Client-side offline forensic audit suite (`verifier.html`)<br>• Raw $E_b/N_0$ and SQNR signal-to-noise ratio reports<br>• Custom branding & white-label verification inspector<br>• Detection reports for independent review; no court-admissibility claim | **$1,499** *(perpetual license)* |
+| **Creator Studio** | Independent producers, artists, mixing engineers | • Unrestricted commercial rights on all personal releases & beats<br>• Full access to Universal CLI (`aureal-watermark.cjs`)<br>• Offline Web Studio with a Web Worker engine<br>• Lifetime updates on major v0.x releases | **$89 / yr** *(or $9 / mo)* |
+| **Promo Leak Suite** | Record labels, artist managers, DJ promo pools | • Everything in Creator Studio<br>• Automated Promo Leak Batch Generator (`batch_distribute.js`)<br>• One-Click Forensic Leak Audit Inspector (`audit_leak.js`)<br>• `recipients.json` distribution manifest with per-file SHA-256 (unsigned JSON that also records the watermark key)<br>• Support terms per the commercial agreement | **$290 / yr** *(or $29 / mo)* |
+| **Platform & API** | Beat marketplaces, stem distribution, stock libraries | • Headless Node.js backend integration rights<br>• Commercial export hook with measured service levels<br>• Unlimited automated watermarking loops<br>• Dual-band heavy lossy compression resilience | **Custom (annual)** |
+| **Voice AI & Speech Platform** | Text-to-Speech (TTS), AI voice cloning, AI podcasting | • Custom technical integration support<br>• Audio watermark embedding and detection workflows<br>• No regulatory or C2PA certification is included | **Custom (annual)** |
+| **Audio Forensics & Legal Lab** | Digital forensic labs, copyright lawyers, expert witnesses | • Client-side offline forensic audit suite (`verifier.html`)<br>• Raw $E_b/N_0$ and SQNR signal-to-noise ratio reports<br>• Custom branding & white-label verification inspector<br>• Detection reports for independent review; no court-admissibility claim | **Custom (annual)** |
+
+Prices are quoted in US dollars (USD); the checkout shows the currency it charges.
 
 ---
 
@@ -34,7 +36,27 @@ Aureal does not create, validate, or recover C2PA manifests. Its ID may be used 
 
 Commercial licenses do not require continuous internet connectivity or intrusive DRM phone-home servers. Enterprise clients operating in secure, air-gapped mastering facilities can run Aureal completely offline.
 
+Revocation is checked, not assumed: `~/.aureal/license.json` stores the licence key because it is the only credential Polar accepts for a re-check. The file is created with mode `0600` on platforms that support POSIX permissions; Windows does not apply that mode, so there the file relies on the account's own profile permissions. When the CLI status command or the Studio runs and the cached licence is older than seven days, it revalidates the key with Polar. Only a `404` (Polar's documented not-found, revoked, disabled or expired answer) or an explicit revoked/disabled status clears the record back to Community Evaluation at that check; other HTTP errors and a network failure keep the cached rights, so a machine that stays offline keeps working. Audio processing itself never contacts the network. A record cached by an older version, before key retention, cannot be revalidated until the key is activated on that machine again.
+
 ---
+
+## Liability and Insurance Position
+
+The forensic tier produces signed technical records. It does not provide an expert opinion, a
+legal determination, or a guarantee of admissibility, and the Licensor does not hold professional
+indemnity insurance that would underwrite such a role. Liability is limited by
+`legal/COMMERCIAL_EULA.md`. A buyer that needs an insured expert-witness or chain-of-custody
+process should use its own provider alongside the report; buying professional indemnity cover is
+an owner decision (O7), not a property of this software.
+
+## Free Tier, Service Levels and Procurement
+
+- What the free licence is for, and its boundary: [`docs/FREE-TIER.md`](FREE-TIER.md).
+- Measured latency, throughput and backpressure (measurements, not a contractual promise):
+  [`docs/SERVICE-LEVELS.md`](SERVICE-LEVELS.md).
+- Purchase-order, VAT and signature path: [`docs/PROCUREMENT.md`](PROCUREMENT.md).
+- Security policy and questionnaire: [`SECURITY.md`](../SECURITY.md),
+  [`docs/SECURITY-QUESTIONNAIRE.md`](SECURITY-QUESTIONNAIRE.md).
 
 ## Known Limitations
 
@@ -48,8 +70,8 @@ These apply to every tier; they are properties of the watermark, not of the lice
 
 ## Purchasing & Commercial Inquiry
 
-To purchase a commercial license, activate an enterprise SLA, or request a custom integration pilot:
+To purchase a commercial license, discuss enterprise terms, or request a custom integration pilot:
 
 1. **Email:** Licensing inquiries can be submitted directly to **[business@kellersystems.dev](mailto:business@kellersystems.dev)** (Founder / Licensing Desk).
-2. **Instant Checkout:** Solo and Label tiers can be purchased directly with card via Polar.sh on the [Pricing Page](https://aureal.kellersystems.dev/pricing).
-3. **Invoicing:** Wire transfer, Stripe invoice, and corporate purchase orders (PO) are accepted with same-day digital license certificate issuance.
+2. **Checkout:** Solo and Label tiers are purchased through the [Pricing Page](https://aureal.kellersystems.dev/pricing). Where self-serve checkout is not yet live, the page opens a sales email and the licence key is issued after payment.
+3. **Invoicing:** Wire transfer, Stripe invoice, and corporate purchase orders (PO) are accepted; the path and the owner-supplied fields (VAT ID, signatory) are documented in [`docs/PROCUREMENT.md`](PROCUREMENT.md).

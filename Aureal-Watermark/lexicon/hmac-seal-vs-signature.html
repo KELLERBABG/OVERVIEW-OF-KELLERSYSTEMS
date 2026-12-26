@@ -4,33 +4,33 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HMAC seal vs. signature · Aureal Watermark Lexicon</title>
-  <meta name="description" content="No. Aureal seals reports with HMAC-SHA256, a shared-secret MAC. It detects tampering and shows key possession, not identity, authorship or time.">
+  <meta name="description" content="Aureal signs reports with Ed25519, a public-key signature; anyone can verify with no secret. It proves which key signed, not authorship or time.">
   <meta name="robots" content="index,follow">
-  <meta name="theme-color" content="#08040d">
+  <meta name="theme-color" content="#1c1d18">
   <link rel="canonical" href="https://aureal.kellersystems.dev/lexicon/hmac-seal-vs-signature">
   <meta property="og:type" content="article">
   <meta property="og:title" content="HMAC seal vs. signature · Aureal Watermark Lexicon">
-  <meta property="og:description" content="No. Aureal seals reports with HMAC-SHA256, a shared-secret MAC. It detects tampering and shows key possession, not identity, authorship or time.">
+  <meta property="og:description" content="Aureal signs reports with Ed25519, a public-key signature; anyone can verify with no secret. It proves which key signed, not authorship or time.">
   <meta property="og:url" content="https://aureal.kellersystems.dev/lexicon/hmac-seal-vs-signature">
   <meta property="og:image" content="https://aureal.kellersystems.dev/assets/icon.png">
   <meta name="twitter:card" content="summary">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <style>
 :root {
-  --bg: #08040d;
-  --surface: #12091f;
-  --surface-raised: #1a0f2b;
-  --border: #301a52;
-  --border-bright: #4b2a78;
-  --text: #f0f6fc;
-  --soft: #d8d2e6;
-  --muted: #a8a2b8;
-  --dim: #7c7490;
-  --purple: #8b5cf6;
-  --cyan: #38bdf8;
-  --emerald: #10b981;
-  --rose: #f43f5e;
-  --amber: #f59e0b;
+  --bg: #1c1d18;
+  --surface: #23241e;
+  --surface-raised: #2b2c25;
+  --border: rgba(243, 239, 230, 0.11);
+  --border-bright: rgba(243, 239, 230, 0.22);
+  --text: #f3efe6;
+  --soft: #e2ddd2;
+  --muted: #bdb7a9;
+  --dim: #969082;
+  --purple: #d8a556;
+  --cyan: #d8a556;
+  --emerald: #8fb888;
+  --rose: #c9826c;
+  --amber: #d8a556;
   --font: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
@@ -40,7 +40,7 @@ body {
   margin: 0;
   min-height: 100vh;
   background:
-    radial-gradient(ellipse at 50% -10%, rgba(139, 92, 246, 0.22), transparent 55%),
+    radial-gradient(ellipse at 50% -10%, rgba(216, 165, 86, 0.08), transparent 55%),
     var(--bg);
   color: var(--text);
   font-family: var(--font);
@@ -208,7 +208,7 @@ footer.site { border-top: 1px solid var(--border); padding: 28px 0 40px; color: 
 .entry h2 a { color: var(--text); text-decoration: none; }
 .entry h2 a:hover { color: var(--cyan); }
 .entry p { margin: 8px 0 0; color: var(--muted); font-size: 0.9rem; }
-.badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(139, 92, 246, 0.14); color: #c4b5fd; font-family: var(--mono); font-size: 0.66rem; vertical-align: middle; text-transform: uppercase; letter-spacing: 0.06em; }
+.badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(216, 165, 86, 0.12); color: var(--amber); font-family: var(--mono); font-size: 0.66rem; vertical-align: middle; text-transform: uppercase; letter-spacing: 0.06em; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 :focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
 @media (max-width: 720px) {
@@ -220,8 +220,8 @@ footer.site { border-top: 1px solid var(--border); padding: 28px 0 40px; color: 
   .cta-box { padding: 22px 18px; }
 }
 </style>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Is the report seal a digital signature?","description":"No. Aureal seals reports with HMAC-SHA256, a shared-secret MAC. It detects tampering and shows key possession, not identity, authorship or time.","dateModified":"2026-11-02","author":{"@type":"Organization","name":"Keller Systems"},"publisher":{"@type":"Organization","name":"Keller Systems"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://aureal.kellersystems.dev/lexicon/hmac-seal-vs-signature"}}</script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can I publish the report and the key together?","acceptedAnswer":{"@type":"Answer","text":"You can, but then anyone can re-seal a modified report and the seal stops distinguishing your version. Publish the report; keep the key with the party that is supposed to verify it."}},{"@type":"Question","name":"Does a valid seal prove the scan happened?","acceptedAnswer":{"@type":"Answer","text":"It proves the covered fields match the secret. The timestamp is written by the generating machine and is covered by the seal, but nothing independently attests that the clock was correct or that the scan occurred at that moment."}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Is the report seal a digital signature?","description":"Aureal signs reports with Ed25519, a public-key signature; anyone can verify with no secret. It proves which key signed, not authorship or time.","dateModified":"2026-11-29","author":{"@type":"Organization","name":"Keller Systems"},"publisher":{"@type":"Organization","name":"Keller Systems"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://aureal.kellersystems.dev/lexicon/hmac-seal-vs-signature"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can I publish the report and the key together?","acceptedAnswer":{"@type":"Answer","text":"Publish the report and the public key freely: the public key is embedded in the report and cannot sign. Keep the private key on the signing machine; anyone who has it can produce a valid signature over a different report."}},{"@type":"Question","name":"Does a valid signature prove the scan happened?","acceptedAnswer":{"@type":"Answer","text":"It proves a holder of the private key signed these fields. The timestamp is written by the generating machine and is covered by the signature, but nothing independently attests that the clock was correct or that the scan occurred at that moment."}}]}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://aureal.kellersystems.dev/"},{"@type":"ListItem","position":2,"name":"Audio Watermarking Lexicon","item":"https://aureal.kellersystems.dev/lexicon/"},{"@type":"ListItem","position":3,"name":"HMAC seal vs. signature","item":"https://aureal.kellersystems.dev/lexicon/hmac-seal-vs-signature"}]}</script>
 </head>
 <body>
@@ -236,7 +236,6 @@ footer.site { border-top: 1px solid var(--border); padding: 28px 0 40px; color: 
       <a href="/studio">Studio</a>
       <a href="/docs">Docs</a>
       <a href="/pricing">Pricing</a>
-      <a href="/verifier">Verifier</a>
       <a href="/lexicon/">Lexicon</a>
       <a class="nav-cta" href="/studio">Open Studio →</a>
     </nav>
@@ -253,28 +252,29 @@ footer.site { border-top: 1px solid var(--border); padding: 28px 0 40px; color: 
   <article>
     <span class="eyebrow">Forensics</span>
     <h1>Is the report seal a digital signature?</h1>
-    <p class="lead">The forensic report carries an HMAC-SHA256 seal over its canonical JSON body. It is a shared-secret message authentication code, not a public-key signature: anyone with the same key can create or verify it, so it cannot by itself prove who produced the report or when. If you omit the key, the built-in default secret is public; use the --key option and protect that secret.</p>
+    <p class="lead">The forensic report is signed with Ed25519 over its canonical JSON body. Unlike a shared-secret MAC, verification needs no secret: the report carries its public key. Passing --public-key pins the key, which is what proves the report came from a party you trust. An earlier HMAC scheme with a public default secret was forgeable by anyone and is now rejected.</p>
     <div class="meta">
-      <span><strong>Technical basis:</strong> HMAC-SHA256 over sorted-keys JSON; shared secret; public default</span>
-      <span><strong>Reviewed:</strong> 2026-11-02</span>
+      <span><strong>Technical basis:</strong> Ed25519 over sorted-keys JSON; public key embedded in the report; pinning via verify-report --public-key</span>
+      <span><strong>Reviewed:</strong> 2026-11-29</span>
     </div>
 
     <h2>How Aureal handles it</h2>
-    <p>The seal is computed over the report body with the signature object removed, using sorted-keys JSON canonicalisation, and the comparison uses a constant-time equality check. The signature object records the algorithm, the canonicalisation version and what it covers. That design makes any edit to a covered field detectable, including the verdict, payload ID, metrics and file hashes. It does not create asymmetry: the same secret both creates and checks the seal, so a holder can re-seal a modified report. The built-in default secret is a fixed public constant; a report sealed with it can be reproduced by anyone, so it cannot evidence possession of a private key.</p>
+    <p>The signature is computed over the report body with the signature object removed, using sorted-keys JSON canonicalisation, and covers the verdict, payload ID, metrics and file hashes. The signature object records the algorithm, the key ID, the public key and what it covers; verification recomputes the signature and, with a pin, requires the signing key to match. The private key never enters the report. This is asymmetric: a verifier needs only the public key, and cannot re-sign a modified report.</p>
 
     <h2>Common failure mode</h2>
     <div class="card trap">
-      <blockquote>“The HMAC seal is a cryptographic signature that proves the label produced the report.”</blockquote>
-      <p><strong>Why it fails:</strong> An HMAC is symmetric. It proves that someone with the secret produced the seal and that the covered bytes have not changed, not who that someone was. With the public default, even the first part is weak. Identity needs a public-key signature or an independent chain of custody, neither of which the seal provides.</p>
+      <blockquote>“A valid signature proves the label produced the report.”</blockquote>
+      <p><strong>Why it fails:</strong> The signature proves that a holder of key K produced this exact body and that it has not changed. It does not prove authorship, that the audio is authentic, or that the machine&#39;s clock was right. Pinning K to a known party is what turns a self-consistent report into evidence about that party.</p>
     </div>
 
     <h2>Verified example</h2>
     <div class="card solution">
-      <pre><code id="example-hmac-seal-vs-signature">Seal with a private secret, verify with the same secret, and store the key separately from the report:
-node aureal-watermark.cjs detect evidence.mp3 --id 883921 --report proof.json --key &quot;$AUREAL_SEAL_KEY&quot;
-node aureal-watermark.cjs verify-report proof.json --key &quot;$AUREAL_SEAL_KEY&quot;
-# exit 0 = body unchanged and same key; 1 = modified or wrong key
-The report does not identify its author, and the sealed timestamp is self-asserted.</code></pre>
+      <pre><code id="example-hmac-seal-vs-signature">Create the installation key once, sign the report, then verify it without any secret:
+node aureal-watermark.cjs keygen --public pin.json
+node aureal-watermark.cjs detect evidence.mp3 --id 883921 --report proof.json
+node aureal-watermark.cjs verify-report proof.json --public-key pin.json
+# exit 0 = signature valid and signed by the pinned key; 1 = modified, forged or wrong key
+The report does not identify its author, and the signed timestamp is self-asserted.</code></pre>
       <button class="copy" type="button" data-copy="example-hmac-seal-vs-signature">Copy</button>
       <p class="hint">Example only. Validate against your own audio, codec and processing chain.</p>
     </div>
@@ -282,16 +282,16 @@ The report does not identify its author, and the sealed timestamp is self-assert
     <h2>Scope and limits</h2>
     <div class="card limits">
       <ul class="limits">
-        <li>Shared secret, not a public-key signature.</li>
-        <li>The built-in default secret is public; use the --key option.</li>
-        <li>A valid seal does not establish authorship, ownership or scan time.</li>
-        <li>Anyone holding the key can create a valid seal over a different report.</li>
+        <li>Public-key signature: verification needs no secret.</li>
+        <li>The private key stays on the signing machine and never enters the report.</li>
+        <li>A valid signature does not establish authorship, ownership or scan time.</li>
+        <li>Without a pin, a valid signature shows the report is self-consistent, not who produced it.</li>
       </ul>
     </div>
 
     <h2>Frequently asked questions</h2>
-    <details><summary>Can I publish the report and the key together?</summary><p>You can, but then anyone can re-seal a modified report and the seal stops distinguishing your version. Publish the report; keep the key with the party that is supposed to verify it.</p></details>
-    <details><summary>Does a valid seal prove the scan happened?</summary><p>It proves the covered fields match the secret. The timestamp is written by the generating machine and is covered by the seal, but nothing independently attests that the clock was correct or that the scan occurred at that moment.</p></details>
+    <details><summary>Can I publish the report and the key together?</summary><p>Publish the report and the public key freely: the public key is embedded in the report and cannot sign. Keep the private key on the signing machine; anyone who has it can produce a valid signature over a different report.</p></details>
+    <details><summary>Does a valid signature prove the scan happened?</summary><p>It proves a holder of the private key signed these fields. The timestamp is written by the generating machine and is covered by the signature, but nothing independently attests that the clock was correct or that the scan occurred at that moment.</p></details>
 
     <section aria-labelledby="related">
       <h2 id="related">Related topics</h2>
@@ -316,13 +316,12 @@ The report does not identify its author, and the sealed timestamp is self-assert
       <a href="/studio">Studio</a>
       <a href="/pricing">Pricing</a>
       <a href="/docs">Docs</a>
-      <a href="/verifier">Verifier</a>
       <a href="/lexicon/">Lexicon</a>
-      <a href="https://kellersystems.dev/legal/" target="_blank" rel="noopener noreferrer">Terms</a>
-      <a href="https://kellersystems.dev/privacy/" target="_blank" rel="noopener noreferrer">Privacy</a>
+      <a href="/legal/terms">Terms</a>
+      <a href="/legal/privacy">Privacy</a>
       <a href="https://kellersystems.dev/impressum/" target="_blank" rel="noopener noreferrer">Imprint</a>
     </div>
-    <p class="disclaimer">A watermark match is not proof of authorship or ownership. Detection depends on source audio, codec and processing. © 2026 Keller Systems.</p>
+    <p class="disclaimer">A watermark match is not proof of authorship or ownership. Detection depends on source audio, codec and processing. © 2026 Aureal Watermark Software Development.</p>
   </div>
 </footer>
 

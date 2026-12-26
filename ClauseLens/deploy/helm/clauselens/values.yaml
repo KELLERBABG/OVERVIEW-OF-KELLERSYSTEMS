@@ -1,0 +1,76 @@
+replicaCount: 2
+
+image:
+  repository: ghcr.io/kellerbabg/clauselens
+  tag: "3.0.0"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 8787
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    cpu: "2"
+    memory: 2Gi
+
+# Offline Ed25519 enterprise certificate. The secret contains clauselens.lic
+# and the public key is not secret. No activation call is made.
+licence:
+  existingSecret: clauselens-licence
+  fileName: clauselens.lic
+
+config:
+  host: 0.0.0.0
+  logLevel: info
+  playbookDir: /etc/clauselens/playbooks
+  # Layer 2 is off unless explicitly configured. Keep it empty for a pure
+  # symbolic deployment; point it at a cluster-local vLLM/Ollama service.
+  llmUrl: ""
+  llmModel: ""
+  allowedLlmHosts: ""
+  oidcIssuer: ""
+  oidcAudience: ""
+  oidcJwksUrl: ""
+  siemFormat: jsonl
+
+networkPolicy:
+  enabled: true
+  # Egress stays DNS-only unless the optional LLM service is enabled.
+  allowDns: true
+  llm:
+    enabled: false
+    namespace: ""
+    port: 8000
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+persistence:
+  audit:
+    enabled: true
+    size: 5Gi
+    storageClass: ""
+
+probes:
+  livenessPath: /healthz
+  readinessPath: /readyz
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70

@@ -1,6 +1,6 @@
 # Aureal Watermark — Usage Guide
 
-**Version:** 0.2.7 &bull; Node.js &ge; 18 &bull; Standalone Windows Executable & Universal Bundle
+**Version:** 0.2.8 &bull; Node.js &ge; 18 &bull; Standalone Windows Executable & Universal Bundle
 
 ---
 
@@ -60,7 +60,7 @@ Supports direct input and output in **WAV, MP3, FLAC, AAC, M4A, OGG, and AIFF** 
 | `--key` | `aural-watermark-default-key` | Secret salt matching the embedder. |
 | `--band` | `auto` | Evaluates all bands and returns the highest-scoring match. |
 | `--json` | `false` | Emits structured JSON diagnostics (BER, confidence, z-score, frame count). |
-| `--report` | *None* | Path to export a JSON audit report with file hashes, detection metrics, and an HMAC integrity seal. |
+| `--report` | *None* | Path to export a JSON audit report with file hashes, detection metrics, and an Ed25519 signature. |
 | `--report-txt` | *None* | Path to export a human-readable detection audit report. Neither report independently proves authorship, ownership, scan time, chain of custody, or legal admissibility. |
 
 ---
@@ -133,7 +133,7 @@ Liveness and readiness probe:
 {
   "status": "ok",
   "service": "aureal-watermark-microservice",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "uptimeSeconds": 142,
   "dsp": "active",
   "ffmpeg": true
@@ -173,7 +173,7 @@ The resulting `proof.json` includes:
 * **Cryptographic Hashes:** SHA-256 and SHA-512 over the investigated file bytes.
 * **Detection Status:** `WATERMARK_ID_MATCH`, `WATERMARK_DETECTED`, `PAYLOAD_MISMATCH`, `DETECTION_UNCERTAIN`, or `NO_WATERMARK_FOUND`.
 * **Forensic Layer Metrics:** Raw $E_b/N_0$ (dB), SQNR (dB), Z-score, carrier bands, and CRC-16 verification.
-* **Report Integrity Seal:** HMAC-SHA256 over the report payload, using a shared key. This is not a public-key signature or identity authentication; the default key is public in the source.
+* **Report Signature:** Ed25519 over the canonical report body, signed with this installation's key (created on first use at `~/.aureal/keys/installation.json`). The report embeds the public key and its key ID, so anyone can verify it; `verify-report --public-key <pin>` also proves which key signed it. It does not establish authorship or chain of custody.
 
 ---
 
@@ -182,7 +182,7 @@ The resulting `proof.json` includes:
 | Scenario | Recommended Band | Rationale |
 | :--- | :--- | :--- |
 | **Archival Masters / Lossless Distribution** | `high` | Places most watermark energy in the 17.0–19.5 kHz band; audibility depends on source, hardware, and listener. |
-| **Podcasts, Streaming, Social Media (MP3/AAC)** | `dual` (embed) + `auto` (detect) | Redundant encoding across mid and high bands survives encoder low-passes. |
+| **Podcasts, Streaming, Social Media (MP3/AAC)** | `dual` (embed) + `auto` (detect) | Redundant encoding across mid and high bands is designed to survive encoder low-passes; test the actual delivery chain. |
 | **Aggressive Codecs / Transcoded Video** | `mid` | Maximum codec margin (4.5–13.5 kHz) masked under speech sibilants and music transients. |
 
 At low sample rates (e.g. 8–16 kHz) the 17–19.5 kHz high band cannot fit below Nyquist: the engine then uses a single wide band inside the available spectrum, and `dual` degrades to whichever presets fit.
@@ -197,7 +197,7 @@ The repository ships a `node --test` suite in `test/`:
 npm test          # or: node --test
 ```
 
-It covers the payload/CRC layer, WAV I/O, the embed/detect round-trip (bands, sample rates, custom bands, negative controls), the forensic report seal and its verification, the CLI contract (commands, flags, exit codes, JSON, reports), the REST microservice (health, embed/detect, format allow-list, error semantics), the generated browser engine and page adapters, and the batch-distribution + leak-audit scripts. It runs on Node 18+ with no dependencies; ffmpeg is not required (codec fixtures are covered by the audit scripts, not by `npm test`).
+It covers the payload/CRC layer, WAV I/O, the embed/detect round-trip (bands, sample rates, custom bands, negative controls), the forensic report seal and its verification, the CLI contract (commands, flags, exit codes, JSON, reports), the REST microservice (health, embed/detect, format allow-list, error semantics), the generated browser engine and page adapters, and the batch-distribution + leak-audit scripts. It runs on Node 18+ with no runtime dependencies. When ffmpeg-static or ffmpeg on PATH is resolvable, the codec and transcode tests run: 232 tests, 232 pass, 0 skips. Without a resolvable ffmpeg, those 11 tests skip and the suite reports 222 tests (211 pass, 11 skips).
 
 The benchmark figures in [TECHNICAL_SPECIFICATIONS.md](TECHNICAL_SPECIFICATIONS.md) and [WHITEPAPER.md](WHITEPAPER.md) are fixture measurements, not part of the automated suite. Reproduce them with:
 

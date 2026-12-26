@@ -1,0 +1,25 @@
+/* Self-hosted web fonts.
+ *
+ * These replace the fonts.googleapis.com stylesheet that every page used to load.
+ * Serving them from this origin keeps the visitor's IP off Google, makes the site
+ * work in an air-gapped/offline reader, and makes the privacy policy's claim that
+ * there are no third-party requests true.
+ *
+ * Both files are the Google Fonts latin subset (SIL Open Font License 1.1).
+ */
+
+@font-face {
+  font-family: "Space Grotesk";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("SpaceGrotesk-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("JetBrainsMono-latin.woff2") format("woff2");
+}

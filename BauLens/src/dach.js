@@ -1,5 +1,5 @@
 /**
- * BauLens DACH Foundation Module
+ * BauVisier DACH Foundation Module
  * Country definitions, regional authorities, measurement frameworks and postal code resolution
  * for Germany (DE), Austria (AT), and Switzerland (CH).
  */

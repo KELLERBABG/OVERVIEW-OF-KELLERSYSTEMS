@@ -2,7 +2,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { segmentSentences, extractText, detectFormat } from "../src/textio.js";
+import { segmentSentences, extractText, detectFormat, normalizeText } from "../src/textio.js";
 
 test("Abkuerzungen erzeugen keine Satzgrenze", () => {
   const text = "Die Frist betraegt z.B. drei Monate. Sie beginnt am 1.3. zu laufen.";
@@ -66,3 +66,31 @@ test("Juristische Zitate (S., lit., Art., i.V.m.) werden nicht fälschlich gespl
   assert.match(texts[0], /lit\. f DSGVO/);
 });
 
+
+test("Firmenbestandteile (GmbH & Co. KG) beenden keinen Satz", () => {
+  const text = "Die Müller GmbH & Co. KG haftet nicht für mittelbare Schäden. Etwas anderes gilt nur bei Vorsatz.";
+  const texts = segmentSentences(text).map((x) => x.text);
+  assert.equal(texts.length, 2, `erwartet 2 Sätze, erhalten ${texts.length}: ${JSON.stringify(texts)}`);
+  assert.match(texts[0], /Co\. KG haftet nicht/);
+});
+
+test("Chapeau + Aufzählung bleibt eine rechtliche Aussage", () => {
+  const text = "Die Haftung ist ausgeschlossen für:\na) grobe Fahrlässigkeit;\nb) Körperschäden.";
+  const texts = segmentSentences(text).map((x) => x.text);
+  assert.equal(texts.length, 1, `erwartet 1 Segment, erhalten ${texts.length}: ${JSON.stringify(texts)}`);
+  assert.match(texts[0], /ausgeschlossen für:/);
+  assert.match(texts[0], /Körperschäden/);
+});
+
+test("Komposita werden nur bei bekannten Nomen zusammengeführt", () => {
+  assert.equal(normalizeText("Die Vertrags strafe beträgt 5.000 EUR."), "Die Vertragsstrafe beträgt 5.000 EUR.");
+  // ordinary prose must never be glued together
+  assert.equal(normalizeText("Änderungen dieses Vertrags bedürfen der Schriftform."), "Änderungen dieses Vertrags bedürfen der Schriftform.");
+  assert.equal(normalizeText("Die Daten verarbeitet der Anbieter."), "Die Daten verarbeitet der Anbieter.");
+});
+
+test("Alphanumerische Kennungen und Jahreszitate bleiben unverändert", () => {
+  assert.equal(normalizeText("Zertifiziert nach ISO27001a und B2B1a."), "Zertifiziert nach ISO27001a und B2B1a.");
+  assert.equal(normalizeText("Beschluss [2024] des Gerichts."), "Beschluss [2024] des Gerichts.");
+  assert.equal(normalizeText("Gilt[1] für alle Verträge."), "Gilt für alle Verträge.");
+});

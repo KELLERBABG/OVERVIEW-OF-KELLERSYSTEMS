@@ -8,3 +8,18 @@ test
 *.tgz
 *.log
 tmp
+
+# Never ship secrets or internal material into the build context
+.env
+.env.*
+.secrets
+DEV
+docs
+data
+outreach
+_ci_log
+_ci_log.zip
+
+# Benchmark corpora (large, and not part of the runtime). Note: vertraege/ is
+# the public SEO page set and IS served, so only benchmark/ is excluded here.
+benchmark

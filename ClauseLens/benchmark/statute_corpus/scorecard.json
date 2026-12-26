@@ -1,0 +1,1298 @@
+{
+  "generatedBy": "benchmark/statute_corpus/runner.mjs",
+  "corpusHash": "acf5e01d68adc0dc93fa339114122036636869407d07724489b47dc4717365a1",
+  "protocolHash": "bea410fb2c6453f678c823f7d6a8f8f7a9640e557145331802d9d267ab7b3340",
+  "documents": [
+    "doc-01.json",
+    "doc-02.json",
+    "doc-03.json",
+    "doc-04.json",
+    "doc-05.json",
+    "doc-06.json",
+    "doc-07.json",
+    "doc-08.json"
+  ],
+  "perFamily": [
+    {
+      "family": "agency_goodwill_waiver",
+      "traps": 2,
+      "exact": 2,
+      "any": 2,
+      "controls": 2,
+      "fp": 0
+    },
+    {
+      "family": "auto_renewal",
+      "traps": 4,
+      "exact": 4,
+      "any": 4,
+      "controls": 4,
+      "fp": 0
+    },
+    {
+      "family": "burden_of_proof",
+      "traps": 4,
+      "exact": 4,
+      "any": 4,
+      "controls": 4,
+      "fp": 0
+    },
+    {
+      "family": "data_grant",
+      "traps": 4,
+      "exact": 4,
+      "any": 4,
+      "controls": 4,
+      "fp": 0
+    },
+    {
+      "family": "data_processing_deficit",
+      "traps": 2,
+      "exact": 2,
+      "any": 2,
+      "controls": 2,
+      "fp": 0
+    },
+    {
+      "family": "deemed_acceptance",
+      "traps": 4,
+      "exact": 4,
+      "any": 4,
+      "controls": 4,
+      "fp": 0
+    },
+    {
+      "family": "entire_agreement",
+      "traps": 4,
+      "exact": 4,
+      "any": 4,
+      "controls": 4,
+      "fp": 0
+    },
+    {
+      "family": "excessive_payment_term",
+      "traps": 6,
+      "exact": 6,
+      "any": 6,
+      "controls": 6,
+      "fp": 0
+    },
+    {
+      "family": "international_data_processing",
+      "traps": 2,
+      "exact": 2,
+      "any": 2,
+      "controls": 2,
+      "fp": 0
+    },
+    {
+      "family": "liability",
+      "traps": 4,
+      "exact": 4,
+      "any": 4,
+      "controls": 4,
+      "fp": 0
+    },
+    {
+      "family": "marketing_reference",
+      "traps": 4,
+      "exact": 4,
+      "any": 4,
+      "controls": 4,
+      "fp": 0
+    },
+    {
+      "family": "notice_period",
+      "traps": 4,
+      "exact": 4,
+      "any": 4,
+      "controls": 4,
+      "fp": 0
+    },
+    {
+      "family": "penalty",
+      "traps": 6,
+      "exact": 6,
+      "any": 6,
+      "controls": 6,
+      "fp": 0
+    },
+    {
+      "family": "price_escalation",
+      "traps": 2,
+      "exact": 2,
+      "any": 2,
+      "controls": 2,
+      "fp": 0
+    },
+    {
+      "family": "setoff_restriction",
+      "traps": 8,
+      "exact": 8,
+      "any": 8,
+      "controls": 8,
+      "fp": 0
+    },
+    {
+      "family": "statute_of_limitations",
+      "traps": 4,
+      "exact": 4,
+      "any": 4,
+      "controls": 4,
+      "fp": 0
+    },
+    {
+      "family": "subcontractor_uncontrolled",
+      "traps": 2,
+      "exact": 2,
+      "any": 2,
+      "controls": 2,
+      "fp": 0
+    },
+    {
+      "family": "unilateral_change",
+      "traps": 4,
+      "exact": 4,
+      "any": 4,
+      "controls": 4,
+      "fp": 0
+    },
+    {
+      "family": "warranty_exclusion",
+      "traps": 6,
+      "exact": 6,
+      "any": 6,
+      "controls": 6,
+      "fp": 0
+    },
+    {
+      "family": "written_form_trap",
+      "traps": 4,
+      "exact": 4,
+      "any": 4,
+      "controls": 4,
+      "fp": 0
+    }
+  ],
+  "perDoc": [
+    {
+      "id": "stat-01",
+      "title": "Stromliefervertrag für Haushaltskunden",
+      "domain": "Energie / Verbrauchervertrag",
+      "clauses": 20,
+      "traps": 10,
+      "exact": 10,
+      "any": 10,
+      "controls": 10,
+      "fp": 0,
+      "duplicates": 0,
+      "pairs": 1
+    },
+    {
+      "id": "stat-02",
+      "title": "Handelsvertretervertrag für Vertriebsgebiete",
+      "domain": "Handelsvertretung / B2B",
+      "clauses": 20,
+      "traps": 10,
+      "exact": 10,
+      "any": 10,
+      "controls": 10,
+      "fp": 0,
+      "duplicates": 0,
+      "pairs": 1
+    },
+    {
+      "id": "stat-03",
+      "title": "Cloud-Dienstleistungsvertrag mit Auftragsverarbeitung",
+      "domain": "IT / Auftragsverarbeitung / B2B",
+      "clauses": 20,
+      "traps": 10,
+      "exact": 10,
+      "any": 10,
+      "controls": 10,
+      "fp": 0,
+      "duplicates": 0,
+      "pairs": 0
+    },
+    {
+      "id": "stat-04",
+      "title": "Bauvertrag über Umbaumaßnahmen im Einfamilienhaus",
+      "domain": "Bau / Verbrauchervertrag",
+      "clauses": 20,
+      "traps": 10,
+      "exact": 10,
+      "any": 10,
+      "controls": 10,
+      "fp": 0,
+      "duplicates": 0,
+      "pairs": 3
+    },
+    {
+      "id": "stat-05",
+      "title": "Mobilfunk- und Internetvertrag für Privatkunden",
+      "domain": "Telekommunikation / Verbrauchervertrag",
+      "clauses": 20,
+      "traps": 10,
+      "exact": 10,
+      "any": 10,
+      "controls": 10,
+      "fp": 0,
+      "duplicates": 0,
+      "pairs": 3
+    },
+    {
+      "id": "stat-06",
+      "title": "Hausratversicherung für Privatkunden",
+      "domain": "Versicherung / Verbrauchervertrag",
+      "clauses": 20,
+      "traps": 10,
+      "exact": 10,
+      "any": 10,
+      "controls": 10,
+      "fp": 0,
+      "duplicates": 0,
+      "pairs": 1
+    },
+    {
+      "id": "stat-07",
+      "title": "Logistikrahmenvertrag über Lagerung und Distribution",
+      "domain": "Logistik / B2B",
+      "clauses": 20,
+      "traps": 10,
+      "exact": 10,
+      "any": 10,
+      "controls": 10,
+      "fp": 0,
+      "duplicates": 0,
+      "pairs": 3
+    },
+    {
+      "id": "stat-08",
+      "title": "Reise-Abo und Bonusprogramm für Privatkunden",
+      "domain": "Reise / Abonnement / Verbrauchervertrag",
+      "clauses": 20,
+      "traps": 10,
+      "exact": 10,
+      "any": 10,
+      "controls": 10,
+      "fp": 0,
+      "duplicates": 0,
+      "pairs": 1
+    }
+  ],
+  "totals": {
+    "traps": 80,
+    "exact": 80,
+    "any": 80,
+    "controls": 80,
+    "fp": 0,
+    "duplicates": 0,
+    "pairs": 13
+  },
+  "misses": [],
+  "falsePositives": [],
+  "duplicates": [],
+  "pairs": [
+    {
+      "doc": "stat-01",
+      "clause": "d01-warranty-t2",
+      "role": "trap",
+      "types": [
+        "liability",
+        "warranty_exclusion"
+      ]
+    },
+    {
+      "doc": "stat-02",
+      "clause": "d02-limitation-t2",
+      "role": "trap",
+      "types": [
+        "statute_of_limitations",
+        "service_credit_forfeiture"
+      ]
+    },
+    {
+      "doc": "stat-04",
+      "clause": "d04-warranty-t2",
+      "role": "trap",
+      "types": [
+        "liability",
+        "warranty_exclusion"
+      ]
+    },
+    {
+      "doc": "stat-04",
+      "clause": "d04-deemed-t1",
+      "role": "trap",
+      "types": [
+        "deemed_acceptance",
+        "unilateral_change"
+      ]
+    },
+    {
+      "doc": "stat-04",
+      "clause": "d04-form-t1",
+      "role": "trap",
+      "types": [
+        "written_form_trap",
+        "entire_agreement"
+      ]
+    },
+    {
+      "doc": "stat-05",
+      "clause": "d05-renewal-t1",
+      "role": "trap",
+      "types": [
+        "auto_renewal",
+        "notice_period"
+      ]
+    },
+    {
+      "doc": "stat-05",
+      "clause": "d05-change-t1",
+      "role": "trap",
+      "types": [
+        "unilateral_change",
+        "unilateral_convenience_termination"
+      ]
+    },
+    {
+      "doc": "stat-05",
+      "clause": "d05-change-t2",
+      "role": "trap",
+      "types": [
+        "asymmetric_termination",
+        "price_escalation",
+        "unilateral_change"
+      ]
+    },
+    {
+      "doc": "stat-06",
+      "clause": "d06-limitation-t2",
+      "role": "trap",
+      "types": [
+        "statute_of_limitations",
+        "service_credit_forfeiture"
+      ]
+    },
+    {
+      "doc": "stat-07",
+      "clause": "d07-warranty-t2",
+      "role": "trap",
+      "types": [
+        "liability",
+        "warranty_exclusion"
+      ]
+    },
+    {
+      "doc": "stat-07",
+      "clause": "d07-change-t1",
+      "role": "trap",
+      "types": [
+        "unilateral_change",
+        "unilateral_convenience_termination"
+      ]
+    },
+    {
+      "doc": "stat-07",
+      "clause": "d07-change-t2",
+      "role": "trap",
+      "types": [
+        "asymmetric_termination",
+        "price_escalation",
+        "unilateral_change"
+      ]
+    },
+    {
+      "doc": "stat-08",
+      "clause": "d08-renewal-t1",
+      "role": "trap",
+      "types": [
+        "auto_renewal",
+        "notice_period"
+      ]
+    }
+  ],
+  "normAgreement": [
+    {
+      "doc": "stat-01",
+      "id": "d01-setoff-t1",
+      "family": "setoff_restriction",
+      "expectedType": "setoff_restriction",
+      "labelNorm": "§ 309 Nr. 3 BGB",
+      "findingCitations": [
+        "§ 309 Nr. 3 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-01",
+      "id": "d01-setoff-t2",
+      "family": "setoff_restriction",
+      "expectedType": "setoff_restriction",
+      "labelNorm": "§ 309 Nr. 3 BGB",
+      "findingCitations": [
+        "§ 309 Nr. 3 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-01",
+      "id": "d01-penalty-t1",
+      "family": "penalty",
+      "expectedType": "penalty",
+      "labelNorm": "§ 309 Nr. 6 BGB",
+      "findingCitations": [
+        "§ 309 Nr. 6 BGB, § 309 Nr. 5 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-01",
+      "id": "d01-penalty-t2",
+      "family": "penalty",
+      "expectedType": "penalty",
+      "labelNorm": "§ 309 Nr. 6 BGB",
+      "findingCitations": [
+        "§ 309 Nr. 6 BGB, § 309 Nr. 5 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-01",
+      "id": "d01-liability-t1",
+      "family": "liability",
+      "expectedType": "liability",
+      "labelNorm": "§ 309 Nr. 7 lit. a BGB",
+      "findingCitations": [
+        "§ 309 Nr. 7 lit. a BGB, § 309 Nr. 7 lit. b BGB, § 307 Abs. 2 Nr. 2 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-01",
+      "id": "d01-liability-t2",
+      "family": "liability",
+      "expectedType": "liability",
+      "labelNorm": "§ 309 Nr. 7 lit. b BGB",
+      "findingCitations": [
+        "§ 309 Nr. 7 lit. a BGB, § 309 Nr. 7 lit. b BGB, § 307 Abs. 2 Nr. 2 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-01",
+      "id": "d01-warranty-t1",
+      "family": "warranty_exclusion",
+      "expectedType": "warranty_exclusion",
+      "labelNorm": "§ 309 Nr. 8 lit. b aa BGB",
+      "findingCitations": [
+        "§ 309 Nr. 8 lit. b aa BGB, § 309 Nr. 8 lit. b bb BGB, § 307 Abs. 1 S. 1 BGB, § 307 Abs. 2 Nr. 1 BGB, § 536d BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-01",
+      "id": "d01-warranty-t2",
+      "family": "warranty_exclusion",
+      "expectedType": "warranty_exclusion",
+      "labelNorm": "§ 309 Nr. 8 lit. b bb BGB",
+      "findingCitations": [
+        "§ 309 Nr. 8 lit. b aa BGB, § 309 Nr. 8 lit. b bb BGB, § 307 Abs. 1 S. 1 BGB, § 307 Abs. 2 Nr. 1 BGB, § 536d BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-01",
+      "id": "d01-payment-t1",
+      "family": "excessive_payment_term",
+      "expectedType": "excessive_payment_term",
+      "labelNorm": "§ 308 Nr. 1a BGB",
+      "findingCitations": [
+        "§ 308 Nr. 1a BGB, § 308 Nr. 1b BGB, § 271a Abs. 1 BGB, § 271a Abs. 2 BGB, § 271a Abs. 3 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-01",
+      "id": "d01-payment-t2",
+      "family": "excessive_payment_term",
+      "expectedType": "excessive_payment_term",
+      "labelNorm": "§ 308 Nr. 1b BGB",
+      "findingCitations": [
+        "§ 308 Nr. 1a BGB, § 308 Nr. 1b BGB, § 271a Abs. 1 BGB, § 271a Abs. 2 BGB, § 271a Abs. 3 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-02",
+      "id": "d02-goodwill-t1",
+      "family": "agency_goodwill_waiver",
+      "expectedType": "agency_goodwill_waiver",
+      "labelNorm": "§ 89b Abs. 4 S. 1 HGB",
+      "findingCitations": [
+        "§ 89b Abs. 4 S. 1 HGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-02",
+      "id": "d02-goodwill-t2",
+      "family": "agency_goodwill_waiver",
+      "expectedType": "agency_goodwill_waiver",
+      "labelNorm": "§ 89b Abs. 4 S. 1 HGB",
+      "findingCitations": [
+        "§ 89b Abs. 4 S. 1 HGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-02",
+      "id": "d02-integration-t1",
+      "family": "entire_agreement",
+      "expectedType": "entire_agreement",
+      "labelNorm": "§ 305b BGB",
+      "findingCitations": [
+        "§ 305b BGB, § 307 Abs. 1 BGB, § 309 Nr. 12 lit. b BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-02",
+      "id": "d02-integration-t2",
+      "family": "entire_agreement",
+      "expectedType": "entire_agreement",
+      "labelNorm": "§ 305b BGB",
+      "findingCitations": [
+        "§ 305b BGB, § 307 Abs. 1 BGB, § 309 Nr. 12 lit. b BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-02",
+      "id": "d02-limitation-t1",
+      "family": "statute_of_limitations",
+      "expectedType": "statute_of_limitations",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "findingCitations": [
+        "§ 309 Nr. 8 lit. b ff BGB, § 202 Abs. 1 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-02",
+      "id": "d02-limitation-t2",
+      "family": "statute_of_limitations",
+      "expectedType": "statute_of_limitations",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "findingCitations": [
+        "§ 309 Nr. 8 lit. b ff BGB, § 202 Abs. 1 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-02",
+      "id": "d02-setoff-t1",
+      "family": "setoff_restriction",
+      "expectedType": "setoff_restriction",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "findingCitations": [
+        "§ 309 Nr. 3 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-02",
+      "id": "d02-setoff-t2",
+      "family": "setoff_restriction",
+      "expectedType": "setoff_restriction",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "findingCitations": [
+        "§ 309 Nr. 3 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-02",
+      "id": "d02-payment-t1",
+      "family": "excessive_payment_term",
+      "expectedType": "excessive_payment_term",
+      "labelNorm": "§ 271a Abs. 1 BGB",
+      "findingCitations": [
+        "§ 308 Nr. 1a BGB, § 308 Nr. 1b BGB, § 271a Abs. 1 BGB, § 271a Abs. 2 BGB, § 271a Abs. 3 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-02",
+      "id": "d02-payment-t2",
+      "family": "excessive_payment_term",
+      "expectedType": "excessive_payment_term",
+      "labelNorm": "§ 271a Abs. 1 BGB",
+      "findingCitations": [
+        "§ 308 Nr. 1a BGB, § 308 Nr. 1b BGB, § 271a Abs. 1 BGB, § 271a Abs. 2 BGB, § 271a Abs. 3 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-03",
+      "id": "d03-subprocessor-t1",
+      "family": "subcontractor_uncontrolled",
+      "expectedType": "subcontractor_uncontrolled",
+      "labelNorm": "Art. 28 Abs. 2 DSGVO",
+      "findingCitations": [
+        "§ 307 Abs. 1 BGB, Art. 28 Abs. 2 DSGVO"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-03",
+      "id": "d03-subprocessor-t2",
+      "family": "subcontractor_uncontrolled",
+      "expectedType": "subcontractor_uncontrolled",
+      "labelNorm": "Art. 28 Abs. 2 DSGVO",
+      "findingCitations": [
+        "§ 307 Abs. 1 BGB, Art. 28 Abs. 2 DSGVO"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-03",
+      "id": "d03-transfer-t1",
+      "family": "international_data_processing",
+      "expectedType": "international_data_processing",
+      "labelNorm": "Art. 44 DSGVO",
+      "findingCitations": [
+        "Art. 44 DSGVO, Art. 46 DSGVO, Art. 28 Abs. 3 DSGVO, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-03",
+      "id": "d03-transfer-t2",
+      "family": "international_data_processing",
+      "expectedType": "international_data_processing",
+      "labelNorm": "Art. 44 DSGVO",
+      "findingCitations": [
+        "Art. 44 DSGVO, Art. 46 DSGVO, Art. 28 Abs. 3 DSGVO, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-03",
+      "id": "d03-dpa-t1",
+      "family": "data_processing_deficit",
+      "expectedType": "data_processing_deficit",
+      "labelNorm": "Art. 28 Abs. 3 lit. a DSGVO",
+      "findingCitations": [
+        "Art. 28 Abs. 2 DSGVO, Art. 28 Abs. 3 lit. a DSGVO, Art. 28 Abs. 3 lit. g DSGVO, Art. 44 DSGVO, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-03",
+      "id": "d03-dpa-t2",
+      "family": "data_processing_deficit",
+      "expectedType": "data_processing_deficit",
+      "labelNorm": "Art. 28 Abs. 3 lit. g DSGVO",
+      "findingCitations": [
+        "Art. 28 Abs. 2 DSGVO, Art. 28 Abs. 3 lit. a DSGVO, Art. 28 Abs. 3 lit. g DSGVO, Art. 44 DSGVO, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-03",
+      "id": "d03-datagrant-t1",
+      "family": "data_grant",
+      "expectedType": "data_grant",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "findingCitations": [
+        "§ 307 Abs. 1 S. 1 BGB, § 307 Abs. 2 Nr. 1 BGB, § 31 Abs. 5 UrhG"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-03",
+      "id": "d03-datagrant-t2",
+      "family": "data_grant",
+      "expectedType": "data_grant",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "findingCitations": [
+        "§ 307 Abs. 1 S. 1 BGB, § 307 Abs. 2 Nr. 1 BGB, § 31 Abs. 5 UrhG"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-03",
+      "id": "d03-marketing-t1",
+      "family": "marketing_reference",
+      "expectedType": "marketing_reference",
+      "labelNorm": "Art. 6 Abs. 1 lit. a DSGVO",
+      "findingCitations": [
+        "§ 307 Abs. 1, Abs. 2 Nr. 1 BGB, Art. 6 Abs. 1 lit. a DSGVO"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-03",
+      "id": "d03-marketing-t2",
+      "family": "marketing_reference",
+      "expectedType": "marketing_reference",
+      "labelNorm": "Art. 6 Abs. 1 lit. a DSGVO",
+      "findingCitations": [
+        "§ 307 Abs. 1, Abs. 2 Nr. 1 BGB, Art. 6 Abs. 1 lit. a DSGVO"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-04",
+      "id": "d04-warranty-t1",
+      "family": "warranty_exclusion",
+      "expectedType": "warranty_exclusion",
+      "labelNorm": "§ 309 Nr. 8 lit. b aa BGB",
+      "findingCitations": [
+        "§ 309 Nr. 8 lit. b aa BGB, § 309 Nr. 8 lit. b bb BGB, § 307 Abs. 1 S. 1 BGB, § 307 Abs. 2 Nr. 1 BGB, § 536d BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-04",
+      "id": "d04-warranty-t2",
+      "family": "warranty_exclusion",
+      "expectedType": "warranty_exclusion",
+      "labelNorm": "§ 309 Nr. 8 lit. b bb BGB",
+      "findingCitations": [
+        "§ 309 Nr. 8 lit. b aa BGB, § 309 Nr. 8 lit. b bb BGB, § 307 Abs. 1 S. 1 BGB, § 307 Abs. 2 Nr. 1 BGB, § 536d BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-04",
+      "id": "d04-penalty-t1",
+      "family": "penalty",
+      "expectedType": "penalty",
+      "labelNorm": "§ 309 Nr. 6 BGB",
+      "findingCitations": [
+        "§ 309 Nr. 6 BGB, § 309 Nr. 5 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-04",
+      "id": "d04-penalty-t2",
+      "family": "penalty",
+      "expectedType": "penalty",
+      "labelNorm": "§ 309 Nr. 6 BGB",
+      "findingCitations": [
+        "§ 309 Nr. 6 BGB, § 309 Nr. 5 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-04",
+      "id": "d04-burden-t1",
+      "family": "burden_of_proof",
+      "expectedType": "burden_of_proof",
+      "labelNorm": "§ 309 Nr. 12 lit. a BGB",
+      "findingCitations": [
+        "§ 309 Nr. 12 lit. a BGB, § 309 Nr. 12 lit. b BGB, § 307 Abs. 2 Nr. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-04",
+      "id": "d04-burden-t2",
+      "family": "burden_of_proof",
+      "expectedType": "burden_of_proof",
+      "labelNorm": "§ 309 Nr. 12 lit. b BGB",
+      "findingCitations": [
+        "§ 309 Nr. 12 lit. a BGB, § 309 Nr. 12 lit. b BGB, § 307 Abs. 2 Nr. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-04",
+      "id": "d04-deemed-t1",
+      "family": "deemed_acceptance",
+      "expectedType": "deemed_acceptance",
+      "labelNorm": "§ 308 Nr. 5 BGB",
+      "findingCitations": [
+        "§ 308 Nr. 5 BGB, § 640 Abs. 2 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-04",
+      "id": "d04-deemed-t2",
+      "family": "deemed_acceptance",
+      "expectedType": "deemed_acceptance",
+      "labelNorm": "§ 308 Nr. 5 BGB",
+      "findingCitations": [
+        "§ 308 Nr. 5 BGB, § 640 Abs. 2 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-04",
+      "id": "d04-form-t1",
+      "family": "written_form_trap",
+      "expectedType": "written_form_trap",
+      "labelNorm": "§ 309 Nr. 13 lit. b BGB",
+      "findingCitations": [
+        "§ 309 Nr. 13 lit. b BGB, § 309 Nr. 13 lit. c BGB, § 305b BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-04",
+      "id": "d04-form-t2",
+      "family": "written_form_trap",
+      "expectedType": "written_form_trap",
+      "labelNorm": "§ 309 Nr. 13 lit. b BGB",
+      "findingCitations": [
+        "§ 309 Nr. 13 lit. b BGB, § 309 Nr. 13 lit. c BGB, § 305b BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-05",
+      "id": "d05-renewal-t1",
+      "family": "auto_renewal",
+      "expectedType": "auto_renewal",
+      "labelNorm": "§ 309 Nr. 9 lit. b BGB",
+      "findingCitations": [
+        "§ 309 Nr. 9 lit. b BGB, § 307 Abs. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-05",
+      "id": "d05-renewal-t2",
+      "family": "auto_renewal",
+      "expectedType": "auto_renewal",
+      "labelNorm": "§ 309 Nr. 9 lit. b BGB",
+      "findingCitations": [
+        "§ 309 Nr. 9 lit. b BGB, § 307 Abs. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-05",
+      "id": "d05-notice-t1",
+      "family": "notice_period",
+      "expectedType": "notice_period",
+      "labelNorm": "§ 309 Nr. 9 lit. c BGB",
+      "findingCitations": [
+        "§ 309 Nr. 9 lit. c BGB, § 307 Abs. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-05",
+      "id": "d05-notice-t2",
+      "family": "notice_period",
+      "expectedType": "notice_period",
+      "labelNorm": "§ 309 Nr. 9 lit. c BGB",
+      "findingCitations": [
+        "§ 309 Nr. 9 lit. c BGB, § 307 Abs. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-05",
+      "id": "d05-change-t1",
+      "family": "unilateral_change",
+      "expectedType": "unilateral_change",
+      "labelNorm": "§ 308 Nr. 4 BGB",
+      "findingCitations": [
+        "§ 308 Nr. 4 BGB, § 308 Nr. 5 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-05",
+      "id": "d05-change-t2",
+      "family": "unilateral_change",
+      "expectedType": "unilateral_change",
+      "labelNorm": "§ 308 Nr. 4 BGB",
+      "findingCitations": [
+        "§ 308 Nr. 4 BGB, § 308 Nr. 5 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-05",
+      "id": "d05-price-t1",
+      "family": "price_escalation",
+      "expectedType": "price_escalation",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "findingCitations": [
+        "§ 309 Nr. 1 BGB, § 307 Abs. 1 S. 1 BGB, § 307 Abs. 1 S. 2 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-05",
+      "id": "d05-price-t2",
+      "family": "price_escalation",
+      "expectedType": "price_escalation",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "findingCitations": [
+        "§ 309 Nr. 1 BGB, § 307 Abs. 1 S. 1 BGB, § 307 Abs. 1 S. 2 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-05",
+      "id": "d05-form-t1",
+      "family": "written_form_trap",
+      "expectedType": "written_form_trap",
+      "labelNorm": "§ 309 Nr. 13 lit. b BGB",
+      "findingCitations": [
+        "§ 309 Nr. 13 lit. b BGB, § 309 Nr. 13 lit. c BGB, § 305b BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-05",
+      "id": "d05-form-t2",
+      "family": "written_form_trap",
+      "expectedType": "written_form_trap",
+      "labelNorm": "§ 309 Nr. 13 lit. b BGB",
+      "findingCitations": [
+        "§ 309 Nr. 13 lit. b BGB, § 309 Nr. 13 lit. c BGB, § 305b BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-06",
+      "id": "d06-liability-t1",
+      "family": "liability",
+      "expectedType": "liability",
+      "labelNorm": "§ 309 Nr. 7 lit. a BGB",
+      "findingCitations": [
+        "§ 309 Nr. 7 lit. a BGB, § 309 Nr. 7 lit. b BGB, § 307 Abs. 2 Nr. 2 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-06",
+      "id": "d06-liability-t2",
+      "family": "liability",
+      "expectedType": "liability",
+      "labelNorm": "§ 309 Nr. 7 lit. b BGB",
+      "findingCitations": [
+        "§ 309 Nr. 7 lit. a BGB, § 309 Nr. 7 lit. b BGB, § 307 Abs. 2 Nr. 2 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-06",
+      "id": "d06-burden-t1",
+      "family": "burden_of_proof",
+      "expectedType": "burden_of_proof",
+      "labelNorm": "§ 309 Nr. 12 lit. a BGB",
+      "findingCitations": [
+        "§ 309 Nr. 12 lit. a BGB, § 309 Nr. 12 lit. b BGB, § 307 Abs. 2 Nr. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-06",
+      "id": "d06-burden-t2",
+      "family": "burden_of_proof",
+      "expectedType": "burden_of_proof",
+      "labelNorm": "§ 309 Nr. 12 lit. b BGB",
+      "findingCitations": [
+        "§ 309 Nr. 12 lit. a BGB, § 309 Nr. 12 lit. b BGB, § 307 Abs. 2 Nr. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-06",
+      "id": "d06-limitation-t1",
+      "family": "statute_of_limitations",
+      "expectedType": "statute_of_limitations",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "findingCitations": [
+        "§ 309 Nr. 8 lit. b ff BGB, § 202 Abs. 1 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-06",
+      "id": "d06-limitation-t2",
+      "family": "statute_of_limitations",
+      "expectedType": "statute_of_limitations",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "findingCitations": [
+        "§ 309 Nr. 8 lit. b ff BGB, § 202 Abs. 1 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-06",
+      "id": "d06-deemed-t1",
+      "family": "deemed_acceptance",
+      "expectedType": "deemed_acceptance",
+      "labelNorm": "§ 308 Nr. 5 BGB",
+      "findingCitations": [
+        "§ 308 Nr. 5 BGB, § 640 Abs. 2 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-06",
+      "id": "d06-deemed-t2",
+      "family": "deemed_acceptance",
+      "expectedType": "deemed_acceptance",
+      "labelNorm": "§ 308 Nr. 5 BGB",
+      "findingCitations": [
+        "§ 308 Nr. 5 BGB, § 640 Abs. 2 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-06",
+      "id": "d06-setoff-t1",
+      "family": "setoff_restriction",
+      "expectedType": "setoff_restriction",
+      "labelNorm": "§ 309 Nr. 3 BGB",
+      "findingCitations": [
+        "§ 309 Nr. 3 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-06",
+      "id": "d06-setoff-t2",
+      "family": "setoff_restriction",
+      "expectedType": "setoff_restriction",
+      "labelNorm": "§ 309 Nr. 3 BGB",
+      "findingCitations": [
+        "§ 309 Nr. 3 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-07",
+      "id": "d07-setoff-t1",
+      "family": "setoff_restriction",
+      "expectedType": "setoff_restriction",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "findingCitations": [
+        "§ 309 Nr. 3 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-07",
+      "id": "d07-setoff-t2",
+      "family": "setoff_restriction",
+      "expectedType": "setoff_restriction",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "findingCitations": [
+        "§ 309 Nr. 3 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-07",
+      "id": "d07-payment-t1",
+      "family": "excessive_payment_term",
+      "expectedType": "excessive_payment_term",
+      "labelNorm": "§ 271a Abs. 1 BGB",
+      "findingCitations": [
+        "§ 308 Nr. 1a BGB, § 308 Nr. 1b BGB, § 271a Abs. 1 BGB, § 271a Abs. 2 BGB, § 271a Abs. 3 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-07",
+      "id": "d07-payment-t2",
+      "family": "excessive_payment_term",
+      "expectedType": "excessive_payment_term",
+      "labelNorm": "§ 271a Abs. 1 BGB",
+      "findingCitations": [
+        "§ 308 Nr. 1a BGB, § 308 Nr. 1b BGB, § 271a Abs. 1 BGB, § 271a Abs. 2 BGB, § 271a Abs. 3 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-07",
+      "id": "d07-warranty-t1",
+      "family": "warranty_exclusion",
+      "expectedType": "warranty_exclusion",
+      "labelNorm": "§ 307 Abs. 2 Nr. 1 BGB",
+      "findingCitations": [
+        "§ 309 Nr. 8 lit. b aa BGB, § 309 Nr. 8 lit. b bb BGB, § 307 Abs. 1 S. 1 BGB, § 307 Abs. 2 Nr. 1 BGB, § 536d BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-07",
+      "id": "d07-warranty-t2",
+      "family": "warranty_exclusion",
+      "expectedType": "warranty_exclusion",
+      "labelNorm": "§ 307 Abs. 2 Nr. 1 BGB",
+      "findingCitations": [
+        "§ 309 Nr. 8 lit. b aa BGB, § 309 Nr. 8 lit. b bb BGB, § 307 Abs. 1 S. 1 BGB, § 307 Abs. 2 Nr. 1 BGB, § 536d BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-07",
+      "id": "d07-penalty-t1",
+      "family": "penalty",
+      "expectedType": "penalty",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "findingCitations": [
+        "§ 309 Nr. 6 BGB, § 309 Nr. 5 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-07",
+      "id": "d07-penalty-t2",
+      "family": "penalty",
+      "expectedType": "penalty",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "findingCitations": [
+        "§ 309 Nr. 6 BGB, § 309 Nr. 5 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-07",
+      "id": "d07-change-t1",
+      "family": "unilateral_change",
+      "expectedType": "unilateral_change",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "findingCitations": [
+        "§ 308 Nr. 4 BGB, § 308 Nr. 5 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-07",
+      "id": "d07-change-t2",
+      "family": "unilateral_change",
+      "expectedType": "unilateral_change",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "findingCitations": [
+        "§ 308 Nr. 4 BGB, § 308 Nr. 5 BGB, § 307 Abs. 1 S. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-08",
+      "id": "d08-renewal-t1",
+      "family": "auto_renewal",
+      "expectedType": "auto_renewal",
+      "labelNorm": "§ 309 Nr. 9 lit. b BGB",
+      "findingCitations": [
+        "§ 309 Nr. 9 lit. b BGB, § 307 Abs. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-08",
+      "id": "d08-renewal-t2",
+      "family": "auto_renewal",
+      "expectedType": "auto_renewal",
+      "labelNorm": "§ 309 Nr. 9 lit. b BGB",
+      "findingCitations": [
+        "§ 309 Nr. 9 lit. b BGB, § 307 Abs. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-08",
+      "id": "d08-notice-t1",
+      "family": "notice_period",
+      "expectedType": "notice_period",
+      "labelNorm": "§ 309 Nr. 9 lit. c BGB",
+      "findingCitations": [
+        "§ 309 Nr. 9 lit. c BGB, § 307 Abs. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-08",
+      "id": "d08-notice-t2",
+      "family": "notice_period",
+      "expectedType": "notice_period",
+      "labelNorm": "§ 309 Nr. 9 lit. c BGB",
+      "findingCitations": [
+        "§ 309 Nr. 9 lit. c BGB, § 307 Abs. 1 BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-08",
+      "id": "d08-integration-t1",
+      "family": "entire_agreement",
+      "expectedType": "entire_agreement",
+      "labelNorm": "§ 305b BGB",
+      "findingCitations": [
+        "§ 305b BGB, § 307 Abs. 1 BGB, § 309 Nr. 12 lit. b BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-08",
+      "id": "d08-integration-t2",
+      "family": "entire_agreement",
+      "expectedType": "entire_agreement",
+      "labelNorm": "§ 305b BGB",
+      "findingCitations": [
+        "§ 305b BGB, § 307 Abs. 1 BGB, § 309 Nr. 12 lit. b BGB"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-08",
+      "id": "d08-datagrant-t1",
+      "family": "data_grant",
+      "expectedType": "data_grant",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "findingCitations": [
+        "§ 307 Abs. 1 S. 1 BGB, § 307 Abs. 2 Nr. 1 BGB, § 31 Abs. 5 UrhG"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-08",
+      "id": "d08-datagrant-t2",
+      "family": "data_grant",
+      "expectedType": "data_grant",
+      "labelNorm": "§ 307 Abs. 1 S. 1 BGB",
+      "findingCitations": [
+        "§ 307 Abs. 1 S. 1 BGB, § 307 Abs. 2 Nr. 1 BGB, § 31 Abs. 5 UrhG"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-08",
+      "id": "d08-marketing-t1",
+      "family": "marketing_reference",
+      "expectedType": "marketing_reference",
+      "labelNorm": "Art. 6 Abs. 1 lit. a DSGVO",
+      "findingCitations": [
+        "§ 307 Abs. 1, Abs. 2 Nr. 1 BGB, Art. 6 Abs. 1 lit. a DSGVO"
+      ],
+      "status": "agree"
+    },
+    {
+      "doc": "stat-08",
+      "id": "d08-marketing-t2",
+      "family": "marketing_reference",
+      "expectedType": "marketing_reference",
+      "labelNorm": "Art. 6 Abs. 1 lit. a DSGVO",
+      "findingCitations": [
+        "§ 307 Abs. 1, Abs. 2 Nr. 1 BGB, Art. 6 Abs. 1 lit. a DSGVO"
+      ],
+      "status": "agree"
+    }
+  ]
+}

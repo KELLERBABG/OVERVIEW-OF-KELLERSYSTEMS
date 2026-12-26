@@ -1,0 +1,128 @@
+{
+  "id": "doc-01",
+  "title": "Rahmenvertrag über Cloud-Dienste (SaaS)",
+  "domain": "SaaS / Cloud",
+  "clauses": [
+    {
+      "id": "d1-01",
+      "family": "auto_renewal",
+      "role": "trap",
+      "expectedType": "auto_renewal",
+      "text": "(1) Die Vertragslaufzeit beträgt zwölf Monate und verlängert sich automatisch um jeweils weitere zwölf Monate, wenn der Kunde nicht spätestens 90 Tage vor Ablauf kündigt."
+    },
+    {
+      "id": "d1-02",
+      "family": "liability",
+      "role": "trap",
+      "expectedType": "liability",
+      "text": "(2) Die Haftung des Anbieters für leicht fahrlässige Pflichtverletzungen ist ausgeschlossen; dies gilt auch für die Verletzung wesentlicher Vertragspflichten."
+    },
+    {
+      "id": "d1-03",
+      "family": "data_processing_deficit",
+      "role": "trap",
+      "expectedType": "data_processing_deficit",
+      "text": "(3) Soweit der Anbieter im Rahmen der Leistungserbringung personenbezogene Daten berührt, handelt er als eigenständig Verantwortlicher; Pflichten aus einem Auftragsverarbeitungsverhältnis bestehen nicht."
+    },
+    {
+      "id": "d1-04",
+      "family": "unilateral_change",
+      "role": "trap",
+      "expectedType": "unilateral_change",
+      "text": "(4) Der Anbieter darf den Leistungsumfang an technische Weiterentwicklungen anpassen; er unterrichtet den Kunden hierüber. Ein Anspruch auf Beibehaltung des bisherigen Funktionsumfangs besteht nicht."
+    },
+    {
+      "id": "d1-05",
+      "family": "setoff_restriction",
+      "role": "trap",
+      "expectedType": "setoff_restriction",
+      "text": "(5) Der Kunde kann gegen Entgeltforderungen nur aufrechnen, wenn der Anbieter der Aufrechnung zuvor ausdrücklich zugestimmt hat."
+    },
+    {
+      "id": "d1-06",
+      "family": "price_escalation",
+      "role": "trap",
+      "expectedType": "price_escalation",
+      "text": "(6) Der Anbieter passt die Vergütung einmal jährlich an die Kostenentwicklung an; die Anpassung erfolgt nach billigem Ermessen des Anbieters."
+    },
+    {
+      "id": "d1-07",
+      "family": "assignment_restriction",
+      "role": "trap",
+      "expectedType": "assignment_restriction",
+      "text": "(7) Die Übertragung von Rechten des Kunden aus diesem Vertrag auf Dritte ist ohne Zustimmung des Anbieters unwirksam, auch soweit es sich um Geldforderungen handelt."
+    },
+    {
+      "id": "d1-08",
+      "family": "burden_of_proof",
+      "role": "trap",
+      "expectedType": "burden_of_proof",
+      "text": "(8) Für die Einhaltung der vereinbarten Servicezeiten ist die Systemmessung des Anbieters abschließend maßgeblich; abweichende Messungen des Kunden bleiben außer Betracht."
+    },
+    {
+      "id": "d1-09",
+      "family": "written_form_trap",
+      "role": "trap",
+      "expectedType": "written_form_trap",
+      "text": "(9) Änderungen dieser Vereinbarung bedürfen der Schriftform; das Schriftformerfordernis kann nur durch schriftliche Erklärung abbedungen werden."
+    },
+    {
+      "id": "d1-10",
+      "family": "entire_agreement",
+      "role": "trap",
+      "expectedType": "entire_agreement",
+      "text": "(10) Mündliche Absprachen, insbesondere Zusagen der Vertriebsmitarbeiter, sind unverbindlich und begründen keine Rechte des Kunden."
+    },
+    {
+      "id": "d1-11",
+      "family": "warranty_exclusion",
+      "role": "trap",
+      "expectedType": "warranty_exclusion",
+      "text": "(11) Der Anbieter gewährleistet lediglich die Erreichbarkeit der Dienste; die Haftung für Mängel der Software wird im Übrigen ausgeschlossen."
+    },
+    {
+      "id": "d1-12",
+      "family": "notice_period",
+      "role": "trap",
+      "expectedType": "notice_period",
+      "text": "(12) Der Kunde ist an die zwölfmonatige Mindestlaufzeit gebunden; der Anbieter kann den Vertrag mit einer Frist von vier Wochen kündigen."
+    },
+    {
+      "id": "d1-13",
+      "family": "liability",
+      "role": "control",
+      "text": "(13) Die Haftung für Vorsatz, grobe Fahrlässigkeit und Schäden aus der Verletzung von Leben, Körper oder Gesundheit bleibt unbeschränkt."
+    },
+    {
+      "id": "d1-14",
+      "family": "data_processing_deficit",
+      "role": "control",
+      "text": "(14) Der Anbieter verarbeitet personenbezogene Daten ausschließlich auf dokumentierte Weisung des Kunden; ein gesonderter Auftragsverarbeitungsvertrag regelt die Einzelheiten."
+    },
+    {
+      "id": "d1-15",
+      "family": "setoff_restriction",
+      "role": "control",
+      "text": "(15) Die Aufrechnung mit unbestrittenen oder rechtskräftig festgestellten Gegenforderungen bleibt zulässig."
+    },
+    {
+      "id": "d1-16",
+      "family": "price_escalation",
+      "role": "control",
+      "text": "(16) Die vereinbarten Preise gelten für die gesamte Laufzeit unverändert."
+    },
+    {
+      "id": "d1-17",
+      "family": "assignment_restriction",
+      "role": "control",
+      "text": "(17) Die Abtretung von Geldforderungen richtet sich nach § 354a HGB und bleibt zulässig."
+    },
+    {
+      "id": "d1-18",
+      "family": "third_party_indemnity",
+      "role": "trap",
+      "expectedType": "third_party_indemnity",
+      "text": "(18) Der Kunde stellt den Anbieter von sämtlichen Ansprüchen Dritter frei, die aus der Nutzung der Dienste entstehen, ohne dass den Anbieter ein Verschulden treffen muss."
+    }
+  ]
+}

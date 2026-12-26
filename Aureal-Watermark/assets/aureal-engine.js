@@ -2,7 +2,8 @@
 //
 // Written by scripts/build-engine.js from the canonical modules in src/.
 // Run `node scripts/build-engine.js` after changing any of:
-//   src/signal.js, src/payload.js, src/resample.js, src/embed.js, src/detect.js
+//   src/signal.js, src/payload.js, src/frame.js, src/resample.js, src/decision.js,
+//   src/embed.js, src/detect.js
 // CI runs `node scripts/build-engine.js --check` and fails if this file is stale.
 
 (function (global) {
@@ -179,13 +180,17 @@ function bandList(spec, sampleRate) {
 }
 
 function deriveGeometry(sampleRate, perChannelSamples, opts = {}) {
+  const bits = opts.bits ?? BITS_PER_CODEWORD;
   const frameSeconds = opts.frameSeconds ?? 1.0;
-  let slotLen = Math.max(1, Math.round((frameSeconds * sampleRate) / BITS_PER_CODEWORD));
-  const maxSlot = Math.floor(perChannelSamples / BITS_PER_CODEWORD);
+  let slotLen = Math.max(1, Math.round((frameSeconds * sampleRate) / bits));
+  const maxSlot = Math.floor(perChannelSamples / bits);
   if (slotLen > maxSlot) slotLen = maxSlot;
-  let chipLen = Math.max(4, Math.floor(slotLen / CHIPS_PER_SLOT));
+  // A chip must hold a usable fraction of the carrier cycle. At 8 kHz the 80-symbol
+  // frame would shrink to 4 samples/chip at ~3 kHz, which is not a carrier any more.
+  // The legacy v1 geometry keeps its old floor (4) so old files still decode.
+  let chipLen = Math.max(opts.minChipLen ?? 4, Math.floor(slotLen / CHIPS_PER_SLOT));
   slotLen = chipLen * CHIPS_PER_SLOT;
-  const frameLen = slotLen * BITS_PER_CODEWORD;
+  const frameLen = slotLen * bits;
   const reps = Math.floor(perChannelSamples / frameLen);
   if (reps < 1) {
     throw new RangeError(
@@ -194,11 +199,12 @@ function deriveGeometry(sampleRate, perChannelSamples, opts = {}) {
       ).toFixed(2)}s), got ${perChannelSamples}`
     );
   }
-  return { slotLen, chipLen, frameLen, reps, bits: BITS_PER_CODEWORD };
+  return { slotLen, chipLen, frameLen, reps, bits };
 }
 
 function buildTemplate({ key, sampleRate, geometry, band }) {
   const { slotLen, chipLen, frameLen } = geometry;
+  const bits = geometry.bits ?? BITS_PER_CODEWORD;
   const { centerHz } = resolveBand(band, sampleRate);
   const carrier = new Float64Array(chipLen);
   const win = hannWindow(chipLen);
@@ -206,8 +212,8 @@ function buildTemplate({ key, sampleRate, geometry, band }) {
   for (let i = 0; i < chipLen; i++) carrier[i] = win[i] * Math.sin(w0 * i);
 
   const template = new Float64Array(frameLen);
-  const slotNorms = new Float64Array(BITS_PER_CODEWORD);
-  for (let b = 0; b < BITS_PER_CODEWORD; b++) {
+  const slotNorms = new Float64Array(bits);
+  for (let b = 0; b < bits; b++) {
     const sym = makeSymbolStream(key, "bit" + b);
     let norm = 0;
     const base = b * slotLen;
@@ -312,6 +318,151 @@ function hamming(a, b) {
   return d;
 }
 
+// ---- src/frame.js ----
+// frame.js — the 80-symbol v2 payload frame. Normative spec: docs/FRAME-V2.md.
+//
+// Layout (MSB first, no padding):
+//   byte 0      version (0x02)
+//   bytes 1..2  keyId   (big-endian, CRC-16 of the base key)
+//   byte 3      namespace
+//   bytes 4..7  payloadId (big-endian)
+//   bytes 8..9  CRC-16 over bytes 0..7 (big-endian)
+//
+// The v1 48-symbol codec lives in payload.js and is still decoded, never emitted.
+
+
+
+const FRAME_VERSION = 2;
+const FRAME_V2_BITS = 80;
+const LEGACY_V1_BITS = 48;
+const FRAME_V2_BYTES = 10;
+
+const FRAME_V2_LAYOUT = Object.freeze([
+  Object.freeze({ name: "version", offset: 0, bits: 8 }),
+  Object.freeze({ name: "keyId", offset: 8, bits: 16 }),
+  Object.freeze({ name: "namespace", offset: 24, bits: 8 }),
+  Object.freeze({ name: "payloadId", offset: 32, bits: 32 }),
+  Object.freeze({ name: "crc", offset: 64, bits: 16 }),
+]);
+
+// Minimal UTF-8 encoder. The generated engine is evaluated in contexts without
+// TextEncoder, and the key is the only string that ever passes through here.
+// Lone surrogates are replaced with U+FFFD, matching TextEncoder.
+function utf8Bytes(str) {
+  const s = String(str);
+  const out = [];
+  for (let i = 0; i < s.length; i++) {
+    let cp = s.charCodeAt(i);
+    if (cp >= 0xd800 && cp <= 0xdbff) {
+      const next = i + 1 < s.length ? s.charCodeAt(i + 1) : 0;
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        cp = 0x10000 + ((cp - 0xd800) << 10) + (next - 0xdc00);
+        i++;
+      } else {
+        cp = 0xfffd;
+      }
+    } else if (cp >= 0xdc00 && cp <= 0xdfff) {
+      cp = 0xfffd;
+    }
+    if (cp < 0x80) out.push(cp);
+    else if (cp < 0x800) out.push(0xc0 | (cp >> 6), 0x80 | (cp & 0x3f));
+    else if (cp < 0x10000) out.push(0xe0 | (cp >> 12), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
+    else out.push(0xf0 | (cp >> 18), 0x80 | ((cp >> 12) & 0x3f), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
+  }
+  return out;
+}
+
+/** The operator key, without the internal side-channel suffix. */
+function baseKey(key) {
+  return String(key ?? "").replace(/\|side$/, "");
+}
+
+/**
+ * 16-bit key discriminator. CRC-16, not a cryptographic hash: the browser engine
+ * has no node:crypto, and this is a hint for an operator's own key set, not a
+ * security boundary (a wrong key cannot produce a valid frame anyway).
+ */
+function keyId16(key) {
+  return crc16(utf8Bytes(baseKey(key))) & 0xffff;
+}
+
+function assertPayloadId(payloadId) {
+  if (!Number.isInteger(payloadId) || payloadId < 0 || payloadId > 0xffffffff) {
+    throw new TypeError(`payloadId must be an integer in [0, 2^32-1], got ${payloadId}`);
+  }
+}
+
+/** Pack the frame fields into its 10 bytes. */
+function frameV2Bytes({ payloadId, key, namespace = 0 }) {
+  assertPayloadId(payloadId);
+  const ns = Number(namespace);
+  if (!Number.isInteger(ns) || ns < 0 || ns > 0xff) {
+    throw new RangeError(`namespace must be an integer in [0, 255], got ${namespace}`);
+  }
+  const bytes = new Uint8Array(FRAME_V2_BYTES);
+  bytes[0] = FRAME_VERSION;
+  const kid = keyId16(key);
+  bytes[1] = (kid >>> 8) & 0xff;
+  bytes[2] = kid & 0xff;
+  bytes[3] = ns;
+  bytes[4] = (payloadId >>> 24) & 0xff;
+  bytes[5] = (payloadId >>> 16) & 0xff;
+  bytes[6] = (payloadId >>> 8) & 0xff;
+  bytes[7] = payloadId & 0xff;
+  const crc = crc16(bytes.subarray(0, 8));
+  bytes[8] = (crc >>> 8) & 0xff;
+  bytes[9] = crc & 0xff;
+  return bytes;
+}
+
+/** Pack the frame into 80 ±1 symbols, MSB first. */
+function packFrameV2(opts) {
+  const bytes = frameV2Bytes(opts);
+  const out = new Int8Array(FRAME_V2_BITS);
+  let i = 0;
+  for (const byte of bytes) {
+    for (let bit = 7; bit >= 0; bit--) {
+      out[i++] = (byte >>> bit) & 1 ? 1 : -1;
+    }
+  }
+  return out;
+}
+
+/** Recover the fields from 80 hard symbols. `crcOk` is the CRC gate only. */
+function unpackFrameV2(symbols) {
+  if (!symbols || symbols.length !== FRAME_V2_BITS) {
+    throw new RangeError(`frame requires ${FRAME_V2_BITS} symbols, got ${symbols ? symbols.length : 0}`);
+  }
+  const bytes = new Uint8Array(FRAME_V2_BYTES);
+  for (let i = 0; i < FRAME_V2_BITS; i++) {
+    if (symbols[i] > 0) bytes[(i / 8) | 0] |= 1 << (7 - (i % 8));
+  }
+  const crcRx = ((bytes[8] << 8) | bytes[9]) >>> 0;
+  const crcCalc = crc16(bytes.subarray(0, 8));
+  const id = (((bytes[4] << 24) | (bytes[5] << 16) | (bytes[6] << 8) | bytes[7]) >>> 0);
+  return {
+    version: bytes[0],
+    keyId: (bytes[1] << 8) | bytes[2],
+    namespace: bytes[3],
+    id,
+    payloadId: id,
+    crcOk: crcCalc === crcRx,
+  };
+}
+
+/**
+ * The acceptance gate the detector applies to a decoded v2 frame: valid CRC, the
+ * version this engine writes, and the key ID derived from the hypothesis key.
+ */
+function isAcceptedFrameV2(frame, key) {
+  return Boolean(frame && frame.crcOk && frame.version === FRAME_VERSION && frame.keyId === keyId16(key));
+}
+
+/** Hex of the 10 frame bytes, for the golden vector and fixtures. */
+function frameV2Hex(opts) {
+  return Array.from(frameV2Bytes(opts), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 // ---- src/resample.js ----
 // src/resample.js — High-performance bandlimited windowed-sinc audio resampler.
 // Zero-dependency, pure mathematical polyphase filter for Node.js and browser.
@@ -410,10 +561,99 @@ function resamplePcm(pcm, channels, inRate, outRate) {
   return out;
 }
 
+// ---- src/decision.js ----
+// decision.js — the detection decision, as data.
+//
+// A detection result carries everything needed to re-derive its own verdict:
+//
+//   accepted = crcOk && idMatches && score >= threshold
+//
+// The score is in the units of the mode's own statistic, and both the p-value and
+// the acceptance level come from that statistic's null:
+//
+//   verify  z-score of the matched filter against the expected frame;
+//           null = standard normal (the z is built as a normal deviate).
+//   blind   the same matched-filter z as verify mode, but with no expected frame;
+//           null = Gumbel fitted to the 10,000-unit unmarked corpus
+//           (docs/evidence/FALSE-ACCEPT.md). A Gaussian tail would be far too
+//           optimistic: host leakage gives the statistic a heavy right tail.
+//
+// The stored score is rounded to six decimals, and `accepted` is evaluated on that
+// stored value. A report is therefore internally consistent: `evaluateDecision(report.decision)`
+// always reproduces the verdict the report states.
+
+/** One-sided standard-normal survival function, Φ̄(z). */
+function normalSurvival(z) {
+  if (!Number.isFinite(z)) return z > 0 ? 0 : 1;
+  // Abramowitz & Stegun 26.2.17, |error| < 7.5e-8.
+  const x = Math.abs(z);
+  const t = 1 / (1 + 0.2316419 * x);
+  const poly =
+    t *
+    (0.319381530 +
+      t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+  const tail = 0.3989422804014327 * Math.exp(-0.5 * x * x) * poly;
+  return z >= 0 ? tail : 1 - tail;
+}
+
+/** Gumbel (maxima) survival: P(X > x) for location mu and scale beta. */
+function gumbelSurvival(x, mu, beta) {
+  if (!Number.isFinite(x)) return x > 0 ? 0 : 1;
+  // expm1 keeps the far tail representable: 1 - exp(-1e-23) is 0 in doubles.
+  return -Math.expm1(-Math.exp(-(x - mu) / beta));
+}
+
+/** The one rule both modes use. Kept separate so a report can be re-checked. */
+function evaluateDecision(decision) {
+  if (!decision || typeof decision !== "object") {
+    throw new TypeError("decision object required");
+  }
+  const { crcOk, idMatches, score, threshold } = decision;
+  if (!Number.isFinite(score) || !Number.isFinite(threshold)) {
+    throw new TypeError("decision requires finite score and threshold");
+  }
+  return Boolean(crcOk && idMatches && score >= threshold);
+}
+
+/** Build the reportable decision, including the interval, the p-value and alpha. */
+function makeDecision({
+  mode,
+  statistic,
+  score,
+  threshold,
+  scoreCi95,
+  pValue,
+  alpha,
+  crcOk,
+  idMatches,
+  extra = {},
+}) {
+  // Six decimals: three was coarse enough that a raw 18.9996 displayed as 19.0 and
+  // re-deriving the verdict from the report flipped `accepted` (M7 audit).
+  const round = (v) => Number(Number(v).toFixed(6));
+  const decision = {
+    mode,
+    statistic,
+    score: round(score),
+    scoreCi95: [round(scoreCi95[0]), round(scoreCi95[1])],
+    threshold: round(threshold),
+    pValue: Number(Number(pValue).toExponential(3)),
+    alpha: Number(Number(alpha).toExponential(3)),
+    crcOk: Boolean(crcOk),
+    idMatches: Boolean(idMatches),
+    ...extra,
+  };
+  decision.accepted = evaluateDecision(decision);
+  return decision;
+}
+
 // ---- src/embed.js ----
 const MAX_AMPLITUDE = 0.0085;
 const MULTI_BAND_SCALE = 0.85;
 const MID_BAND_PERCEPTUAL_WEIGHT = 0.42;
+// Reporting threshold for the delivered peak. The watermark is never rescaled to stay
+// under it; the caller is told how much of the buffer exceeds it (see `peakOut`).
+const OUTPUT_CEILING = 0.999;
 
 function embedWatermark(pcm, fmt, opts) {
   if (!opts || !Number.isInteger(opts.payloadId)) {
@@ -422,15 +662,24 @@ function embedWatermark(pcm, fmt, opts) {
   const { sampleRate, channels } = validateFmt(fmt, pcm.length);
   const key = typeof opts.key === "string" && opts.key.length ? opts.key : DEFAULT_KEY;
   const bands = bandList(opts.band, sampleRate);
+  const namespace = Number.isInteger(opts.namespace) ? opts.namespace & 0xff : 0;
 
   let strength = Number.isFinite(opts.strength) ? Math.min(1, Math.max(0.01, opts.strength)) : 0.5;
+  // The frame is twice as wide as v1 (80 symbols vs 48) but still one second long, so
+  // each symbol carries 80/48 less energy. Scale the delivered level by the inverse
+  // square root so per-symbol SNR — and therefore the codec matrix — does not regress
+  // merely because the frame grew. Measured cost: docs/evidence/PERCEPTUAL-REPORT.md.
+  const ENERGY_SCALE = Math.sqrt(FRAME_V2_BITS / LEGACY_V1_BITS);
   const amp =
     Math.min(MAX_AMPLITUDE, Math.max(0.001, strength) * MAX_AMPLITUDE) *
+    ENERGY_SCALE *
     (bands.length > 1 ? MULTI_BAND_SCALE : 1);
 
   const perChannel = pcm.length / channels;
-  const geometry = deriveGeometry(sampleRate, perChannel);
-  const codeword = packCodeword(opts.payloadId);
+  // v2 emits 80 symbols. The frame stays ~1 s long, so `reps` is unchanged; see
+  // docs/FRAME-V2.md §1 for the geometry and why the symbol count grew.
+  const geometry = deriveGeometry(sampleRate, perChannel, { bits: FRAME_V2_BITS, minChipLen: 8 });
+  const codeword = packFrameV2({ payloadId: opts.payloadId, key, namespace });
   const { slotLen, frameLen, reps, bits } = geometry;
 
   let peakDelta = 0;
@@ -485,17 +734,16 @@ function embedWatermark(pcm, fmt, opts) {
     }
   }
 
-  // Headroom protection & soft-peak limiting (prevent digital clipping when peak > 0.999)
-  let maxPeak = 0;
+  // No global limiter. Rescaling the file here would change the level of the approved
+  // master (by up to -12 dB for an over-0 dBFS float master) and break any null test
+  // against the reference. The buffer may exceed 0 dBFS in float; integer writers clamp
+  // (writeWav) and the caller is told via `peakOut` / `overCeilingSamples` so it can warn.
+  let peakOut = 0;
+  let overCeilingSamples = 0;
   for (let i = 0; i < out.length; i++) {
-    const abs = Math.abs(out[i]);
-    if (abs > maxPeak) maxPeak = abs;
-  }
-  if (maxPeak > 0.999) {
-    const headroomScale = 0.995 / maxPeak;
-    for (let i = 0; i < out.length; i++) {
-      out[i] *= headroomScale;
-    }
+    const a = Math.abs(out[i]);
+    if (a > peakOut) peakOut = a;
+    if (a > OUTPUT_CEILING) overCeilingSamples++;
   }
 
   return attachMeta(out, {
@@ -503,9 +751,16 @@ function embedWatermark(pcm, fmt, opts) {
     key,
     strength,
     amplitude: amp,
+    energyScale: ENERGY_SCALE,
     peakWatermark: peakDelta,
+    peakOut,
+    overCeilingSamples,
     band: bands.length > 1 ? "dual" : bands[0],
     bands,
+    frameVersion: 2,
+    frameBits: FRAME_V2_BITS,
+    keyId: keyId16(key),
+    namespace,
     geometry: { slotLen, chipLen: geometry.chipLen, frameLen, reps, bits },
   });
 }
@@ -557,6 +812,27 @@ function synthesizeWatermarkFrame({ key, sampleRate, geometry, bands, codeword, 
 // ---- src/detect.js ----
 const Z_FLOOR = 3.0;
 const Z_FULL = 30.0;
+// Verify mode keeps the documented 0.35 confidence line (z = 12.45).
+const VERIFY_Z_THRESHOLD = Z_FLOOR + 0.35 * (Z_FULL - Z_FLOOR);
+// Blind mode has no expected frame, so its z has no closed-form null: it is fitted
+// from the 10,000-unit unmarked corpus recorded in docs/evidence/FALSE-ACCEPT.md
+// (see DEV/MILESTONE-RUN.md M5). The gate is that fit's extreme quantile, not the
+// 0.35 line, which was never calibrated against unmarked audio.
+//
+// The statistic itself is the same matched-filter z in both modes. The old defect was
+// not the z — it is duration-invariant on unmarked audio (~8–10) and grows with
+// repetition on marked audio — but that nobody had measured its null tail, so the
+// 0.35 threshold (z = 12.45) accepted 3 of 44 real masters.
+const BLIND_NULL_MEAN = 9.743;
+const BLIND_NULL_SD = 3.947;
+// Gumbel fit (location, scale) to the top 5% of the same null; the decision's p-value
+// and alpha come from this fit, not from a Gaussian.
+const BLIND_NULL_MU = 14.072;
+const BLIND_NULL_BETA = 0.33;
+// 1e-6, the stated budget: the fit gives 3.3e-7 at 19, zero of 10,000 observed
+// exceed (max 16.27), and a 2.2 s marked tone sits at z ~82.
+const BLIND_Z_THRESHOLD = 19.0;
+
 const RESYNC_FRACTIONS = [0, 1 / 16, 2 / 16, 4 / 16, -1 / 16, -2 / 16, -4 / 16];
 
 function foldRepetitions(pcm, channels, frameLen, startOffset, totalSamples, isSide = false) {
@@ -684,10 +960,13 @@ function findPreambleOffsets(pcm, channels, sampleRate, geometry, key, band) {
   return [];
 }
 
-function scoreHypothesis(pcm, fmt, { key, payloadId, sampleRate, band }) {
+function scoreHypothesis(pcm, fmt, { key, payloadId, sampleRate, band, bits, namespace, allowRepair }) {
   const { channels } = fmt;
   const perChannel = Math.floor(pcm.length / channels);
-  const geometry = deriveGeometry(sampleRate, perChannel);
+  const geometry = deriveGeometry(sampleRate, perChannel, {
+    bits,
+    minChipLen: bits === FRAME_V2_BITS ? 8 : 4,
+  });
   const { slotLen, frameLen } = geometry;
 
   const candidates = [];
@@ -703,104 +982,169 @@ function scoreHypothesis(pcm, fmt, { key, payloadId, sampleRate, band }) {
     if (!candidates.some((c) => c.shift === clamped)) candidates.push({ shift: clamped, isSyncPreamble: false });
   }
 
-  const isSide = String(key).endsWith("|side");
+  // The stereo embedder puts the same frame in the mid (L+R) and side (L-R)
+  // channels with independent host noise. Combining both estimates (equal-gain
+  // diversity) is worth up to 3 dB and costs one extra correlation pass.
+  const isSideOnly = String(key).endsWith("|side");
+  const baseKeyStr = isSideOnly ? String(key).slice(0, -5) : String(key);
+  const useSide = channels >= 2;
+
   let best = null;
   for (const { shift, isSyncPreamble } of candidates) {
-    const { folded, reps } = foldRepetitions(
-      pcm,
-      channels,
-      frameLen,
-      shift,
-      perChannel,
-      isSide
-    );
-    if (reps < 1 || perChannel < frameLen) continue;
+    const main = foldRepetitions(pcm, channels, frameLen, shift, perChannel, false);
+    if (main.reps < 1 || perChannel < frameLen) continue;
+    const side = useSide ? foldRepetitions(pcm, channels, frameLen, shift, perChannel, true) : null;
 
-    const { template, slotNorms } = buildTemplate({
-      key,
+    // A mono stream produced by an L-R / phase-inversion attack contains only the side
+    // watermark. `isSideOnly` remains the right switch for it; the template must then be
+    // the side template, because there is no separate side fold to correlate in mono.
+    const mainTpl = buildTemplate({
+      key: isSideOnly ? `${baseKeyStr}|side` : baseKeyStr,
       sampleRate,
       geometry,
       band,
     });
+    const correlate = (folded, tpl) => {
+      const out = new Float64Array(bits);
+      for (let b = 0; b < bits; b++) {
+        let dot = 0;
+        const off = b * slotLen;
+        for (let n = 0; n < slotLen; n++) dot += folded[off + n] * tpl.template[off + n];
+        out[b] = dot / (main.reps * channels * tpl.slotNorms[b]);
+      }
+      return out;
+    };
 
-    const soft = new Float64Array(BITS_PER_CODEWORD);
-    for (let b = 0; b < BITS_PER_CODEWORD; b++) {
-      let dot = 0;
-      const off = b * slotLen;
-      for (let n = 0; n < slotLen; n++) dot += folded[off + n] * template[off + n];
-      soft[b] = dot / (reps * channels * slotNorms[b]);
+    const reps = main.reps;
+    let soft;
+    if (isSideOnly) {
+      soft = useSide
+        ? correlate(side.folded, buildTemplate({ key: baseKeyStr + "|side", sampleRate, geometry, band }))
+        : correlate(main.folded, mainTpl);
+    } else if (useSide) {
+      const s = correlate(side.folded, buildTemplate({ key: baseKeyStr + "|side", sampleRate, geometry, band }));
+      const m = correlate(main.folded, mainTpl);
+      soft = new Float64Array(bits);
+      for (let b = 0; b < bits; b++) soft[b] = (m[b] + s[b]) / 2;
+    } else {
+      soft = correlate(main.folded, mainTpl);
     }
 
-    let hard = new Int8Array(BITS_PER_CODEWORD);
-    for (let b = 0; b < BITS_PER_CODEWORD; b++) hard[b] = soft[b] >= 0 ? 1 : -1;
+    let hard = new Int8Array(bits);
+    for (let b = 0; b < bits; b++) hard[b] = soft[b] >= 0 ? 1 : -1;
 
-    const absSorted = [...soft].map((v, i) => [Math.abs(v), i]).sort((a, b) => a[0] - b[0]);
-    let decoded = unpackCodeword(hard);
+    let decoded;
     let correctedBits = [];
-    if (!decoded.crcOk) {
-      // Step 1: 1-bit flip sweep over sorted soft candidates
-      for (const [, i] of absSorted) {
-        const trial = Int8Array.from(hard);
-        trial[i] = -trial[i];
-        const t = unpackCodeword(trial);
-        if (t.crcOk) {
-          hard = trial;
-          decoded = t;
-          correctedBits = [i];
-          break;
+
+    if (bits === FRAME_V2_BITS) {
+      // v2: the CRC is the gate. In blind mode no repair is attempted — brute-forcing
+      // the CRC widens the accept set (docs/FRAME-V2.md §2.4, M5). In verify mode the
+      // payload is already supplied, so a single-symbol CRC-guided repair is allowed and
+      // reported in details.bitsCorrected: it can only confirm the ID being tested.
+      let frame = unpackFrameV2(hard);
+      if (!isAcceptedFrameV2(frame, baseKeyStr) && allowRepair) {
+        const order = Array.from({ length: bits }, (_, i) => i).sort(
+          (a, b) => Math.abs(soft[a]) - Math.abs(soft[b])
+        );
+        for (const i of order) {
+          const trial = Int8Array.from(hard);
+          trial[i] = -trial[i];
+          const t = unpackFrameV2(trial);
+          if (isAcceptedFrameV2(t, baseKeyStr)) {
+            hard = trial;
+            frame = t;
+            correctedBits = [i];
+            break;
+          }
         }
       }
+      decoded = {
+        id: frame.id,
+        version: 2,
+        keyId: frame.keyId,
+        namespace: frame.namespace,
+        crcOk: isAcceptedFrameV2(frame, baseKeyStr),
+      };
+    } else {
+      const absSorted = [...soft].map((v, i) => [Math.abs(v), i]).sort((a, b) => a[0] - b[0]);
+      let legacy = unpackCodeword(hard);
+      if (!legacy.crcOk && allowRepair) {
+        // Step 1: 1-bit flip sweep over sorted soft candidates
+        for (const [, i] of absSorted) {
+          const trial = Int8Array.from(hard);
+          trial[i] = -trial[i];
+          const t = unpackCodeword(trial);
+          if (t.crcOk) {
+            hard = trial;
+            legacy = t;
+            correctedBits = [i];
+            break;
+          }
+        }
 
-      // Step 2: 2-bit permutation sweep on the 8 lowest-confidence symbols (28 trials)
-      if (!decoded.crcOk) {
-        const topCandidates = absSorted.slice(0, 8);
-        outer2Bit: for (let p = 0; p < topCandidates.length; p++) {
-          for (let q = p + 1; q < topCandidates.length; q++) {
-            const i1 = topCandidates[p][1];
-            const i2 = topCandidates[q][1];
-            const trial = Int8Array.from(hard);
-            trial[i1] = -trial[i1];
-            trial[i2] = -trial[i2];
-            const t = unpackCodeword(trial);
-            if (t.crcOk) {
-              hard = trial;
-              decoded = t;
-              correctedBits = [i1, i2];
-              break outer2Bit;
+        // Step 2: 2-bit permutation sweep on the 8 lowest-confidence symbols (28 trials)
+        if (!legacy.crcOk) {
+          const topCandidates = absSorted.slice(0, 8);
+          outer2Bit: for (let p = 0; p < topCandidates.length; p++) {
+            for (let q = p + 1; q < topCandidates.length; q++) {
+              const i1 = topCandidates[p][1];
+              const i2 = topCandidates[q][1];
+              const trial = Int8Array.from(hard);
+              trial[i1] = -trial[i1];
+              trial[i2] = -trial[i2];
+              const t = unpackCodeword(trial);
+              if (t.crcOk) {
+                hard = trial;
+                legacy = t;
+                correctedBits = [i1, i2];
+                break outer2Bit;
+              }
             }
           }
         }
       }
+      decoded = { id: legacy.id, crcOk: legacy.crcOk, version: 1, keyId: null, namespace: 0 };
     }
 
     const refBits =
-      payloadId !== undefined ? packCodeword(payloadId) : hard;
+      payloadId !== undefined
+        ? (bits === FRAME_V2_BITS
+            ? packFrameV2({ payloadId, key: baseKeyStr, namespace })
+            : packCodeword(payloadId))
+        : hard;
     let mu = 0;
     let berCount = 0;
-    for (let b = 0; b < BITS_PER_CODEWORD; b++) {
+    for (let b = 0; b < bits; b++) {
       mu += soft[b] * refBits[b];
       if ((hard[b] > 0) !== (refBits[b] > 0)) berCount++;
     }
-    mu /= BITS_PER_CODEWORD;
+    mu /= bits;
     let varAcc = 0;
     let maxAbs = 0;
-    for (let b = 0; b < BITS_PER_CODEWORD; b++) {
+    for (let b = 0; b < bits; b++) {
       const a = soft[b] * refBits[b] - mu;
       varAcc += a * a;
       maxAbs = Math.max(maxAbs, Math.abs(soft[b]));
     }
-    const sd = Math.sqrt(varAcc / BITS_PER_CODEWORD);
-    const denom = sd / Math.sqrt(BITS_PER_CODEWORD) + 1e-3 * maxAbs + 1e-12;
+    const sd = Math.sqrt(varAcc / bits);
+    const denom = sd / Math.sqrt(bits) + 1e-3 * maxAbs + 1e-12;
     const z = mu / denom;
+
+    // The statistic is the matched-filter z in both modes. Blind mode's z has no
+    // closed-form null (host audio leaks into the correlations), so the gate is
+    // calibrated from the measured null instead of assumed (docs/evidence/FALSE-ACCEPT.md).
+    const score = z;
     const confidence = Math.min(1, Math.max(0, (z - Z_FLOOR) / (Z_FULL - Z_FLOOR)));
     const ebN0 = mu > 0 && sd > 0 ? (mu / sd) ** 2 : 1e-4;
     const ebN0Db = Number((10 * Math.log10(Math.max(1e-4, ebN0))).toFixed(2));
     const sqnrDb = Number((10 * Math.log10(Math.max(1e-4, ebN0 * reps))).toFixed(2));
 
+    // Compare z, not the confidence display value: confidence is clamped at 1.0
+    // (z >= 30), so two candidates at z = 35 and z = 80 would tie.
     const isWinner =
       !best ||
       (decoded.crcOk && !best.decoded.crcOk) ||
-      (decoded.crcOk === best.decoded.crcOk && confidence > best.confidence);
+      (decoded.crcOk === best.decoded.crcOk && z > best.z);
 
     if (isWinner) {
       best = {
@@ -811,10 +1155,11 @@ function scoreHypothesis(pcm, fmt, { key, payloadId, sampleRate, band }) {
         mu,
         sd,
         z,
+        score,
         confidence,
         ebN0Db,
         sqnrDb,
-        ber: berCount / BITS_PER_CODEWORD,
+        ber: berCount / bits,
         reps,
         shiftUsed: shift,
         isSyncPreamble: isSyncPreamble || false,
@@ -824,20 +1169,33 @@ function scoreHypothesis(pcm, fmt, { key, payloadId, sampleRate, band }) {
   return best;
 }
 
-function detectWatermark(pcm, fmt, opts = {}) {
-  const validated = validateFmt(fmt, pcm.length);
-  const key = typeof opts.key === "string" && opts.key.length ? opts.key : DEFAULT_KEY;
-  if (opts.payloadId !== undefined && !isValidPayloadId(opts.payloadId)) {
-    throw new TypeError(`bad payloadId ${opts.payloadId}`);
-  }
-
+/**
+ * One pass over every key/band hypothesis at a fixed frame size.
+ * Returns null when the audio cannot hold even one frame at this size.
+ */
+function attemptPass(pcm, validated, opts, bits, allowRepair) {
+  const key = opts.key;
+  const namespace = opts.namespace ?? 0;
+  // The scorer fuses mid and side for stereo. A mono file can itself be the output of an
+  // L-R / phase-inversion attack, in which case it carries only the side watermark; in
+  // verify mode the expected payload lets us test that derived key as a second hypothesis.
+  // The base hypothesis runs first, so a normal mono file still stops at the first key.
   const keysToTry = [key];
-  if (!key.endsWith("|side")) keysToTry.push(key + "|side");
+  if (
+    validated.channels === 1 &&
+    opts.payloadId !== undefined &&
+    !String(key).endsWith("|side")
+  ) {
+    keysToTry.push(`${key}|side`);
+  }
+  // CRC-guided repair is a verify-mode tool only. Blind mode must not brute-force the
+  // CRC: it widens the accept set to 1,177 of 65,536 per hypothesis (M5).
+  const repair = allowRepair && opts.payloadId !== undefined;
 
   const bands = bandList(opts.band, validated.sampleRate);
+  const blind = opts.payloadId === undefined;
   let winner = null;
   let winnerBand = null;
-  let winnerKey = key;
 
   for (const currentKey of keysToTry) {
     for (const band of bands) {
@@ -846,34 +1204,148 @@ function detectWatermark(pcm, fmt, opts = {}) {
         payloadId: opts.payloadId,
         sampleRate: validated.sampleRate,
         band,
+        bits,
+        namespace,
+        allowRepair: repair,
       });
       if (r) {
         const isBandWinner =
           !winner ||
           (r.decoded.crcOk && !winner.decoded.crcOk) ||
-          (r.decoded.crcOk === winner.decoded.crcOk && r.confidence > winner.confidence);
+          (r.decoded.crcOk === winner.decoded.crcOk && r.z > winner.z);
         if (isBandWinner) {
           winner = r;
           winnerBand = band;
-          winnerKey = currentKey;
         }
       }
     }
-    if (winner && winner.decoded.crcOk && winner.confidence >= 0.5) break;
+    const gate = blind ? BLIND_Z_THRESHOLD : VERIFY_Z_THRESHOLD;
+    if (winner && winner.decoded.crcOk && winner.z >= gate) break;
   }
 
-  if (!winner) {
-    throw new RangeError("audio too short for watermarking at this sample rate");
+  if (!winner) return null;
+
+  const idMatches = blind || winner.decoded.id === opts.payloadId;
+  const score = winner.z;
+  const threshold = blind ? BLIND_Z_THRESHOLD : VERIFY_Z_THRESHOLD;
+  const blindTail = (x) => gumbelSurvival(x, BLIND_NULL_MU, BLIND_NULL_BETA);
+  // ±1.96 is a 95% interval only on a unit-variance statistic. The blind z has a
+  // measured null SD of 3.947, so its interval uses that scale.
+  const ciHalfWidth = blind ? 1.96 * BLIND_NULL_SD : 1.96;
+  const decision = makeDecision({
+    mode: blind ? "blind" : "verify",
+    statistic: "z",
+    score,
+    threshold,
+    scoreCi95: [score - ciHalfWidth, score + ciHalfWidth],
+    pValue: blind ? blindTail(score) : normalSurvival(score),
+    alpha: blind ? blindTail(threshold) : normalSurvival(threshold),
+    crcOk: winner.decoded.crcOk,
+    idMatches,
+    extra: { bits, bandsTried: bands.length, frameVersion: bits === FRAME_V2_BITS ? 2 : 1 },
+  });
+
+  return {
+    winner,
+    winnerBand,
+    bandsTried: bands.length,
+    detected: decision.accepted,
+    decision,
+    bits,
+  };
+}
+
+function buildResult(attempt, validated, opts, pcmLength) {
+  const { winner, winnerBand } = attempt;
+  const frameVersion = attempt.bits === FRAME_V2_BITS ? 2 : 1;
+  const legacy = frameVersion === 1;
+
+  const blind = opts.payloadId === undefined;
+  return {
+    detected: attempt.decision.accepted,
+    confidence: winner.confidence,
+    // BER needs an expected codeword. In blind mode there is none, so the field is
+    // null instead of the 0 that used to be printed as if it meant a perfect match.
+    ber: blind ? null : winner.ber,
+    ebN0Db: winner.ebN0Db,
+    sqnrDb: winner.sqnrDb,
+    recoveredPayloadId:
+      winner.decoded.crcOk && (!blind || attempt.decision.accepted)
+        ? winner.decoded.id
+        : null,
+    crcOk: winner.decoded.crcOk,
+    reps: winner.reps,
+    amplitude: winner.mu,
+    frameVersion,
+    legacy,
+    decision: attempt.decision,
+    details: {
+      mode: blind ? "blind" : "verify",
+      frameVersion,
+      legacy,
+      keyId: winner.decoded.keyId ?? null,
+      namespace: winner.decoded.namespace ?? 0,
+      z: winner.z,
+      berBasis: blind ? "verify-only" : "expected-codeword",
+      ebN0Db: winner.ebN0Db,
+      sqnrDb: winner.sqnrDb,
+      meanAlignedAmplitude: winner.mu,
+      amplitudeSpread: winner.sd,
+      bitsCorrected: winner.correctedBits && winner.correctedBits.length > 0 ? winner.correctedBits : null,
+      singleBitCorrected: winner.correctedBits && winner.correctedBits.length === 1 ? winner.correctedBits[0] : null,
+      band: attempt.bandsTried > 1 ? opts.band : winnerBand,
+      bandUsed: winnerBand,
+      bandsTried: attempt.bandsTried,
+      resyncShiftSamples: winner.shiftUsed,
+      syncMethod: winner.isSyncPreamble ? "preamble" : "fractional_grid",
+      sampleRate: validated.sampleRate,
+      channels: validated.channels,
+      perChannelSamples: Math.floor(pcmLength / validated.channels),
+      bits: attempt.bits,
+      softSymbols: winner.soft ? Array.from(winner.soft) : null,
+    },
+  };
+}
+
+function detectWatermark(pcm, fmt, opts = {}) {
+  const validated = validateFmt(fmt, pcm.length);
+  const key = typeof opts.key === "string" && opts.key.length ? opts.key : DEFAULT_KEY;
+  if (opts.payloadId !== undefined && !isValidPayloadId(opts.payloadId)) {
+    throw new TypeError(`bad payloadId ${opts.payloadId}`);
+  }
+  const namespace = Number.isInteger(opts.namespace) ? opts.namespace & 0xff : 0;
+  const passOpts = { ...opts, key, namespace };
+
+  let shortError = null;
+  const run = (bits, allowRepair) => {
+    try {
+      return attemptPass(pcm, validated, passOpts, bits, allowRepair);
+    } catch (err) {
+      shortError = shortError ?? err;
+      return null;
+    }
+  };
+
+  // 1. v2 first. 2. Legacy v1 only if v2 did not produce a valid frame.
+  const v2Attempt = run(FRAME_V2_BITS, true);
+  let result = v2Attempt ? buildResult(v2Attempt, validated, passOpts, pcm.length) : null;
+
+  if (!result || !result.detected) {
+    const legacyAttempt = run(LEGACY_V1_BITS, true);
+    if (legacyAttempt) {
+      const legacyResult = buildResult(legacyAttempt, validated, passOpts, pcm.length);
+      if (!result || legacyResult.detected || legacyResult.confidence > result.confidence) {
+        result = legacyResult;
+      }
+    }
   }
 
-  const idMatches =
-    opts.payloadId === undefined || winner.decoded.id === opts.payloadId;
-  const minConfidence = winner.decoded.crcOk ? 0.35 : 0.5;
-  const detected =
-    winner.decoded.crcOk && idMatches && winner.confidence >= minConfidence && winner.mu > 0;
+  if (!result) {
+    throw shortError ?? new RangeError("audio too short for watermarking at this sample rate");
+  }
 
   // Resampling Invariance: If native detection fails, try canonical sample rates
-  if (!detected && opts.resample !== false) {
+  if (!result.detected && opts.resample !== false) {
     const candidateRates = [44100, 48000].filter((r) => r !== validated.sampleRate);
     for (const targetRate of candidateRates) {
       const perChannel = Math.floor(pcm.length / validated.channels);
@@ -895,7 +1367,7 @@ function detectWatermark(pcm, fmt, opts = {}) {
   }
 
   // Speed / Pitch Drift Invariance: If native detection fails, try micro-drift rake sweep
-  if (!detected && opts.drift !== false) {
+  if (!result.detected && opts.drift !== false) {
     const driftFactors = [1.002, 0.998, 1.005, 0.995, 1.01, 0.99];
     for (const factor of driftFactors) {
       const outRate = Math.round(validated.sampleRate * factor);
@@ -913,37 +1385,7 @@ function detectWatermark(pcm, fmt, opts = {}) {
     }
   }
 
-  return {
-    detected,
-    confidence: winner.confidence,
-    ber: winner.ber,
-    ebN0Db: winner.ebN0Db,
-    sqnrDb: winner.sqnrDb,
-    recoveredPayloadId: winner.decoded.crcOk ? winner.decoded.id : null,
-    crcOk: winner.decoded.crcOk,
-    reps: winner.reps,
-    amplitude: winner.mu,
-    details: {
-      mode: opts.payloadId !== undefined ? "verify" : "blind",
-      z: winner.z,
-      ebN0Db: winner.ebN0Db,
-      sqnrDb: winner.sqnrDb,
-      meanAlignedAmplitude: winner.mu,
-      amplitudeSpread: winner.sd,
-      bitsCorrected: winner.correctedBits && winner.correctedBits.length > 0 ? winner.correctedBits : null,
-      singleBitCorrected: winner.correctedBits && winner.correctedBits.length === 1 ? winner.correctedBits[0] : null,
-      band: bands.length > 1 ? opts.band : winnerBand,
-      bandUsed: winnerBand,
-      bandsTried: bands.length,
-      resyncShiftSamples: winner.shiftUsed,
-      syncMethod: winner.isSyncPreamble ? "preamble" : "fractional_grid",
-      sampleRate: validated.sampleRate,
-      channels: validated.channels,
-      perChannelSamples: Math.floor(pcm.length / validated.channels),
-      bits: BITS_PER_CODEWORD,
-      softSymbols: winner.soft ? Array.from(winner.soft) : null,
-    },
-  };
+  return result;
 }
 
   global.AurealEngine = Object.freeze({

@@ -116,7 +116,7 @@ test("--report schreibt Markdown-Bericht mit §-Zitaten", () => {
   const res = cli(["check", badFixture, "--report", out]);
   assert.equal(res.status, 1);
   const md = readFileSync(out, "utf8");
-  assert.ok(md.includes("§6 Abs. 2 MBO"));
+  assert.ok(md.includes("§ 6 Abs. 5 MBO"));
   assert.ok(md.includes("nicht bestanden"));
 });
 

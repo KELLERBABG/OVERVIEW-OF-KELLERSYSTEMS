@@ -344,6 +344,50 @@ pub fn overflow_violation<'ctx>(
     }
 }
 
+/// The largest magnitude a value of `ty` can have.
+///
+/// The exact `u128` bound rather than [`IntType::bounds`], whose `u128` arm is
+/// clamped to `i128::MAX` because the full range does not fit in an `i128`.
+/// Deciding a 128-bit product without the solver needs the exact number.
+pub fn magnitude_bound(ty: IntType) -> u128 {
+    let bits = ty.bit_width();
+    match (ty.is_unsigned(), bits) {
+        (true, 128) => u128::MAX,
+        (true, bits) => (1u128 << bits) - 1,
+        // A signed type reaches `-2^(bits-1)`, so its largest magnitude is
+        // `2^(bits-1)` — one more than its largest *positive* value.
+        (false, 128) => 1u128 << 127,
+        (false, bits) => 1u128 << (bits - 1),
+    }
+}
+
+/// Whether `op` on operands no larger than `left`/`right` (in magnitude) can
+/// never leave `ty`'s range.
+///
+/// A proof, not a heuristic: `left` and `right` are upper bounds on the
+/// operands' magnitudes, so a result that fits for the largest pair those
+/// bounds allow fits on every execution. `false` means "this rule cannot tell",
+/// never "it overflows" — the caller then asks the solver, which is the slow
+/// but exact path.
+///
+/// The case this exists for is a 64x64 -> 128 multiply: `x as u128 * y as u128`
+/// with `x, y: u64` cannot overflow, but that is a nonlinear fact to state over
+/// `Int`, and every obligation that states it costs a solver budget it may not
+/// repay. The signed arm is deliberately strict (`bound - 1`): a product of
+/// exactly `2^31` fits an `i32` when it is negative and does not when it is
+/// positive, so only the strictly smaller magnitude is proved.
+pub fn overflow_impossible(left: u128, right: u128, op: BinOp, ty: IntType) -> bool {
+    let bound = magnitude_bound(ty);
+    let limit = if ty.is_unsigned() { bound } else { bound - 1 };
+    let largest = match op {
+        BinOp::Mul => left.checked_mul(right),
+        // A sum and a difference both have magnitude at most `|l| + |r|`.
+        BinOp::Add | BinOp::Sub => left.checked_add(right),
+        _ => None,
+    };
+    matches!(largest, Some(value) if value <= limit)
+}
+
 /// Build Z3 constraints for a bounds check assertion.
 ///
 /// Returns the variables to report if the solver says SAT (`Some`, always for
@@ -880,6 +924,55 @@ mod tests {
                 Some(200u8.checked_shl(amount as u32).is_none())
             );
         }
+    }
+
+    /// A 64x64 product fits a `u128`; two full-width `u128`s do not. The first is
+    /// the case the rule exists for (a widened multiply), the second is what keeps
+    /// it from claiming a result it cannot prove.
+    #[test]
+    fn a_u64_product_fits_u128_and_a_full_u128_product_does_not() {
+        let u64_max = u64::MAX as u128;
+        assert!(overflow_impossible(u64_max, u64_max, BinOp::Mul, IntType::U128));
+        assert!(!overflow_impossible(
+            u128::MAX,
+            u128::MAX,
+            BinOp::Mul,
+            IntType::U128
+        ));
+        // A sum of two `u64`s is far below `u128::MAX`.
+        assert!(overflow_impossible(u64_max, u64_max, BinOp::Add, IntType::U128));
+    }
+
+    /// The signed bound is one magnitude short of the negative end, because
+    /// `-2^31` fits an `i32` and `+2^31` does not. A rule that accepted the
+    /// boundary would call a real overflow safe.
+    #[test]
+    fn the_signed_bound_never_admits_the_one_value_that_overflows() {
+        // 2^16 * 2^15 == 2^31: fits as a negative number, overflows as a positive one.
+        assert!(!overflow_impossible(1 << 16, 1 << 15, BinOp::Mul, IntType::I32));
+        assert!(overflow_impossible(
+            1 << 16,
+            (1 << 15) - 1,
+            BinOp::Mul,
+            IntType::I32
+        ));
+        // The real bug this must never swallow: `i32::MAX * 2` overflows.
+        assert!(!overflow_impossible(i32::MAX as u128, 2, BinOp::Mul, IntType::I32));
+        // And a subtraction whose difference leaves the range.
+        assert!(!overflow_impossible(
+            i32::MIN.unsigned_abs() as u128,
+            i32::MAX as u128,
+            BinOp::Sub,
+            IntType::I32
+        ));
+    }
+
+    /// A bound that cannot even be computed (the product leaves `u128`) is not a
+    /// proof of anything, and an operator this rule does not know is declined.
+    #[test]
+    fn an_unbounded_product_and_an_unknown_operator_are_not_proved() {
+        assert!(!overflow_impossible(u128::MAX, 2, BinOp::Mul, IntType::U128));
+        assert!(!overflow_impossible(0, 0, BinOp::Div, IntType::U8));
     }
 
     /// `u8` 200 + 100 overflows, and the same encoding must be reachable

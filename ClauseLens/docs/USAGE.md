@@ -26,7 +26,7 @@ ClauseLens arbeitet 100% lokal on-premise, bindet jedoch jeden Arbeitsplatz übe
 
 Akzeptiert werden zwei Schlüsselarten:
 - `CLA-PRO-…` / `CLA-TEAM-…` (ältere Bestellungen: `LENS-…`) aus der Polar-Bestellbestätigung. Der Schlüssel wird online bei Polar geprüft, der Seat über eine Polar-Aktivierung angelegt.
-- `CL-PRO-…` / `CL-TEAM-…` vom Lizenzserver, ausgestellt vom Polar-Webhook. Er wird gegen die Lizenz-API `https://license.kellersystems.dev` geprüft (bei HTTP 403 wiederholt die CLI den Aufruf über `https://clauselens-license.papababg02.workers.dev`).
+  - `CL-PRO-…` / `CL-TEAM-…` vom Lizenzserver, ausgestellt vom Polar-Webhook. Er wird ausschließlich gegen die Lizenz-API `https://license.kellersystems.dev` geprüft. Antwortet die Zone mit HTTP 403 (Bot-Schutz), bricht die CLI mit einem Hinweis auf die erforderliche WAF-Ausnahme ab; einen Ersatz-Hostnamen gibt es nicht.
 
 Der Server signiert bei erfolgreicher Prüfung ein Sitzungstoken (RS256, 7 Tage, an Lizenzschlüssel und Geräte-Fingerprint gebunden). Nur dieses Token liegt lokal; eine Kopie des Schlüssels allein genügt nicht. Nach Ablauf hilft ein erneutes `login`.
 
@@ -40,6 +40,8 @@ node bin/clauselens.js whoami
 # Seat auf diesem Gerät freigeben (z. B. vor Rechnerwechsel):
 node bin/clauselens.js logout
 ```
+
+`logout` gibt genau den Seat dieses Geräts frei. Bei `CL-`-Schlüsseln löst es den Eintrag im Seat-Ledger des Lizenzservers; bei Polar-Schlüsseln reicht es die Freigabe an Polar weiter (`/license-keys/deactivate`) und schickt dabei die `activation_id` mit, die beim `login` als Seat-ID gespeichert wurde — Polar identifiziert die Aktivierung darüber, nicht über das Geräte-Label. `released: false` heißt: es bestand schon keine Aktivierung mehr. Fehlt auf dem Server das `SEATS`-Binding, lehnt die Aktivierung mit HTTP 503 ab, statt unbegrenzte Geräte zuzulassen.
 
 Der Lizenzserver liegt in `worker/` (Cloudflare Worker) und wird mit `npx wrangler deploy --config worker/wrangler.toml` ausgeliefert. Ist er nicht erreichbar oder antwortet mit 429/5xx, arbeitet die CLI mit der gespeicherten Sitzung weiter, solange deren 7 Tage nicht abgelaufen sind; der Seat-Zähler wird dann nicht aktualisiert.
 
@@ -72,6 +74,12 @@ node bin/clauselens.js analyze vertrag.pdf --pdf audit.pdf
 # OASIS SARIF 2.1.0 für GitHub Code Scanning erstellen:
 node bin/clauselens.js analyze vertrag.pdf --sarif results.sarif
 
+# Word-Redline mit echten Track Changes und Randkommentaren erstellen (nur .docx):
+node bin/clauselens.js analyze vertrag.docx --docx-redline redline.docx
+
+# Excel-M&A-DD-Matrix (Deal-Heatmap + Red-Flag-Register) schreiben:
+node bin/clauselens.js batch ./vertraege --xlsx dd-matrix.xlsx
+
 # Interaktiven, selbstständigen HTML-Bericht erstellen:
 node bin/clauselens.js analyze vertrag.pdf --html risikobericht.html
 
@@ -83,17 +91,28 @@ node bin/clauselens.js analyze saas_agb.txt --profile b2b_saas
 
 # Eigene Firmen-Konfiguration einbinden:
 node bin/clauselens.js analyze vertrag.pdf --config clauselens.config.json
+
+# Gegen ein Firmen-Playbook prüfen (drei Verhandlungsstufen, Eskalationen, Missing Clauses):
+node bin/clauselens.js analyze vertrag.docx --playbook b2b_saas_buyer --json out.json
+
+# Zusätzlich AST-Regeln eines Praxis-Packs ausführen:
+node bin/clauselens.js analyze vertrag.docx --ast-pack dora
 ```
 
 #### Verfügbare Optionen für `analyze`:
-- `--pdf <pfad>`: Schreibt einen gerichtsfesten mehrseitigen DIN-A4 Vektor-PDF-Bericht mit SHA-256 Siegel.
+- `--pdf <pfad>`: Schreibt ein PDF/A-2b-Dossier mit eingebetteten Unicode-Schriften, XMP (`pdfaid:part=2`, `conformance=B`), sRGB-OutputIntent und SHA-256-Siegel über die Eingabedokument-Bytes. Branding (Firma/Letterhead/Footer/Akzentfarbe) kommt aus `meta.branding`.
+- `--playbook <name|pfad>`: Wertet gegen ein Firmen-Playbook aus (`b2b_saas_buyer`, `b2b_saas_vendor`, `it_werkvertrag`, `avv_dsgvo`, `procurement_b2b` oder eigener Pfad). Ergebnis enthält `playbook.deviations`, `playbook.escalations` und `playbook.checklists`.
+- `--ast-pack <name>`: Führt zusätzlich die AST-Regeln eines Praxis-Packs aus (`base`, `avv`, `dora`, `eu_data_act`, `ma_spa`, `employment`, `ai_act`, `en_law_msa_sow_dpa`). Die Befunde landen getrennt unter `result.ast`.
+- `--docx-redline <pfad>`: Schreibt die Originaldatei als `.docx` zurück, mit echten Track Changes (`w:del`/`w:ins`) je beanstandeter Klausel und einem Randkommentar pro Befund (Titel, Begründung, Normzitat, Gegenentwurf). Braucht eine `.docx`-Eingabe; Formatvorlagen, Kopfzeilen und alle übrigen Paketteile bleiben unverändert, damit Word das Dokument ohne Reparaturhinweis öffnet.
+- `--xlsx <pfad>`: Schreibt die M&A-Due-Diligence-Matrix als `.xlsx`-Arbeitsmappe (Tab 1 `Deal-Heatmap`: ein Vertrag pro Zeile, Klauselkategorien als Spalten, Risikoscore als Zahl; Tab 2 `Red-Flag-Register`: ein Befund pro Zeile mit Abschnitt, Klauseltyp, Schwere, Norm, Zitat, Begründung, Empfehlung). Bei `batch` enthält die Heatmap alle Verträge des Portfolios.
 - `--sarif <pfad>`: Schreibt einen OASIS SARIF 2.1.0 Bericht für CI/CD Security-Pipelines.
 - `--html <pfad>`: Schreibt einen interaktiven HTML-Bericht mit SVG-Gauges, Filtern und Redline-Kopierfunktion.
 - `--json <pfad>`: Schreibt das Analyseergebnis als schema-konformes JSON.
 - `--report <pfad>`: Schreibt einen Markdown-Risikobericht.
 - `--format <fmt>`: `auto` (Standard), `pdf`, `docx` oder `txt` erzwingen.
 - `--profile <name>`: Prüfprofil wählen: `default`, `b2b_saas`, `freelance_consulting`, `procurement_strict`.
-- `--config <pfad>`: Eigene Konfigurationsdatei laden.
+- `--config <pfad>`: Eigene Konfigurationsdatei laden. Ein explizit gesetztes `--profile` hat Vorrang vor den Gewichten und Schwellenwerten der Datei.
+- `--fail-on hoch|mittel`: Bricht mit Exit-Code 1 ab, sobald Befunde ab der genannten Schwere vorliegen (auch für `batch`).
 - `--license <key>`: Alias für `--key` bei `login`.
 
 ---
@@ -144,6 +163,8 @@ npm start
 ---
 
 ## 3. REST-API-Endpunkte & Developer Hub
+
+**Abgrenzung Lizenz vs. API.** Der lokale Server ist bewusst ein Einzelplatz-Werkzeug: er bindet standardmäßig `127.0.0.1`, hat keine eigene Authentifizierung und prüft **keine** Tarif-Rechte (`TIER_ENTITLEMENTS`). Tarifgrenzen (`maxBatchDocs`, `batchAnalysis`, `customConfig`) werden an der Stelle durchgesetzt, an der ein Seat entsteht und an der Bulk-Arbeit läuft — in der CLI (`clauselens batch`, `analyze --config`) und bei der Seat-Ausgabe im Lizenz-Worker. Wer die REST-API aus einem eigenen Dienst heraus aufruft, betreibt sie unter seiner eigenen Lizenz; es gibt keine serverseitige Rückfrage an den Lizenzserver.
 
 ### `GET /docs` & `GET /api/v1/openapi.json`
 Liefert die interaktive API-Dokumentation bzw. die maschinenlesbare OpenAPI 3.0.3 Spezifikation.

@@ -38,7 +38,7 @@ if (existsSync(CLAUSES_DIR)) {
   }
 }
 
-// 2. Definition aller 47 Detektoren mit Meta-Informationen, Slugs, Such-Keywords und FAQ
+// 2. Definition aller 67 Detektoren mit Meta-Informationen, Slugs, Such-Keywords und FAQ
 const DETECTOR_METADATA = [
   {
     type: "auto_renewal",
@@ -557,9 +557,7 @@ function renderPage(item) {
   <meta property="og:type" content="article">
   <meta property="og:url" content="${canonicalUrl}">
   <meta property="og:site_name" content="ClauseLens">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+  <link href="assets/fonts.css" rel="stylesheet">
   <script type="application/ld+json">
     ${JSON.stringify(faqSchema)}
   </script>
@@ -947,9 +945,7 @@ function renderHubPage(items) {
   <meta name="description" content="Der umfassende BGB-AGB-Atlas: 47 typische Klauselfallen in deutschen Verträgen nach §§ 305–310 BGB mit Beispielen, Urteilen und verhandlungsfertigen Redlines.">
   <link rel="canonical" href="https://clause.kellersystems.dev/klauseln/">
   <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+  <link href="assets/fonts.css" rel="stylesheet">
   <style>
     :root {
       --paper: #f6f3ec;
@@ -1284,7 +1280,7 @@ ClauseLens analysiert deutsche Verträge (PDF, DOCX, TXT) vollständig offline o
 - [ClauseLens Studio](https://clause.kellersystems.dev/studio.html): Kostenlose Web-Auditierung im Browser (3 Freiprüfungen, lokale In-Browser-Auswertung ohne Datenspeicherung).
 - [Klausel-Atlas (Lexikon aller 47 Klauselfallen)](https://clause.kellersystems.dev/klauseln/): Vollständiges Nachschlagewerk für AGB-Recht mit Beispielen und Gegenformulierungen.
 - [Preise & Lizenzen](https://clause.kellersystems.dev/pricing.html): Dauerlizenzen (CLI, Studio Pro & Team) für lokale Nutzung.
-- [Vollständiger KI-Kontext (llms-full.txt)](https://clause.kellersystems.dev/llms-full.txt): Komplette BGB-Datenbank aller 47 Detektoren inkl. Fallstricken und Redlines für KI-Modelle.
+- [Vollständiger KI-Kontext (llms-full.txt)](https://clause.kellersystems.dev/llms-full.txt): Komplette BGB-Datenbank aller 67 Detektoren inkl. Fallstricken und Redlines für KI-Modelle.
 
 ## Die 47 erkannten BGB-Klauseltypen (Übersicht)
 ${catSections}

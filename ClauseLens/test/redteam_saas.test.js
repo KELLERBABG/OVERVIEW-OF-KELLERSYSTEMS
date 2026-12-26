@@ -122,7 +122,12 @@ test("adversarial stress-test: execute against analyzeContract and record detect
   // Verify that known detected clauses are properly flagged
   const detected02 = results.find((r) => r.id === "ADV-PRICE-02");
   assert.ok(detected02.detected, "ADV-PRICE-02 must be detected");
-  assert.equal(detected02.findings[0].type, "unilateral_change");
+  // Eine an die Kostenentwicklung gekoppelte Preisanpassung ist eine Preisklausel
+  // (§ 307 Abs. 1 BGB, § 1 PrKG); price_escalation ist der spezifischere Typ.
+  assert.ok(
+    detected02.findings.some((f) => f.type === "price_escalation"),
+    "ADV-PRICE-02 muss als Preisklausel erkannt werden"
+  );
 
   const detectedConsent02 = results.find((r) => r.id === "ADV-CONSENT-02");
   assert.ok(detectedConsent02.detected, "ADV-CONSENT-02 must be detected");

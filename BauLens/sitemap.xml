@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://lens.kellersystems.dev/</loc><priority>1.0</priority></url>
+  <url><loc>https://lens.kellersystems.dev/pricing/</loc><priority>0.9</priority></url>
+  <url><loc>https://lens.kellersystems.dev/downloads/</loc><priority>0.9</priority></url>
+  <url><loc>https://lens.kellersystems.dev/docs.html</loc><priority>0.7</priority></url>
+  <url><loc>https://lens.kellersystems.dev/legal/impressum/</loc><priority>0.3</priority></url>
+  <url><loc>https://lens.kellersystems.dev/legal/datenschutz/</loc><priority>0.3</priority></url>
+  <url><loc>https://lens.kellersystems.dev/legal/agb/</loc><priority>0.3</priority></url>
+  <url><loc>https://lens.kellersystems.dev/legal/widerruf/</loc><priority>0.3</priority></url>
+  <url><loc>https://lens.kellersystems.dev/legal/lizenz/</loc><priority>0.3</priority></url>
+</urlset>

@@ -7,7 +7,9 @@ export default {
   para: "§19 BauNVO",
   title: "Grundflächenzahl (GRZ) gegenüber Richtwert (Standard 0,4)",
   evaluate(spec) {
-    const limit = spec?.einstellungen?.grz_limit ?? DEFAULT_GRZ_LIMIT;
+    /* Festsetzungen des Bebauungsplans gehen der freien Konfiguration vor. */
+    const limit =
+      spec?.bplan?.grz_max ?? spec?.einstellungen?.grz_limit ?? DEFAULT_GRZ_LIMIT;
     const ist = spec?.gebaeude?.grz_ist;
 
     if (!isNum(ist)) {
@@ -20,7 +22,7 @@ export default {
     if (ist > limit + 1e-9) {
       return [{
         status: "warn",
-        message: `GRZ ist ${fmtNum(ist)} überschreitet den Richtwert ${fmtNum(limit)} (konfigurierbar über einstellungen.grz_limit). Abweichung nur mit Ausnahme/Befreiung zulässig – vor Antrag klären.`,
+        message: `GRZ ist ${fmtNum(ist)} und überschreitet das zulässige Maß von ${fmtNum(limit)} (§ 19 BauNVO). Abweichung nur mit Ausnahme/Befreiung zulässig – vor Antrag klären.`,
       }];
     }
 

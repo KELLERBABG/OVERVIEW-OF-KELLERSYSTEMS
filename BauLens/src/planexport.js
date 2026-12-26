@@ -1,5 +1,5 @@
 /**
- * BauLens - naming the Lageplan files of a workspace export.
+ * BauVisier - naming the Lageplan files of a workspace export.
  *
  * A workspace export writes one Blatt per Vorhaben into one folder. That folder
  * is the submission folder that goes to the Bauamt, so two properties matter

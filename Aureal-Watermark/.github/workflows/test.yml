@@ -25,15 +25,53 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
 
-      - name: Setup ffmpeg
+      - name: Install ffmpeg
         # test/codec.test.js and the CLI MP3 round-trip skip themselves when ffmpeg
-        # is absent; installing it makes those checks run in CI.
-        uses: FedericoCarboni/setup-ffmpeg@v3
-        with:
-          ffmpeg-version: release
+        # is absent; installing it makes those checks run in CI. ffmpeg-static ships
+        # a prebuilt binary for every runner here, which test/ffmpeg-bin.js prefers;
+        # setup-ffmpeg instead scrapes ffmpeg.org (flaky) and only ships x64 builds,
+        # which broke the arm64 macos-latest runners. The binary comes from a GitHub
+        # release asset, so a transient download error is retried rather than failing
+        # the job (and silently dropping the ffmpeg-gated coverage).
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            npm install --no-save --no-audit --no-fund ffmpeg-static && exit 0
+            echo "ffmpeg-static download failed (attempt $attempt), retrying"
+            rm -rf node_modules/ffmpeg-static
+            sleep 10
+          done
+          exit 1
 
       - name: Check Generated Site Aliases For Drift
         run: npm run sync:site:check
 
+      - name: Check Generated SEO Surfaces For Drift
+        run: npm run seo:check
+
       - name: Run Test Suite
         run: node --test
+
+  archive:
+    name: Release archive is current
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+
+      - name: Bundle the CLI
+        # downloads/*.zip carries the bundled CLI, so the same two build steps the
+        # release job runs come first.
+        run: |
+          node scripts/bundle.js
+          cp dist/cli.cjs dist/aureal-watermark.cjs
+
+      - name: Check the published archive against its sources
+        # One archive is published: the committed file in downloads/, served by the
+        # site and uploaded to the GitHub release. This fails as soon as it drifts.
+        run: node scripts/release-archive.js --check

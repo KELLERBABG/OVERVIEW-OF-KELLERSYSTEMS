@@ -43,7 +43,7 @@ use rustc_hir::def_id::DefId;
 use rustc_middle::mir::visit::Visitor;
 use rustc_middle::mir::{
     BinOp, Body, Local, Location, Operand, Place, Rvalue, StatementKind, Terminator,
-    TerminatorKind, VarDebugInfoContents,
+    TerminatorKind, UnOp, VarDebugInfoContents,
 };
 use rustc_middle::ty::{Ty, TyCtxt, TyKind, Visibility};
 use std::collections::{HashMap, HashSet};
@@ -110,7 +110,7 @@ pub fn build(tcx: TyCtxt<'_>) -> HashMap<DefId, HelperSummary> {
                 DefKind::Fn | DefKind::AssocFn | DefKind::Closure
             )
         })
-        .filter(|def_id| tcx.is_mir_available(*def_id))
+        .filter(|def_id| crate::verifier::has_mir_body(tcx, *def_id))
         .filter(|def_id| !crate::reachability::is_panic_internal(&tcx.def_path_str(*def_id)))
         .collect();
     if def_ids.is_empty() {
@@ -550,6 +550,307 @@ impl<'tcx> Visitor<'tcx> for Scan<'_, 'tcx> {
             }
         }
         self.super_operand(operand, location);
+    }
+}
+
+// -----------------------------------------------------------------------------
+// Caller-fixed slice lengths (K1b)
+// -----------------------------------------------------------------------------
+
+/// A slice parameter whose length every call site in this crate fixes.
+///
+/// This is the other half of "the body cannot name the length": for a slice
+/// *parameter* the body genuinely does not know how long it is — the caller chose
+/// the slice. Every rule that would name it from inside the body is therefore a
+/// guess, and a guess that is too large proves a bounds check the program can
+/// fail. The number is not a guess when the crate's own call sites state it: a
+/// `[u8; 4]` handed to `&mut [u8]` is a slice of exactly four.
+#[derive(Clone, Debug)]
+pub struct ParamLength {
+    /// The callee's parameter local (`_1` is 1).
+    pub local: usize,
+    pub name: String,
+    pub length: u64,
+    /// How many call sites were read. Always at least one.
+    pub sites: usize,
+}
+
+/// The slice parameters this crate's call sites fix the length of.
+///
+/// Sound under the same four conditions as [`build`], and for the same reason:
+/// the number is only assumed where every call site the scan can see passes it.
+/// * every call site agrees on one length — a second, different length abandons
+///   the summary rather than averaging it (the min would be a guess about which
+///   site the body was reached from);
+/// * a site whose argument length this analysis cannot read abandons it too, which
+///   is why `serde_core`'s `format_u8` gets no summary: it is called with `[u8; 3]`,
+///   with `[u8; 15]` and with `&mut buf[written + 1..]`, and the third is a length
+///   only the loop knows;
+/// * the function is private and its item is never used as a value, so a direct
+///   call is the only way in that this crate can have;
+/// * the length comes from the *argument's own type* (`&[u8; N]` behind an
+///   `Unsize` coercion), not from an assumption about the caller.
+///
+/// A call site the scan cannot see because rustc inlined it is not a hole: an
+/// inlined body is analysed inside its caller, with the argument it was inlined
+/// with, so it never consults this summary.
+pub fn build_parameter_lengths(tcx: TyCtxt<'_>) -> HashMap<DefId, Vec<ParamLength>> {
+    let def_ids: Vec<DefId> = tcx
+        .mir_keys(())
+        .iter()
+        .map(|local| local.to_def_id())
+        .filter(|def_id| {
+            matches!(
+                tcx.def_kind(*def_id),
+                DefKind::Fn | DefKind::AssocFn | DefKind::Closure
+            )
+        })
+        .filter(|def_id| crate::verifier::has_mir_body(tcx, *def_id))
+        .filter(|def_id| !crate::reachability::is_panic_internal(&tcx.def_path_str(*def_id)))
+        .collect();
+    if def_ids.is_empty() {
+        return HashMap::new();
+    }
+
+    // The candidate parameters: slices in a private body that actually reads a
+    // length. A body that never reads one would get an inert assumption, and an
+    // assumption with no reader is a claim nothing asks about.
+    let mut candidates: HashMap<DefId, Vec<usize>> = HashMap::new();
+    for &def_id in &def_ids {
+        if !matches!(tcx.visibility(def_id), Visibility::Restricted(_)) {
+            continue;
+        }
+        let mir = tcx.optimized_mir(def_id);
+        if !reads_a_slice_length(&mir) {
+            continue;
+        }
+        let params: Vec<usize> = (1..=mir.arg_count)
+            .filter(|index| is_slice_ref_ty(mir.local_decls[Local::from_usize(*index)].ty))
+            .collect();
+        if !params.is_empty() {
+            candidates.insert(def_id, params);
+        }
+    }
+    if candidates.is_empty() {
+        return HashMap::new();
+    }
+
+    let mut scan = LengthScan {
+        tcx,
+        caller: def_ids[0],
+        candidates: &candidates,
+        sites: HashMap::new(),
+        taken: HashSet::new(),
+    };
+    for &def_id in &def_ids {
+        scan.caller = def_id;
+        scan.visit_body(tcx.optimized_mir(def_id));
+    }
+
+    let mut summaries: HashMap<DefId, Vec<ParamLength>> = HashMap::new();
+    for (&def_id, params) in candidates.iter() {
+        if scan.taken.contains(&def_id) {
+            continue;
+        }
+        let Some(sites) = scan.sites.get(&def_id) else {
+            continue;
+        };
+        if sites.is_empty() {
+            continue;
+        }
+        let mir = tcx.optimized_mir(def_id);
+        let mut lengths: Vec<ParamLength> = Vec::new();
+        for (index, &local) in params.iter().enumerate() {
+            let mut agreed: Option<u64> = None;
+            let mut every_site_fixed = true;
+            for site in sites {
+                match site.get(index).copied().flatten() {
+                    Some(length) if agreed.is_none() || agreed == Some(length) => {
+                        agreed = Some(length)
+                    }
+                    _ => {
+                        every_site_fixed = false;
+                        break;
+                    }
+                }
+            }
+            if let (true, Some(length)) = (every_site_fixed, agreed) {
+                lengths.push(ParamLength {
+                    local,
+                    name: parameter_name(&mir, local),
+                    length,
+                    sites: sites.len(),
+                });
+            }
+        }
+        if !lengths.is_empty() {
+            summaries.insert(def_id, lengths);
+        }
+    }
+    summaries
+}
+
+/// The lengths as one entry guard over the body's own parameter symbols.
+///
+/// `assumed` is filled as it goes, because the walk needs the same locals: the
+/// guard says `len_2 == 4`, and the set is what lets a `PtrMetadata` read of
+/// `&raw const (*_2)` answer with `len_2` instead of a name for the temp.
+pub fn length_guard<'ctx, 'tcx>(
+    lengths: &[ParamLength],
+    ctx: &'ctx Context,
+    mir: &Body<'tcx>,
+    tcx: TyCtxt<'tcx>,
+    assumed: &mut std::collections::BTreeMap<usize, u64>,
+) -> Option<Bool<'ctx>> {
+    let mut state = crate::path_state::PathState::initial();
+    let mut terms: Vec<Bool<'ctx>> = Vec::new();
+    for length in lengths {
+        terms.push(state.assume_parameter_length(
+            ctx,
+            mir,
+            tcx,
+            length.local,
+            length.length,
+        )?);
+        assumed.insert(length.local, length.length);
+    }
+    if terms.is_empty() {
+        return None;
+    }
+    let refs: Vec<&Bool<'ctx>> = terms.iter().collect();
+    Some(crate::path_state::all_of(ctx, &refs))
+}
+
+/// Whether the body reads a slice's length at all (`PtrMetadata`).
+fn reads_a_slice_length(mir: &Body<'_>) -> bool {
+    mir.basic_blocks.iter().any(|block| {
+        block.statements.iter().any(|statement| {
+            matches!(
+                &statement.kind,
+                StatementKind::Assign(box (_, Rvalue::UnaryOp(UnOp::PtrMetadata, _)))
+            )
+        })
+    })
+}
+
+fn is_slice_ref_ty(ty: Ty<'_>) -> bool {
+    match ty.kind() {
+        TyKind::Ref(_, inner, _) | TyKind::RawPtr(inner, _) => {
+            matches!(inner.kind(), TyKind::Slice(_) | TyKind::Str)
+        }
+        _ => false,
+    }
+}
+
+/// One argument list's lengths, per candidate parameter, at one direct call.
+struct LengthScan<'a, 'tcx> {
+    tcx: TyCtxt<'tcx>,
+    caller: DefId,
+    candidates: &'a HashMap<DefId, Vec<usize>>,
+    sites: HashMap<DefId, Vec<Vec<Option<u64>>>>,
+    taken: HashSet<DefId>,
+}
+
+impl<'tcx> Visitor<'tcx> for LengthScan<'_, 'tcx> {
+    fn visit_terminator(&mut self, terminator: &Terminator<'tcx>, location: Location) {
+        match &terminator.kind {
+            TerminatorKind::Call { func, args, .. }
+            | TerminatorKind::TailCall { func, args, .. } => {
+                if let Some((callee, _)) = func.const_fn_def() {
+                    if let Some(params) = self.candidates.get(&callee) {
+                        let caller_mir = self.tcx.optimized_mir(self.caller);
+                        let lengths = params
+                            .iter()
+                            .map(|local| {
+                                local
+                                    .checked_sub(1)
+                                    .and_then(|index| args.get(index))
+                                    .and_then(|arg| {
+                                        constant_slice_length(self.tcx, caller_mir, &arg.node)
+                                    })
+                            })
+                            .collect();
+                        self.sites.entry(callee).or_default().push(lengths);
+                    }
+                }
+                for arg in args {
+                    self.visit_operand(&arg.node, location);
+                }
+            }
+            _ => self.super_terminator(terminator, location),
+        }
+    }
+
+    fn visit_operand(&mut self, operand: &Operand<'tcx>, location: Location) {
+        if let Operand::Constant(constant) = operand {
+            if let TyKind::FnDef(def_id, _) = constant.const_.ty().kind() {
+                if self.candidates.contains_key(def_id) {
+                    self.taken.insert(*def_id);
+                }
+            }
+        }
+        self.super_operand(operand, location);
+    }
+}
+
+/// The length a call passes for a slice parameter, when the caller's own body
+/// states it: `&mut buf` on a `[u8; 4]`, coerced to a slice by rustc.
+fn constant_slice_length<'tcx>(
+    tcx: TyCtxt<'tcx>,
+    mir: &Body<'tcx>,
+    operand: &Operand<'tcx>,
+) -> Option<u64> {
+    let place = match operand {
+        Operand::Copy(place) | Operand::Move(place) => place,
+        _ => return None,
+    };
+    if !place.projection.is_empty() {
+        return None;
+    }
+    let mut found: Option<u64> = None;
+    let mut definitions = 0usize;
+    for block in mir.basic_blocks.iter() {
+        for statement in &block.statements {
+            let StatementKind::Assign(box (destination, rvalue)) = &statement.kind else {
+                continue;
+            };
+            if destination.local != place.local || !destination.projection.is_empty() {
+                continue;
+            }
+            definitions += 1;
+            found = match rvalue {
+                Rvalue::Cast(_, inner, _) | Rvalue::Use(inner, _) => {
+                    operand_array_length(tcx, mir, inner)
+                }
+                _ => None,
+            };
+        }
+    }
+    // One definition, or the temp stands for more than one slice.
+    if definitions == 1 {
+        found
+    } else {
+        None
+    }
+}
+
+fn operand_array_length<'tcx>(
+    tcx: TyCtxt<'tcx>,
+    mir: &Body<'tcx>,
+    operand: &Operand<'tcx>,
+) -> Option<u64> {
+    let ty = match operand {
+        Operand::Copy(place) | Operand::Move(place) => place.ty(&mir.local_decls, tcx).ty,
+        Operand::Constant(constant) => constant.const_.ty(),
+        _ => return None,
+    };
+    let inner = match ty.kind() {
+        TyKind::Ref(_, inner, _) | TyKind::RawPtr(inner, _) => *inner,
+        _ => return None,
+    };
+    match inner.kind() {
+        TyKind::Array(_, length) => length.try_to_target_usize(tcx),
+        _ => None,
     }
 }
 

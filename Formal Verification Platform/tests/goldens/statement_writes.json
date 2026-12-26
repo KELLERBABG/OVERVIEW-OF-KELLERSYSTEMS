@@ -3,40 +3,96 @@
     "crate": "statement_writes",
     "function": "asm_writes",
     "block": "bb4",
-    "status": "WARN",
+    "status": "FAIL",
     "kind": "overflow",
+    "defect_class": "guard-limited",
     "file": "src/main.rs",
-    "line": 93,
-    "details": "Arithmetic Overflow Detection (Add) -> Undecided: `v (_5)` is written by an inline asm block, whose body this analysis does not read"
+    "line": 98,
+    "details": "Arithmetic Overflow Detection (Add) -> Exploit path found! [_7 = 250, 240_u8 = 240]",
+    "witness": [
+      {
+        "input": "_7",
+        "symbol": "overflow_l",
+        "value": "250"
+      },
+      {
+        "input": "240_u8",
+        "symbol": "overflow_r",
+        "value": "240"
+      }
+    ],
+    "witness_kind": "pinned"
   },
   {
     "crate": "statement_writes",
     "function": "call_writes",
     "block": "bb4",
-    "status": "WARN",
+    "status": "FAIL",
     "kind": "overflow",
+    "defect_class": "guard-limited",
     "file": "src/main.rs",
-    "line": 43,
-    "details": "Arithmetic Overflow Detection (Add) -> Undecided: the call to `bump` is given a pointer into this body's own storage (`_8`), and a callee this analysis does not read may write through it"
+    "line": 48,
+    "details": "Arithmetic Overflow Detection (Add) -> Exploit path found! [_9 = 250, 240_u8 = 240]",
+    "witness": [
+      {
+        "input": "_9",
+        "symbol": "overflow_l",
+        "value": "250"
+      },
+      {
+        "input": "240_u8",
+        "symbol": "overflow_r",
+        "value": "240"
+      }
+    ],
+    "witness_kind": "pinned"
   },
   {
     "crate": "statement_writes",
     "function": "drop_writes",
     "block": "bb4",
-    "status": "WARN",
+    "status": "FAIL",
     "kind": "overflow",
+    "defect_class": "guard-limited",
     "file": "src/main.rs",
-    "line": 64,
-    "details": "Arithmetic Overflow Detection (Add) -> Undecided: a drop here runs glue this analysis does not read, and the value being dropped may hold a reference into this body's own storage"
+    "line": 69,
+    "details": "Arithmetic Overflow Detection (Add) -> Exploit path found! [_9 = 250, 240_u8 = 240]",
+    "witness": [
+      {
+        "input": "_9",
+        "symbol": "overflow_l",
+        "value": "250"
+      },
+      {
+        "input": "240_u8",
+        "symbol": "overflow_r",
+        "value": "240"
+      }
+    ],
+    "witness_kind": "pinned"
   },
   {
     "crate": "statement_writes",
     "function": "intrinsic_writes",
     "block": "bb4",
-    "status": "WARN",
+    "status": "FAIL",
     "kind": "overflow",
+    "defect_class": "guard-limited",
     "file": "src/main.rs",
-    "line": 77,
-    "details": "Arithmetic Overflow Detection (Add) -> Undecided: the call to `std::ptr::copy_nonoverlapping::<u8>` is given a pointer into this body's own storage (`_11`), and a callee this analysis does not read may write through it"
+    "line": 82,
+    "details": "Arithmetic Overflow Detection (Add) -> Exploit path found! [_13 = 250, 240_u8 = 240]",
+    "witness": [
+      {
+        "input": "_13",
+        "symbol": "overflow_l",
+        "value": "250"
+      },
+      {
+        "input": "240_u8",
+        "symbol": "overflow_r",
+        "value": "240"
+      }
+    ],
+    "witness_kind": "pinned"
   }
 ]

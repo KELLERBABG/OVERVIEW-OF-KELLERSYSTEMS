@@ -2,6 +2,8 @@
 // Supports 8/16/24/32-bit integer PCM and 32-bit IEEE float, mono or
 // multi-channel. Samples are exposed as interleaved Float32 in [-1, 1].
 
+import { addTpdfDither } from "./dither.js";
+
 const RIFF_LE = 0x46464952; // "RIFF" read little-endian
 const WAVE_LE = 0x45564157; // "WAVE" read little-endian
 
@@ -141,7 +143,11 @@ function int32le(b, o) {
 /**
  * Encode interleaved float samples as a canonical 44-byte-header PCM WAV.
  * @param {Float32Array|number[]} samples interleaved
- * @param {{sampleRate:number, channels:number, bitDepth?:number}} opts bitDepth 16|24
+ * @param {{sampleRate:number, channels:number, bitDepth?:number,
+ *          dither?:boolean|"auto", sourceBits?:number, ditherSeed?:number}} opts
+ *   bitDepth 16|24|32. `dither: "auto"` applies TPDF only when `sourceBits` is
+ *   higher than the target depth (a real reduction). Default is off, which keeps
+ *   existing byte output identical.
  * @returns {Buffer}
  */
 export function writeWav(samples, opts) {
@@ -177,6 +183,13 @@ export function writeWav(samples, opts) {
   buf.write("data", 36, "ascii");
   buf.writeUInt32LE(dataLen, 40);
 
+  // Dither only on a real bit-depth reduction, never on already-integer material.
+  const reducing = Number.isInteger(opts.sourceBits) && opts.sourceBits > bitDepth;
+  const useDither = opts.dither === true || (opts.dither === "auto" && reducing);
+  const source = useDither && !isFloat
+    ? addTpdfDither(samples, { bitDepth, seed: opts.ditherSeed })
+    : samples;
+
   let p = 44;
   if (isFloat) {
     for (let i = 0; i < samples.length; i++) {
@@ -185,8 +198,8 @@ export function writeWav(samples, opts) {
     }
   } else {
     const peak = bitDepth === 16 ? 32767 : 8388607;
-    for (let i = 0; i < samples.length; i++) {
-      let s = Math.round(Math.max(-1, Math.min(1, samples[i])) * peak);
+    for (let i = 0; i < source.length; i++) {
+      let s = Math.round(Math.max(-1, Math.min(1, source[i])) * peak);
       if (bitDepth === 16) {
         buf.writeInt16LE(s, p);
         p += 2;

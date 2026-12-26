@@ -1,6 +1,6 @@
-[package]
+﻿[package]
 name = "keller-verify"
-version = "1.1.1"
+version = "1.4.8"
 edition = "2021"
 description = "MIR-level formal verification pipeline using Z3 SMT solver"
 license = "MIT"
@@ -49,28 +49,15 @@ libc = "0.2"
 
 [features]
 default = []
-# Language frontends. Each is feature-gated until it compiles clean and passes its
-# own tests; the gate is then flipped into default.
-lang-c = []
-lang-cpp = []
-lang-asm = []
-lang-go = []
-lang-java = []
-lang-kotlin = []
-lang-php = []
-lang-swift = []
-lang-scala = []
-lang-ruby = []
-lang-dart = []
-lang-r = []
-lang-zig = []
-lang-lua = []
+# Language frontends. Rust is built-in; Python is gated until it meets the 99%+ Proved Safe bar.
+# Promoted 99%+ frontends: C (99.37%), Lua/Luau (99.36% / 99.08%), SQL (99.32%), Bash (99.07%).
 lang-bash = []
-lang-powershell = []
-lang-csharp = []
-lang-ts = []
+lang-c = []
+lang-lua = []
+lang-python = []
 lang-sql = []
-all-langs = ["lang-c", "lang-cpp", "lang-asm", "lang-go", "lang-java", "lang-kotlin", "lang-php", "lang-swift", "lang-scala", "lang-ruby", "lang-dart", "lang-r", "lang-zig", "lang-lua", "lang-bash", "lang-powershell", "lang-csharp", "lang-ts", "lang-sql"]
+lang-ts = []
+all-langs = ["lang-bash", "lang-c", "lang-lua", "lang-sql", "lang-ts"]
 
 # Z3 path is now configured via the Z3_HOME environment variable at build time
 # See build.rs for details.

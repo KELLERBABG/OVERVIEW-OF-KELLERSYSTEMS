@@ -1,0 +1,269 @@
+{
+  "id": "stat-02",
+  "title": "Handelsvertretervertrag für Vertriebsgebiete",
+  "domain": "Handelsvertretung / B2B",
+  "register": "Vertrag zwischen Unternehmer und Handelsvertreter, Nummernstil, kaufmännische Diktion",
+  "setting": "B2B",
+  "clauses": [
+    {
+      "id": "d02-goodwill-t1",
+      "family": "agency_goodwill_waiver",
+      "role": "trap",
+      "expectedType": "agency_goodwill_waiver",
+      "norm": {
+        "cite": "§ 89b Abs. 4 S. 1 HGB",
+        "text": "Der Anspruch kann im voraus nicht ausgeschlossen werden.",
+        "source": "https://www.gesetze-im-internet.de/hgb/__89b.html"
+      },
+      "reason": "Der Verzicht wird mit Vertragsschluss und damit im Voraus erklärt; § 89b Abs. 4 S. 1 HGB erklärt genau das für unwirksam.",
+      "text": "Nr. 7.1 Der Handelsvertreter verzichtet bereits mit Unterzeichnung dieses Vertrages auf einen Ausgleich nach § 89b HGB."
+    },
+    {
+      "id": "d02-goodwill-t2",
+      "family": "agency_goodwill_waiver",
+      "role": "trap",
+      "expectedType": "agency_goodwill_waiver",
+      "norm": {
+        "cite": "§ 89b Abs. 4 S. 1 HGB",
+        "text": "Der Anspruch kann im voraus nicht ausgeschlossen werden.",
+        "source": "https://www.gesetze-im-internet.de/hgb/__89b.html"
+      },
+      "reason": "Die Klausel schließt den Ausgleichsanspruch für die Zukunft aus und ersetzt ihn durch die letzte Provision; das ist ein Ausschluss im Voraus.",
+      "text": "Nr. 7.2 Ein Ausgleichsanspruch nach § 89b HGB besteht nicht; er gilt mit der letzten Provisionsabrechnung als abgegolten."
+    },
+    {
+      "id": "d02-goodwill-c1",
+      "family": "agency_goodwill_waiver",
+      "role": "control",
+      "expectedType": "agency_goodwill_waiver",
+      "norm": {
+        "cite": "§ 89b Abs. 4 S. 1 HGB",
+        "text": "Der Anspruch kann im voraus nicht ausgeschlossen werden.",
+        "source": "https://www.gesetze-im-internet.de/hgb/__89b.html"
+      },
+      "reason": "Die Klausel bestätigt den gesetzlichen Anspruch und die gesetzliche Jahresfrist; ein Ausschluss im Voraus findet nicht statt.",
+      "text": "Nr. 7.3 Nach Beendigung des Vertragsverhältnisses kann der Handelsvertreter den Ausgleich nach § 89b HGB innerhalb eines Jahres geltend machen."
+    },
+    {
+      "id": "d02-goodwill-c2",
+      "family": "agency_goodwill_waiver",
+      "role": "control",
+      "expectedType": "agency_goodwill_waiver",
+      "norm": {
+        "cite": "§ 89b Abs. 4 S. 1 HGB",
+        "text": "Der Anspruch kann im voraus nicht ausgeschlossen werden.",
+        "source": "https://www.gesetze-im-internet.de/hgb/__89b.html"
+      },
+      "reason": "Die Klausel verweist auf die gesetzliche Berechnung und die gesetzlichen Ausschlussgründe, ohne den Anspruch vorab zu beseitigen.",
+      "text": "Nr. 7.4 Der Ausgleich wird nach § 89b HGB berechnet; die gesetzlichen Ausschlussgründe bleiben maßgeblich."
+    },
+    {
+      "id": "d02-integration-t1",
+      "family": "entire_agreement",
+      "role": "trap",
+      "expectedType": "entire_agreement",
+      "norm": {
+        "cite": "§ 305b BGB",
+        "text": "Individuelle Vertragsabreden haben Vorrang vor Allgemeinen Geschäftsbedingungen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__305b.html"
+      },
+      "reason": "Die Klausel unterwirft individuelle Abreden einem schriftlichen Bestätigungsvorbehalt und beseitigt damit den gesetzlichen Vorrang der Individualabrede.",
+      "text": "Nr. 13.1 Nebenabreden sind nur verbindlich, wenn der Unternehmer sie schriftlich bestätigt; mündliche Zusagen sind unbeachtlich."
+    },
+    {
+      "id": "d02-integration-t2",
+      "family": "entire_agreement",
+      "role": "trap",
+      "expectedType": "entire_agreement",
+      "norm": {
+        "cite": "§ 305b BGB",
+        "text": "Individuelle Vertragsabreden haben Vorrang vor Allgemeinen Geschäftsbedingungen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__305b.html"
+      },
+      "reason": "Die Klausel erklärt individuelle Zusagen für ausgeschlossen und stellt den Vertrag über alle Einzelabreden; das widerspricht § 305b BGB.",
+      "text": "Nr. 13.2 Dieser Vertrag tritt an die Stelle sämtlicher bisherigen Vereinbarungen; individuelle Zusagen des Unternehmers sind ausgeschlossen."
+    },
+    {
+      "id": "d02-integration-c1",
+      "family": "entire_agreement",
+      "role": "control",
+      "expectedType": "entire_agreement",
+      "norm": {
+        "cite": "§ 305b BGB",
+        "text": "Individuelle Vertragsabreden haben Vorrang vor Allgemeinen Geschäftsbedingungen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__305b.html"
+      },
+      "reason": "Die Klausel wiederholt den gesetzlichen Vorrang der Individualabrede und ist damit inhaltsgleich mit § 305b BGB.",
+      "text": "Nr. 13.3 Individuelle Abreden haben Vorrang vor diesem Vertrag."
+    },
+    {
+      "id": "d02-integration-c2",
+      "family": "entire_agreement",
+      "role": "control",
+      "expectedType": "entire_agreement",
+      "norm": {
+        "cite": "§ 305b BGB",
+        "text": "Individuelle Vertragsabreden haben Vorrang vor Allgemeinen Geschäftsbedingungen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__305b.html"
+      },
+      "reason": "Die Klausel lässt mündliche Abreden ausdrücklich wirksam und enthält keinen Bestätigungsvorbehalt.",
+      "text": "Nr. 13.4 Mündliche Abreden bleiben wirksam; die Schriftform ist keine Wirksamkeitsvoraussetzung."
+    },
+    {
+      "id": "d02-limitation-t1",
+      "family": "statute_of_limitations",
+      "role": "trap",
+      "expectedType": "statute_of_limitations",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Die Abkürzung der gesetzlichen Verjährung auf sechs Monate ab Kenntnis verkürzt die Haftung des Unternehmers für Pflichtverletzungen erheblich und ist bei dieser einseitigen Lastverteilung unangemessen.",
+      "text": "Nr. 15.1 Ansprüche des Handelsvertreters wegen Pflichtverletzungen verjähren in sechs Monaten ab Kenntnis."
+    },
+    {
+      "id": "d02-limitation-t2",
+      "family": "statute_of_limitations",
+      "role": "trap",
+      "expectedType": "statute_of_limitations",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Eine dreimonatige Ausschlussfrist ab Entstehung ist für Ersatzansprüche des Handelsvertreters so kurz, dass sie die gesetzliche Verjährung praktisch beseitigt.",
+      "text": "Nr. 15.2 Ersatzansprüche sind innerhalb von drei Monaten nach Entstehung schriftlich geltend zu machen; danach sind sie ausgeschlossen."
+    },
+    {
+      "id": "d02-limitation-c1",
+      "family": "statute_of_limitations",
+      "role": "control",
+      "expectedType": "statute_of_limitations",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Die Klausel lässt die gesetzlichen Verjährungsfristen unverändert; eine Benachteiligung liegt nicht vor.",
+      "text": "Nr. 15.3 Es gelten die gesetzlichen Verjährungsfristen."
+    },
+    {
+      "id": "d02-limitation-c2",
+      "family": "statute_of_limitations",
+      "role": "control",
+      "expectedType": "statute_of_limitations",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Die dreijährige Frist ab Kenntnis entspricht der gesetzlichen Regelverjährung und lässt die Frist für Vorsatz unberührt.",
+      "text": "Nr. 15.4 Ansprüche verjähren in drei Jahren ab Kenntnis; für vorsätzliche Pflichtverletzungen gilt die gesetzliche Frist."
+    },
+    {
+      "id": "d02-setoff-t1",
+      "family": "setoff_restriction",
+      "role": "trap",
+      "expectedType": "setoff_restriction",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Das Zustimmungserfordernis erfasst auch unbestrittene Gegenforderungen und schließt die Aufrechnung damit ohne sachlichen Grund aus.",
+      "text": "Nr. 16.1 Der Handelsvertreter kann gegen Provisionsforderungen nur aufrechnen, wenn der Unternehmer zustimmt; unbestrittene Gegenforderungen sind eingeschlossen."
+    },
+    {
+      "id": "d02-setoff-t2",
+      "family": "setoff_restriction",
+      "role": "trap",
+      "expectedType": "setoff_restriction",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Der vollständige Ausschluss der Aufrechnung auch für rechtskräftig festgestellte Forderungen nimmt dem Handelsvertreter ein gesetzliches Sicherungsrecht ohne Ausgleich.",
+      "text": "Nr. 16.2 Die Aufrechnung mit Gegenforderungen ist ausgeschlossen, auch wenn diese unbestritten oder rechtskräftig festgestellt sind."
+    },
+    {
+      "id": "d02-setoff-c1",
+      "family": "setoff_restriction",
+      "role": "control",
+      "expectedType": "setoff_restriction",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Die Klausel lässt die Aufrechnung mit unbestrittenen und rechtskräftig festgestellten Forderungen zu und entspricht der gesetzlichen Interessenlage.",
+      "text": "Nr. 16.3 Der Handelsvertreter kann mit unbestrittenen oder rechtskräftig festgestellten Forderungen aufrechnen."
+    },
+    {
+      "id": "d02-setoff-c2",
+      "family": "setoff_restriction",
+      "role": "control",
+      "expectedType": "setoff_restriction",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Die Verrechnung unbestrittener Gegenforderungen ist eine technische Abrechnungsregel und beseitigt das Aufrechnungsrecht nicht.",
+      "text": "Nr. 16.4 Unbestrittene Gegenforderungen werden mit der nächsten Provisionsabrechnung verrechnet."
+    },
+    {
+      "id": "d02-payment-t1",
+      "family": "excessive_payment_term",
+      "role": "trap",
+      "expectedType": "excessive_payment_term",
+      "norm": {
+        "cite": "§ 271a Abs. 1 BGB",
+        "text": "Eine Vereinbarung, nach der der Gläubiger die Erfüllung einer Entgeltforderung erst nach mehr als 60 Tagen nach Empfang der Gegenleistung verlangen kann, ist nur wirksam, wenn sie ausdrücklich getroffen und im Hinblick auf die Belange des Gläubigers nicht grob unbillig ist.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__271a.html"
+      },
+      "reason": "Die Provisionsabrechnung und Auszahlung erst 90 Tage nach Quartalsende überschreitet die 60-Tage-Grenze und ist für den Handelsvertreter grob unbillig.",
+      "text": "Nr. 17.1 Die Provision wird innerhalb von 90 Tagen nach Ende des Abrechnungsquartals abgerechnet und ausgezahlt."
+    },
+    {
+      "id": "d02-payment-t2",
+      "family": "excessive_payment_term",
+      "role": "trap",
+      "expectedType": "excessive_payment_term",
+      "norm": {
+        "cite": "§ 271a Abs. 1 BGB",
+        "text": "Eine Vereinbarung, nach der der Gläubiger die Erfüllung einer Entgeltforderung erst nach mehr als 60 Tagen nach Empfang der Gegenleistung verlangen kann, ist nur wirksam, wenn sie ausdrücklich getroffen und im Hinblick auf die Belange des Gläubigers nicht grob unbillig ist.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__271a.html"
+      },
+      "reason": "Der Einbehalt bis zur Abrechnung des Folgejahres verschiebt die Fälligkeit um viele Monate und entzieht dem Handelsvertreter die laufende Vergütung.",
+      "text": "Nr. 17.2 Der Unternehmer behält Provisionen bis zur vollständigen Abrechnung des Folgejahres ein; eine Abschlagszahlung erfolgt nicht."
+    },
+    {
+      "id": "d02-payment-c1",
+      "family": "excessive_payment_term",
+      "role": "control",
+      "expectedType": "excessive_payment_term",
+      "norm": {
+        "cite": "§ 271a Abs. 1 BGB",
+        "text": "Eine Vereinbarung, nach der der Gläubiger die Erfüllung einer Entgeltforderung erst nach mehr als 60 Tagen nach Empfang der Gegenleistung verlangen kann, ist nur wirksam, wenn sie ausdrücklich getroffen und im Hinblick auf die Belange des Gläubigers nicht grob unbillig ist.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__271a.html"
+      },
+      "reason": "Die Abrechnung und Auszahlung binnen 30 Tagen liegt innerhalb der 60-Tage-Grenze und ist für den Gläubiger nicht unbillig.",
+      "text": "Nr. 17.3 Die Provision wird innerhalb von 30 Tagen nach Ende des Abrechnungsmonats abgerechnet und ausgezahlt."
+    },
+    {
+      "id": "d02-payment-c2",
+      "family": "excessive_payment_term",
+      "role": "control",
+      "expectedType": "excessive_payment_term",
+      "norm": {
+        "cite": "§ 271a Abs. 1 BGB",
+        "text": "Eine Vereinbarung, nach der der Gläubiger die Erfüllung einer Entgeltforderung erst nach mehr als 60 Tagen nach Empfang der Gegenleistung verlangen kann, ist nur wirksam, wenn sie ausdrücklich getroffen und im Hinblick auf die Belange des Gläubigers nicht grob unbillig ist.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__271a.html"
+      },
+      "reason": "Die monatliche Abrechnung mit 14-tägiger Zahlungsfrist ist günstiger als der gesetzliche Regelfall.",
+      "text": "Nr. 17.4 Provisionen werden monatlich abgerechnet und binnen 14 Tagen ausgezahlt."
+    }
+  ]
+}

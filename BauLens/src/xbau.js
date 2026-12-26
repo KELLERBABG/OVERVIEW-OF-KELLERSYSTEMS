@@ -1,11 +1,18 @@
 /**
- * BauLens - XBau & Digital Building Application Assistant (OZG-Standard)
+ * BauVisier - XBau & Digital Building Application Assistant (OZG-Standard)
  * Generates official XBau XML (v2.3 / v3.0 standard) for digital building permits
  * and structured official application forms (Bauantrag, Baubeschreibung, Abweichungsantrag).
+ *
+ * Die Ausgabe ist ein Entwurf. Fehlende Angaben werden nicht erfunden, sondern
+ * leer gelassen bzw. als "Entwurf" gekennzeichnet; der Antragsteller muss sie im
+ * Bauportal ergänzen. Die Prüfziffer ist ein SHA-256 über Eingabe, Befunde und
+ * Engine-Version und damit reproduzierbar.
  */
 
 import { fmtNum } from "./util.js";
-import { VERSION } from "./version.js";
+import { VERSION, ENGINE_LABEL } from "./version.js";
+import { berechneGebaeudeklasse } from "./rules/gebaeudeklasse.js";
+import { computeReportHash } from "./dossier.js";
 
 /**
  * Escapes special XML characters.
@@ -21,32 +28,77 @@ function escapeXml(unsafe) {
 }
 
 /**
- * Generates official XBau XML document conforming to the IT-Planungsrat / OZG schema.
- * Nachrichtentyp 0200: baugenehmigung.antrag.0200
+ * Maps an engine verdict onto the XBau status values. The engine returns German
+ * verdicts ("bestanden", "mit Auflagen", "nicht bestanden"); comparing those to
+ * "fail"/"warn" marked every failed application as "Bestanden".
+ */
+export function xbauStatus(verdict) {
+  if (!verdict) return "Entwurf";
+  const v = String(verdict).trim().toLowerCase();
+  if (v === "bestanden" || v === "pass" || v === "passed") return "Bestanden";
+  if (v === "mit auflagen" || v === "warn" || v === "warning") return "Mit_Auflagen";
+  if (v === "nicht bestanden" || v === "fail" || v === "failed") return "Nicht_bestanden";
+  return "Entwurf";
+}
+
+function personBlock(rolle, person) {
+  if (!person || typeof person !== "object") return "";
+  const nachname = person.nachname ?? person.name ?? "";
+  const vorname = person.vorname ?? "";
+  const strasse = person.strasse ?? person.anschrift?.strasse ?? "";
+  const plz = person.plz ?? person.anschrift?.plz ?? "";
+  const ort = person.ort ?? person.anschrift?.ort ?? "";
+  if (!nachname && !strasse) return "";
+  return `
+    <xbau:rolle>${escapeXml(rolle)}</xbau:rolle>
+    <xbau:person>
+      <xbau:nachname>${escapeXml(nachname)}</xbau:nachname>${vorname ? `
+      <xbau:vorname>${escapeXml(vorname)}</xbau:vorname>` : ""}${strasse || plz || ort ? `
+      <xbau:anschrift>
+        <xbau:strasse>${escapeXml(strasse)}</xbau:strasse>
+        <xbau:plz>${escapeXml(plz)}</xbau:plz>
+        <xbau:ort>${escapeXml(ort)}</xbau:ort>
+        <xbau:staat>DE</xbau:staat>
+      </xbau:anschrift>` : ""}
+    </xbau:person>`;
+}
+
+/**
+ * Generates a XBau 2.3 application message (Nachrichtentyp 0200).
  *
  * @param {object} spec - Project specification
  * @param {object} evaluation - Engine run result
  * @returns {string} XML string
  */
 export function generateXBauXml(spec, evaluation = {}) {
-  const proj = spec?.projekt ?? "Neubau Wohngebäude";
-  const land = spec?.bundesland ?? "BY";
-  const stadt = spec?.stadt ?? spec?.kommune ?? "München";
-  const flst = spec?.grundstueck?.flurstueck ?? "123/4";
+  const proj = spec?.projekt ?? "Bauvorhaben (Entwurf)";
+  const land = spec?.bundesland ?? "";
+  const stadt = spec?.stadt ?? spec?.kommune ?? "";
+  const flst = spec?.grundstueck?.flurstueck ?? "";
   const gemarkung = spec?.grundstueck?.gemarkung ?? stadt;
-  const flur = spec?.grundstueck?.flur ?? "1";
-  const flaeche = spec?.grundstueck?.flaeche_m2 ?? 850;
+  const flur = spec?.grundstueck?.flur ?? "";
+  const flaeche = spec?.grundstueck?.flaeche_m2 ?? "";
 
   const b = spec?.gebaeude ?? {};
-  const h = b.hoehe_m ?? 8.5;
-  const geschosse = b.geschosse_ueber_grund ?? 3;
-  const we = b.wohnungen_anzahl ?? 4;
-  const grz = b.grz_ist ?? 0.32;
-  const gfz = b.gfz_ist ?? 0.85;
-  const gk = b.hoehe_m > 22 ? 5 : (b.hoehe_m > 13 || geschosse >= 5 ? 4 : (b.hoehe_m > 7 ? 3 : (we > 2 ? 2 : 1)));
+  const h = b.hoehe_m ?? "";
+  const geschosse = b.geschosse_ueber_grund ?? "";
+  const we = b.wohnungen_anzahl ?? "";
+  const grz = b.grz_ist ?? "";
+  const gfz = b.gfz_ist ?? "";
+  const gk = berechneGebaeudeklasse(spec) ?? "";
 
   const messageId = `OZG-BAU-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
   const timestamp = new Date().toISOString();
+
+  const bauherr = spec?.bauherr ?? spec?.antragsteller;
+  const entwurfsverfasser = spec?.entwurfsverfasser;
+
+  const antragstellerBlock = personBlock("Bauherr", bauherr);
+  const entwurfsverfasserBlock = personBlock("Bauvorlageberechtigter Entwurfsverfasser", entwurfsverfasser);
+
+  const seal =
+    evaluation.sealSha256 ??
+    computeReportHash(spec, evaluation.verdict, evaluation.results);
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <xbau:baugenehmigung.antrag.0200
@@ -61,43 +113,26 @@ export function generateXBauXml(spec, evaluation = {}) {
     </xid:identifikation.nachricht>
     <xid:leser>
       <xid:behoerdenkennung>DE-${escapeXml(land)}-BAUAUFSICHT</xid:behoerdenkennung>
-      <xid:behoerdenname>Untere Bauaufsichtsbehörde ${escapeXml(stadt)}</xid:behoerdenname>
+      <xid:behoerdenname>Untere Bauaufsichtsbehörde${stadt ? ` ${escapeXml(stadt)}` : ""}</xid:behoerdenname>
     </xid:leser>
     <xid:autor>
-      <xid:softwareHersteller>BauLens AI Technologies</xid:softwareHersteller>
-      <xid:softwareProdukt>BauLens Compliance Engine</xid:softwareProdukt>
+      <xid:softwareHersteller>Keller Systems</xid:softwareHersteller>
+      <xid:softwareProdukt>BauVisier Compliance Engine</xid:softwareProdukt>
       <xid:softwareVersion>${VERSION}</xid:softwareVersion>
     </xid:autor>
   </xbau:nachrichtenkopf>
-
-  <xbau:antragsteller>
-    <xbau:rolle>Bauherr</xbau:rolle>
-    <xbau:person>
-      <xbau:nachname>Mustermann</xbau:nachname>
-      <xbau:vorname>Maximilian</xbau:vorname>
-      <xbau:anschrift>
-        <xbau:strasse>Musterstraße 42</xbau:strasse>
-        <xbau:plz>80331</xbau:plz>
-        <xbau:ort>${escapeXml(stadt)}</xbau:ort>
-        <xbau:staat>DE</xbau:staat>
-      </xbau:anschrift>
-    </xbau:person>
+${antragstellerBlock ? `
+  <xbau:antragsteller>${antragstellerBlock}
   </xbau:antragsteller>
-
-  <xbau:entwurfsverfasser>
-    <xbau:rolle>Bauvorlageberechtigter Entwurfsverfasser</xbau:rolle>
-    <xbau:architektenkammerNummer>BY-AK-48921</xbau:architektenkammerNummer>
-    <xbau:person>
-      <xbau:nachname>Dipl.-Ing. Architekt</xbau:nachname>
-      <xbau:vorname>BauLens Verified</xbau:vorname>
-    </xbau:person>
+` : ""}${entwurfsverfasserBlock ? `
+  <xbau:entwurfsverfasser>${entwurfsverfasserBlock}
   </xbau:entwurfsverfasser>
-
+` : ""}
   <xbau:bauvorhaben>
     <xbau:bezeichnung>${escapeXml(proj)}</xbau:bezeichnung>
     <xbau:artDesVorhabens>Errichtung</xbau:artDesVorhabens>
     <xbau:verfahrensart>Baugenehmigungsverfahren gem. Landesbauordnung</xbau:verfahrensart>
-    <xbau:gebaeudeklasse>${gk}</xbau:gebaeudeklasse>
+    <xbau:gebaeudeklasse>${escapeXml(gk)}</xbau:gebaeudeklasse>
     <xbau:hoeheGebaeudeOberkante>${escapeXml(h)}</xbau:hoeheGebaeudeOberkante>
     <xbau:anzahlVollgeschosse>${escapeXml(geschosse)}</xbau:anzahlVollgeschosse>
     <xbau:anzahlNutzungseinheiten>${escapeXml(we)}</xbau:anzahlNutzungseinheiten>
@@ -116,9 +151,9 @@ export function generateXBauXml(spec, evaluation = {}) {
   </xbau:baugrundstueck>
 
   <xbau:vorpruefungsbericht>
-    <xbau:status>${evaluation.verdict === "fail" ? "Nicht_bestanden" : (evaluation.verdict === "warn" ? "Mit_Auflagen" : "Bestanden")}</xbau:status>
-    <xbau:gepruefteNormen>LBO-${escapeXml(land)}, BauNVO, DIN 18040-2, TA Lärm, §30 MBO</xbau:gepruefteNormen>
-    <xbau:pruefzifferSha256>${evaluation.sealSha256 ?? "8f4c2b9a710e98031d2e8b0a944321fa79e431bd098c21a44e99f012bce7654a"}</xbau:pruefzifferSha256>
+    <xbau:status>${xbauStatus(evaluation.verdict)}</xbau:status>
+    <xbau:gepruefteNormen>LBO-${escapeXml(land)}, BauNVO, DIN 18040-2, TA Lärm, § 2 Abs. 3 MBO</xbau:gepruefteNormen>
+    <xbau:pruefzifferSha256>${escapeXml(seal)}</xbau:pruefzifferSha256>
   </xbau:vorpruefungsbericht>
 </xbau:baugenehmigung.antrag.0200>`;
 }
@@ -127,42 +162,48 @@ export function generateXBauXml(spec, evaluation = {}) {
  * Generates an official German building permit form text (Bauantragsformular).
  */
 export function generateBauantragFormular(spec) {
-  const proj = spec?.projekt ?? "Neubau Mehrfamilienhaus";
-  const land = spec?.bundesland ?? "BY";
-  const stadt = spec?.stadt ?? spec?.kommune ?? "München";
-  const flst = spec?.grundstueck?.flurstueck ?? "123/4";
-  const flaeche = spec?.grundstueck?.flaeche_m2 ?? 850;
+  const proj = spec?.projekt ?? "Bauvorhaben (Entwurf)";
+  const land = spec?.bundesland ?? "";
+  const stadt = spec?.stadt ?? spec?.kommune ?? "";
+  const flst = spec?.grundstueck?.flurstueck ?? "";
+  const flaeche = spec?.grundstueck?.flaeche_m2 ?? "";
   const b = spec?.gebaeude ?? {};
-  const h = b.hoehe_m ?? 8.5;
-  const we = b.wohnungen_anzahl ?? 4;
-  const geschosse = b.geschosse_ueber_grund ?? 3;
+  const h = b.hoehe_m ?? "";
+  const we = b.wohnungen_anzahl ?? "";
+  const geschosse = b.geschosse_ueber_grund ?? "";
+  const bauherr = spec?.bauherr ?? spec?.antragsteller ?? {};
+  const bauherrName = bauherr.name ?? bauherr.nachname ?? "(im Bauportal ergänzen)";
+  const bauherrAdresse = bauherr.adresse ?? bauherr.anschrift?.strasse ?? "(im Bauportal ergänzen)";
+  const entwurf = spec?.entwurfsverfasser ?? {};
+  const entwurfName = entwurf.name ?? entwurf.nachname ?? "(im Bauportal ergänzen)";
 
   return `
 ================================================================================
-ANTRAG AUF BAugenehmigung (Bauantragsformular gem. BauVorlV)
-An die Untere Bauaufsichtsbehörde: ${stadt} (${land})
+ANTRAG AUF BAUGENEHMIGUNG (Bauantragsformular gem. BauVorlV) — ENTWURF
+An die Untere Bauaufsichtsbehörde: ${stadt || "(im Bauportal ergänzen)"}${land ? ` (${land})` : ""}
 ================================================================================
 
 1. BAUHERR / ANTRAGSTELLER:
-   Name/Firma:    Maximilian Mustermann
-   Anschrift:     Musterweg 12, ${stadt}
+   Name/Firma:    ${bauherrName}
+   Anschrift:     ${bauherrAdresse}
 
 2. BAUVORHABEN:
    Bezeichnung:   ${proj}
-   Baugrundstück: Gemarkung ${stadt}, Flur 1, Flurstück ${flst}
-   Grundstücksgr.: ${fmtNum(flaeche)} m²
+   Baugrundstück: Gemarkung ${spec?.grundstueck?.gemarkung ?? stadt ?? "(ergänzen)"}, Flur ${spec?.grundstueck?.flur ?? "(ergänzen)"}, Flurstück ${flst || "(ergänzen)"}
+   Grundstücksgr.: ${flaeche === "" ? "(ergänzen)" : `${fmtNum(flaeche)} m²`}
 
 3. BAUTECHNISCHE KENNDATEN:
-   Gebäudehöhe:   ${fmtNum(h)} m
-   Vollgeschosse: ${geschosse} Geschosse über Gelände
-   Wohneinheiten: ${we} Wohnungen
-   GRZ:           ${fmtNum(b.grz_ist ?? 0.32)} (Zulässig: 0.40)
-   GFZ:           ${fmtNum(b.gfz_ist ?? 0.85)} (Zulässig: 1.20)
-   Stellplätze:   ${b.stellplaetze_ist ?? 4} Pkw, ${b.fahrradstellplaetze_ist ?? 8} Fahrradplätze
+   Gebäudehöhe:   ${h === "" ? "(ergänzen)" : `${fmtNum(h)} m`}
+   Vollgeschosse: ${geschosse === "" ? "(ergänzen)" : `${geschosse} Geschosse über Gelände`}
+   Wohneinheiten: ${we === "" ? "(ergänzen)" : `${we} Wohnungen`}
+   Gebäudeklasse: ${berechneGebaeudeklasse(spec) ?? "(ergänzen)"} (§ 2 Abs. 3 MBO)
+   GRZ:           ${b.grz_ist ?? "(ergänzen)"}
+   GFZ:           ${b.gfz_ist ?? "(ergänzen)"}
+   Stellplätze:   ${b.stellplaetze_ist ?? "(ergänzen)"} Pkw, ${b.fahrradstellplaetze_ist ?? "(ergänzen)"} Fahrradplätze
 
 4. ENTWURFSVERFASSER:
-   Bauvorlageberechtigt gem. Art. 61 BayBO / § 65 LBO
-   BauLens AI Verified Quality Stamp
+   ${entwurfName}
+   Bauvorlageberechtigung nach Landesrecht im Bauportal nachweisen.
 ================================================================================
 `.trim();
 }
@@ -214,8 +255,8 @@ Unterschrift Entwurfsverfasser: _____________    Datum: _______________
 export function generateAbweichungsPaket(spec = {}, findings = [], overrides = {}) {
   const effectiveSpec = {
     ...spec,
-    bundesland: overrides.land ?? spec?.bundesland ?? "BY",
-    stadt: overrides.stadt ?? spec?.stadt ?? spec?.kommune ?? "München",
+    bundesland: overrides.land ?? spec?.bundesland ?? "",
+    stadt: overrides.stadt ?? spec?.stadt ?? spec?.kommune ?? "",
   };
   const actionable = (findings || []).filter((f) => f && (f.status === "fail" || f.status === "warn"));
   const blocks = [generateBauantragFormular(effectiveSpec)];
@@ -230,6 +271,7 @@ export function generateAbweichungsPaket(spec = {}, findings = [], overrides = {
         "Die deterministische Vorprüfung ergab keine bauordnungs- oder bauplanungsrechtlichen",
         "Abweichungen. Ein gesonderter Antrag nach § 67 MBO / Art. 63 BayBO / § 31 BauGB",
         "ist nach aktuellem Planungsstand nicht erforderlich.",
+        `Engine: ${ENGINE_LABEL}`,
         "================================================================================",
       ].join("\n")
     );
@@ -241,5 +283,3 @@ export function generateAbweichungsPaket(spec = {}, findings = [], overrides = {
 
   return blocks.join("\n\n");
 }
-
-

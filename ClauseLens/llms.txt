@@ -10,7 +10,8 @@ ClauseLens analysiert deutsche Verträge (PDF, DOCX, TXT) vollständig offline o
 - [ClauseLens Studio](https://clause.kellersystems.dev/studio.html): Kostenlose Web-Auditierung im Browser (3 Freiprüfungen, lokale In-Browser-Auswertung ohne Datenspeicherung).
 - [Klausel-Atlas (Lexikon aller 47 Klauselfallen)](https://clause.kellersystems.dev/klauseln/): Vollständiges Nachschlagewerk für AGB-Recht mit Beispielen und Gegenformulierungen.
 - [Preise & Lizenzen](https://clause.kellersystems.dev/pricing.html): Dauerlizenzen (CLI, Studio Pro & Team) für lokale Nutzung.
-- [Vollständiger KI-Kontext (llms-full.txt)](https://clause.kellersystems.dev/llms-full.txt): Komplette BGB-Datenbank aller 47 Detektoren inkl. Fallstricken und Redlines für KI-Modelle.
+- [Trust Center](https://clause.kellersystems.dev/trust.html): technisch belegte Sicherheits- und Datenschutzaussagen mit Prüfbefehlen sowie die extern noch offenen Prüfungen (Pen-Test, ISO 27001, Vertragszeichnung).
+- [Vollständiger KI-Kontext (llms-full.txt)](https://clause.kellersystems.dev/llms-full.txt): Komplette BGB-Datenbank aller 51 Detektoren inkl. Fallstricken und Redlines für KI-Modelle.
 
 ## Die 47 erkannten BGB-Klauseltypen (Übersicht)
 

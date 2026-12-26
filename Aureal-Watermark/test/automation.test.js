@@ -12,6 +12,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { writeWavFile, parseWav } from "../src/wav.js";
+import { FFMPEG_SKIP_REASON, resolveFfmpeg } from "./ffmpeg-bin.js";
 import { synthesizeSpeechLike } from "../src/synth.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -19,6 +20,7 @@ const BATCH = join(ROOT, "scripts", "batch_distribute.js");
 const AUDIT = join(ROOT, "scripts", "audit_leak.js");
 const RECIPIENTS = ["Alice Example", "Bob Example", "Carol Example"];
 const START_ID = 200001;
+const FFMPEG = resolveFfmpeg();
 
 const workDir = fs.mkdtempSync(join(os.tmpdir(), "aureal-e2e-"));
 const masterPath = join(workDir, "master.wav");
@@ -33,11 +35,6 @@ function run(script, args, options = {}) {
     timeout: 180000,
     ...options
   });
-}
-
-function hasFfmpeg() {
-  const probe = spawnSync("ffmpeg", ["-version"], { encoding: "utf8" });
-  return probe.status === 0;
 }
 
 test.before(() => {
@@ -71,7 +68,8 @@ test("batch_distribute tags every recipient and writes a verifiable manifest", (
   // Collusion-resistant fingerprinting is NOT implemented, so the manifest must not
   // pretend to carry a Tardos codebook that was never embedded in the audio.
   assert.equal(manifest.tardos, undefined, "no phantom Tardos codebook");
-  assert.equal(manifest.key, null, "manifest records the watermark key field (default here)");
+  assert.equal(manifest.key, undefined, "the manifest must never contain the watermark key");
+  assert.equal(manifest.keyId, null, "no key fingerprint when the default key is used");
 
   for (const recipient of manifest.recipients) {
     const filePath = join(promoDir, recipient.filename);
@@ -109,13 +107,15 @@ test("audit_leak --json emits a machine-readable leak verdict", () => {
   assert.ok(Array.isArray(report.detection.details.softSymbols));
 });
 
-test("audit_leak identifies a recipient after an MP3 transcode", { skip: !hasFfmpeg() && "ffmpeg not installed" }, () => {
+test("audit_leak identifies a recipient after an MP3 transcode", { skip: !FFMPEG && FFMPEG_SKIP_REASON }, () => {
   const source = join(promoDir, manifest.recipients[0].filename);
   const leakedMp3 = join(workDir, "leaked.mp3");
-  const encode = spawnSync("ffmpeg", ["-v", "error", "-y", "-i", source, "-b:a", "192k", leakedMp3], { encoding: "utf8" });
+  const encode = spawnSync(FFMPEG, ["-v", "error", "-y", "-i", source, "-b:a", "192k", leakedMp3], { encoding: "utf8" });
   assert.equal(encode.status, 0, `ffmpeg encode failed:\n${encode.stderr}`);
 
-  const result = run(AUDIT, [leakedMp3, "--manifest", manifestPath]);
+  const result = run(AUDIT, [leakedMp3, "--manifest", manifestPath], {
+    env: { ...process.env, FFMPEG_BIN: FFMPEG },
+  });
   assert.equal(result.status, 0, `audit_leak on MP3 failed:\n${result.stdout}\n${result.stderr}`);
   assert.match(result.stdout, /Recipient Name:\s+Alice Example/);
   assert.match(result.stdout, new RegExp(`Recovered ID:\\s+#${START_ID}`));

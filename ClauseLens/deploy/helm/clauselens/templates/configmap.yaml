@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "clauselens.fullname" . }}-config
+  labels:
+    {{- include "clauselens.labels" . | nindent 4 }}
+data:
+  CLAUSELENS_HOST: {{ .Values.config.host | quote }}
+  CLAUSELENS_LOG_LEVEL: {{ .Values.config.logLevel | quote }}
+  CLAUSELENS_PLAYBOOK_DIR: {{ .Values.config.playbookDir | quote }}
+  CLAUSELENS_AUDIT_FORMAT: {{ .Values.config.siemFormat | quote }}
+  CLAUSELENS_LLM_URL: {{ .Values.config.llmUrl | quote }}
+  CLAUSELENS_LLM_MODEL: {{ .Values.config.llmModel | quote }}
+  CLAUSELENS_LLM_ALLOWED_HOSTS: {{ .Values.config.allowedLlmHosts | quote }}
+  CLAUSELENS_OIDC_ISSUER: {{ .Values.config.oidcIssuer | quote }}
+  CLAUSELENS_OIDC_AUDIENCE: {{ .Values.config.oidcAudience | quote }}
+  CLAUSELENS_OIDC_JWKS_URL: {{ .Values.config.oidcJwksUrl | quote }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "clauselens.fullname" . }}-playbooks
+  labels:
+    {{- include "clauselens.labels" . | nindent 4 }}
+data:
+  README: |
+    Mount firm playbooks here (one JSON file per playbook, validated against
+    schema/playbook.schema.json). The chart ships no legal wording of its own.

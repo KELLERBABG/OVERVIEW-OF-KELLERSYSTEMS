@@ -16,14 +16,50 @@ function escapeHtml(str) {
     .replace(/'/g, "&#039;");
 }
 
-export function compareContracts(file1Path, file2Path, options = {}) {
-  const config = options.config || loadConfig(options.configPath);
+function normalizeForSimilarity(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/[^a-z\u00e4\u00f6\u00fc\u00df0-9 ]+/g, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+}
 
-  const doc1 = extractText(file1Path, options.format || "auto");
-  const doc2 = extractText(file2Path, options.format || "auto");
+/**
+ * Token Jaccard plus character-trigram overlap. Returns 0..1; a cheap, stable
+ * similarity that survives small rewording without needing a diff library.
+ */
+function similarity(a, b) {
+  const ta = new Set(normalizeForSimilarity(a));
+  const tb = new Set(normalizeForSimilarity(b));
+  if (ta.size === 0 || tb.size === 0) return 0;
+  let shared = 0;
+  for (const t of ta) if (tb.has(t)) shared++;
+  const jaccard = shared / (ta.size + tb.size - shared);
 
-  const res1 = analyzeContract(doc1.text, { config, profile: options.profile });
-  const res2 = analyzeContract(doc2.text, { config, profile: options.profile });
+  const tri = (s) => {
+    const clean = String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
+    const out = new Set();
+    for (let i = 0; i + 3 <= clean.length; i++) out.add(clean.slice(i, i + 3));
+    return out;
+  };
+  const ga = tri(a);
+  const gb = tri(b);
+  if (ga.size === 0 || gb.size === 0) return jaccard;
+  let sharedTri = 0;
+  for (const g of ga) if (gb.has(g)) sharedTri++;
+  const triScore = sharedTri / (ga.size + gb.size - sharedTri);
+  return 0.6 * jaccard + 0.4 * triScore;
+}
+
+/**
+ * Compares two contract texts. Used by the CLI/MCP directly and by
+ * compareContracts() after extraction.
+ */
+export function compareTexts(text1, text2, options = {}) {
+  const config = options.config || loadConfig(options.configPath, options.profile);
+
+  const res1 = analyzeContract(text1, { config, profile: options.profile || config.profile });
+  const res2 = analyzeContract(text2, { config, profile: options.profile || config.profile });
 
   const f1ByType = new Map();
   for (const f of res1.findings) {
@@ -42,35 +78,39 @@ export function compareContracts(file1Path, file2Path, options = {}) {
   const unchanged = [];
   const modified = [];
 
-  // Check items in v1
+  // Pair findings by textual similarity inside the same clause type instead of
+  // by array index. Index pairing reported a trap moved from § 3 to § 19 as
+  // "unchanged" because both lists happened to start with the same type.
+  const usedV2 = new Set();
   for (const [type, list1] of f1ByType.entries()) {
-    const list2 = f2ByType.get(type) || [];
-    if (list2.length === 0) {
-      resolved.push(...list1);
-    } else {
-      const minLen = Math.min(list1.length, list2.length);
-      for (let i = 0; i < minLen; i++) {
-        const item1 = list1[i];
-        const item2 = list2[i];
-        if (item1.severity === item2.severity) {
-          unchanged.push({ v1: item1, v2: item2 });
-        } else {
-          modified.push({ v1: item1, v2: item2 });
+    const candidates = f2ByType.get(type) || [];
+    for (const item1 of list1) {
+      let best = null;
+      let bestScore = 0;
+      for (const item2 of candidates) {
+        if (usedV2.has(item2)) continue;
+        const score = similarity(item1.excerpt, item2.excerpt);
+        if (score > bestScore) {
+          bestScore = score;
+          best = item2;
         }
       }
-      if (list1.length > list2.length) {
-        resolved.push(...list1.slice(minLen));
+      // Below the threshold the clause counts as removed, and the counterpart
+      // (if any) as newly introduced: 1 resolved + 1 introduced, never a
+      // false "unchanged".
+      if (best && bestScore >= 0.34) {
+        usedV2.add(best);
+        if (item1.severity === best.severity) unchanged.push({ v1: item1, v2: best });
+        else modified.push({ v1: item1, v2: best });
+      } else {
+        resolved.push(item1);
       }
     }
   }
 
-  // Check items in v2 not in v1
-  for (const [type, list2] of f2ByType.entries()) {
-    const list1 = f1ByType.get(type) || [];
-    if (list1.length === 0) {
-      introduced.push(...list2);
-    } else if (list2.length > list1.length) {
-      introduced.push(...list2.slice(list1.length));
+  for (const list2 of f2ByType.values()) {
+    for (const item2 of list2) {
+      if (!usedV2.has(item2)) introduced.push(item2);
     }
   }
 
@@ -80,14 +120,14 @@ export function compareContracts(file1Path, file2Path, options = {}) {
   return {
     schemaVersion: "1.0.0",
     v1: {
-      file: path.basename(file1Path),
+      file: options.label1 || "Version 1",
       riskScore: res1.riskScore,
       riskLevel: res1.riskLevel,
       counts: res1.counts,
       findingsCount: res1.findings.length,
     },
     v2: {
-      file: path.basename(file2Path),
+      file: options.label2 || "Version 2",
       riskScore: res2.riskScore,
       riskLevel: res2.riskLevel,
       counts: res2.counts,
@@ -108,6 +148,16 @@ export function compareContracts(file1Path, file2Path, options = {}) {
       unchanged,
     },
   };
+}
+
+export function compareContracts(file1Path, file2Path, options = {}) {
+  const doc1 = extractText(file1Path, options.format || "auto");
+  const doc2 = extractText(file2Path, options.format || "auto");
+  return compareTexts(doc1.text, doc2.text, {
+    ...options,
+    label1: path.basename(file1Path),
+    label2: path.basename(file2Path),
+  });
 }
 
 export function renderCompareMarkdown(diff) {

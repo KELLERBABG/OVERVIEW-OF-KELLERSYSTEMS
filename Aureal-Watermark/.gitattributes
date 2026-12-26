@@ -1,0 +1,18 @@
+# Generated SEO surfaces are compared byte-for-byte by `npm run seo:check`.
+# The generator (scripts/build_seo.mjs) writes LF; without an explicit attribute,
+# core.autocrlf=true converts these files to CRLF on checkout and every one of them
+# reports as drift. Pin LF on every platform so a clean tree reproduces the check.
+# START-HERE.md ships inside downloads/*.zip, so its bytes must not depend on the
+# checkout: core.autocrlf=true would otherwise rebuild the archive with CRLF and
+# change its SHA-256 on Windows only.
+downloads/START-HERE.md text eol=lf
+# The archive is served and uploaded as-is; never let git rewrite it.
+downloads/*.zip binary
+downloads/*.zip.sha256 text eol=lf
+
+lexicon/*.html text eol=lf
+llms.txt text eol=lf
+llms-full.txt text eol=lf
+sitemap.xml text eol=lf
+robots.txt text eol=lf
+404.html text eol=lf

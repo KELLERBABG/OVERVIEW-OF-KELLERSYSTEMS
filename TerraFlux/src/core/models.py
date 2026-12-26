@@ -1,9 +1,14 @@
 """Database models and domain entities for TerraFlux (FieldSense Engine)."""
 import secrets
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Optional, List
-from sqlalchemy import Index
+from sqlalchemy import Index, UniqueConstraint
 from sqlmodel import SQLModel, Field, Relationship
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
 
 class UserModel(SQLModel, table=True):
     __tablename__ = 'users'
@@ -12,12 +17,16 @@ class UserModel(SQLModel, table=True):
     email: str = Field(unique=True, index=True)
     hashed_password: str
     full_name: str = Field(default='Grower')
-    role: str = Field(default='grower') # 'admin' or 'grower'
+    role: str = Field(default='grower')  # 'admin' or 'grower'
     is_active: bool = Field(default=True)
+    # Set when the account was created with a generated bootstrap password. The API
+    # refuses normal use until the password has been changed.
+    must_change_password: bool = Field(default=False)
+    last_login_at: Optional[datetime] = None
     # Incremented on logout / credential change. Tokens carrying an older version are
     # rejected, which gives the API a server-side session revocation.
     token_version: int = Field(default=1)
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=utcnow)
 
     fields: List['FieldModel'] = Relationship(back_populates='owner')
 
@@ -27,35 +36,38 @@ class FieldModel(SQLModel, table=True):
     __table_args__ = (
         Index('ix_field_phone', 'farmer_phone'),
         Index('ix_field_active_hour', 'active', 'daily_alert_hour'),
-        Index('ix_field_invite_token', 'invite_token'),
     )
 
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: Optional[int] = Field(default=None, foreign_key='users.id', index=True)
-    invite_token: str = Field(default_factory=lambda: secrets.token_hex(4), index=True)
+    # Invite links are bearer credentials. 256 bits, single use, expiring. A used or
+    # expired token is cleared so a leaked chat history cannot re-bind a block.
+    invite_token: Optional[str] = Field(default=None, unique=True, index=True)
+    invite_token_expires_at: Optional[datetime] = None
+    invite_token_used_at: Optional[datetime] = None
     name: str = Field(index=True)
     location_name: str = Field(default='Kaiserstuhl, Baden')
     latitude: float = Field(default=48.0833)
     longitude: float = Field(default=7.6833)
     area_ha: float = Field(default=12.5)
-    crop_key: str = Field(default='grapevine') # grapevine, maize, apple, olive
-    growth_stage: str = Field(default='mid_season') # initial, development, mid_season, late_season
-    soil_key: str = Field(default='sandy_loam') # sandy_loam, clay_loam, silt_loam, sand
-    
+    crop_key: str = Field(default='grapevine')  # grapevine, maize, apple, olive
+    growth_stage: str = Field(default='mid_season')  # initial, development, mid_season, late_season
+    soil_key: str = Field(default='sandy_loam')  # sandy_loam, clay_loam, silt_loam, sand
+
     # Irrigation System Engineering Parameters
-    drip_emitter_spacing_m: float = Field(default=0.5) # Emitter every 50cm
-    drip_emitter_lph: float = Field(default=2.0) # 2.0 Liters per hour per emitter
-    drip_line_spacing_m: float = Field(default=2.0) # Row spacing (e.g. 2m for vineyards)
-    irrigation_efficiency: float = Field(default=0.90) # 90% application efficiency for drip
+    drip_emitter_spacing_m: float = Field(default=0.5)  # Emitter every 50cm
+    drip_emitter_lph: float = Field(default=2.0)  # 2.0 Liters per hour per emitter
+    drip_line_spacing_m: float = Field(default=2.0)  # Row spacing (e.g. 2m for vineyards)
+    irrigation_efficiency: float = Field(default=0.90)  # 90% application efficiency for drip
 
     # Notification Channels (WhatsApp / Telegram)
-    farmer_phone: str = Field(default='+4915123456789', index=True)
+    farmer_phone: str = Field(default='', index=True)
     # Telegram chat_id of the grower. Deliberately None by default: a shared hardcoded
     # default would route every advisory to one chat and cross-wire multi-block growers.
     farmer_chat_id: Optional[str] = Field(default=None, index=True)
-    farmer_name: str = Field(default='Stefan Becker')
-    timezone: str = Field(default='Europe/Berlin') # IANA Timezone (e.g. Europe/Berlin, Europe/Vienna)
-    daily_alert_hour: int = Field(default=19) # 19:00 (7 PM daily advisory in local farm time)
+    farmer_name: str = Field(default='Grower')
+    timezone: str = Field(default='Europe/Berlin')  # IANA Timezone (e.g. Europe/Berlin, Europe/Vienna)
+    daily_alert_hour: int = Field(default=19)  # 19:00 (7 PM daily advisory in local farm time)
     # Grower facing language of the messages ('en' or 'de')
     language: str = Field(default='en')
     # Quiet hours (local farm time, 'HH:MM'). No advisories are sent inside the window.
@@ -66,16 +78,35 @@ class FieldModel(SQLModel, table=True):
     digest_day: int = Field(default=0)
     digest_hour: int = Field(default=8)
     # Second contact that is notified when a critical advisory stays unconfirmed
-    escalation_phone: Optional[str] = Field(default=None)
+    escalation_phone: Optional[str] = None
     active: bool = Field(default=True, index=True)
     paused_until: Optional[datetime] = Field(default=None)
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=utcnow)
 
     # Relationships
     owner: Optional[UserModel] = Relationship(back_populates='fields')
     sensors: List['SensorModel'] = Relationship(back_populates='field')
     events: List['IrrigationEventModel'] = Relationship(back_populates='field')
     alerts: List['AdvisoryAlertModel'] = Relationship(back_populates='field')
+
+    def rotate_invite_token(self, ttl_hours: int = 72) -> str:
+        """Issue a fresh invite token and invalidate the previous one."""
+        self.invite_token = secrets.token_urlsafe(32)
+        self.invite_token_expires_at = utcnow() + timedelta(hours=ttl_hours)
+        self.invite_token_used_at = None
+        return self.invite_token
+
+    def invite_token_is_valid(self) -> bool:
+        if not self.invite_token:
+            return False
+        if self.invite_token_used_at is not None:
+            return False
+        expires = self.invite_token_expires_at
+        if expires is None:
+            return False
+        if expires.tzinfo is None:
+            expires = expires.replace(tzinfo=timezone.utc)
+        return expires > utcnow()
 
     @property
     def application_rate_mm_h(self) -> float:
@@ -102,7 +133,7 @@ class SensorModel(SQLModel, table=True):
     deveui: str = Field(index=True, unique=True)
     name: str = Field(default='Probe-Alpha-01')
     field_id: Optional[int] = Field(default=None, foreign_key='fields.id', index=True)
-    model_type: str = Field(default='Dragino-LSE01') # Dragino-LSE01, Cayenne-LPP, SenseCAP, DIY-ESP32
+    model_type: str = Field(default='Dragino-LSE01')  # Dragino-LSE01, Cayenne-LPP, SenseCAP, DIY-ESP32
     install_depth_cm: int = Field(default=40)
     # Irrigation zone this probe represents (e.g. 'A1', 'B2'). Probes without a zone
     # belong to the block as a whole.
@@ -116,14 +147,26 @@ class SensorModel(SQLModel, table=True):
     moisture_60cm_pct: Optional[float] = None
     soil_ec_us_cm: Optional[float] = None
     deep_percolation: bool = Field(default=False)
-    battery_volts: float = Field(default=3.65)
-    last_moisture_pct: float = Field(default=22.5)
-    last_temp_c: float = Field(default=21.0)
-    last_seen: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    # There is no synthetic fallback: a probe that never reported has no data, and a
+    # reading is only as good as the uplink that carried it.
+    battery_volts: Optional[float] = None
+    last_moisture_pct: Optional[float] = None
+    last_temp_c: Optional[float] = None
+    # Last uplink of any kind (liveness), including battery-only heartbeats.
+    last_seen: Optional[datetime] = None
+    # Last uplink that actually carried a soil measurement. Freshness is judged from
+    # this timestamp, never from a heartbeat.
+    last_measurement_at: Optional[datetime] = None
+    # Provenance of the last effective reading: 'ttn', 'simulation' or 'manual'.
+    last_reading_source: Optional[str] = None
     is_simulated: bool = Field(default=False)
 
     field: Optional[FieldModel] = Relationship(back_populates='sensors')
     telemetry: List['TelemetryReadingModel'] = Relationship(back_populates='sensor')
+
+    @property
+    def has_data(self) -> bool:
+        return self.last_moisture_pct is not None
 
 
 class TelemetryReadingModel(SQLModel, table=True):
@@ -134,10 +177,10 @@ class TelemetryReadingModel(SQLModel, table=True):
 
     id: Optional[int] = Field(default=None, primary_key=True)
     sensor_id: int = Field(foreign_key='sensors.id', index=True)
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), index=True)
-    soil_moisture_pct: float # Volumetric Water Content % (VWC)
-    soil_temp_c: float
-    battery_volts: float
+    timestamp: datetime = Field(default_factory=utcnow, index=True)
+    soil_moisture_pct: float  # Volumetric Water Content % (VWC) - measured or simulated
+    soil_temp_c: Optional[float]
+    battery_volts: Optional[float]
     raw_adc: Optional[int] = None
     rssi: Optional[int] = None
     snr: Optional[float] = None
@@ -161,7 +204,7 @@ class IrrigationEventModel(SQLModel, table=True):
 
     id: Optional[int] = Field(default=None, primary_key=True)
     field_id: int = Field(foreign_key='fields.id', index=True)
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), index=True)
+    timestamp: datetime = Field(default_factory=utcnow, index=True)
     # NET depth that reached the root zone (mm). The gross volume that had to be run
     # through the emitters is recorded in `notes` together with the application
     # efficiency, so the audit trail keeps both numbers.
@@ -170,7 +213,7 @@ class IrrigationEventModel(SQLModel, table=True):
     # Irrigation zone the event belongs to (e.g. 'A1'), so the history shows which
     # part of the block was actually watered.
     zone: Optional[str] = Field(default=None, index=True)
-    source: str = Field(default='whatsapp_reply') # whatsapp_reply, auto_schedule, manual_ui
+    source: str = Field(default='whatsapp_reply')  # whatsapp_reply, auto_schedule, manual_ui
     notes: Optional[str] = None
 
     field: Optional[FieldModel] = Relationship(back_populates='events')
@@ -191,7 +234,7 @@ class ActuationEventModel(SQLModel, table=True):
     gross_depth_mm: float = 0.0
     net_depth_mm: float = 0.0
     detail: Optional[str] = None
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), index=True)
+    created_at: datetime = Field(default_factory=utcnow, index=True)
 
 
 class DispatchLogModel(SQLModel, table=True):
@@ -206,12 +249,12 @@ class DispatchLogModel(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     field_id: Optional[int] = Field(default=None, foreign_key='fields.id', index=True)
     alert_id: Optional[int] = Field(default=None, foreign_key='advisory_alerts.id', index=True)
-    channel: str = Field(default='telegram', index=True)  # telegram | whatsapp
+    channel: str = Field(default='telegram', index=True)  # telegram | whatsapp | digest | escalation
     target: str = Field(default='')
     status: str = Field(default='sent', index=True)  # sent | simulated | failed | skipped
     detail: Optional[str] = None
     attempts: int = Field(default=1)
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), index=True)
+    created_at: datetime = Field(default_factory=utcnow, index=True)
 
 
 class SchedulerLockModel(SQLModel, table=True):
@@ -225,8 +268,8 @@ class SchedulerLockModel(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     name: str = Field(index=True, unique=True)
     holder: str = Field(default='')
-    acquired_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    expires_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    acquired_at: datetime = Field(default_factory=utcnow)
+    expires_at: datetime = Field(default_factory=utcnow)
 
 
 class AdvisoryAlertModel(SQLModel, table=True):
@@ -237,7 +280,7 @@ class AdvisoryAlertModel(SQLModel, table=True):
 
     id: Optional[int] = Field(default=None, primary_key=True)
     field_id: int = Field(foreign_key='fields.id', index=True)
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), index=True)
+    timestamp: datetime = Field(default_factory=utcnow, index=True)
     soil_moisture_pct: float
     threshold_pct: float
     forecast_et0_mm: float
@@ -249,7 +292,40 @@ class AdvisoryAlertModel(SQLModel, table=True):
     # Irrigation zone the advisory refers to (None = whole block)
     zone: Optional[str] = Field(default=None, index=True)
     urgency: str = Field(default='NONE', index=True)  # NONE | LOW | OPTIMAL | HIGH | CRITICAL
-    status: str = Field(default='PENDING') # PENDING, ACCEPTED, SNOOZED, REJECTED, AUTO_LOGGED, ESCALATED
+    status: str = Field(default='PENDING')  # PENDING, ACCEPTED, SNOOZED, REJECTED, AUTO_LOGGED, ESCALATED
     message_text: str
 
     field: Optional[FieldModel] = Relationship(back_populates='alerts')
+
+
+class ProcessedUpdateModel(SQLModel, table=True):
+    """Idempotency ledger for inbound chat updates.
+
+    Telegram retries a webhook that did not answer quickly enough. Without a record of
+    the update ids a retry can log the same watering or pause twice.
+    """
+    __tablename__ = 'processed_updates'
+    __table_args__ = (
+        UniqueConstraint('channel', 'update_key', name='uq_processed_update'),
+    )
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    channel: str = Field(default='telegram', index=True)
+    update_key: str = Field(index=True)
+    received_at: datetime = Field(default_factory=utcnow, index=True)
+
+
+class AuditLogModel(SQLModel, table=True):
+    """Security-relevant actions: token binding, password changes, probe claims.
+
+    Deliberately small and append-only. It answers "who bound this probe / replaced
+    this channel" without storing message content.
+    """
+    __tablename__ = 'audit_logs'
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    action: str = Field(index=True)
+    actor: Optional[str] = Field(default=None, index=True)
+    field_id: Optional[int] = Field(default=None, foreign_key='fields.id', index=True)
+    detail: Optional[str] = None
+    created_at: datetime = Field(default_factory=utcnow, index=True)

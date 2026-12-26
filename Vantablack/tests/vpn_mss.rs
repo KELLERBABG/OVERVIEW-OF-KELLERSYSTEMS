@@ -11,7 +11,7 @@
 //! Without the clamp, an LTE path that drops "fragmentation needed" ICMP
 //! turns the 1280-byte tunnel MTU into a silent PMTUD blackhole.
 
-use std::net::Ipv4Addr;
+use std::net::{IpAddr, Ipv4Addr};
 use std::time::{Duration, Instant};
 
 use vantablack::ghost::net::vpn::netstack::{nat_egress, Netstack, NAT_ADDR, NETSTACK_ADDR};
@@ -100,9 +100,9 @@ fn mss_ingest_clamp_and_egress_reply_direction() {
     reverse.insert(
         4450u16,
         (
-            Ipv4Addr::from(CLIENT.0),
+            IpAddr::V4(Ipv4Addr::from(CLIENT.0)),
             CLIENT.1,
-            Ipv4Addr::from(NAS.0),
+            IpAddr::V4(Ipv4Addr::from(NAS.0)),
             NAS.1,
         ),
     );
@@ -134,9 +134,9 @@ fn mss_ingest_clamp_and_egress_reply_direction() {
     reverse.insert(
         4451u16,
         (
-            Ipv4Addr::from(CLIENT.0),
+            IpAddr::V4(Ipv4Addr::from(CLIENT.0)),
             CLIENT.1,
-            Ipv4Addr::from(NAS.0),
+            IpAddr::V4(Ipv4Addr::from(NAS.0)),
             NAS.1,
         ),
     );

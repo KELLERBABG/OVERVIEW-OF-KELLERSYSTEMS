@@ -98,23 +98,27 @@ Dependency rule still enforced: **only `fhe-core` depends on `tfhe`**
 
 ---
 
-## 3. Production roadmap
+## 3. Reference-implementation posture & deferred roadmap
 
-The project is being taken to a releasable encrypted database. Managed cloud
-hosting is explicitly out of scope.
+FHE-DB is maintained as a **complete, verified reference implementation** of
+TFHE-based encrypted aggregation, WAL-backed ciphertext persistence, and
+encrypted-weight neural inference. Active feature and commercialization work
+beyond the delivered baseline (§2) is **paused** unless sponsored by a concrete
+deployment or audit engagement; managed cloud hosting is out of scope.
 
 | Stage | Scope | Status |
 |-------|-------|--------|
 | **0. Trustworthy baseline** | Run the real quality gate, record measured results, keep status docs consistent, preserve the crate boundary | **Done — 2026-11-10** |
-| **1. Security & release blockers** | Independent cryptographic audit of parameters/implementation; claim and threat-model review; key lifecycle review; service-exposure review; supply-chain review; fuzzing as a release gate | **In progress** — internal 1.1–1.2 package is **Done** (`docs/audit/`); the C5/C6 engagement package and format freeze are **Done** (`ENGAGEMENT.md`, `EVIDENCE.md`, `FORMAT_FREEZE.md`); external audit is **Blocked** (package ready, not sent, no quote). Findings **F1, F2, F4, F8, and F11 are fixed** with regression coverage; **F9 is accepted** only for the single-user local-vault model ([`docs/audit/PRODUCT_MODEL.md`](docs/audit/PRODUCT_MODEL.md)); F3, F5, F6, F7, and F10 remain open. |
-| **2. Database & service reliability** | Crash/restart recovery tests beyond round-trips; operational semantics; resource limits under load; API/persistence versioning; runbooks | **In progress** — the durability slice landed: process-level graceful-stop and crash/restart tests (`crates/fhe-server/tests/durability.rs`), the WAL crash-boundary matrix in `fhe-db`, and the operator recovery runbook (`docs/operations/WAL_RECOVERY.md`). Recovery and checkpointing are now observable: one structured `wal.recover` / `wal.checkpoint` line each plus the `fhe_wal_*` `/metrics` counters (torn-tail bytes, records replayed/compacted, snapshot bytes, duration). Load limits, API/persistence versioning policy, and the remaining operational semantics are still open. |
-| **3. Bounded query & inference** | Specify and add only queries whose semantics and leakage are documented; query planning; wider-width NN path; bootstrapping-aware training; reproducible benchmarks | **Not started** |
-| **4. Usable distribution** | `fhe-phone` installer, code signing, WebView2 story, clean-machine test, recovery/backup verification, onboarding | **Not started** (packaging gap remains open) |
-| **5. Performance, operations, release** | Measured optimization, supported workload envelopes, release-level operational checks, final release review | **Not started** |
+| **1. Security & release blockers** | Independent cryptographic audit of parameters/implementation; claim and threat-model review; key lifecycle review; service-exposure review; supply-chain review; fuzzing as a release gate | **Paused (package ready)** — internal 1.1–1.2 package is **Done** (`docs/audit/`); the C5/C6 engagement package and format freeze are **Done** (`ENGAGEMENT.md`, `EVIDENCE.md`, `FORMAT_FREEZE.md`); external audit is **unstarted** (no reviewer engaged). Findings **F1, F2, F4, F8, and F11 are fixed** with regression coverage; **F9 is accepted** only for the single-user local-vault model ([`docs/audit/PRODUCT_MODEL.md`](docs/audit/PRODUCT_MODEL.md)); F3, F5, F6, F7, and F10 remain open. |
+| **2. Database & service reliability** | Crash/restart recovery tests beyond round-trips; operational semantics; resource limits under load; API/persistence versioning; runbooks | **Core durability done; remainder paused** — process-level graceful-stop and crash/restart tests (`crates/fhe-server/tests/durability.rs`), the WAL crash-boundary matrix in `fhe-db`, and the operator recovery runbook (`docs/operations/WAL_RECOVERY.md`) are landed, along with `wal.recover` / `wal.checkpoint` events and `fhe_wal_*` `/metrics` counters. Sustained load testing and API/persistence versioning policy are deferred. |
+| **3. Bounded query & inference** | Specify and add only queries whose semantics and leakage are documented; query planning; wider-width NN path; bootstrapping-aware training; reproducible benchmarks | **Deferred** |
+| **4. Usable distribution** | `fhe-phone` installer, code signing, WebView2 story, clean-machine test, recovery/backup verification, onboarding | **Deferred** |
+| **5. Performance, operations, release** | Measured optimization, supported workload envelopes, release-level operational checks, final release review | **Deferred** |
 | **Managed cloud hosting** | Hosted control plane, tenant provisioning, managed multi-tenant service | **Not in scope** (product decision 2026-11-10) |
 
-**Production readiness is not claimed.** The blocking gate is stage 1: an
-independent security review plus the open packaging work in stage 4.
+**Production readiness is not claimed.** Use this repository as a reference
+architecture and testbed; an independent cryptographic review is required before
+protecting real secrets.
 
 ### Known open gaps
 
@@ -137,8 +141,6 @@ independent security review plus the open packaging work in stage 4.
 - `fhe-phone` packaging (installer, signing, clean machine) — **Not started**.
 - TLS, fuzzing and benchmarks have CI coverage but were **not exercised
   locally** in this baseline.
-- The repository has no `LICENSE` file while the workspace manifest declares
-  `BSD-3-Clause-Clear` — a distribution task for stage 5.
 
 ---
 

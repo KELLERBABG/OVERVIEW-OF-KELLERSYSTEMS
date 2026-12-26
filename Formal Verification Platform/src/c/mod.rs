@@ -753,4 +753,354 @@ void vuln_interproc_heap() {
             a_vuln.findings
         );
     }
+
+    fn analyze_all(code: &str) -> Vec<crate::langaudit::Finding> {
+        let mut lexer = Lexer::new(code);
+        let mut parser = Parser::new(lexer.tokenize());
+        let tu = parser.parse_translation_unit();
+        let mut vir_funcs = Vec::with_capacity(tu.functions.len());
+        for f in &tu.functions {
+            let lowering = CrmmLowering::new();
+            vir_funcs.push(lowering.to_vir_function(f));
+        }
+        let mut summaries = crate::vir::interproc::ProgramSummaries::from_functions(&vir_funcs);
+        analyzer::enrich_c_heap_summaries(&tu, &mut summaries);
+        let mut out = Vec::new();
+        for f in &tu.functions {
+            let mut a = Analyzer::with_summaries("probe.c", summaries.clone());
+            a.analyze_function(f);
+            out.extend(a.findings);
+        }
+        out
+    }
+
+    #[test]
+    fn test_c_free_of_null_argument_is_not_a_double_free() {
+        // `free(NULL)` is a no-op: a callee that frees its parameter does not
+        // free anything when the argument is provably NULL.
+        let safe = r#"
+            void release(int *p) { free(p); }
+
+            void caller_null(void) {
+                int *a = NULL;
+                release(a);
+                release(a);
+            }
+        "#;
+        let findings = analyze_all(safe);
+        assert!(
+            !findings.iter().any(|f| f.class == "c-double-free"),
+            "free(NULL) must not be a double free, got: {:?}",
+            findings
+        );
+
+        let vuln = r#"
+            void release(int *p) { free(p); }
+
+            void caller_real(void) {
+                int *a = malloc(8);
+                release(a);
+                release(a);
+            }
+        "#;
+        let findings = analyze_all(vuln);
+        assert!(
+            findings.iter().any(|f| f.class == "c-double-free"),
+            "real double free through a callee must stay a finding, got: {:?}",
+            findings
+        );
+    }
+
+    #[test]
+    fn test_c_exit_branch_does_not_leak_freed_state() {
+        // `exit` never returns, so the branch that freed the buffer cannot reach the
+        // code after the `if`.
+        let safe = r#"
+            typedef struct { char *digits; unsigned int n; } large_num;
+
+            void delete_number(large_num *num) {
+                free(num->digits);
+                free(num);
+            }
+
+            void add_digit(large_num *num, unsigned int value) {
+                if (value > 9) {
+                    delete_number(num);
+                    exit(1);
+                }
+                num->n++;
+                num->digits[num->n - 1] = 0;
+            }
+        "#;
+        let findings = analyze_all(safe);
+        assert!(
+            !findings.iter().any(|f| f.class == "c-use-after-free"),
+            "a branch ending in exit() must not free the buffer, got: {:?}",
+            findings
+        );
+
+        // Same body with a plain fall-through keeps the use-after-free.
+        let vuln = r#"
+            typedef struct { char *digits; unsigned int n; } large_num;
+
+            void delete_number(large_num *num) {
+                free(num->digits);
+                free(num);
+            }
+
+            void add_digit(large_num *num, unsigned int value) {
+                if (value > 9) {
+                    delete_number(num);
+                }
+                num->n++;
+                num->digits[num->n - 1] = 0;
+            }
+        "#;
+        let findings = analyze_all(vuln);
+        assert!(
+            findings.iter().any(|f| f.class == "c-use-after-free"),
+            "fall-through into the freed buffer must stay a finding, got: {:?}",
+            findings
+        );
+    }
+
+    #[test]
+    fn test_c_call_result_replaces_stale_null_state() {
+        // The callee rebuilds the node, so the NULL the caller passed in is gone.
+        let safe = r#"
+            struct Node { struct Node *left; int freq; };
+
+            struct Node *fill(struct Node *root) {
+                root = (struct Node *)malloc(sizeof(struct Node));
+                return root;
+            }
+
+            void caller(void) {
+                struct Node *root = NULL;
+                root = fill(root);
+                root->freq = 1;
+            }
+        "#;
+        let findings = analyze_all(safe);
+        assert!(
+            !findings.iter().any(|f| f.class == "c-null-deref"),
+            "the call result replaces the stale NULL, got: {:?}",
+            findings
+        );
+
+        let vuln = r#"
+            struct Node { struct Node *left; int freq; };
+
+            void caller(void) {
+                struct Node *root = NULL;
+                root->freq = 1;
+            }
+        "#;
+        let findings = analyze_all(vuln);
+        assert!(
+            findings.iter().any(|f| f.class == "c-null-deref"),
+            "a NULL dereference must stay a finding, got: {:?}",
+            findings
+        );
+    }
+
+    #[test]
+    fn test_c_ternary_guards_its_else_branch() {
+        let safe = r#"
+            double ratio(double dt, double err) {
+                return dt == 0 ? 0 : err / dt;
+            }
+        "#;
+        let findings = analyze_all(safe);
+        assert!(
+            !findings.iter().any(|f| f.class == "c-div-by-zero"),
+            "`c ? 0 : x / c` divides only when c != 0, got: {:?}",
+            findings
+        );
+
+        let vuln = r#"
+            double ratio(double dt, double err) {
+                return err / dt;
+            }
+        "#;
+        let findings = analyze_all(vuln);
+        assert!(
+            findings.iter().any(|f| f.class == "c-div-by-zero"),
+            "an unguarded division must stay a finding, got: {:?}",
+            findings
+        );
+    }
+
+    #[test]
+    fn test_c_loop_reassigned_buffer_stays_live() {
+        // `free(dp); dp = next;` on every iteration: the pre-loop buffer is not the
+        // value the loop carries, so the code after the loop is not a use-after-free.
+        let safe = r#"
+            int* refresh(int n) {
+                int *dp = calloc(n, sizeof(int));
+                for (int i = 0; i < n; i++) {
+                    int *next = calloc(n, sizeof(int));
+                    next[0] = dp[0];
+                    free(dp);
+                    dp = next;
+                }
+                dp[0] = 1;
+                return dp;
+            }
+        "#;
+        let findings = analyze_all(safe);
+        assert!(
+            !findings.iter().any(|f| f.class == "c-use-after-free")
+                && !findings.iter().any(|f| f.class == "c-double-free"),
+            "a buffer reassigned in the loop stays live, got: {:?}",
+            findings
+        );
+
+        let vuln = r#"
+            void twice(int n) {
+                int *p = malloc(4);
+                for (int i = 0; i < n; i++) {
+                    free(p);
+                }
+                *p = 1;
+            }
+        "#;
+        let findings = analyze_all(vuln);
+        assert!(
+            findings.iter().any(|f| f.class == "c-double-free")
+                || findings.iter().any(|f| f.class == "c-use-after-free"),
+            "freeing in a loop then using the pointer must stay a finding, got: {:?}",
+            findings
+        );
+    }
+
+    #[test]
+    fn test_c_init_list_array_preserves_extent_and_catches_off_by_one() {
+        let safe = r#"
+            int ok(int i) {
+                int a[4] = {1, 2, 3, 4};
+                if (i >= 0 && i < 4) {
+                    return a[i];
+                }
+                return 0;
+            }
+        "#;
+        assert!(analyze_all(safe).is_empty(), "{:?}", analyze_all(safe));
+
+        let vuln = r#"
+            int off_by_one(int i) {
+                int a[4] = {1, 2, 3, 4};
+                if (i >= 0 && i <= 4) {
+                    return a[i];
+                }
+                return 0;
+            }
+        "#;
+        let findings = analyze_all(vuln);
+        assert!(
+            findings.iter().any(|f| f.class == "c-buffer-overflow"),
+            "i <= 4 on int a[4] = {{...}} must report c-buffer-overflow, got: {:?}",
+            findings
+        );
+    }
+
+    #[test]
+    fn test_c_leading_attribute_macro_before_return_type() {
+        let code = r#"
+            static ZSTD_ALLOW_POINTER_OVERFLOW_ATTR
+            void fill(int i) {
+                int a[2] = {1, 2};
+                a[2] = i;
+            }
+            static MY_T ident(MY_T v) { return v; }
+        "#;
+        let mut lexer = Lexer::new(code);
+        let mut parser = Parser::new(lexer.tokenize());
+        let tu = parser.parse_translation_unit();
+        assert_eq!(tu.functions.len(), 2, "both functions must parse");
+        assert_eq!(tu.functions[0].name, "fill");
+        assert_eq!(tu.functions[1].name, "ident");
+        assert!(
+            analyze_all(code).iter().any(|f| f.class == "c-buffer-overflow"),
+            "body behind the attribute macro must be analyzed"
+        );
+    }
+
+    #[test]
+    fn test_c_ternary_null_pointer_is_possible_null_deref() {
+        let vuln = r#"
+            int f(int cond) {
+                int x = 1;
+                int *p = cond ? &x : 0;
+                return *p;
+            }
+        "#;
+        assert!(
+            analyze_all(vuln)
+                .iter()
+                .any(|f| f.class == "c-null-deref" && f.verdict == "possible-defect"),
+            "{:?}",
+            analyze_all(vuln)
+        );
+        let safe = r#"
+            int g(int cond) {
+                int x = 1;
+                int *p = cond ? &x : 0;
+                if (p != 0) {
+                    return *p;
+                }
+                return 0;
+            }
+        "#;
+        assert!(analyze_all(safe).is_empty(), "{:?}", analyze_all(safe));
+    }
+
+    #[test]
+    fn test_c_function_like_macro_headers() {
+        let code = r#"
+            TEST_IMPL(get_loadavg) {
+                int a[2] = {1, 2};
+                a[2] = 0;
+                return 0;
+            }
+            REDIS_NO_SANITIZE("bounds")
+            void sanitized(int i) {
+                int b[2] = {1, 2};
+                b[2] = i;
+            }
+            static_assert(sizeof(int) == 4, "int is 4 bytes");
+        "#;
+        let mut lexer = Lexer::new(code);
+        let mut parser = Parser::new(lexer.tokenize());
+        let tu = parser.parse_translation_unit();
+        let names: Vec<&str> = tu.functions.iter().map(|f| f.name.as_str()).collect();
+        assert!(names.contains(&"TEST_IMPL"), "macro-headed function: {:?}", names);
+        assert!(names.contains(&"sanitized"), "attribute-macro function: {:?}", names);
+        let overflows = analyze_all(code)
+            .iter()
+            .filter(|f| f.class == "c-buffer-overflow")
+            .count();
+        assert_eq!(overflows, 2, "both bodies must be analyzed");
+    }
+
+    #[test]
+    fn test_c_macro_qualifier_in_function_header() {
+        let code = r#"
+            uLong ZEXPORT adler32_z(uLong adler, int n) {
+                int a[2] = {1, 2};
+                return a[2];
+            }
+        "#;
+        let mut lexer = Lexer::new(code);
+        let mut parser = Parser::new(lexer.tokenize());
+        let tu = parser.parse_translation_unit();
+        assert_eq!(tu.functions.len(), 1, "should parse ZEXPORT-qualified function");
+        assert_eq!(tu.functions[0].name, "adler32_z");
+        let findings = analyze_all(code);
+        assert!(
+            findings.iter().any(|f| f.class == "c-buffer-overflow"),
+            "body of ZEXPORT-qualified function must be analyzed: {:?}",
+            findings
+        );
+    }
 }

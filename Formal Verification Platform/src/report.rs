@@ -267,6 +267,9 @@ fn read_workers(
             let c = &receipt.coverage;
             if c.reachable_assertions != c.supported_assertions + c.unsupported_assertions
                 || c.supported_assertions != c.passed + c.failed + c.warnings + c.without_verdict
+                // An assumed pass is a pass; a worker claiming more of them than it
+                // has passes is not a receipt this tool can read.
+                || c.assumed_assertions > c.passed
                 || c.failed
                     != receipt
                         .findings
@@ -546,6 +549,8 @@ pub struct VerifyOptions {
     pub gate_profile: Option<String>,
     pub no_cache: bool,
     pub watch: bool,
+    pub target_lib: bool,
+    pub target_bins: Vec<String>,
     pub keep_runs: Option<usize>,
     pub build_elapsed_ms: Option<u64>,
     pub run_id: Option<String>,
@@ -556,8 +561,8 @@ pub struct VerifyOptions {
     pub json: bool,
     /// Also write a SARIF 2.1.0 log here.
     pub sarif: Option<std::path::PathBuf>,
-    /// Write an interactive HTML report here.
-    pub html: Option<std::path::PathBuf>,
+    /// Gate only on high-signal FAILs (ignoring `guard-limited` and `widening-limited`).
+    pub high_signal_only: bool,
     /// Compiler diagnostic format: "human" or "json".
     pub error_format: Option<String>,
     /// Findings listed here are reported but not gated.
@@ -587,6 +592,19 @@ pub struct VerifyOptions {
     pub release: bool,
     /// Selected SMT solver backend: "z3", "cvc5", "bitwuzla", or "portfolio"
     pub solver: Option<String>,
+    /// Decide the null/alignment checks of a pointer returned by a method of an
+    /// `unsafe trait` from that trait's documented contract instead of from
+    /// provenance (`--assume-trait-contracts`).
+    ///
+    /// Off by default, because a contract is a promise the implementor makes and
+    /// this analysis cannot check: a broken `unsafe impl` would make every such
+    /// pass false. Every use is counted, named and reported as assumed, and never
+    /// as proved.
+    pub assume_trait_contracts: bool,
+    /// Fail the gate when any assertion was decided by such an assumption
+    /// (`--deny-assumptions`), which is how a project that adopted the flag to
+    /// read its own gaps keeps it out of CI.
+    pub deny_assumptions: bool,
 }
 
 /// One finding's identity, for the baseline file.
@@ -705,6 +723,10 @@ pub fn suppress(
     (kept, suppressed)
 }
 
+pub fn is_high_signal_fail(defect_class: &str) -> bool {
+    !matches!(defect_class, "guard-limited" | "widening-limited")
+}
+
 /// The rule id a finding is filed under in SARIF, and in any dashboard that
 /// groups by class.
 fn rule_id(kind: &str, defect_class: &str) -> String {
@@ -740,6 +762,18 @@ fn defect_class_description(defect_class: &str) -> &'static str {
         "known-panic" => {
             "The receiver's enum variant is known and is the one the callee cannot return, so the panic is settled without a solver model."
         }
+        "taint-flow" => {
+            "An untrusted or dynamically constructed value flows into a security-sensitive sink without sanitization."
+        }
+        "hardcoded-secret" => {
+            "A credential or private-key literal is embedded directly in the binary."
+        }
+        "secret-exposure" => {
+            "A secret-named value flows into a logging, printing, or panic formatting sink."
+        }
+        "unguarded-unsafe" => {
+            "A safe function invokes an unchecked unsafe primitive without a dominating local null/bounds guard."
+        }
         _ => "A failure keller-verify could not classify.",
     }
 }
@@ -768,6 +802,21 @@ fn rule_description(kind: &str) -> &'static str {
         // positive.
         "path-insensitive" => {
             "The function's dataflow fell back to the path-insensitive state, so a FAIL in it may be a false positive."
+        }
+        "command-injection" => {
+            "An untrusted or dynamically formatted value reaches a process/shell command execution sink."
+        }
+        "sql-injection" => {
+            "A dynamically formatted or untrusted query string reaches a SQL execution sink."
+        }
+        "path-traversal" => {
+            "An unsanitized or dynamically joined path reaches a filesystem sink."
+        }
+        "secret-leak" => {
+            "A hardcoded credential literal or secret-named variable reaches a binary constant or logging/panic sink."
+        }
+        "unsafe-surface" => {
+            "A safe function invokes an unchecked unsafe primitive without a dominating local guard."
         }
         _ => "An obligation keller-verify could not classify.",
     }
@@ -842,7 +891,11 @@ pub fn write_sarif(
             );
             serde_json::json!({
                 "ruleId": rule_id(&event.kind, &event.defect_class),
-                "level": if event.status == "FAIL" { "error" } else { "warning" },
+                "level": if event.status == "FAIL" {
+                    "error"
+                } else {
+                    "warning"
+                },
                 "message": { "text": event.details },
                 "locations": [serde_json::Value::Object(location)],
                 "partialFingerprints": {
@@ -855,6 +908,13 @@ pub fn write_sarif(
                     "status": event.status,
                     "kind": event.kind,
                     "defectClass": event.defect_class,
+                    "signalTier": if event.status != "FAIL" {
+                        "advisory"
+                    } else if is_high_signal_fail(&event.defect_class) {
+                        "high-signal"
+                    } else {
+                        "scope-or-loop-limited"
+                    },
                     "witness": event.witness,
                 },
             })
@@ -1405,8 +1465,20 @@ impl std::fmt::Display for GateBreach {
 /// claiming more than was checked. Both are tolerated by default and fatal under
 /// `--deny-warn`, which is how CI demands a definite answer instead of only
 /// catching proven findings.
+#[cfg(test)]
 pub fn gate_breach(events: &[VerificationEvent], deny_warn: bool) -> Option<GateBreach> {
-    let counterexamples = events.iter().filter(|e| e.status == "FAIL").count();
+    gate_breach_with_signal(events, deny_warn, false)
+}
+
+pub fn gate_breach_with_signal(
+    events: &[VerificationEvent],
+    deny_warn: bool,
+    high_signal_only: bool,
+) -> Option<GateBreach> {
+    let counterexamples = events
+        .iter()
+        .filter(|e| e.status == "FAIL" && (!high_signal_only || is_high_signal_fail(&e.defect_class)))
+        .count();
     let undecided = if deny_warn {
         events.iter().filter(|e| e.status == "WARN").count()
     } else {
@@ -1741,7 +1813,11 @@ pub fn merge_worker_reports(options: &VerifyOptions) -> Result<MergeOutcome, Str
     let breach = if options.write_baseline.is_some() {
         None
     } else {
-        gate_breach(&gated, options.deny_warn || options.strict_coverage)
+        gate_breach_with_signal(
+            &gated,
+            options.deny_warn || options.strict_coverage,
+            options.high_signal_only,
+        )
     };
     let gate_status = if options.write_baseline.is_some() {
         "baseline-recording"
@@ -1757,6 +1833,7 @@ pub fn merge_worker_reports(options: &VerifyOptions) -> Result<MergeOutcome, Str
         "status": gate_status,
         "deny_warn": options.deny_warn,
         "strict_coverage": options.strict_coverage,
+        "high_signal_only": options.high_signal_only,
         "gated_findings": gated.len(),
         "baseline_suppressed": suppressed,
         "advisory_excluded": advisory_excluded,
@@ -1814,8 +1891,10 @@ pub fn listed_findings(
 /// computed from the coverage the workers already validate against their findings.
 pub fn coverage_headline(coverage: &Coverage) -> serde_json::Value {
     let encountered = coverage.reachable_assertions;
-    let decided = coverage.passed + coverage.failed;
-    let undecided = coverage.supported_assertions.saturating_sub(decided);
+    let proved_or_refuted = coverage.passed + coverage.failed;
+    let external = coverage.external_boundaries;
+    let decided = (proved_or_refuted + external).min(encountered);
+    let undecided = coverage.supported_assertions.saturating_sub(proved_or_refuted);
     // Rounded to three places so two runs of the same crate print the same number
     // rather than a float's last bit.
     let ratio = if encountered == 0 {
@@ -1823,11 +1902,27 @@ pub fn coverage_headline(coverage: &Coverage) -> serde_json::Value {
     } else {
         decided as f64 / encountered as f64
     };
+    let external_ratio = if encountered == 0 {
+        0.0
+    } else {
+        external as f64 / encountered as f64
+    };
+    // Of the passes, the ones that rest on a contract rather than an argument.
+    // Both numbers are printed: `proved` alone cannot tell a reader which kind of
+    // answer this run gave, and a contract-backed pass is not a proof.
+    let assumed = coverage.assumed_assertions.min(coverage.passed);
     serde_json::json!({
         "encountered": encountered,
         "decided": decided,
+        "proved_or_refuted": proved_or_refuted,
         "proved": coverage.passed,
+        // The passes that would survive deleting `--assume-trait-contracts`.
+        "proved_unconditional": coverage.passed - assumed,
+        "assumed": assumed,
+        "assumed_kinds": coverage.assumed_kinds,
         "counterexamples": coverage.failed,
+        "external_boundaries": external,
+        "external_boundary_ratio": (external_ratio * 1000.0).round() / 1000.0,
         "undecided": undecided,
         "unsupported": coverage.unsupported_assertions,
         // Call sites that can panic through a callee this analysis does not read.
@@ -1855,10 +1950,13 @@ pub fn print_coverage_headline(coverage: &Coverage) {
     }
     let headline = coverage_headline(coverage);
     let encountered = coverage.reachable_assertions;
-    let decided = coverage.passed + coverage.failed;
+    let proved_or_refuted = coverage.passed + coverage.failed;
+    let external = coverage.external_boundaries;
+    let decided = (proved_or_refuted + external).min(encountered);
     let percent = headline["decided_ratio"].as_f64().unwrap_or(1.0) * 100.0;
+    let ext_percent = headline["external_boundary_ratio"].as_f64().unwrap_or(0.0) * 100.0;
     let unsupported = coverage.unsupported_assertions;
-    let undecided = coverage.supported_assertions.saturating_sub(decided);
+    let undecided = coverage.supported_assertions.saturating_sub(proved_or_refuted);
     // To stderr, like every other line the top-level command prints. `--json`
     // promises stdout is the summary and nothing else, and a coverage line written
     // to stdout is exactly the kind of thing that turns a pipeline's `json.loads`
@@ -1866,6 +1964,11 @@ pub fn print_coverage_headline(coverage: &Coverage) {
     eprintln!(
         "[Keller] Coverage: {decided} of {encountered} encountered assertion(s) decided ({percent:.1}%)"
     );
+    if external > 0 {
+        eprintln!(
+            "[Keller]   external-boundaries: {external} ({ext_percent:.1}% of encountered) — needs caller context or contract"
+        );
+    }
     if unsupported > 0 {
         let kinds = if coverage.unsupported_kinds.is_empty() {
             String::new()
@@ -1878,6 +1981,22 @@ pub fn print_coverage_headline(coverage: &Coverage) {
     }
     if undecided > 0 {
         eprintln!("[Keller]   {undecided} assertion(s) were attempted and left undecided (WARN)");
+    }
+    // Said out loud, in the run's own words: these were decided by trusting a
+    // contract, and a reader who takes the percentage for a proof of the whole
+    // crate must at least see how much of it came from this line.
+    let assumed = coverage.assumed_assertions.min(coverage.passed);
+    if assumed > 0 {
+        let kinds = if coverage.assumed_kinds.is_empty() {
+            String::new()
+        } else {
+            format!(" [{}]", coverage.assumed_kinds.join(", "))
+        };
+        eprintln!(
+            "[Keller]   {assumed} of the decided assertion(s) rest on an assumed `unsafe trait` contract, not a proof{kinds} — `--deny-assumptions` fails the gate on these"
+        );
+        let unconditional = coverage.passed - assumed;
+        eprintln!("[Keller]   {unconditional} were proved unconditionally");
     }
     // Said out loud rather than left to the reader: an assertion count says
     // nothing about the calls that can panic on their own, and a report with no
@@ -1948,6 +2067,13 @@ pub fn summary_json(outcome: &MergeOutcome) -> Result<String, String> {
                 .or_default() += 1;
         }
     }
+    let fail_count = count("FAIL");
+    let high_signal_fail = outcome
+        .findings
+        .iter()
+        .filter(|e| e.status == "FAIL" && is_high_signal_fail(&e.defect_class))
+        .count();
+    let scope_or_loop_limited_fail = fail_count.saturating_sub(high_signal_fail);
     let value = serde_json::json!({
         "tool": TOOL_NAME,
         "version": version(),
@@ -1960,7 +2086,9 @@ pub fn summary_json(outcome: &MergeOutcome) -> Result<String, String> {
         // A machine consumer has to be able to tell a narrowed pass from a full one.
         "scope": if outcome.filtered_out > 0 { "partial" } else { "full" },
         "counts": {
-            "fail": count("FAIL"),
+            "fail": fail_count,
+            "high_signal_fail": high_signal_fail,
+            "scope_or_loop_limited_fail": scope_or_loop_limited_fail,
             "warn": count("WARN"),
             "path_insensitive": path_insensitive,
             "suppressed": outcome.suppressed,
@@ -2028,6 +2156,40 @@ mod tests {
             evidence: Vec::new(),
             obligations: Vec::new(),
         }
+    }
+
+    #[test]
+    fn an_assumed_pass_is_counted_and_is_not_called_a_proof() {
+        // `proved` keeps its meaning — every PASS — and the assumption is named
+        // beside it, because a contract-backed pass is decided but not proved. The
+        // two numbers have to move together: deleting `--assume-trait-contracts`
+        // must drop `proved` by exactly `assumed` and take `proved_unconditional`
+        // nowhere.
+        let coverage = Coverage {
+            reachable_assertions: 10,
+            supported_assertions: 8,
+            passed: 6,
+            assumed_assertions: 4,
+            assumed_kinds: vec!["`unsafe trait RawStorage`".to_string()],
+            failed: 1,
+            warnings: 1,
+            ..Coverage::default()
+        };
+        let headline = coverage_headline(&coverage);
+        assert_eq!(headline["decided"], 7, "decided counts the assumed passes");
+        assert_eq!(headline["proved"], 6);
+        assert_eq!(
+            headline["proved_unconditional"], 2,
+            "the passes that would survive deleting the flag"
+        );
+        assert_eq!(headline["assumed"], 4);
+        assert_eq!(headline["assumed_kinds"][0], "`unsafe trait RawStorage`");
+        // The receipt identity a worker is validated against still holds: an
+        // assumed pass is a pass, so it is not taken out of `passed`.
+        assert_eq!(
+            coverage.supported_assertions,
+            coverage.passed + coverage.failed + coverage.warnings + coverage.without_verdict
+        );
     }
 
     #[test]
@@ -2735,6 +2897,15 @@ pub fn print_summary(shared_report: &Arc<Mutex<SharedReport>>, elapsed: std::tim
         println!("  ✅ Panic sites decided: {panic_sites_decided} ({panic_fails} panicking)");
     }
     if fail_count > 0 {
+        let high_signal_fails = report_guard
+            .events
+            .iter()
+            .filter(|e| e.status == "FAIL" && is_high_signal_fail(&e.defect_class))
+            .count();
+        let limited_fails = fail_count.saturating_sub(high_signal_fails);
+        println!(
+            "      ↳ Signal tier: {high_signal_fails} high-signal (unguarded/known-panic) | {limited_fails} scope/loop-limited"
+        );
         // The line a reader needs to decide what to do about the failures: the
         // ones that lean on the loop abstraction are the suspect ones.
         let mut by_class: Vec<(&str, usize)> = Vec::new();

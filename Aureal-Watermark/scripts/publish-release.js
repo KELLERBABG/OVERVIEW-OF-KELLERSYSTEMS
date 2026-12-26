@@ -1,6 +1,8 @@
 // scripts/publish-release.js — manual release publisher (the CI workflow uses
 // softprops/action-gh-release instead). Version and asset names are derived from
-// package.json so this script cannot drift from the build.
+// package.json so this script cannot drift from the build, and the universal archive
+// is uploaded from downloads/ — the same file the site serves — rather than rebuilt
+// here, so one version cannot ship two builds.
 import fs from "node:fs";
 import { createRequire } from "node:module";
 
@@ -10,6 +12,8 @@ const tag = `v${version}`;
 const zipName = `aureal-watermark-v${version}-universal.zip`;
 const exe = "dist/aureal-watermark.exe";
 const cjs = "dist/aureal-watermark.cjs";
+const zip = `downloads/${zipName}`;
+const zipSum = `${zip}.sha256`;
 
 const token = process.env.GITHUB_TOKEN || process.env.TOKEN || "";
 const repo = "KELLERBABG/Aureal-Watermark";
@@ -40,7 +44,8 @@ Aureal embeds keyed audio IDs for leak investigation and recovery testing. Detec
 | :--- | :--- | :--- |
 | **\`aureal-watermark.exe\`** | Windows (x64) | Standalone executable — double-click to launch the Desktop Studio, or run it as a CLI. |
 | **\`aureal-watermark.cjs\`** | Universal (all OS) | Single-file standalone script — \`node aureal-watermark.cjs [command]\` (Node.js >= 18). |
-| **\`${zipName}\`** | Universal (all OS) | CLI, offline Desktop Studio, documentation and assets. |
+| **\`${zipName}\`** | Universal (all OS) | CLI, offline Desktop Studio, documentation and assets. Identical to the archive the site serves. |
+| **\`${zipName}.sha256\`** | Universal (all OS) | SHA-256 of the archive above. |
 
 ---
 
@@ -75,6 +80,9 @@ async function api(path, init = {}) {
 async function main() {
   if (!token) throw new Error("GITHUB_TOKEN (or TOKEN) is required.");
   if (!fs.existsSync(cjs)) throw new Error(`${cjs} is missing — run scripts/bundle.js first.`);
+  if (!fs.existsSync(zip) || !fs.existsSync(zipSum)) {
+    throw new Error(`${zip} is missing — run \`npm run archive:build\` first.`);
+  }
   console.log(`Publishing ${tag} ...`);
 
   const found = await api(`/releases/tags/${tag}`);
@@ -112,7 +120,8 @@ async function main() {
 
   const uploads = [
     [cjs, "aureal-watermark.cjs", "application/javascript"],
-    [`dist/${zipName}`, zipName, "application/zip"],
+    [zip, zipName, "application/zip"],
+    [zipSum, `${zipName}.sha256`, "text/plain"],
     [exe, "aureal-watermark.exe", "application/octet-stream"],
   ];
   for (const [file, name, type] of uploads) {

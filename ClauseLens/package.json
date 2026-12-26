@@ -1,7 +1,7 @@
 {
   "name": "clauselens",
   "version": "1.0.0",
-  "description": "ClauseLens - Autonome Vertragsanalyse & AGB-Auditierung fuer KMU und B2B. Zero dependencies, 100% offline-faehig, BGB §§ 305-310 konform.",
+  "description": "ClauseLens - Autonome Vertragsanalyse & AGB-Auditierung fuer KMU und B2B. Regelengine ohne Cloud-LLM (pdfjs-dist fuer PDF-Extraktion; optional: disk fuer Archil-Persistenz), 100% offline-faehig, BGB §§ 305-310.",
   "type": "module",
   "main": "src/analyze.js",
   "exports": {
@@ -24,13 +24,23 @@
   "files": [
     "bin",
     "src",
+    "packages",
+    "playbooks",
+    "deploy",
+    "schema",
+    "assets",
     "index.html",
     "studio.html",
     "pricing.html",
+    "docs.html",
+    "trust.html",
     "impressum.html",
     "privacy.html",
     "terms.html",
     "klauseln",
+    "bgb",
+    "branchen",
+    "vertraege",
     "sitemap.xml",
     "robots.txt",
     "llms.txt",
@@ -62,11 +72,14 @@
     "bgb",
     "regelmaschine",
     "contract-review",
-    "zero-dependency",
+    "offline-first",
     "privacy-first"
   ],
   "license": "SEE LICENSE IN LICENSE",
+  "optionalDependencies": {
+    "disk": "^1.15.1"
+  },
   "dependencies": {
-    "disk": "1.8.0"
+    "pdfjs-dist": "4.10.38"
   }
 }

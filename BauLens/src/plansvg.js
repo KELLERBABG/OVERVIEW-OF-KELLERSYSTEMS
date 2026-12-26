@@ -1,5 +1,5 @@
 /**
- * BauLens - the Lageplan drawing sheet as SVG.
+ * BauVisier - the Lageplan drawing sheet as SVG.
  *
  * Why a second vector format next to the PDF: a plotter takes vectors, and the
  * architect who receives the dossier wants the Blatt in the plan set they are

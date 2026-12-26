@@ -8,7 +8,8 @@ export default {
   title: "Geschossflächenzahl (GFZ) gegenüber Bebauungsplan-Grenzwert",
   evaluate(spec) {
     const ist = spec?.gebaeude?.gfz_ist;
-    const limit = spec?.einstellungen?.gfz_limit;
+    /* Festsetzungen des Bebauungsplans gehen der freien Konfiguration vor. */
+    const limit = spec?.bplan?.gfz_max ?? spec?.einstellungen?.gfz_limit;
 
     // Falls weder Ist noch Limit angegeben sind, keine Pflichtprüfung (z.B. §34 BauGB ohne B-Plan)
     if (!isNum(ist)) {

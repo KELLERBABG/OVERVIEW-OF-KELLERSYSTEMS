@@ -1,5 +1,5 @@
 /**
- * Generates the commercial pages for BauLens from site.config.json.
+ * Generates the commercial pages for BauVisier from site.config.json.
  *
  *   node scripts/build-site.mjs
  *
@@ -21,9 +21,21 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { formatEuro } from "./pricing-format.mjs";
+import { fontStyleFor } from "./font-css.mjs";
 
 const CONFIG = JSON.parse(readFileSync("site.config.json", "utf8"));
 const { product, billing, legal, tiers, enterprise, downloads } = CONFIG;
+
+/* A tier flagged `hidden` is a catalogue entry without a price card. An add-on
+   (the extra Team seat) is sold through Polar and needs a tier to hang its
+   benefit_id on, but it must not become a fourth plan or a fourth comparison
+   column. Everything a buyer sees is built from `visibleTiers`; the desktop
+   licensing config deliberately still reads all of `tiers`. */
+const visibleTiers = tiers.filter((tier) => !tier.hidden);
+assert(
+  visibleTiers.length === 3,
+  `the pricing layout is built for three visible tiers, found ${visibleTiers.length}`
+);
 
 /* The @font-face rules are inlined into every generated page rather than
    linked, and the Google Fonts tags are gone. Two reasons, both required by the
@@ -31,12 +43,8 @@ const { product, billing, legal, tiers, enterprise, downloads } = CONFIG;
    stylesheet request would be a second thing to make work under the app's asset
    protocol. Reading the file here keeps these pages in step with index.html,
    studio.html and docs.html, which are patched by scripts/setup-fonts.mjs. */
-const FONT_CSS = readFileSync("assets/fonts/fonts.css", "utf8")
-  .split("\n")
-  .filter((line) => !/^\s*(\/\*|\*)/.test(line))
-  .join("\n")
-  .trim();
-const FONT_STYLE = `/* Self-hosted IBM Plex; see assets/fonts/OFL.txt */\n${FONT_CSS}\n`;
+/* fontStyleFor(depth) rewrites the woff2 urls so they resolve from the page
+   that inlines them; a verbatim copy pointed every page at a file next to it. */
 
 /* --------------------------------------------------------------------------
  * Helpers
@@ -46,6 +54,21 @@ const FONT_STYLE = `/* Self-hosted IBM Plex; see assets/fonts/OFL.txt */\n${FONT
    scripts/check-prices.mjs cannot disagree about what "1.490 €" looks like. */
 const money = (n) => formatEuro(n);
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/* § 5 Abs. 1 Nr. 2 DDG verlangt neben der E-Mail einen zweiten schnellen
+   Kontaktweg. Die Nummer steht in site.config.json unter legal.phone; solange
+   sie leer ist, wird die Zeile weggelassen und nichts erfunden. */
+const imprintPhone = legal.phone
+  ? `    <p><strong>Telefon:</strong> <a href="tel:${String(legal.phone).replace(/\s+/g, "")}">${esc(legal.phone)}</a></p>\n`
+  : "";
+
+const providerAddress = [
+  legal.providerName,
+  legal.providerTradingAs,
+  legal.providerCareOf,
+  legal.providerStreet,
+  `${legal.providerPostalCode} ${legal.providerCity}`,
+].filter(Boolean).join(", ");
 
 function assert(condition, message) {
   if (!condition) {
@@ -68,13 +91,13 @@ function page({ title, description, depth, body, extraCss = "" }) {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>${esc(title)} &mdash; BauLens</title>
+<title>${esc(title)} &mdash; BauVisier</title>
 <meta name="description" content="${esc(description)}">
 <meta name="color-scheme" content="dark">
 <meta name="robots" content="index, follow">
 <link rel="icon" type="image/svg+xml" href="${up}assets/icon.svg">
 <style>
-${FONT_STYLE}
+${fontStyleFor(depth)}
   :root {
     --ink-900: #05070c; --ink-800: #080b12; --ink-700: #0b0f18; --ink-600: #101623; --ink-500: #161e2e;
     --line: #1a2434; --line-strong: #26334a; --ink-line: #33415a;
@@ -85,7 +108,7 @@ ${FONT_STYLE}
     --fg: #e9edf3; --fg-muted: #98a4b6; --fg-dim: #6b7788; --fg-faint: #4d5768;
     --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    --r-sm: 3px; --r-md: 5px; --r-lg: 8px;
+    --r-sm: 6px; --r-md: 8px; --r-lg: 14px;
     --dur-fast: 120ms; --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
     --content: 74ch;
   }
@@ -95,9 +118,10 @@ ${FONT_STYLE}
     margin: 0; min-height: 100vh;
     background-color: var(--ink-900);
     background-image:
-      linear-gradient(to right, rgba(255,255,255,0.028) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255,255,255,0.028) 1px, transparent 1px);
-    background-size: 88px 88px; background-attachment: fixed;
+      radial-gradient(90% 50% at 50% 0%, rgba(47, 182, 207, 0.06), transparent 70%),
+      linear-gradient(to right, rgba(255,255,255,0.015) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.015) 1px, transparent 1px);
+    background-size: auto, 88px 88px, 88px 88px; background-attachment: scroll, fixed, fixed;
     color: var(--fg); font-family: var(--font-sans); font-size: 1rem; line-height: 1.7;
     overflow-x: clip; -webkit-font-smoothing: antialiased;
   }
@@ -162,6 +186,17 @@ ${FONT_STYLE}
   .prose strong { color: var(--fg); font-weight: 600; }
   .prose a { color: var(--accent-hi); text-decoration: none; border-bottom: 1px solid var(--accent-edge); }
   .prose a:hover { border-bottom-color: var(--accent-hi); }
+  .btn, .prose a.btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+    padding: 0.7rem 1.2rem; border-radius: var(--r-md); font-size: 0.875rem; font-weight: 550;
+    line-height: 1; text-decoration: none; border: 1px solid transparent; cursor: pointer;
+    transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+  }
+  .btn--sm, .prose a.btn--sm { padding: 0.55rem 0.95rem; font-size: 0.8125rem; }
+  .btn--primary, .prose a.btn--primary { background: var(--accent); color: var(--on-accent); border-bottom-color: transparent; }
+  .btn--primary:hover, .prose a.btn--primary:hover { background: var(--accent-hi); border-bottom-color: transparent; }
+  .btn--ghost, .prose a.btn--ghost { background: rgba(255,255,255,0.02); color: var(--fg); border-color: var(--line-strong); }
+  .btn--ghost:hover, .prose a.btn--ghost:hover { background: var(--ink-600); border-color: var(--ink-line); }
   .prose ul, .prose ol { margin: 0 0 1.05rem; padding-left: 1.35rem; color: var(--fg-muted); }
   .prose li { margin-bottom: 0.4rem; }
   .prose ul li::marker { color: var(--fg-faint); }
@@ -230,7 +265,7 @@ ${extraCss}
     <a class="brand" href="${up}index.html">
       <span class="brand-mark"><img src="${up}assets/icon.svg" alt="" width="22" height="22"></span>
       <span class="brand-text">
-        <span class="brand-name">BauLens</span>
+        <span class="brand-name">BauVisier</span>
         <span class="brand-owner">${esc(legal.providerTradingAs)}</span>
       </span>
     </a>
@@ -238,7 +273,7 @@ ${extraCss}
       <a class="header-link" href="${up}pricing/">Preise</a>
       <a class="header-link" href="${up}downloads/">Downloads</a>
       <a class="header-link" href="${up}docs.html">Dokumentation</a>
-      <a class="header-cta" href="${up}downloads/">BauLens herunterladen</a>
+      <a class="header-cta" href="${up}downloads/">BauVisier herunterladen</a>
     </div>
   </div>
 </header>
@@ -286,7 +321,7 @@ const legalPages = [
   {
     slug: "impressum",
     title: "Impressum",
-    description: "Anbieterkennzeichnung nach § 5 DDG für BauLens.",
+    description: "Anbieterkennzeichnung nach § 5 DDG für BauVisier.",
     body: `
 <article class="prose">
   <h1>Impressum</h1>
@@ -298,7 +333,7 @@ const legalPages = [
   <h2>Kontakt</h2>
   <div class="data-block">
     <p><strong>E-Mail:</strong> <a href="mailto:${esc(legal.email)}">${esc(legal.email)}</a></p>
-    <p><strong>Website:</strong> <a href="${esc(product.siteUrl)}">${esc(product.siteUrl)}</a></p>
+${imprintPhone}    <p><strong>Website:</strong> <a href="${esc(product.siteUrl)}">${esc(product.siteUrl)}</a></p>
   </div>
 
   <h2>Umsatzsteuer</h2>
@@ -307,14 +342,11 @@ const legalPages = [
   <h2>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</h2>
   <p>${esc(legal.providerName)}, Anschrift wie oben.</p>
 
-  <h2>EU-Streitbeilegung</h2>
-  <p>Die Europäische Kommission stellt eine Plattform zur Online-Streitbeilegung (OS) bereit:
-  <a href="https://ec.europa.eu/consumers/odr" target="_blank" rel="noopener noreferrer">https://ec.europa.eu/consumers/odr</a>.
-  Unsere E-Mail-Adresse findest du oben im Impressum.</p>
-
   <h2>Verbraucherstreitbeilegung</h2>
   <p>Wir sind nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer
-  Verbraucherschlichtungsstelle teilzunehmen.</p>
+  Verbraucherschlichtungsstelle teilzunehmen. Die Plattform der Europäischen Kommission zur
+  Online-Streitbeilegung wurde zum 20. Juli 2025 dauerhaft eingestellt; einen Verweis darauf führen
+  wir nicht mehr.</p>
 
   <h2>Haftung für Inhalte</h2>
   <p>Die Inhalte dieser Seiten wurden mit Sorgfalt erstellt. Für die Richtigkeit, Vollständigkeit und
@@ -322,7 +354,7 @@ const legalPages = [
   eigene Inhalte auf diesen Seiten nach den allgemeinen Gesetzen verantwortlich.</p>
 
   <div class="callout">
-    <strong>Fachlicher Hinweis:</strong> BauLens ist ein Werkzeug zur technischen und planerischen
+    <strong>Fachlicher Hinweis:</strong> BauVisier ist ein Werkzeug zur technischen und planerischen
     Vorprüfung. Es erbringt keine Rechtsberatung im Sinne des Rechtsdienstleistungsgesetzes (RDG) und
     ersetzt weder die Prüfung durch eine bauvorlageberechtigte Person noch den Genehmigungsbescheid
     der zuständigen Bauaufsichtsbehörde.
@@ -333,7 +365,7 @@ const legalPages = [
   {
     slug: "datenschutz",
     title: "Datenschutzerklärung",
-    description: "Informationen zur Verarbeitung personenbezogener Daten bei BauLens nach Art. 13 DSGVO.",
+    description: "Informationen zur Verarbeitung personenbezogener Daten bei BauVisier nach Art. 13 DSGVO.",
     body: `
 <article class="prose">
   <h1>Datenschutzerklärung</h1>
@@ -344,8 +376,8 @@ const legalPages = [
   <p>E-Mail: <a href="mailto:${esc(legal.email)}">${esc(legal.email)}</a></p>
 
   <h2>2. Das Wichtigste zuerst: Deine Plandaten bleiben bei dir</h2>
-  <p>Die Prüf-Engine von BauLens rechnet ausschließlich lokal &mdash; im Browser oder auf deinem
-  eigenen Server. Das gilt für die gesamte Prüfung:</p>
+  <p>Die Prüf-Engine von BauVisier rechnet ausschließlich lokal &mdash; in der Desktop-Anwendung auf
+  deinem Gerät oder auf einem Server, den du selbst betreibst. Das gilt für die gesamte Prüfung:</p>
   <ul>
     <li>Grundrisse, CAD- und BIM-Dateien, Baubeschreibungen und Raumdaten werden <strong>nicht</strong>
     an uns oder an Dritte übertragen.</li>
@@ -355,9 +387,10 @@ const legalPages = [
     <li>Es gibt keine Telemetrie, keine Nutzungsstatistik, keine Analyse- und keine Marketing-Cookies.</li>
   </ul>
   <div class="callout callout--accent">
-    <strong>Ausnahme, die du kennen solltest:</strong> Wenn du im Studio freiwillig eine Lizenz
-    aktivierst, sendet das Studio deinen Lizenzschlüssel an die API von Polar, um ihn zu prüfen. Ohne
-    diesen Schritt findet keine Verbindung statt. Details in Abschnitt 5.
+    <strong>Ausnahme, die du kennen solltest:</strong> Nur wenn du in der Desktop-Anwendung einen
+    Lizenzschlüssel aktivierst oder prüfen lässt, sendet die Anwendung den Schlüssel und eine
+    Gerätekennung an die Lizenz-API von Polar. Ohne diesen Schritt findet keine Verbindung statt.
+    Details in Abschnitt 5.
   </div>
 
   <h2>3. Hosting</h2>
@@ -381,8 +414,9 @@ const legalPages = [
   <p>Die verwendeten Schriften (IBM Plex Sans und IBM Plex Mono) sind Teil dieses Angebots und werden
   zusammen mit den Seiten ausgeliefert. Es besteht <strong>keine Verbindung zu einem Schriftarten-Dienst
   wie Google Fonts</strong>, und es wird keine IP-Adresse an einen solchen Dienst übertragen.</p>
-  <p>Die Desktop-Anwendung von BauLens arbeitet vollständig offline. Sie ruft beim Start und während
-  der Nutzung keine Ressourcen aus dem Netz ab.</p>
+  <p>Die Desktop-Anwendung von BauVisier prüft vollständig offline. Sie lädt beim Start keine Ressourcen
+  aus dem Netz und öffnet keine Verbindung, solange du keine Lizenz aktivierst oder prüfen lässt;
+  eine bereits geprüfte Lizenz bleibt 30 Tage ohne Verbindung gültig.</p>
   <p>Soweit du einen Link zu einer externen Seite anklickst (etwa zum Quellcode-Repository oder zum
   Bezahlvorgang), gelten die Datenschutzbestimmungen des jeweiligen Anbieters.</p>
 
@@ -400,14 +434,18 @@ const legalPages = [
     Bankverbindungen erhalten wir <strong>zu keinem Zeitpunkt</strong>.</p>
     <p><strong>Rechtsgrundlage:</strong> Art. 6 Abs. 1 lit. b DSGVO (Vertragserfüllung) sowie
     Art. 6 Abs. 1 lit. c DSGVO (steuer- und handelsrechtliche Aufbewahrungspflichten).</p>
+    <p><strong>Drittlandübermittlung:</strong> ${esc(billing.providerLegalName)} hat ihren Sitz in den
+    USA. Die Übermittlung stützt sich auf die Standardvertragsklauseln nach Art. 46 Abs. 2 lit. c
+    DSGVO; Einzelheiten nennt Polar in seiner eigenen Datenschutzerklärung.</p>
   </div>
-  <p><strong>Freiwillige Lizenzaktivierung im Studio.</strong> Trägst du im Studio einen
-  Lizenzschlüssel ein, übermittelt dein Browser den Schlüssel und die Organisationskennung unseres
-  Polar-Kontos an die öffentliche Prüfschnittstelle von Polar
-  (<code>api.polar.sh/v1/customer-portal/license-keys/validate</code>). Übertragen werden dabei
-  ausschließlich der Lizenzschlüssel, die Organisationskennung und technisch notwendige
-  Verbindungsdaten. Plandaten sind nicht enthalten. Diesen Schritt löst du selbst aus; er ist für die
-  Nutzung der Prüf-Engine nicht erforderlich.
+  <p><strong>Lizenzaktivierung in der Desktop-Anwendung.</strong> Trägst du dort einen
+  Lizenzschlüssel ein, ruft die Anwendung die Lizenzschnittstelle von Polar auf
+  (<code>api.polar.sh/v1/customer-portal/license-keys/activate</code> für die Aktivierung,
+  <code>…/validate</code> für die spätere Prüfung). Übertragen werden der Lizenzschlüssel, die
+  Organisationskennung unseres Polar-Kontos, eine Gerätekennung zur Zählung der freigegebenen
+  Arbeitsplätze und technisch notwendige Verbindungsdaten. Plandaten, Dateinamen und Prüfbefunde sind
+  nicht enthalten. Diesen Schritt löst du selbst aus; die Prüf-Engine arbeitet ohne ihn, solange die
+  14-tägige Testphase läuft.
   <br><strong>Rechtsgrundlage:</strong> Art. 6 Abs. 1 lit. b DSGVO (Erfüllung des Lizenzvertrags).</p>
 
   <h2>6. Kontaktaufnahme per E-Mail</h2>
@@ -420,11 +458,13 @@ const legalPages = [
     gesetzlichen Aufbewahrungspflichten entgegenstehen.</p>
   </div>
 
-  <h2>7. Cookies</h2>
-  <p>Diese Website setzt <strong>keine</strong> Cookies zu Analyse-, Werbe- oder Trackingzwecken. Es
-  werden ausschließlich Informationen im lokalen Speicher deines Browsers abgelegt, wenn du im Studio
-  einen Lizenzschlüssel hinterlegst oder Eingaben zwischenspeicherst. Diese Daten verbleiben auf
-  deinem Gerät und lassen sich jederzeit über die Einstellungen deines Browsers löschen.</p>
+  <h2>7. Cookies und lokale Speicherung</h2>
+  <p>Diese Website setzt <strong>keine</strong> Cookies zu Analyse-, Werbe- oder Trackingzwecken und
+  legt keinen lokalen Speicher im Browser an.</p>
+  <p>Die Desktop-Anwendung speichert den Lizenzstatus (Beginn der Testphase, geprüfter Schlüssel,
+  Arbeitsplätze, Zähler für Prüfläufe) in ihrem Konfigurationsverzeichnis auf deinem Gerät. Diese
+  Datei verlässt dein Gerät nicht und lässt sich jederzeit löschen; die Anwendung legt sie beim
+  nächsten Start neu an.</p>
 
   <h2>8. Deine Rechte</h2>
   <p>Du hast gegenüber dem Verantwortlichen folgende Rechte:</p>
@@ -447,7 +487,7 @@ const legalPages = [
 
   <h2>10. Keine automatisierte Entscheidungsfindung</h2>
   <p>Eine automatisierte Entscheidungsfindung einschließlich Profiling im Sinne des Art. 22 DSGVO
-  findet nicht statt. Die Prüfergebnisse von BauLens sind technische Berechnungen auf Grundlage
+  findet nicht statt. Die Prüfergebnisse von BauVisier sind technische Berechnungen auf Grundlage
   deiner Eingaben und treffen keine rechtliche Entscheidung über dich.</p>
 
   <p class="meta">Stand: ${new Date().toISOString().slice(0, 10)}</p>
@@ -457,14 +497,14 @@ const legalPages = [
   {
     slug: "agb",
     title: "Allgemeine Geschäftsbedingungen",
-    description: "AGB für den Erwerb und die Nutzung von BauLens-Lizenzen.",
+    description: "AGB für den Erwerb und die Nutzung von BauVisier-Lizenzen.",
     body: `
 <article class="prose">
   <h1>Allgemeine Geschäftsbedingungen</h1>
-  <p class="lead">für den Erwerb und die Nutzung von Lizenzen an der Software BauLens.</p>
+  <p class="lead">für den Erwerb und die Nutzung von Lizenzen an der Software BauVisier.</p>
 
   <h2>1. Geltungsbereich und Vertragspartner</h2>
-  <p>Diese Bedingungen gelten für alle Verträge über die Nutzung der Software BauLens zwischen</p>
+  <p>Diese Bedingungen gelten für alle Verträge über die Nutzung der Software BauVisier zwischen</p>
   ${providerBlock}
   <p>(nachfolgend &bdquo;wir&ldquo; oder &bdquo;Lizenzgeber&ldquo;) und der nutzenden Person
   (nachfolgend &bdquo;du&ldquo; oder &bdquo;Lizenznehmer&ldquo;).</p>
@@ -480,7 +520,7 @@ const legalPages = [
   ausdrücklich schriftlich zu.</p>
 
   <h2>2. Leistungsgegenstand</h2>
-  <p>BauLens ist eine Software zur <strong>deterministischen Vorprüfung</strong> von Bauvorhaben gegen
+  <p>BauVisier ist eine Software zur <strong>deterministischen Vorprüfung</strong> von Bauvorhaben gegen
   hinterlegte Regelprofile (unter anderem Musterbauordnung, Landesbauordnungen, OIB-Richtlinien,
   IVHB-Kantonsrecht, BauNVO und kommunale Satzungen).</p>
   <p>Der konkrete Leistungsumfang ergibt sich aus der von dir gewählten Lizenzstufe. Die
@@ -490,7 +530,7 @@ const legalPages = [
 
   <h2>3. Keine Rechtsberatung, keine Genehmigung</h2>
   <div class="callout">
-    <strong>BauLens erbringt keine Rechtsberatung</strong> im Sinne des Rechtsdienstleistungsgesetzes
+    <strong>BauVisier erbringt keine Rechtsberatung</strong> im Sinne des Rechtsdienstleistungsgesetzes
     (RDG). Die Ergebnisse sind technische und planerische Vorprüfungen auf Grundlage der von dir
     eingegebenen Daten. Sie ersetzen weder die Prüfung durch eine bauvorlageberechtigte Person noch
     den Genehmigungsbescheid der zuständigen Bauaufsichtsbehörde. Rechtlich verbindlich ist
@@ -506,14 +546,15 @@ const legalPages = [
   ${billing.taxBehavior === "inclusive" ? "einschließlich" : "zuzüglich"} Umsatzsteuer. Die konkrete
   Steuerberechnung nimmt Polar im Checkout anhand deiner Rechnungsadresse vor.</p>
   <ul>
-    <li>Kostenpflichtige Lizenzen werden als <strong>Jahresabonnement</strong> verkauft und verlängern
-    sich entsprechend den im Checkout genannten Bedingungen.</li>
+    <li><strong>Starter (Projekt-Pass):</strong> einmalige Zahlung für ein Bauvorhaben, 30 Tage nutzbar.</li>
+    <li><strong>${esc(visibleTiers[1].name)} und ${esc(visibleTiers[2].name)}:</strong> monatlich
+    kündbares Abonnement oder Jahreszahlung gemäß Preisübersicht.</li>
     <li>Die Zahlung erfolgt über die von Polar angebotenen Zahlungswege an Polar.</li>
     <li>Preise für Folgezeiträume können wir mit angemessener Ankündigung anpassen. Polar informiert
     dich vor einer Verlängerung über den dann gültigen Preis.</li>
   </ul>
-  <p>Für die Testlizenz fallen keine Kosten an; sie ist auf die angegebene Anzahl von Prüfungen
-  begrenzt.</p>
+  <p>Die Testphase dauert 14 Tage und ist im Funktionsumfang nicht beschränkt. Danach ist für die
+  weitere Nutzung eine Lizenz erforderlich.</p>
 
   <h2>5. Einräumung von Nutzungsrechten</h2>
   <p>Wir räumen dir für die Dauer der Lizenz ein <strong>einfaches, nicht ausschließliches,
@@ -521,7 +562,7 @@ const legalPages = [
   <ul>
     <li>Bei Lizenzen mit einem Arbeitsplatz darf die Software von einer natürlichen Person genutzt
     werden. Die Anzahl zulässiger Arbeitsplätze ergibt sich aus der gebuchten Lizenz.</li>
-    <li>Die Prüfergebnisse, Berichte und Dossiers, die du mit BauLens erzeugst, darfst du ohne
+    <li>Die Prüfergebnisse, Berichte und Dossiers, die du mit BauVisier erzeugst, darfst du ohne
     Einschränkung für deine eigenen Projekte und gegenüber deinen Auftraggebern verwenden.</li>
     <li>Nicht gestattet ist der Weiterverkauf, die Untervermietung, die Weitergabe der Lizenz oder die
     Nutzung als Grundlage eines eigenen, am Markt angebotenen Prüfdienstes.</li>
@@ -529,7 +570,7 @@ const legalPages = [
   <p>Die weitergehenden Bestimmungen enthält die <a href="../lizenz/">Lizenzvereinbarung</a>.</p>
 
   <h2>6. Pflichten des Lizenznehmers</h2>
-  <p>Du bist dafür verantwortlich, dass die von dir eingegebenen Daten zutreffend sind. BauLens
+  <p>Du bist dafür verantwortlich, dass die von dir eingegebenen Daten zutreffend sind. BauVisier
   rechnet ausschließlich mit dem, was du bereitstellst: Sind Angaben unvollständig oder falsch,
   können Ergebnisse unrichtig sein. Die Software weist auf fehlende Angaben durch Warnungen hin,
   ersetzt deren eigenständige Prüfung aber nicht.</p>
@@ -553,7 +594,7 @@ const legalPages = [
   Körper oder Gesundheit. Bei einfacher Fahrlässigkeit haften wir nur bei Verletzung einer
   wesentlichen Vertragspflicht und begrenzt auf den vertragstypischen, vorhersehbaren Schaden. Im
   Übrigen ist die Haftung ausgeschlossen.</p>
-  <p>Ein Schaden, der daraus entsteht, dass du Ergebnisse von BauLens ungeprüft für ein
+  <p>Ein Schaden, der daraus entsteht, dass du Ergebnisse von BauVisier ungeprüft für ein
   Genehmigungsverfahren verwendest, ist kein vertragstypischer Schaden. Die Verantwortung für die
   Verwendung der Ergebnisse im Einzelfall liegt bei der bauvorlageberechtigten Person.</p>
   <p>Die Haftung nach dem Produkthaftungsgesetz sowie für das Fehlen zugesicherter Eigenschaften
@@ -567,9 +608,10 @@ const legalPages = [
 
   <h2>11. Laufzeit und Kündigung</h2>
   <ul>
-    <li>Die Testlizenz endet mit dem Verbrauch der enthaltenen Prüfungen.</li>
-    <li>Jahreslizenzen laufen für die gebuchte Laufzeit und verlängern sich nach den im Checkout
-    genannten Bedingungen. Die Kündigung erfolgt gegenüber Polar über das dortige Kundenportal.</li>
+    <li>Die Testphase endet nach 14 Tagen.</li>
+    <li>Der Projekt-Pass (Starter) gilt für 30 Tage ab Aktivierung und verlängert sich nicht.</li>
+    <li>Monats- und Jahresabonnements laufen für die gebuchte Laufzeit und verlängern sich nach den im
+    Checkout genannten Bedingungen. Die Kündigung erfolgt gegenüber Polar über das dortige Kundenportal.</li>
     <li>Das Recht zur außerordentlichen Kündigung aus wichtigem Grund bleibt für beide Seiten
     unberührt. Ein wichtiger Grund liegt für uns insbesondere vor, wenn du die Lizenz erheblich
     missbräuchlich nutzt oder Rechte Dritter verletzt.</li>
@@ -582,9 +624,8 @@ const legalPages = [
 
   <h2>13. Streitbeilegung</h2>
   <p>Wir sind nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer
-  Verbraucherschlichtungsstelle teilzunehmen. Die Plattform der Europäischen Kommission zur
-  Online-Streitbeilegung findest du unter
-  <a href="https://ec.europa.eu/consumers/odr" target="_blank" rel="noopener noreferrer">ec.europa.eu/consumers/odr</a>.</p>
+  Verbraucherschlichtungsstelle teilzunehmen. Die OS-Plattform der Europäischen Kommission wurde zum
+  20. Juli 2025 eingestellt.</p>
 
   <h2>14. Anwendbares Recht</h2>
   <p>Es gilt das Recht der Bundesrepublik Deutschland unter Ausschluss des UN-Kaufrechts. Zwingende
@@ -604,7 +645,7 @@ const legalPages = [
   {
     slug: "lizenz",
     title: "Lizenzvereinbarung",
-    description: "Endnutzer-Lizenzvereinbarung für die Software BauLens.",
+    description: "Endnutzer-Lizenzvereinbarung für die Software BauVisier.",
     body: `
 <article class="prose">
   <h1>Lizenzvereinbarung</h1>
@@ -612,19 +653,18 @@ const legalPages = [
 
   <h2>1. Vertragsgegenstand</h2>
   <p>Gegenstand dieser Vereinbarung ist die Überlassung der Software ${esc(product.name)} zur Nutzung
-  durch den Lizenznehmer. Lizenzgeber ist ${esc(legal.providerName)}, ${esc(legal.providerTradingAs)},
-  ${esc(legal.providerStreet)}, ${esc(legal.providerPostalCode)} ${esc(legal.providerCity)}.</p>
+  durch den Lizenznehmer. Lizenzgeber ist ${esc(providerAddress)}.</p>
   <p>Ergänzend gelten die <a href="../agb/">Allgemeinen Geschäftsbedingungen</a>.</p>
 
   <h2>2. Umfang der Lizenz</h2>
   <p>Der Lizenzgeber räumt dem Lizenznehmer ein einfaches, nicht ausschließliches, nicht übertragbares
   und auf die Laufzeit der gebuchten Lizenzstufe befristetes Recht ein, die Software zu nutzen.</p>
   <div class="data-block">
-    <p><strong>Testlizenz:</strong> Nutzung zur Bewertung, begrenzt auf die angegebene Anzahl von
+    <p><strong>Testphase:</strong> 14 Tage voller Funktionsumfang zur Bewertung.</p>
+    <p><strong>Starter (Projekt-Pass):</strong> ein Bauvorhaben, 30 Tage, einmalige Zahlung.</p>
+    <p><strong>${esc(visibleTiers[1].name)}:</strong> ein Arbeitsplatz, unbegrenzte
     Projektprüfungen.</p>
-    <p><strong>Pro Architekt:</strong> Nutzung durch einen Arbeitsplatz, bis zu 180 Projektprüfungen
-    pro Lizenzjahr.</p>
-    <p><strong>Büro / Kanzlei:</strong> Nutzung durch einen Arbeitsplatz je erworbener Lizenz; weitere
+    <p><strong>${esc(visibleTiers[2].name)}:</strong> drei Arbeitsplätze je Lizenz; weitere
     Arbeitsplätze sind im Checkout zubuchbar.</p>
     <p><strong>Enterprise / Serien:</strong> Nutzung nach gesonderter Vereinbarung, insbesondere zur
     Katalogprüfung von Haustypenlisten und für den API-Zugang.</p>
@@ -651,11 +691,9 @@ const legalPages = [
   </ul>
 
   <h2>5. Herkunft und Open-Source-Bestandteile</h2>
-  <p>Der Quellcode ist im Repository
-  <a href="${esc(product.repoUrl)}" target="_blank" rel="noopener noreferrer">${esc(product.repoUrl)}</a>
-  veröffentlicht und unter der MIT-Lizenz nutzbar. Diese Lizenzvereinbarung regelt die Nutzung der
-  aufbereiteten Prüfprofile, der amtlichen Zitatdaten und der Dossier- und Exportfunktionen sowie die
-  kommerzielle Lizenzeinräumung. Soweit Bestandteile Dritter enthalten sind, gelten deren jeweilige
+  <p>Der Quellcode der Anwendung wird nicht öffentlich bereitgestellt; die Nutzung richtet sich
+  ausschließlich nach dieser Vereinbarung. Soweit Bestandteile Dritter enthalten sind – etwa die
+  selbst gehosteten Schriftarten unter der SIL Open Font License 1.1 –, gelten deren jeweilige
   Lizenzbedingungen; diese gehen diesen Bestimmungen im Konfliktfall vor.</p>
 
   <h2>6. Amtliche Regelwerke und Zitate</h2>
@@ -695,7 +733,7 @@ const legalPages = [
   {
     slug: "widerruf",
     title: "Widerrufsbelehrung",
-    description: "Widerrufsrecht und Widerrufsbelehrung für Verbraucher bei BauLens.",
+    description: "Widerrufsrecht und Widerrufsbelehrung für Verbraucher bei BauVisier.",
     body: `
 <article class="prose">
   <h1>Widerrufsbelehrung</h1>
@@ -730,14 +768,14 @@ const legalPages = [
     Ausführung beginnen, und du deine Kenntnis davon bestätigt hast, dass du durch deine Zustimmung
     dein Widerrufsrecht verlierst (§ 356 Abs. 5 BGB).
   </div>
-  <p>Diese Zustimmung holst du im Checkout von Polar ein, weil die Lizenz dort unmittelbar nach dem
-  Kauf bereitgestellt wird. Solange du diese Zustimmung nicht erteilst, wird die Lizenz nicht
-  vorzeitig freigeschaltet und dein Widerrufsrecht bleibt bestehen.</p>
+  <p>Soll der Lizenzschlüssel vor Ablauf der Widerrufsfrist freigeschaltet werden, ist diese
+  ausdrückliche Zustimmung erforderlich; ohne sie bleibt dein Widerrufsrecht bis zum Ablauf der
+  Frist bestehen.</p>
 
   <h2>Freiwillige Geld-zurück-Zusage</h2>
   <p>Unabhängig von der gesetzlichen Regelung gewähren wir für kostenpflichtige Lizenzen eine
-  <strong>${legal.withdrawalGuaranteeDays}-tägige Geld-zurück-Zusage</strong>: Erklärt du innerhalb
-  von ${legal.withdrawalGuaranteeDays} Tagen nach dem Kauf, dass BauLens für dich nicht passt,
+  <strong>${legal.withdrawalGuaranteeDays}-tägige Geld-zurück-Zusage</strong>: Erklärst du innerhalb
+  von ${legal.withdrawalGuaranteeDays} Tagen nach dem Kauf, dass BauVisier für dich nicht passt,
   erstatten wir den Kaufpreis vollständig. Diese Zusage ist ein freiwilliges Entgegenkommen und
   erweitert deine gesetzlichen Rechte, ohne sie einzuschränken.</p>
 
@@ -745,7 +783,7 @@ const legalPages = [
   <p>Wenn du den Vertrag widerrufen willst, kannst du dieses Formular ausfüllen und an uns
   zurücksenden. Es ist nicht vorgeschrieben.</p>
   <div class="data-block">
-    <p>An ${esc(legal.providerName)}, ${esc(legal.providerTradingAs)}, ${esc(legal.providerStreet)}, ${esc(legal.providerPostalCode)} ${esc(legal.providerCity)}, E-Mail: ${esc(legal.email)}</p>
+    <p>An ${esc(providerAddress)}, E-Mail: ${esc(legal.email)}</p>
     <p>Hiermit widerrufe ich den von mir abgeschlossenen Vertrag über den Kauf der folgenden Lizenz:</p>
     <p>&mdash; Bestellt am / erhalten am:</p>
     <p>&mdash; Name des Verbrauchers:</p>
@@ -813,7 +851,7 @@ ${tier.features.map((f) => `            <li><svg width="13" height="13" viewBox=
 
 /* Landing page: paths are relative to the repository root. */
 const pricingBlock = `      <div class="plans">
-${tiers.map((t) => planCard(t, t.flag, 0)).join("\n")}
+${visibleTiers.map((t) => planCard(t, t.flag, 0)).join("\n")}
       </div>
 
       <div class="enterprise">
@@ -883,7 +921,7 @@ const pricingCss = `
   .enterprise p { margin: 0; font-size: 0.9rem; color: var(--fg-muted); max-width: 62ch; }
   .enterprise strong { color: var(--fg); }
   .enterprise .num { font-family: var(--font-mono); color: var(--accent-hi); white-space: nowrap; }
-  .billing-note { font-size: 0.8rem; color: var(--fg-dim); max-width: 74ch; margin-top: 1.5rem; }
+  .prose p.billing-note, .billing-note { font-size: 0.8rem; color: var(--fg-dim); max-width: 74ch; margin-top: 2rem; }
   .price-table { width: 100%; border-collapse: collapse; margin-top: 1.5rem; font-size: 0.875rem; }
   .price-table th, .price-table td { text-align: left; padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--line); }
   .price-table thead th {
@@ -896,16 +934,16 @@ const pricingCss = `
 
 const pricingPage = page({
   title: "Preise",
-  description: `Lizenzen für BauLens: Starter ${money(tiers[0].price)} einmalig, Pro Architekt ${money(tiers[1].price)} pro Monat (${money(tiers[1].annualPrice)} / Jahr), Büro/Kanzlei ${money(tiers[2].price)} pro Monat für drei Arbeitsplätze. Kauf über Polar.`,
+  description: `Lizenzen für BauVisier: Starter ${money(visibleTiers[0].price)} einmalig, ${esc(visibleTiers[1].name)} ${money(visibleTiers[1].price)} pro Monat (${money(visibleTiers[1].annualPrice)} / Jahr), ${esc(visibleTiers[2].name)} ${money(visibleTiers[2].price)} pro Monat für drei Arbeitsplätze. Kauf über Polar.`,
   depth: 1,
   extraCss: pricingCss,
   body: `<article class="prose" style="max-width:100%;">
   <h1>Preise</h1>
   <p class="lead" style="max-width:62ch;">Alle Lizenzen arbeiten mit demselben Regelkern. Unterschiedlich sind Umfang,
-  Ausgabeformate und Anzahl der Arbeitsplätze. Der Kauf läuft über Polar als Merchant of Record.</p>
+  Ausgabeformate und Anzahl der Arbeitsplätze.</p>
 
   <div class="plan-grid">
-${tiers.map((t) => planCard(t, t.flag, 1)).join("\n")}
+${visibleTiers.map((t) => planCard(t, t.flag, 1)).join("\n")}
   </div>
 
   <div class="enterprise">
@@ -919,17 +957,17 @@ ${tiers.map((t) => planCard(t, t.flag, 1)).join("\n")}
   <h2>Leistungsumfang im Vergleich</h2>
   <div style="overflow-x:auto;">
     <table class="price-table">
-      <caption class="meta" style="caption-side:top;text-align:left;padding:0 0 0.75rem;">Starter, Pro Architekt und Büro/Kanzlei im direkten Vergleich.</caption>
+      <caption class="meta" style="caption-side:top;text-align:left;padding:0 0 0.75rem;">Starter, ${esc(visibleTiers[1].name)} und ${esc(visibleTiers[2].name)} im direkten Vergleich.</caption>
       <thead>
         <tr>
           <th scope="col">Leistung</th>
           <th scope="col">Starter</th>
-          <th scope="col">Pro Architekt</th>
-          <th scope="col">Büro / Kanzlei</th>
+          <th scope="col">${esc(visibleTiers[1].name)}</th>
+          <th scope="col">${esc(visibleTiers[2].name)}</th>
         </tr>
       </thead>
       <tbody>
-        <tr><th scope="row">Preis</th><td>${money(tiers[0].price)} ${esc(tiers[0].priceUnit)}</td><td>${money(tiers[1].price)} / Monat<br><span class="meta">${money(tiers[1].annualPrice)} / Jahr</span></td><td>${money(tiers[2].price)} / Monat<br><span class="meta">${money(tiers[2].annualPrice)} / Jahr</span></td></tr>
+        <tr><th scope="row">Preis</th><td>${money(visibleTiers[0].price)} ${esc(visibleTiers[0].priceUnit)}</td><td>${money(visibleTiers[1].price)} / Monat<br><span class="meta">${money(visibleTiers[1].annualPrice)} / Jahr</span></td><td>${money(visibleTiers[2].price)} / Monat<br><span class="meta">${money(visibleTiers[2].annualPrice)} / Jahr</span></td></tr>
         <tr><th scope="row">Arbeitsplätze</th><td>1</td><td>1</td><td>3 inklusive, weitere +49 € / Monat</td></tr>
         <tr><th scope="row">Umfang</th><td>1 Vorhaben, 30 Tage</td><td>unbegrenzt</td><td>unbegrenzt</td></tr>
         <tr><th scope="row">Re-Runs bei Entwurfsänderung</th><td>bis zu 10</td><td>unbegrenzt</td><td>unbegrenzt</td></tr>
@@ -939,7 +977,6 @@ ${tiers.map((t) => planCard(t, t.flag, 1)).join("\n")}
         <tr><th scope="row">DIN-A4-Dossier mit Prüfsiegel</th><td>ja</td><td>ja</td><td>ja</td></tr>
         <tr><th scope="row">XBau-Antrag, BCF-Export</th><td>ja</td><td>ja</td><td>ja</td></tr>
         <tr><th scope="row">Compliance-Repair-Engine</th><td>nein</td><td>ja</td><td>ja</td></tr>
-        <tr><th scope="row">Firmenlogo im Dossier</th><td>nein</td><td>nein</td><td>ja</td></tr>
         <tr><th scope="row">DACH-Quervergleich</th><td>nein</td><td>nein</td><td>ja</td></tr>
         <tr><th scope="row">Support</th><td>E-Mail</td><td>E-Mail</td><td>vorrangig</td></tr>
       </tbody>
@@ -952,7 +989,8 @@ ${tiers.map((t) => planCard(t, t.flag, 1)).join("\n")}
   Vertragspartner für den Erwerb, wickelt die Zahlung ab, stellt die Rechnung aus und führt die
   Umsatzsteuer ab. Kartendaten erreichen uns zu keinem Zeitpunkt.</p>
   <p>Nach dem Kauf sendet Polar den Lizenzschlüssel per E-Mail. Du kannst ihn in der
-  <a href="../downloads/">Desktop-App</a> hinterlegen; die Prüfung funktioniert auch ohne Aktivierung.</p>
+  <a href="../downloads/">Desktop-App</a> hinterlegen. Ohne gültige Lizenz endet die Nutzung nach der
+  14-tägigen Testphase.</p>
 
   <h2>Fragen vor dem Kauf</h2>
   <p>Unsicher, welche Lizenz passt? Die <a href="../docs.html">Dokumentation</a> beschreibt jedes der
@@ -973,7 +1011,7 @@ ${tiers.map((t) => planCard(t, t.flag, 1)).join("\n")}
 
 const successPage = page({
   title: "Vielen Dank für deinen Kauf",
-  description: "Bestätigung des Lizenzkaufs bei BauLens und Hinweise zur Aktivierung in der Desktop-App.",
+  description: "Bestätigung des Lizenzkaufs bei BauVisier und Hinweise zur Aktivierung in der Desktop-App.",
   depth: 2,
   extraCss: `
   .steps { list-style: none; margin: 1.5rem 0; padding: 0; display: flex; flex-direction: column; gap: 1rem; }
@@ -1005,8 +1043,8 @@ const successPage = page({
       <div>
         <strong>Lizenzschlüssel in der Desktop-App hinterlegen</strong>
         <p>Lade die <a href="../../downloads/">Desktop-App</a> und trage den Schlüssel im Bereich
-        <em>Lizenz</em> ein. Die Aktivierung ist freiwillig &mdash; die Prüf-Engine rechnet auch ohne
-        Schlüssel, ausschließlich lokal.</p>
+        <em>Lizenz</em> ein. Die Prüfung selbst rechnet ausschließlich lokal; nach der 14-tägigen
+        Testphase ist für die weitere Nutzung ein gültiger Schlüssel erforderlich.</p>
       </div>
     </li>
     <li>
@@ -1022,7 +1060,7 @@ const successPage = page({
   <div class="callout">
     <strong>Keine E-Mail erhalten?</strong> Dann prüfe zuerst den Spam-Ordner und die bei Polar
     hinterlegte Adresse. Bleibt es dabei, schreib uns an
-    <a href="mailto:${esc(legal.email)}?subject=BauLens%20Lizenz">${esc(legal.email)}</a> mit dem
+    <a href="mailto:${esc(legal.email)}?subject=BauVisier%20Lizenz">${esc(legal.email)}</a> mit dem
     ungefähren Kaufzeitpunkt &mdash; wir finden die Bestellung.
   </div>
 
@@ -1060,6 +1098,9 @@ const PLATFORM_LABEL = {
 };
 
 const releaseBaseUrl = downloads.releaseBaseUrl.replace("{version}", product.version);
+/* The link text has to name where the files really are: the installers live in a
+   public release repository, while the source repository stays private. */
+const releasesHost = downloads.releasesUrl.replace(/^https?:\/\//, "").replace(/\/$/, "");
 const artifactUrl = (artifact) => `${releaseBaseUrl}/${artifact.file.replace("{version}", product.version)}`;
 const artifactName = (artifact) => artifact.file.replace("{version}", product.version);
 
@@ -1075,45 +1116,108 @@ const downloadIndex = downloads.artifacts.map((artifact) => ({
   primary: Boolean(artifact.primary),
 }));
 
-const downloadRows = downloads.artifacts
+const installerCards = downloads.artifacts
+  .filter((a) => a.kind === "installer")
+  .map(
+    (artifact) => `      <div class="dl-card">
+        <div class="dl-card-top">
+          <span class="os-tag" data-platform="${esc(artifact.platform)}">${esc(PLATFORM_LABEL[artifact.platform] ?? artifact.platform)}</span>
+          <span class="dl-kind">Desktop-Installer</span>
+        </div>
+        <h3>${esc(artifact.label)}</h3>
+        <p class="dl-card-desc">${esc(artifact.detail)}</p>
+        <div class="dl-card-foot">
+          <code class="dl-file">${esc(artifactName(artifact))}</code>
+          <a class="btn btn--ghost btn--sm" href="${esc(artifactUrl(artifact))}">Herunterladen</a>
+        </div>
+      </div>`
+  )
+  .join("\n");
+
+const cliRows = downloads.artifacts
+  .filter((a) => a.kind !== "installer")
   .map(
     (artifact) => `        <tr>
-          <th scope="row"><span class="os-tag" data-platform="${esc(artifact.platform)}">${esc(PLATFORM_LABEL[artifact.platform] ?? artifact.platform)}</span> ${esc(artifact.label)}</th>
+          <th scope="row"><span class="os-tag" data-platform="${esc(artifact.platform)}">${esc(PLATFORM_LABEL[artifact.platform] ?? artifact.platform)}</span><span class="dl-pkg-name">${esc(artifact.label)}</span></th>
           <td><code>${esc(artifactName(artifact))}</code></td>
           <td>${esc(artifact.detail)}</td>
-          <td><a href="${esc(artifactUrl(artifact))}">Direkt laden</a></td>
+          <td class="dl-action-cell"><a class="btn btn--ghost btn--sm" href="${esc(artifactUrl(artifact))}">Herunterladen</a></td>
         </tr>`
   )
   .join("\n");
 
 const downloadsCss = `
   .dl-hero {
-    display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1.5rem; align-items: center;
-    margin: 1.75rem 0 0.5rem; padding: 1.5rem 1.6rem;
-    background: linear-gradient(180deg, var(--accent-wash), var(--ink-800) 60%);
+    display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 2rem; align-items: center;
+    margin: 2rem 0 1rem; padding: 2rem 2.15rem;
+    background: radial-gradient(120% 140% at 0% 0%, var(--accent-wash), var(--ink-800) 68%);
     border: 1px solid var(--accent-edge); border-radius: var(--r-lg);
+    box-shadow: 0 20px 50px -24px rgba(0, 0, 0, 0.75);
   }
-  @media (max-width: 820px) { .dl-hero { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 820px) { .dl-hero { grid-template-columns: minmax(0, 1fr); padding: 1.5rem; } }
   .dl-eyebrow {
-    font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.12em;
-    text-transform: uppercase; color: var(--fg-dim); margin: 0 0 0.35rem;
+    font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--accent-hi); margin: 0 0 0.45rem;
   }
-  .dl-os { font-size: 1.35rem; font-weight: 600; letter-spacing: -0.02em; color: var(--fg); margin: 0 0 0.35rem; }
-  .dl-os-note { font-size: 0.875rem; color: var(--fg-muted); margin: 0; max-width: 52ch; }
-  .dl-hero-actions { display: flex; flex-direction: column; gap: 0.6rem; }
-  .dl-hero-actions .btn { width: 100%; }
+  .dl-os { font-size: 1.6rem; font-weight: 600; letter-spacing: -0.025em; color: var(--fg); margin: 0 0 0.45rem; }
+  .dl-os-note { font-size: 0.92rem; color: var(--fg-muted); margin: 0 0 0.9rem; max-width: 52ch; line-height: 1.6; }
+  .dl-badges { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .dl-badge {
+    font-family: var(--font-mono); font-size: 0.7rem; color: var(--fg-muted);
+    background: rgba(255,255,255,0.03); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 0.2rem 0.55rem;
+  }
+  .dl-hero-actions { display: flex; flex-direction: column; gap: 0.75rem; }
+  .dl-hero-actions .btn { width: 100%; padding: 0.95rem 1.25rem; font-size: 0.9375rem; }
   .dl-alt { font-size: 0.8rem; color: var(--fg-dim); margin: 0; text-align: center; }
   .dl-alt a { color: var(--accent-hi); }
-  .os-tag {
-    display: inline-block; margin-right: 0.5rem; padding: 0.1rem 0.4rem;
-    font-family: var(--font-mono); font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase;
-    color: var(--accent-hi); border: 1px solid var(--accent-edge); border-radius: var(--r-sm); white-space: nowrap;
+
+  .dl-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.15rem; margin: 1.5rem 0 2.5rem;
   }
-  .dl-table td, .dl-table th { vertical-align: top; }
-  .dl-table code { font-size: 0.78rem; white-space: nowrap; }
-  .trust-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem; margin: 1.5rem 0; }
-  .trust-card { background: var(--ink-800); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 1.15rem 1.3rem; }
-  .trust-card h3 { margin: 0 0 0.5rem; font-size: 0.9375rem; }
+  @media (max-width: 780px) { .dl-grid { grid-template-columns: minmax(0, 1fr); } }
+  .dl-card {
+    display: flex; flex-direction: column; gap: 0.65rem;
+    background: var(--ink-800); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 1.45rem 1.55rem;
+    transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+  }
+  .dl-card:hover { border-color: var(--line-strong); background: var(--ink-700); }
+  .dl-card-top { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+  .dl-kind { font-family: var(--font-mono); font-size: 0.68rem; color: var(--fg-dim); text-transform: uppercase; letter-spacing: 0.08em; }
+  .dl-card h3 { margin: 0; font-size: 1.05rem; font-weight: 600; color: var(--fg); }
+  .dl-card-desc { margin: 0; font-size: 0.875rem; color: var(--fg-muted); flex: 1; }
+  .dl-card-foot {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;
+    margin-top: 0.5rem; padding-top: 0.9rem; border-top: 1px solid var(--line);
+  }
+  .dl-file { font-size: 0.76rem; word-break: break-all; }
+
+  .os-tag {
+    display: inline-block; padding: 0.14rem 0.48rem;
+    font-family: var(--font-mono); font-size: 0.64rem; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--accent-hi); background: var(--accent-wash); border: 1px solid var(--accent-edge);
+    border-radius: var(--r-sm); white-space: nowrap;
+  }
+  .dl-table-wrap {
+    border: 1px solid var(--line); border-radius: var(--r-lg); overflow-x: auto; background: var(--ink-800); margin: 1.25rem 0 2rem;
+  }
+  .dl-table { width: 100%; border-collapse: collapse; text-align: left; min-width: 700px; }
+  .dl-table caption { caption-side: top; text-align: left; padding: 0.9rem 1.25rem; border-bottom: 1px solid var(--line); }
+  .dl-table thead th {
+    padding: 0.75rem 1.25rem; font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--fg-dim); background: var(--ink-700); border-bottom: 1px solid var(--line);
+  }
+  .dl-table tbody th, .dl-table tbody td {
+    padding: 1rem 1.25rem; border-bottom: 1px solid var(--line); vertical-align: middle; font-size: 0.875rem; color: var(--fg-muted);
+  }
+  .dl-table tbody tr:last-child th, .dl-table tbody tr:last-child td { border-bottom: 0; }
+  .dl-table tbody th { color: var(--fg); font-weight: 550; white-space: nowrap; }
+  .dl-pkg-name { margin-left: 0.55rem; }
+  .dl-table code { font-size: 0.76rem; white-space: nowrap; }
+  .dl-action-cell { text-align: right; white-space: nowrap; }
+
+  .trust-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.15rem; margin: 1.5rem 0; }
+  .trust-card { background: var(--ink-800); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 1.35rem 1.45rem; }
+  .trust-card h3 { margin: 0 0 0.5rem; font-size: 0.95rem; }
   .trust-card p { margin: 0; font-size: 0.875rem; color: var(--fg-muted); }
   .trust-card code { font-size: 0.78rem; }
   .downloads-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem; }
@@ -1121,41 +1225,51 @@ const downloadsCss = `
 
 const downloadsPage = page({
   title: "Downloads",
-  description: `BauLens für Windows, macOS und Linux herunterladen: Installer, AppImage und Debian-Paket, CLI-Binaries sowie SHA-256-Prüfsummen. Version ${product.version}, 100 Prozent lokal.`,
+  description: `BauVisier für Windows, macOS und Linux herunterladen: Installer, AppImage und Debian-Paket, CLI-Binaries sowie SHA-256-Prüfsummen. Version ${product.version}, 100 Prozent lokal.`,
   depth: 1,
   extraCss: downloadsCss,
   body: `<article class="prose" style="max-width:100%;">
-  <h1>BauLens herunterladen</h1>
+  <h1>BauVisier herunterladen</h1>
   <p class="lead" style="max-width:66ch;">${esc(downloads.intro)} Version ${esc(product.version)}.</p>
 
   <div class="dl-hero">
     <div>
       <p class="dl-eyebrow">Erkanntes System</p>
       <p class="dl-os" id="dlOsLabel">wird erkannt …</p>
-      <p class="dl-os-note" id="dlOsNote">Die passende Datei wird ausgewählt, sobald der Browser das System meldet. Die Liste unten gilt immer.</p>
+      <p class="dl-os-note" id="dlOsNote">Die passende Datei wird ausgewählt, sobald der Browser das System meldet. Die Pakete unten gelten immer.</p>
+      <div class="dl-badges">
+        <span class="dl-badge">Version ${esc(product.version)}</span>
+        <span class="dl-badge">100 % lokal &amp; offline</span>
+        <span class="dl-badge">${billing.trialDays} Tage kostenlos testen</span>
+      </div>
     </div>
     <div class="dl-hero-actions">
       <a class="btn btn--primary" id="dlOsPrimary" href="${esc(downloads.releasesUrl)}">Zur Veröffentlichungsübersicht</a>
-      <p class="dl-alt">Alle Downloads offen auf <a href="${esc(downloads.releasesUrl)}" target="_blank" rel="noopener noreferrer">lens.kellersystems.dev</a> &mdash; kein Konto nötig.</p>
+      <p class="dl-alt">Alle Downloads offen auf <a href="${esc(downloads.releasesUrl)}" target="_blank" rel="noopener noreferrer">${esc(releasesHost)}</a> &mdash; kein Konto nötig.</p>
     </div>
   </div>
 
-  <h2>Alle Pakete dieser Version</h2>
-  <p>Die Verweise zeigen direkt auf die signierten Dateien der Veröffentlichung v${esc(product.version)}.
-  Die Prüfsummen liegen als <code>${esc(downloads.checksumFile)}</code> daneben.</p>
-  <div style="overflow-x:auto;">
-    <table class="price-table dl-table">
-      <caption class="meta" style="caption-side:top;text-align:left;padding:0 0 0.75rem;">Installation und Kommandozeile für Windows, macOS und Linux.</caption>
+  <h2>Desktop-Installer</h2>
+  <p>Vollständige Workstation für Windows, macOS und Linux. Prüfsummen liegen als <code>${esc(downloads.checksumFile)}</code> neben den Paketen.</p>
+  <div class="dl-grid">
+${installerCards}
+  </div>
+
+  <h2>Kommandozeile &amp; Engine (Server / CI-CD)</h2>
+  <p>Eigenständige Binärdateien ohne Node-Installation sowie die gebündelte Regel-Engine als einzelnes Skript.</p>
+  <div class="dl-table-wrap">
+    <table class="dl-table">
+      <caption class="meta">CLI-Binaries und Engine-Skript v${esc(product.version)}</caption>
       <thead>
         <tr>
           <th scope="col">Paket</th>
           <th scope="col">Datei</th>
           <th scope="col">Hinweis</th>
-          <th scope="col">Link</th>
+          <th scope="col" style="text-align:right;">Download</th>
         </tr>
       </thead>
       <tbody>
-${downloadRows}
+${cliRows}
       </tbody>
     </table>
   </div>
@@ -1173,8 +1287,8 @@ ${downloadRows}
     </div>
     <div class="trust-card">
       <h3>Kein Konto, keine Telemetrie</h3>
-      <p>Die Anwendung startet ohne Anmeldung, ruft beim Start keine Ressourcen aus dem Netz ab und
-      sendet keine Nutzungsdaten. Die Lizenzaktivierung ist optional; die Prüf-Engine rechnet auch ohne sie.</p>
+      <p>Die Anwendung startet ohne Anmeldung und sendet keine Nutzungsdaten. Der einzige Netzaufruf
+      ist die Lizenzaktivierung; die Prüf-Engine selbst rechnet ausschließlich lokal.</p>
     </div>
     <div class="trust-card">
       <h3>Systemvoraussetzungen</h3>
@@ -1187,8 +1301,8 @@ ${downloadRows}
   <p>Nach dem ersten Start läuft der volle Funktionsumfang der Desktop-Workstation
   <strong>${billing.trialDays} Tage</strong> lang ohne Schlüssel: Multi-Projekt-Workspace, interaktives
   3D/2D-Modell, alle 34 DACH-Profile, DIN-A4-Dossier und XBau 2.3. Danach brauchst du eine Lizenz aus der
-  <a href="../pricing/">Preisübersicht</a>. Ein Lizenzschlüssel wird lokal geprüft; Plandaten bleiben auf
-  deinem Gerät.</p>
+  <a href="../pricing/">Preisübersicht</a>. Der Lizenzschlüssel wird bei der Aktivierung gegen den
+  Lizenzserver geprüft; Plandaten verlassen dein Gerät dabei nicht.</p>
 
   <h2>Kommandozeile und CI/CD</h2>
   <p>Dieselbe geprüfte Engine gibt es als eigenständige Binärdatei für Server und Pipelines:
@@ -1196,20 +1310,20 @@ ${downloadRows}
   <code>${esc(artifactName(downloads.artifacts.find((a) => a.id === "cli-linux")))}</code> und
   <code>${esc(artifactName(downloads.artifacts.find((a) => a.id === "cli-macos")))}</code>.</p>
   <div class="data-block">
-    <p><code>baulens check lageplan.json --land BY --report bericht.md</code></p>
-    <p><code>baulens --lands</code> &middot; <code>baulens check entwurf.ifc --repair</code> &middot; <code>baulens --help</code></p>
+    <p><code>bauvisier check lageplan.json --land BY --report bericht.md</code></p>
+    <p><code>bauvisier --lands</code> &middot; <code>bauvisier check entwurf.ifc --repair</code> &middot; <code>bauvisier --help</code></p>
   </div>
 
   <h2>Nach dem Download</h2>
   <ol>
     <li>Installer ausführen beziehungsweise das AppImage ausführbar machen und starten.</li>
-    <li>Projektordner öffnen &mdash; BauLens indiziert IFC-, DXF-, GML- und BCF-Dateien rekursiv und legt
+    <li>Projektordner öffnen &mdash; BauVisier indiziert IFC-, DXF-, GML- und BCF-Dateien rekursiv und legt
     jedes Unterverzeichnis als eigenes Vorhaben an.</li>
     <li>Vorprüfung starten und das DIN-A4-Dossier als PDF sichern.</li>
   </ol>
 
   <div class="callout">
-    <strong>Einordnung:</strong> BauLens erbringt eine technische Vorprüfung und keine Rechtsberatung.
+    <strong>Einordnung:</strong> BauVisier erbringt eine technische Vorprüfung und keine Rechtsberatung.
     Der Befund ersetzt weder die Prüfung durch eine bauvorlageberechtigte Person noch den
     Genehmigungsbescheid der Bauaufsichtsbehörde.
   </div>
@@ -1276,6 +1390,22 @@ for (const p of legalPages) {
 }
 
 console.log("\nCommercial pages:");
+/* A real 404 closes the soft-404 hole: Cloudflare Pages served index.html with
+   status 200 for every unknown path, which search engines index as duplicates. */
+const notFoundPage = page({
+  title: "Seite nicht gefunden",
+  description: "Die aufgerufene Seite existiert nicht.",
+  depth: 0,
+  body: `<article class="prose">
+  <h1>Diese Seite gibt es nicht</h1>
+  <p class="lead">Der Link ist veraltet oder falsch geschrieben. Die Startseite führt zu allem,
+  was es gibt.</p>
+  <p><a class="btn btn--primary" href="/">Zur Startseite</a>
+  <a class="btn btn--ghost" href="/docs.html">Dokumentation</a></p>
+</article>`,
+});
+
+write("404.html", notFoundPage);
 write("pricing/index.html", pricingPage);
 write("checkout/success/index.html", successPage);
 write("downloads/index.html", downloadsPage);
@@ -1284,7 +1414,7 @@ write("downloads/index.html", downloadsPage);
    the system temp directory, not into the repository: it is a build
    intermediate, and leaving it in the tree would mean adding another ignore
    rule for something that has no business being tracked. */
-const generatedDir = join(tmpdir(), "baulens-build");
+const generatedDir = join(tmpdir(), "bauvisier-build");
 mkdirSync(generatedDir, { recursive: true });
 const fragmentPath = join(generatedDir, "pricing.block.html");
 writeFileSync(fragmentPath, pricingBlock, "utf8");
@@ -1322,7 +1452,7 @@ const injected = `${head}\n${indented}\n        ${tail}`;
 /* Checkout links are optional until the Polar products exist, so the guard is
    not "there is a buy.polar.sh URL". What must hold is that every tier reached
    the landing page with its printed price and its call to action. */
-for (const tier of tiers) {
+for (const tier of visibleTiers) {
   assert(injected.includes(money(tier.price)), `pricing injection is missing the price of ${tier.name}`);
   assert(injected.includes(esc(tier.cta)), `pricing injection is missing the CTA of ${tier.name}`);
 }
@@ -1391,10 +1521,10 @@ const versionPattern = /v(\d+\.\d+\.\d+)/g;
 const currentVersion = product.version;
 
 const studioAfter = studioBefore.replace(
-  /(<softwareProdukt>BauLens Compliance Engine v)\d+\.\d+\.\d+(<\/softwareProdukt>)/g,
+  /(<softwareProdukt>BauVisier Compliance Engine v)\d+\.\d+\.\d+(<\/softwareProdukt>)/g,
   `$1${currentVersion}$2`
 ).replace(
-  /(Generiert von BauLens Studio v)\d+\.\d+\.\d+/g,
+  /(Generiert von BauVisier Studio v)\d+\.\d+\.\d+/g,
   `$1${currentVersion}`
 );
 
@@ -1413,4 +1543,4 @@ if (stale.length !== 1 || stale[0] !== currentVersion) {
   process.exit(1);
 }
 
-console.log(`\n${legalPages.length + 3} pages written from site.config.json`);
+console.log(`\n${legalPages.length + 4} pages written from site.config.json`);

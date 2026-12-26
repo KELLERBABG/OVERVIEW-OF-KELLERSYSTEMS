@@ -1,0 +1,8 @@
+{
+  "name": "@clauselens/word-addin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/logic.js",
+  "description": "Office.js task pane for ClauseLens: findings by risk pillar, click-to-highlight, one-click tracked change and margin comment."
+}

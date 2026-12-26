@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>ClauseLens</title>
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <style>
+    :root { color-scheme: light dark; --accent:#b8442c; --line:#d8d3c9; }
+    body { font-family: "Segoe UI", system-ui, sans-serif; margin:0; padding:12px; font-size:13px; }
+    header.top { display:flex; gap:8px; align-items:end; flex-wrap:wrap; margin-bottom:10px; }
+    label { display:flex; flex-direction:column; font-size:11px; gap:2px; }
+    input, select, button { font: inherit; padding:4px 6px; }
+    button { cursor:pointer; }
+    #analyze { background:var(--accent); color:#fff; border:0; border-radius:4px; padding:7px 12px; }
+    #status { margin:8px 0; padding:6px; border-left:3px solid var(--line); }
+    #status[data-kind="error"] { border-color:#b8442c; }
+    #status[data-kind="warn"] { border-color:#b88526; }
+    .pillar h2 { font-size:12px; text-transform:uppercase; letter-spacing:.05em; border-bottom:1px solid var(--line); }
+    .pillar h2 span { float:right; }
+    .card { border:1px solid var(--line); border-left:4px solid #999; border-radius:4px; padding:8px; margin:8px 0; }
+    .severity-hoch { border-left-color:#b8442c; }
+    .severity-mittel { border-left-color:#b88526; }
+    .severity-niedrig { border-left-color:#3f7a4a; }
+    .card header { display:flex; justify-content:space-between; gap:8px; }
+    .badge { font-size:10px; background:#eee; padding:2px 5px; border-radius:3px; }
+    blockquote { margin:6px 0; padding-left:8px; border-left:2px solid var(--line); color:#555; font-size:12px; }
+    .citation { font-family: Consolas, monospace; font-size:11px; color:var(--accent); }
+    .actions { display:flex; gap:6px; flex-wrap:wrap; }
+    .actions button { font-size:11px; }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <label>Server<input id="server" type="url" spellcheck="false"/></label>
+    <label>Mandat-ID<input id="matterId" type="text" maxlength="64"/></label>
+    <label>Profil
+      <select id="profile">
+        <option value="default">Standard</option>
+        <option value="b2b_saas">SaaS</option>
+        <option value="procurement_strict">Einkauf</option>
+        <option value="freelance_consulting">Beratung</option>
+      </select>
+    </label>
+    <button id="analyze">Prüfen</button>
+  </header>
+  <div id="status" role="status">Bereit.</div>
+  <div id="summary"></div>
+  <main id="findings"></main>
+  <script type="module" src="./src/taskpane.js"></script>
+</body>
+</html>

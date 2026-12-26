@@ -54,3 +54,25 @@ test("sarif: writeSarif writes file to disk", () => {
     rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test("sarif: generateSarif handles null and empty results safely", () => {
+  for (const input of [null, undefined, {}]) {
+    const sarifStr = generateSarif(input);
+    assert.ok(typeof sarifStr === "string");
+    const parsed = JSON.parse(sarifStr);
+    assert.equal(parsed.version, "2.1.0");
+    assert.ok(Array.isArray(parsed.runs));
+    assert.equal(parsed.runs.length, 1);
+    assert.deepEqual(parsed.runs[0].results, []);
+  }
+});
+
+test("sarif: normalizes Windows backslashes and honors meta.version", () => {
+  const result = analyzeContract("Die Haftung ist ausgeschlossen.");
+  const sarifStr = generateSarif(result, { sourceName: "contracts\\2026\\nda.txt", version: "2.3.4" });
+  const parsed = JSON.parse(sarifStr);
+  assert.equal(parsed.runs[0].tool.driver.semanticVersion, "2.3.4");
+  for (const r of parsed.runs[0].results) {
+    assert.equal(r.locations[0].physicalLocation.artifactLocation.uri, "contracts/2026/nda.txt");
+  }
+});

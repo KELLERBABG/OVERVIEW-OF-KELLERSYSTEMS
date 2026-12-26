@@ -3,20 +3,60 @@
 ## 1. Routine System Monitoring & Health Checks
 
 ### 1.1 Automated Probes:
-- **Liveness Probe**: `GET /healthz` — returns HTTP 200 with service metadata.
+- **Liveness Probe**: `GET /healthz` — returns HTTP 200 with service metadata
+  (delivery-configured flag, stale-probe count).
 - **Readiness Probe**: `GET /readyz` — verifies database read/write query execution (`SELECT 1`).
+- **Metrics**: `GET /metrics` — Prometheus counters/gauges. Set `METRICS_TOKEN` to require
+  `Authorization: Bearer <token>`.
 
 ### 1.2 Inspecting Live Logs:
 ```bash
 # Docker Compose logs
-docker compose logs -f --tail=100 fieldsense-api
+docker compose logs -f --tail=100 terraflux-api
 
-# Filter for WhatsApp dispatches
-docker compose logs fieldsense-api | grep "SCHEDULED DISPATCH"
+# Filter for advisory dispatches
+docker compose logs terraflux-api | grep "SCHEDULED DISPATCH"
 
 # Filter for security warnings
-docker compose logs fieldsense-api | grep "SECURITY"
+docker compose logs terraflux-api | grep "SECURITY"
+
+# Find the one-time administrator password from a development boot
+docker compose logs terraflux-api | grep "BOOTSTRAP"
 ```
+
+### 1.3 Alerting (Prometheus)
+`GET /metrics` is scrapeable directly. Example rules that cover the two pilot
+failure modes the assessment called out - silent non-delivery and probes that stopped
+reporting:
+
+```yaml
+groups:
+  - name: terraflux
+    rules:
+      - alert: TerraFluxDispatchFailing
+        expr: increase(terraflux_dispatch_total{status="failed"}[15m]) > 0
+        for: 5m
+        annotations:
+          summary: A TerraFlux advisory could not be delivered on any configured channel.
+      - alert: TerraFluxDispatchUndelivered
+        expr: increase(terraflux_dispatch_undelivered_total[15m]) > 0
+        for: 5m
+        annotations:
+          summary: A dispatch reported no recipient, a simulated-only send, or a channel error.
+      - alert: TerraFluxProbeStale
+        expr: terraflux_stale_probes > 0
+        for: 30m
+        annotations:
+          summary: At least one probe has no fresh measurement; affected blocks will not be advised.
+      - alert: TerraFluxNoDataAdvice
+        expr: increase(terraflux_advisory_no_data_total[6h]) > 0
+        for: 1h
+        annotations:
+          summary: Advisory evaluation is repeatedly refusing because data is missing or stale.
+```
+
+`/healthz` also reports `delivery_configured` and `stale_probes` for uptime checks that
+cannot run Prometheus.
 
 ---
 

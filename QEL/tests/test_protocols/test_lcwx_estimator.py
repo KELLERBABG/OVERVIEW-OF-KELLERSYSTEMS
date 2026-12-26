@@ -30,6 +30,7 @@ import pytest
 from quantumnet.protocols.bb84 import (
     binary_entropy,
     finite_key_secret_length,
+    run_bb84_decoy,
 )
 
 
@@ -97,15 +98,16 @@ def test_a_healthy_channel_produces_a_positive_key():
 def test_the_key_grows_with_the_block_size_once_above_the_floor():
     """More pulses must mean more key, above a finite-size floor.
 
-    At ``N = 1e9`` the phase-error bound **saturates** and no key is extractable,
-    which is the estimator working correctly rather than a failure: too few
-    single-photon events in the Z basis to bound the phase error.  Above that
-    floor both the total and the per-pulse rate rise.  Asserting monotonicity
-    from the floor itself would be asserting something false.
+    At ``N = 1e8`` the phase-error bound **saturates** and at ``N = 1e9`` no key is
+    yet extractable.  Above that floor both the total and the per-pulse rate rise.
     """
+    tiny = _estimate(N=1e8)
+    assert tiny["secret_key_length_bits"] == 0
+    assert tiny["phase_error_upper"] == pytest.approx(0.5)
+
     small = _estimate(N=1e9)
     assert small["secret_key_length_bits"] == 0
-    assert small["phase_error_upper"] == pytest.approx(0.5)
+    assert small["phase_error_upper"] < 0.5
 
     lengths = [_estimate(N=n)["secret_key_length_bits"]
                for n in (1e10, 1e11, 1e12)]
@@ -256,3 +258,52 @@ def test_a_worse_qber_cannot_improve_the_key():
     good = _estimate(qber_z=0.005)["secret_key_length_bits"]
     poor = _estimate(qber_z=0.03)["secret_key_length_bits"]
     assert poor <= good
+
+
+def test_v_z_1_upper_uses_total_z_error_count_m_z():
+    """Fluctuation width for ``v_Z,1`` uses ``m_Z`` (total Z errors), not ``n_Z``."""
+    p1, p2, p3 = 0.5, 0.25, 0.25
+    m1, m2 = 0.5, 0.1
+    eps = 1e-10
+    n_z_sig, n_z_dec, n_z_vac = 1e7, 2e6, 1e3
+    e_sig, e_dec, e_vac = 2e5, 4e4, 5e2
+    m_z = e_sig + e_dec + e_vac
+    out = finite_key_secret_length(
+        1e8, 2e7, 1e4, n_z_sig, n_z_dec, n_z_vac,
+        n_z_error_signal=e_sig, n_z_error_decoy=e_dec, n_z_error_vacuum=e_vac,
+        mu_signal=m1, mu_decoy=m2, eps_sec=eps, qber_z=0.02,
+        p_signal=p1, p_decoy=p2, p_vacuum=p3,
+    )
+    tau_1 = p1 * m1 * math.exp(-m1) + p2 * m2 * math.exp(-m2)
+    width = math.sqrt(m_z / 2.0 * math.log(21.0 / eps))
+    expected_v_z_1 = tau_1 * (
+        math.exp(m2) / p2 * (e_dec + width) - (1.0 / p3) * (e_vac - width)
+    ) / m2
+    assert out["v_z_1_upper"] == pytest.approx(expected_v_z_1, rel=1e-12)
+
+
+def test_leak_ec_is_computed_on_x_basis_key_block():
+    """Error correction leakage is paid on the key-generation basis ``n_X``."""
+    n_x = (1e8, 2e7, 1e4)
+    n_z = (1e6, 2e5, 1e2)
+    qber_z = 0.02
+    f_ec = 1.22
+    out = finite_key_secret_length(
+        *n_x, *n_z,
+        mu_signal=0.5, mu_decoy=0.1, qber_z=qber_z,
+        error_correction_inefficiency=f_ec,
+    )
+    assert out["leak_ec_bits"] == pytest.approx(
+        f_ec * binary_entropy(qber_z) * sum(n_x), rel=1e-12
+    )
+
+
+def test_run_bb84_decoy_finite_key_uses_p_k_and_sifting():
+    """``run_bb84_decoy(..., n_pulses=...)`` weights counts by ``p_k`` and 0.25 sifting."""
+    n_pulses = 1e11
+    res = run_bb84_decoy(50.0, n_pulses=n_pulses)
+    assert res["secure"] is True
+    assert res["key_rate_per_pulse"] > 0.0
+    fk = res["finite_key"]
+    expected_n_z = n_pulses * 0.25 * (0.5 * res["q_mu"] + 0.25 * res["q_nu"] + 0.25 * res["q_vac"])
+    assert fk["sifted_key_bits"] == pytest.approx(expected_n_z, rel=1e-12)

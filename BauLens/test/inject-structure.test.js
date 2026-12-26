@@ -44,7 +44,7 @@ const LICENSING_INTERNALS = [
   "paywallEl", "chipEl", "LICENSE_CSS", "licenseBuildPaywall", "licenseRenderChip",
   "licenseChipTone", "licenseLockedCopy", "licenseShowPaywall", "licenseHidePaywall",
   "licenseSetStatus", "licenseActivate", "licenseOpenCheckout",
-  "enableLicensing", "enableLicenseHotkeys", "BauLensLicensing", "licensingConfig",
+  "enableLicensing", "enableLicenseHotkeys", "BauVisierLicensing", "licensingConfig",
 ];
 const SHELL_WORD_INTERNALS = [
   "addStatusStrip", "enableDragAndDrop", "enablePdfExport", "enableWorkspaceShell",

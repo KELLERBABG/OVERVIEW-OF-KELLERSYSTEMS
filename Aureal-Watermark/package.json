@@ -1,12 +1,13 @@
 {
   "name": "aureal-watermark",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "description": "Audio watermarking for leak tracing and provenance records",
   "type": "module",
   "main": "src/index.js",
   "types": "types/index.d.ts",
   "bin": {
     "aureal-watermark": "bin/auralwatermark.js",
+    "aurealwatermark": "bin/auralwatermark.js",
     "auralwatermark": "bin/auralwatermark.js"
   },
   "scripts": {
@@ -17,7 +18,14 @@
     "sync:site:check": "node scripts/sync-site.js --check && node scripts/build-engine.js --check",
     "seo": "node scripts/build_seo.mjs",
     "seo:check": "node scripts/build_seo.mjs --check",
-    "bundle": "node scripts/bundle.js"
+    "bundle": "node scripts/bundle.js",
+    "archive:build": "node scripts/release-archive.js",
+    "archive:check": "node scripts/release-archive.js --check",
+    "evidence:perceptual": "node scripts/evidence/perceptual-report.js",
+    "evidence:codec": "node scripts/evidence/codec-matrix.js",
+    "evidence:load": "node scripts/evidence/load.js",
+    "evidence:batch": "node scripts/evidence/batch-10000.js",
+    "evidence:crops": "node scripts/evidence/crop-offsets.js"
   },
   "devDependencies": {
     "rcedit": "^4.0.1"
@@ -41,7 +49,7 @@
   "bugs": {
     "url": "https://github.com/KELLERBABG/Aureal-Watermark/issues"
   },
-  "homepage": "https://github.com/KELLERBABG/Aureal-Watermark#readme",
+  "homepage": "https://aureal.kellersystems.dev",
   "engines": {
     "node": ">=18"
   },
@@ -51,6 +59,9 @@
     "site/",
     "assets/",
     "types/",
+    "docs/",
+    "legal/",
+    "SECURITY.md",
     "LICENSE.md",
     "README.md"
   ]

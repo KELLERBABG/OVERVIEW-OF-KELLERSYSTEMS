@@ -99,10 +99,12 @@ def test_multi_tenant_field_isolation(client):
 def test_telegram_start_deep_link_onboarding(client):
     # Set up a target field with a known invite_token
     token_code = f"invite_{id(client)}"
+    from datetime import datetime, timedelta, timezone
     with Session(engine) as session:
         field = FieldModel(
             name="Deep Link Test Orchard",
             invite_token=token_code,
+            invite_token_expires_at=datetime.now(timezone.utc) + timedelta(hours=1),
             farmer_chat_id="old_chat_id",
             area_ha=3.2
         )
@@ -112,6 +114,8 @@ def test_telegram_start_deep_link_onboarding(client):
         field_id = field.id
 
     # Simulate inbound Telegram message: /start <token_code>
+    # The block is already linked to another device, so the first request must not
+    # silently steal the advisory channel - it asks for an explicit confirmation.
     new_chat_id = "9876543210"
     update_payload = {
         "update_id": 10001,
@@ -127,13 +131,39 @@ def test_telegram_start_deep_link_onboarding(client):
     assert resp.status_code == 200
     data = resp.json()
     assert data["status"] == "ok"
-    assert "Welcome to TerraFlux!" in data["reply"]
-    assert "Deep Link Test Orchard" in data["reply"]
+    assert "already linked to another device" in data["reply"]
+    assert "confirm" in data["reply"]
 
-    # Verify database was updated with the new farmer_chat_id
+    with Session(engine) as session:
+        assert session.get(FieldModel, field_id).farmer_chat_id == "old_chat_id"
+
+    # Explicit confirmation moves the channel and consumes the single-use token.
+    confirm_payload = {
+        "update_id": 10004,
+        "message": {
+            "message_id": 43,
+            "chat": {"id": new_chat_id},
+            "from": {"id": new_chat_id, "first_name": "Stefan"},
+            "text": f"/start {token_code} confirm"
+        }
+    }
+    resp_confirm = client.post("/api/v1/telegram/webhook", json=confirm_payload)
+    assert resp_confirm.status_code == 200
+    assert "Welcome to TerraFlux!" in resp_confirm.json()["reply"]
+    assert "Deep Link Test Orchard" in resp_confirm.json()["reply"]
+
     with Session(engine) as session:
         updated_field = session.get(FieldModel, field_id)
         assert updated_field.farmer_chat_id == new_chat_id
+        assert updated_field.invite_token is None
+        assert updated_field.invite_token_used_at is not None
+
+    # Replaying the consumed link cannot move the channel again.
+    replay = client.post("/api/v1/telegram/webhook", json={
+        "update_id": 10005,
+        "message": {"chat": {"id": "555000111"}, "text": f"/start {token_code} confirm"}
+    })
+    assert "Invalid or expired invite code" in replay.json()["reply"]
 
     # Test /start when already linked
     update_already_linked = {
@@ -155,7 +185,7 @@ def test_telegram_start_deep_link_onboarding(client):
         }
     }
     resp_invalid = client.post("/api/v1/telegram/webhook", json=update_invalid)
-    assert "Invalid Invite Code" in resp_invalid.json()["reply"]
+    assert "Invalid or expired invite code" in resp_invalid.json()["reply"]
 
 def test_open_meteo_configuration(monkeypatch):
     # Verify default free tier URL

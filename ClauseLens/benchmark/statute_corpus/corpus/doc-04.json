@@ -1,0 +1,269 @@
+{
+  "id": "stat-04",
+  "title": "Bauvertrag über Umbaumaßnahmen im Einfamilienhaus",
+  "domain": "Bau / Verbrauchervertrag",
+  "register": "Bau-AGB mit VOB-Anklängen, Gewerken, Abnahmesprache, knappe Ziffern",
+  "setting": "B2C",
+  "clauses": [
+    {
+      "id": "d04-warranty-t1",
+      "family": "warranty_exclusion",
+      "role": "trap",
+      "expectedType": "warranty_exclusion",
+      "norm": {
+        "cite": "§ 309 Nr. 8 lit. b aa BGB",
+        "text": "die Ansprüche gegen den Verwender wegen eines Mangels insgesamt oder bezüglich einzelner Teile ausgeschlossen, auf die Einräumung von Ansprüchen gegen Dritte beschränkt oder von der vorherigen gerichtlichen Inanspruchnahme Dritter abhängig gemacht werden;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Klausel schließt Sachmängelansprüche gegen den Unternehmer aus und beschränkt den Besteller auf Ansprüche gegen den Hersteller.",
+      "text": "6.1 Sachmängelansprüche des Bestellers gegen den Unternehmer sind ausgeschlossen; er ist auf die Ansprüche gegen den Hersteller zu verweisen."
+    },
+    {
+      "id": "d04-warranty-t2",
+      "family": "warranty_exclusion",
+      "role": "trap",
+      "expectedType": "warranty_exclusion",
+      "norm": {
+        "cite": "§ 309 Nr. 8 lit. b bb BGB",
+        "text": "die Ansprüche gegen den Verwender insgesamt oder bezüglich einzelner Teile auf ein Recht auf Nacherfüllung beschränkt werden, sofern dem anderen Vertragsteil nicht ausdrücklich das Recht vorbehalten wird, bei Fehlschlagen der Nacherfüllung zu mindern oder, wenn nicht eine Bauleistung Gegenstand der Mängelhaftung ist, nach seiner Wahl vom Vertrag zurückzutreten;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Klausel beschränkt den Besteller auf Nachbesserung und schließt Minderung und Rücktritt auch bei Fehlschlagen aus; bei einer Bauleistung ist die Ausnahme des § 309 Nr. 8 lit. b bb BGB einschlägig.",
+      "text": "6.2 Bei Mängeln kann der Besteller nur Nachbesserung verlangen; Minderung und Rücktritt sind auch bei Fehlschlagen ausgeschlossen."
+    },
+    {
+      "id": "d04-warranty-c1",
+      "family": "warranty_exclusion",
+      "role": "control",
+      "expectedType": "warranty_exclusion",
+      "norm": {
+        "cite": "§ 309 Nr. 8 lit. b aa BGB",
+        "text": "die Ansprüche gegen den Verwender wegen eines Mangels insgesamt oder bezüglich einzelner Teile ausgeschlossen, auf die Einräumung von Ansprüchen gegen Dritte beschränkt oder von der vorherigen gerichtlichen Inanspruchnahme Dritter abhängig gemacht werden;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Klausel lässt die Mängelansprüche gegen den Unternehmer vollständig bestehen und enthält keinen Ausschluss oder Drittverweis.",
+      "text": "6.3 Die gesetzlichen Sachmängelansprüche des Bestellers gegen den Unternehmer bleiben unberührt."
+    },
+    {
+      "id": "d04-warranty-c2",
+      "family": "warranty_exclusion",
+      "role": "control",
+      "expectedType": "warranty_exclusion",
+      "norm": {
+        "cite": "§ 309 Nr. 8 lit. b bb BGB",
+        "text": "die Ansprüche gegen den Verwender insgesamt oder bezüglich einzelner Teile auf ein Recht auf Nacherfüllung beschränkt werden, sofern dem anderen Vertragsteil nicht ausdrücklich das Recht vorbehalten wird, bei Fehlschlagen der Nacherfüllung zu mindern oder, wenn nicht eine Bauleistung Gegenstand der Mängelhaftung ist, nach seiner Wahl vom Vertrag zurückzutreten;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Klausel behält dem Besteller bei Fehlschlagen der Nacherfüllung Minderung und Rücktritt vor und nutzt damit gerade die Ausnahme des § 309 Nr. 8 lit. b bb BGB.",
+      "text": "6.4 Schlägt die Nachbesserung fehl, kann der Besteller mindern oder nach seiner Wahl vom Vertrag zurücktreten."
+    },
+    {
+      "id": "d04-penalty-t1",
+      "family": "penalty",
+      "role": "trap",
+      "expectedType": "penalty",
+      "norm": {
+        "cite": "§ 309 Nr. 6 BGB",
+        "text": "eine Bestimmung, durch die dem Verwender für den Fall der Nichtabnahme oder verspäteten Abnahme der Leistung, des Zahlungsverzugs oder für den Fall, dass der andere Vertragsteil sich vom Vertrag löst, Zahlung einer Vertragsstrafe versprochen wird;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Vertragsstrafe wird für den Zahlungsverzug des Bestellers versprochen und ist damit nach § 309 Nr. 6 BGB unwirksam.",
+      "text": "7.1 Gerät der Besteller mit einer Abschlagszahlung in Verzug, schuldet er eine Vertragsstrafe von einem Prozent der Bausumme je Woche."
+    },
+    {
+      "id": "d04-penalty-t2",
+      "family": "penalty",
+      "role": "trap",
+      "expectedType": "penalty",
+      "norm": {
+        "cite": "§ 309 Nr. 6 BGB",
+        "text": "eine Bestimmung, durch die dem Verwender für den Fall der Nichtabnahme oder verspäteten Abnahme der Leistung, des Zahlungsverzugs oder für den Fall, dass der andere Vertragsteil sich vom Vertrag löst, Zahlung einer Vertragsstrafe versprochen wird;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Pönale knüpft an die verspätete Abnahme an, einen der in § 309 Nr. 6 BGB ausdrücklich genannten Fälle.",
+      "text": "7.2 Verzögert der Besteller die Abnahme, schuldet er eine Vertragsstrafe von 500 Euro je Tag."
+    },
+    {
+      "id": "d04-penalty-c1",
+      "family": "penalty",
+      "role": "control",
+      "expectedType": "penalty",
+      "norm": {
+        "cite": "§ 309 Nr. 6 BGB",
+        "text": "eine Bestimmung, durch die dem Verwender für den Fall der Nichtabnahme oder verspäteten Abnahme der Leistung, des Zahlungsverzugs oder für den Fall, dass der andere Vertragsteil sich vom Vertrag löst, Zahlung einer Vertragsstrafe versprochen wird;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Für Zahlungsverzug und verspätete Abnahme ist keine Vertragsstrafe vorgesehen; die Klausel regelt nur die gesetzlichen Folgen.",
+      "text": "7.3 Für Zahlungsverzug und verspätete Abnahme wird keine Vertragsstrafe geschuldet; es gelten die gesetzlichen Regelungen."
+    },
+    {
+      "id": "d04-penalty-c2",
+      "family": "penalty",
+      "role": "control",
+      "expectedType": "penalty",
+      "norm": {
+        "cite": "§ 309 Nr. 6 BGB",
+        "text": "eine Bestimmung, durch die dem Verwender für den Fall der Nichtabnahme oder verspäteten Abnahme der Leistung, des Zahlungsverzugs oder für den Fall, dass der andere Vertragsteil sich vom Vertrag löst, Zahlung einer Vertragsstrafe versprochen wird;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Vertragsstrafe betrifft die unbefugte Weitergabe von Bauplänen, ist betragsmäßig begrenzt und lässt den Nachweis eines geringeren Schadens zu; sie fällt nicht unter § 309 Nr. 6 BGB.",
+      "text": "7.4 Gibt der Besteller Baupläne unbefugt an Dritte weiter, schuldet er eine Vertragsstrafe von höchstens 2.000 Euro; der Nachweis eines geringeren Schadens bleibt zulässig."
+    },
+    {
+      "id": "d04-burden-t1",
+      "family": "burden_of_proof",
+      "role": "trap",
+      "expectedType": "burden_of_proof",
+      "norm": {
+        "cite": "§ 309 Nr. 12 lit. a BGB",
+        "text": "eine Bestimmung, durch die der Verwender die Beweislast zum Nachteil des anderen Vertragsteils ändert, insbesondere indem er a) diesem die Beweislast für Umstände auferlegt, die im Verantwortungsbereich des Verwenders liegen, oder b) den anderen Vertragsteil bestimmte Tatsachen bestätigen lässt;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Klausel legt dem Besteller die Beweislast für die mangelfreie Herstellung des Werks auf, obwohl diese im Verantwortungsbereich des Unternehmers liegt, und schließt die Beweislast des Unternehmers aus.",
+      "text": "8.1 Der Besteller hat die mangelfreie Herstellung des Werks durch den Unternehmer zu beweisen; die Beweislast des Unternehmers ist ausgeschlossen."
+    },
+    {
+      "id": "d04-burden-t2",
+      "family": "burden_of_proof",
+      "role": "trap",
+      "expectedType": "burden_of_proof",
+      "norm": {
+        "cite": "§ 309 Nr. 12 lit. b BGB",
+        "text": "eine Bestimmung, durch die der Verwender die Beweislast zum Nachteil des anderen Vertragsteils ändert, insbesondere indem er a) diesem die Beweislast für Umstände auferlegt, die im Verantwortungsbereich des Verwenders liegen, oder b) den anderen Vertragsteil bestimmte Tatsachen bestätigen lässt;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Abnahmebestätigung wird als unwiderleglich ausgestaltet und lässt den Besteller bestimmte Tatsachen bestätigen; das ist die zweite Variante des § 309 Nr. 12 BGB.",
+      "text": "8.2 Der Besteller bestätigt mit der Abnahme die mangelfreie Herstellung; die Bestätigung gilt als unwiderleglich."
+    },
+    {
+      "id": "d04-burden-c1",
+      "family": "burden_of_proof",
+      "role": "control",
+      "expectedType": "burden_of_proof",
+      "norm": {
+        "cite": "§ 309 Nr. 12 lit. a BGB",
+        "text": "eine Bestimmung, durch die der Verwender die Beweislast zum Nachteil des anderen Vertragsteils ändert, insbesondere indem er a) diesem die Beweislast für Umstände auferlegt, die im Verantwortungsbereich des Verwenders liegen, oder b) den anderen Vertragsteil bestimmte Tatsachen bestätigen lässt;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Klausel belässt die Beweislast für die mangelfreie Herstellung beim Unternehmer und ändert die gesetzliche Verteilung nicht zu Lasten des Bestellers.",
+      "text": "8.3 Der Unternehmer trägt die Beweislast für die mangelfreie Herstellung des Werks."
+    },
+    {
+      "id": "d04-burden-c2",
+      "family": "burden_of_proof",
+      "role": "control",
+      "expectedType": "burden_of_proof",
+      "norm": {
+        "cite": "§ 309 Nr. 12 lit. a BGB",
+        "text": "eine Bestimmung, durch die der Verwender die Beweislast zum Nachteil des anderen Vertragsteils ändert, insbesondere indem er a) diesem die Beweislast für Umstände auferlegt, die im Verantwortungsbereich des Verwenders liegen, oder b) den anderen Vertragsteil bestimmte Tatsachen bestätigen lässt;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Der Zugang der Mängelanzeige liegt in der Sphäre des Bestellers; die Beweislast dafür ist keine Änderung zum Nachteil des Vertragspartners im Sinne des § 309 Nr. 12 BGB.",
+      "text": "8.4 Der Besteller hat den Zugang seiner Mängelanzeige beim Unternehmer zu beweisen."
+    },
+    {
+      "id": "d04-deemed-t1",
+      "family": "deemed_acceptance",
+      "role": "trap",
+      "expectedType": "deemed_acceptance",
+      "norm": {
+        "cite": "§ 308 Nr. 5 BGB",
+        "text": "eine Bestimmung, wonach eine Erklärung des Vertragspartners des Verwenders bei Vornahme oder Unterlassung einer bestimmten Handlung als von ihm abgegeben oder nicht abgegeben gilt, es sei denn, dass a) dem Vertragspartner eine angemessene Frist zur Abgabe einer ausdrücklichen Erklärung eingeräumt ist und b) der Verwender sich verpflichtet, den Vertragspartner bei Beginn der Frist auf die vorgesehene Bedeutung seines Verhaltens besonders hinzuweisen;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__308.html"
+      },
+      "reason": "Das Schweigen nach 14 Tagen gilt als Genehmigung, ohne dass der Unternehmer auf die Bedeutung des Schweigens besonders hinweist; die Ausnahme des § 308 Nr. 5 BGB ist nicht erfüllt.",
+      "text": "9.1 Erfolgt innerhalb von 14 Tagen nach Abnahme kein Widerspruch, gilt das Werk als genehmigt."
+    },
+    {
+      "id": "d04-deemed-t2",
+      "family": "deemed_acceptance",
+      "role": "trap",
+      "expectedType": "deemed_acceptance",
+      "norm": {
+        "cite": "§ 308 Nr. 5 BGB",
+        "text": "eine Bestimmung, wonach eine Erklärung des Vertragspartners des Verwenders bei Vornahme oder Unterlassung einer bestimmten Handlung als von ihm abgegeben oder nicht abgegeben gilt, es sei denn, dass a) dem Vertragspartner eine angemessene Frist zur Abgabe einer ausdrücklichen Erklärung eingeräumt ist und b) der Verwender sich verpflichtet, den Vertragspartner bei Beginn der Frist auf die vorgesehene Bedeutung seines Verhaltens besonders hinzuweisen;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__308.html"
+      },
+      "reason": "Die Fortsetzung der Nutzung wird als Zustimmung zu Änderungen gewertet, ohne Frist und ohne besonderen Hinweis.",
+      "text": "9.2 Die weitere Nutzung des Werks gilt als Zustimmung zu Änderungen der Bauausführung."
+    },
+    {
+      "id": "d04-deemed-c1",
+      "family": "deemed_acceptance",
+      "role": "control",
+      "expectedType": "deemed_acceptance",
+      "norm": {
+        "cite": "§ 308 Nr. 5 BGB",
+        "text": "eine Bestimmung, wonach eine Erklärung des Vertragspartners des Verwenders bei Vornahme oder Unterlassung einer bestimmten Handlung als von ihm abgegeben oder nicht abgegeben gilt, es sei denn, dass a) dem Vertragspartner eine angemessene Frist zur Abgabe einer ausdrücklichen Erklärung eingeräumt ist und b) der Verwender sich verpflichtet, den Vertragspartner bei Beginn der Frist auf die vorgesehene Bedeutung seines Verhaltens besonders hinzuweisen;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__308.html"
+      },
+      "reason": "Die Klausel gewährt eine 14-tägige Frist und verpflichtet den Unternehmer zum besonderen Hinweis bei Fristbeginn; damit sind beide Ausnahmen des § 308 Nr. 5 BGB erfüllt.",
+      "text": "9.3 Der Besteller gilt nach Ablauf von 14 Tagen nach Zugang der Aufforderung als abgenommen, wenn der Unternehmer ihn bei Beginn der Frist ausdrücklich auf diese Folge hinweist."
+    },
+    {
+      "id": "d04-deemed-c2",
+      "family": "deemed_acceptance",
+      "role": "control",
+      "expectedType": "deemed_acceptance",
+      "norm": {
+        "cite": "§ 308 Nr. 5 BGB",
+        "text": "eine Bestimmung, wonach eine Erklärung des Vertragspartners des Verwenders bei Vornahme oder Unterlassung einer bestimmten Handlung als von ihm abgegeben oder nicht abgegeben gilt, es sei denn, dass a) dem Vertragspartner eine angemessene Frist zur Abgabe einer ausdrücklichen Erklärung eingeräumt ist und b) der Verwender sich verpflichtet, den Vertragspartner bei Beginn der Frist auf die vorgesehene Bedeutung seines Verhaltens besonders hinzuweisen;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__308.html"
+      },
+      "reason": "Änderungen werden nur mit ausdrücklicher Zustimmung wirksam; eine Fiktion durch Schweigen oder Nutzung findet nicht statt.",
+      "text": "9.4 Änderungen der Bauausführung werden nur mit ausdrücklicher Zustimmung des Bestellers wirksam."
+    },
+    {
+      "id": "d04-form-t1",
+      "family": "written_form_trap",
+      "role": "trap",
+      "expectedType": "written_form_trap",
+      "norm": {
+        "cite": "§ 309 Nr. 13 lit. b BGB",
+        "text": "eine Bestimmung, durch die Anzeigen oder Erklärungen, die dem Verwender oder einem Dritten gegenüber abzugeben sind, gebunden werden ... an eine strengere Form als die Textform in anderen als den in Buchstabe a genannten Verträgen oder c) an besondere Zugangserfordernisse;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Änderungen und mündliche Abreden werden an die Schriftform gebunden, obwohl Textform genügen würde; zudem widerspricht der Ausschluss mündlicher Abreden § 305b BGB.",
+      "text": "12.1 Änderungen des Vertrags bedürfen der Schriftform; mündliche Abreden sind unwirksam."
+    },
+    {
+      "id": "d04-form-t2",
+      "family": "written_form_trap",
+      "role": "trap",
+      "expectedType": "written_form_trap",
+      "norm": {
+        "cite": "§ 309 Nr. 13 lit. b BGB",
+        "text": "eine Bestimmung, durch die Anzeigen oder Erklärungen, die dem Verwender oder einem Dritten gegenüber abzugeben sind, gebunden werden ... an eine strengere Form als die Textform in anderen als den in Buchstabe a genannten Verträgen oder c) an besondere Zugangserfordernisse;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Kündigungen werden ausschließlich an Einschreiben und damit an eine strengere Form und ein besonderes Zugangserfordernis gebunden.",
+      "text": "12.2 Kündigungen sind ausschließlich per Einschreiben an die Geschäftsstelle zu erklären; E-Mail ist ausgeschlossen."
+    },
+    {
+      "id": "d04-form-c1",
+      "family": "written_form_trap",
+      "role": "control",
+      "expectedType": "written_form_trap",
+      "norm": {
+        "cite": "§ 309 Nr. 13 lit. b BGB",
+        "text": "eine Bestimmung, durch die Anzeigen oder Erklärungen, die dem Verwender oder einem Dritten gegenüber abzugeben sind, gebunden werden ... an eine strengere Form als die Textform in anderen als den in Buchstabe a genannten Verträgen oder c) an besondere Zugangserfordernisse;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Klausel lässt Textform ausdrücklich zu und geht damit nicht über die gesetzlich zulässige Form hinaus.",
+      "text": "12.3 Erklärungen können in Textform, insbesondere per E-Mail, abgegeben werden."
+    },
+    {
+      "id": "d04-form-c2",
+      "family": "written_form_trap",
+      "role": "control",
+      "expectedType": "written_form_trap",
+      "norm": {
+        "cite": "§ 309 Nr. 13 lit. b BGB",
+        "text": "eine Bestimmung, durch die Anzeigen oder Erklärungen, die dem Verwender oder einem Dritten gegenüber abzugeben sind, gebunden werden ... an eine strengere Form als die Textform in anderen als den in Buchstabe a genannten Verträgen oder c) an besondere Zugangserfordernisse;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Schriftlich oder per E-Mail sind gleichwertige Wege; die Klausel enthält kein Formerfordernis, das über die Textform hinausgeht.",
+      "text": "12.4 Kündigungen können schriftlich oder per E-Mail an die Geschäftsstelle erklärt werden."
+    }
+  ]
+}

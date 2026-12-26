@@ -5,7 +5,8 @@ abstract: >-
   A quantum-network simulation stack covering density-matrix states, noise, error
   correction, QKD and repeater placement over a mesh topology. Areas of substantive
   result include: an exact minimum-weight T-join surface-code decoder that removes the
-  PyMatching dependency on the threshold path and reproduces a threshold near p = 0.007;
+  PyMatching dependency on the threshold path and recovers a per-shot crossing near
+  p = 0.008 (per-round threshold near p = 0.013 under gate-only depolarizing noise);
   a proof that -log W rather than -log F is the correct additive routing weight for
   Werner-state entanglement swapping; a chance-constrained repeater-placement
   formulation over continuous coherence-time uncertainty; and a decoy-state key-rate

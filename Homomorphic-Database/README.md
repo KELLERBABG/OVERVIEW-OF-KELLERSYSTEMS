@@ -112,9 +112,12 @@ cargo run --release -p encrypted_iris
 cargo run --release -p fhe-phone
 ```
 
-> **Status:** measured baseline recorded 2026-11-10. FHE-DB is **not
-> production-ready**: an independent cryptographic audit and clean-machine
-> packaging are still outstanding. See [PROJECT_STATUS.md](PROJECT_STATUS.md).
+> **Status:** complete **reference implementation** (measured baseline:
+> `cargo test --release --workspace` passing 119 tests, 1 ignored; clippy and
+> `rustfmt` clean). It is **not** an independently audited production product
+> and must not be used to protect real secrets without an external review. See
+> [PROJECT_STATUS.md](PROJECT_STATUS.md) and
+> [docs/audit/README.md](docs/audit/README.md).
 
 ---
 

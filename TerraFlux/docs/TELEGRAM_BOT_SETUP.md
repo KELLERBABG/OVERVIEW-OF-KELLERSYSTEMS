@@ -1,6 +1,6 @@
 # TerraFlux — Telegram Bot Setup & Production Onboarding Guide (`docs/TELEGRAM_BOT_SETUP.md`)
 
-This guide walks you through setting up and deploying the **TerraFlux Telegram Bot** (`@terraflux_bot`) for zero-fee, interactive agronomic advisories.
+This guide walks you through setting up and deploying **your own TerraFlux Telegram Bot** for zero-fee, interactive agronomic advisories. The bot username is the one you choose in Step 1; `@terraflux_agro_bot` is only an example.
 
 ---
 
@@ -12,7 +12,7 @@ This guide walks you through setting up and deploying the **TerraFlux Telegram B
    ```text
    TerraFlux Agronomist
    ```
-4. Enter a unique bot username ending in `bot`:
+4. Enter a unique bot username ending in `bot` (this example is not reserved; choose your own):
    ```text
    terraflux_agro_bot
    ```
@@ -52,6 +52,8 @@ Add the token and generate a secure random secret token for webhook verification
 ```bash
 # In your .env file:
 TELEGRAM_BOT_TOKEN="7123456789:AAHxyzABC-123456789_EXAMPLE_TOKEN"
+# Exact BotFather username without the leading '@'; used in t.me deep links
+TELEGRAM_BOT_USERNAME="terraflux_agro_bot"
 TELEGRAM_WEBHOOK_SECRET="generate-a-random-32-char-hex-secret"
 ENFORCE_WEBHOOK_AUTH=true
 ```
@@ -89,17 +91,25 @@ curl -X POST "https://api.telegram.org/bot<YOUR_TELEGRAM_BOT_TOKEN>/setWebhook" 
 Farmers onboard with zero friction using Telegram deep links:
 
 1. **Private Invite Deep Links:**
-   Each field generated in TerraFlux has a unique invite token (e.g. `kaiser_alpha`). The farm manager shares the deep link:
+   Each field generated in TerraFlux has a unique 256-bit invite token, valid for
+   `INVITE_TOKEN_TTL_HOURS` (default 72 h) and usable once. The bot username comes from
+   `TELEGRAM_BOT_USERNAME`, so the link matches the bot you actually created:
    ```text
-   https://t.me/terraflux_agro_bot?start=kaiser_alpha
+   https://t.me/<TELEGRAM_BOT_USERNAME>?start=<token>
    ```
-   *(This link is prominently displayed with a 1-click copy button on the web dashboard)*.
+   *(This link is prominently displayed with a 1-click copy button on the web dashboard;
+   the rotate button issues a fresh token and revokes the old one.)*
 
 2. **Self-Serve Binding:**
-   When the grower taps the link and presses **Start**, Telegram automatically sends `/start kaiser_alpha`.
-   The backend:
-   - Validates the token against `FieldModel.invite_token`.
-   - Binds the grower's Telegram `chat_id` directly to that field in the database.
+   When the grower taps the link and presses **Start**, Telegram automatically sends
+   `/start <token>`. The backend:
+   - Rejects unknown, expired, or already-used tokens with a message asking for a fresh
+     link from the administrator.
+   - If the block is already bound to another chat, asks the grower to confirm with
+     `/start <token> confirm`; only then does it move the channel, notify the previous
+     chat and write an audit entry.
+   - Binds the grower's Telegram `chat_id` directly to that field in the database and
+     clears the single-use token.
    - Replies with a welcoming confirmation card showing crop type, location, and quick commands (`STATUS`, `HELP`).
 
 3. **Daily Dispatches:**

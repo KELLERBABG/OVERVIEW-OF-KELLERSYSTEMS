@@ -18,6 +18,7 @@ Index: https://aureal.kellersystems.dev/lexicon/
 - Detection depends on source audio, codec and processing.
 - Sub-1 s excerpts never decode; ~1.8 s crops recover about half the time in local fixtures.
 - 8 kHz and broadband-noise hosts are weak.
+- 10-master codec matrix: MP3 128 7/10, AAC 96 4/10; other tested MP3/AAC/Opus/Vorbis rows 9/10.
 - Collusion/averaging defeats recovery; no collusion-resistant fingerprinting is implemented.
 - A match is not authorship, ownership, creation time or chain of custody.
 - The product detects its own watermark; it is not AI detection or deepfake detection.
@@ -198,7 +199,7 @@ Use a private key and a fresh ID per distribution copy:
 - Technical basis: Local fixture matrix: 20 s, 44.1 kHz, strength 0.5, MP3 128 kbps
 - Reviewed: 2026-11-02
 
-**Answer:** In Aureal's local fixture matrix — 20 seconds, 44.1 kHz, strength 0.5 — MP3 128 kbps passed for the high, mid and dual bands. That is evidence for the named fixtures, not a guarantee for every encoder, source or platform. Test the actual delivery chain.
+**Answer:** In Aureal's local fixture matrix — 20 seconds, 44.1 kHz, strength 0.5 — MP3 128 kbps passed for the high, mid and dual bands. That is evidence for the named fixtures, not a guarantee for every encoder, source or platform. In the separate 10-master, 30 s matrix, MP3 128 passed 7/10. Test the actual delivery chain.
 
 **Common failure mode:** It survived MP3 128 once, so it survives every encoder.
 
@@ -216,6 +217,7 @@ Record the band, confidence and BER with the release.
 **Scope and limits:**
 
 - Fixture result: 20 s, 44.1 kHz, strength 0.5, named encoders.
+- 10-master, 30 s matrix: 7/10; the 20 s fixture passed all three bands.
 - Not a guarantee for every source, encoder or platform.
 - Test the actual delivery chain and record band/confidence/BER.
 
@@ -266,7 +268,7 @@ Do not infer 320 kbps survival from a 128 kbps result, or the reverse.
 - Technical basis: Local fixture matrix: AAC 128 kbps
 - Reviewed: 2026-11-02
 
-**Answer:** AAC 128 kbps passed on Aureal's local fixture matrix. AAC is a family of encoders and bitrates, so the result does not transfer automatically to every AAC implementation. Validate the exact target encoder and keep the result with the distribution record.
+**Answer:** AAC 128 kbps passed on Aureal's local fixture matrix. AAC is a family of encoders and bitrates, so the result does not transfer automatically to every AAC implementation. In the separate 10-master, 30 s matrix, AAC 96 passed 4/10 while AAC 128 and AAC 256 passed 9/10. Validate the exact target encoder and keep the result with the distribution record.
 
 **Common failure mode:** AAC and MP3 behave the same, so one test covers both.
 
@@ -284,6 +286,7 @@ Repeat with the encoder and bitrate your platform actually uses.
 **Scope and limits:**
 
 - Fixture result: AAC 128 kbps on a named local encoder.
+- 10-master, 30 s matrix: AAC 96 4/10, AAC 128 9/10, AAC 256 9/10.
 - AAC encoders and bitrates vary.
 - Validate the exact target pipeline.
 
@@ -368,7 +371,7 @@ For unusual rates, test the exact resampler and record the result.
 - Technical basis: Keyed IQ chirp preamble search; circular frame folding; ~1 s frame
 - Reviewed: 2026-11-02
 
-**Answer:** Aureal does not need the file to start at a frame boundary. The detector searches for a key-derived chirp preamble and folds partial frames, so a clip cut from the middle can still decode. On the named 12 s fixture, 1.8 s excerpts recovered at 49 of 93 start offsets, and anything shorter than one frame (about 1 s at 44.1 kHz) never decoded.
+**Answer:** Aureal does not need the file to start at a frame boundary. The detector searches for a key-derived chirp preamble and folds partial frames, so a clip cut from the middle can still decode. On the named 12 s fixture, 1.8 s excerpts recovered at 42 of 93 start offsets, and anything shorter than one frame (about 1 s at 44.1 kHz) never decoded.
 
 **Common failure mode:** Cutting the first five seconds removes the watermark, because the file no longer starts at frame zero.
 
@@ -388,7 +391,7 @@ Record duration, offset and result; one passing offset is not a guarantee for th
 **Scope and limits:**
 
 - Anything shorter than one frame (~1 s at 44.1 kHz) is never recovered.
-- At 1.8 s, about half of the start offsets recovered on the named 12 s fixture (49/93).
+- At 1.8 s, about half of the start offsets recovered on the named 12 s fixture (42/93).
 - Result depends on source audio, codec and the offset of the cut.
 - The reported carrier band can be wrong after filtering.
 
@@ -476,7 +479,7 @@ The first should favour the mid layer, the second the side layer. Keep the resul
 ## Clipping and limiting
 
 - URL: https://aureal.kellersystems.dev/lexicon/clipping-and-limiting
-- Technical basis: +12 dB hard-clip fixture; one heavy limiter fixture; embed limiter ≤0.995
+- Technical basis: +12 dB hard-clip fixture; one heavy limiter fixture; no global limiter (the embedder reports peakOut)
 - Reviewed: 2026-11-02
 
 **Answer:** In a local synthetic fixture, +12 dB of hard clipping did not corrupt the symbol signs, and one heavy compressor and limiter fixture still decoded. That is not a guarantee. Clipping is nonlinear, aggressive limiting changes gain over time, and a low-strength watermark has less margin; test the master after the loudness stage, not before it.
@@ -505,7 +508,7 @@ If the result is marginal, lower the limiter gain reduction or raise the embeddi
 
 **FAQ:**
 
-- **Does the embedder clip the audio?** It includes a sample-peak limiter that engages only above 0.999 and scales the whole buffer to a peak of at most 0.995. It does not replace a mastering limiter, and it does not protect the mark from later clipping.
+- **Does the embedder clip the audio?** No. The embedder adds the watermark and reports the delivered peak; it never rescales the programme. On integer output the encoder clamps samples above full scale at 0 dBFS, and a 32-bit float export keeps the overshoot. It does not replace a mastering limiter, and it does not protect the mark from later clipping.
 - **Is clipping safer than limiting, or the reverse?** There is no general ordering. Both are nonlinear and programme-dependent; the only useful answer is a test on the final master at its release settings.
 
 ---
@@ -586,10 +589,10 @@ Then test the actual telephony codec; a pass on the WAV is not a pass on the cal
 ## Short excerpts
 
 - URL: https://aureal.kellersystems.dev/lexicon/short-excerpts
-- Technical basis: ~1 s repeated frame; circular folding; 49/93 offsets at 1.8 s
+- Technical basis: ~1 s repeated frame; circular folding; 42/93 offsets at 1.8 s
 - Reviewed: 2026-11-02
 
-**Answer:** Aureal repeats a frame about once per second, and detection needs enough of that frame to rebuild the codeword. On the named 12 s fixture, 1.8 s excerpts recovered at 49 of 93 start offsets and 1.0 s excerpts at about half; anything shorter than one frame (about 1 s at 44.1 kHz) never decoded. A short clip is not reliably traceable.
+**Answer:** Aureal repeats a frame about once per second, and detection needs enough of that frame to rebuild the codeword. On the named 12 s fixture, 1.8 s excerpts recovered at 42 of 93 start offsets and 1.0 s excerpts at about half; anything shorter than one frame (about 1 s at 44.1 kHz) never decoded. A short clip is not reliably traceable.
 
 **Common failure mode:** A 0.5 s snippet is enough to support a leak claim.
 
@@ -609,71 +612,72 @@ Record each duration and offset. A single pass is not evidence that short clips 
 **Scope and limits:**
 
 - Anything shorter than one frame (~1 s at 44.1 kHz) is never recovered.
-- At 1.8 s, about half the offsets recovered on the named fixture (49/93).
+- At 1.8 s, about half the offsets recovered on the named fixture (42/93).
 - The result depends on the start offset, source audio and codec.
 - More frames help, but do not guarantee a specific clip.
 
 **FAQ:**
 
 - **Can I detect a 5 s clip?** Usually there are several frames to integrate, so the odds are better than at 1.8 s. It is still a test on the actual file: codec, noise and the cut offset all matter.
-- **Why did a 2 s clip fail when a 1.8 s clip passed?** Recovery depends on which fragments of the codeword the cut leaves and on the local signal, not on duration alone. The fixture's 49/93 result is a warning against treating any short duration as safe.
+- **Why did a 2 s clip fail when a 1.8 s clip passed?** Recovery depends on which fragments of the codeword the cut leaves and on the local signal, not on duration alone. The fixture's 42/93 result is a warning against treating any short duration as safe.
 
 ---
 
 ## HMAC seal vs. signature
 
 - URL: https://aureal.kellersystems.dev/lexicon/hmac-seal-vs-signature
-- Technical basis: HMAC-SHA256 over sorted-keys JSON; shared secret; public default
-- Reviewed: 2026-11-02
+- Technical basis: Ed25519 over sorted-keys JSON; public key embedded in the report; pinning via verify-report --public-key
+- Reviewed: 2026-11-29
 
-**Answer:** The forensic report carries an HMAC-SHA256 seal over its canonical JSON body. It is a shared-secret message authentication code, not a public-key signature: anyone with the same key can create or verify it, so it cannot by itself prove who produced the report or when. If you omit the key, the built-in default secret is public; use the --key option and protect that secret.
+**Answer:** The forensic report is signed with Ed25519 over its canonical JSON body. Unlike a shared-secret MAC, verification needs no secret: the report carries its public key. Passing --public-key pins the key, which is what proves the report came from a party you trust. An earlier HMAC scheme with a public default secret was forgeable by anyone and is now rejected.
 
-**Common failure mode:** The HMAC seal is a cryptographic signature that proves the label produced the report.
+**Common failure mode:** A valid signature proves the label produced the report.
 
-**Why it fails:** An HMAC is symmetric. It proves that someone with the secret produced the seal and that the covered bytes have not changed, not who that someone was. With the public default, even the first part is weak. Identity needs a public-key signature or an independent chain of custody, neither of which the seal provides.
+**Why it fails:** The signature proves that a holder of key K produced this exact body and that it has not changed. It does not prove authorship, that the audio is authentic, or that the machine's clock was right. Pinning K to a known party is what turns a self-consistent report into evidence about that party.
 
 **Verified example:**
 
 ```
-Seal with a private secret, verify with the same secret, and store the key separately from the report:
-node aureal-watermark.cjs detect evidence.mp3 --id 883921 --report proof.json --key "$AUREAL_SEAL_KEY"
-node aureal-watermark.cjs verify-report proof.json --key "$AUREAL_SEAL_KEY"
-# exit 0 = body unchanged and same key; 1 = modified or wrong key
-The report does not identify its author, and the sealed timestamp is self-asserted.
+Create the installation key once, sign the report, then verify it without any secret:
+node aureal-watermark.cjs keygen --public pin.json
+node aureal-watermark.cjs detect evidence.mp3 --id 883921 --report proof.json
+node aureal-watermark.cjs verify-report proof.json --public-key pin.json
+# exit 0 = signature valid and signed by the pinned key; 1 = modified, forged or wrong key
+The report does not identify its author, and the signed timestamp is self-asserted.
 ```
 
 **Scope and limits:**
 
-- Shared secret, not a public-key signature.
-- The built-in default secret is public; use the --key option.
-- A valid seal does not establish authorship, ownership or scan time.
-- Anyone holding the key can create a valid seal over a different report.
+- Public-key signature: verification needs no secret.
+- The private key stays on the signing machine and never enters the report.
+- A valid signature does not establish authorship, ownership or scan time.
+- Without a pin, a valid signature shows the report is self-consistent, not who produced it.
 
 **FAQ:**
 
-- **Can I publish the report and the key together?** You can, but then anyone can re-seal a modified report and the seal stops distinguishing your version. Publish the report; keep the key with the party that is supposed to verify it.
-- **Does a valid seal prove the scan happened?** It proves the covered fields match the secret. The timestamp is written by the generating machine and is covered by the seal, but nothing independently attests that the clock was correct or that the scan occurred at that moment.
+- **Can I publish the report and the key together?** Publish the report and the public key freely: the public key is embedded in the report and cannot sign. Keep the private key on the signing machine; anyone who has it can produce a valid signature over a different report.
+- **Does a valid signature prove the scan happened?** It proves a holder of the private key signed these fields. The timestamp is written by the generating machine and is covered by the signature, but nothing independently attests that the clock was correct or that the scan occurred at that moment.
 
 ---
 
 ## Verify a forensic report
 
 - URL: https://aureal.kellersystems.dev/lexicon/verify-forensic-report
-- Technical basis: verify-report CLI; HMAC-SHA256; exit 0/1
-- Reviewed: 2026-11-02
+- Technical basis: verify-report CLI; Ed25519; exit 0/1
+- Reviewed: 2026-11-29
 
-**Answer:** Run auralwatermark verify-report proof.json --key <secret>. It recomputes the HMAC over the report body and compares it in constant time. Exit code 0 means the seal matches; 1 means the report changed or the key is wrong. Verification needs the same shared secret that sealed the report, and it checks the report, not the authorship of the audio.
+**Answer:** Run auralwatermark verify-report proof.json, optionally with --public-key pin.json. It recomputes the Ed25519 signature over the canonical report body using the public key embedded in the report; with a pin it also requires the signing key to match. Exit code 0 means the signature is valid; 1 means the report changed, was signed by a different key, or is a legacy HMAC-sealed schema 1 report. No secret is needed.
 
 **Common failure mode:** A successful verify-report proves the audio is authentic and the report is conclusive.
 
-**Why it fails:** The command checks a shared-secret seal over the report body. It does not hash the audio file again, does not establish who ran the scan, and does not provide a trusted timestamp or chain of custody. Re-hash the evidence file and compare it with the recorded values before drawing any conclusion about the file.
+**Why it fails:** The command checks a signature over the report body. It does not hash the audio file again, does not establish who ran the scan, and does not provide a trusted timestamp or chain of custody. Re-hash the evidence file and compare it with the recorded values before drawing any conclusion about the file.
 
 **Verified example:**
 
 ```
-Verify the seal, then verify the evidence file independently:
-node aureal-watermark.cjs verify-report proof.json --key "$AUREAL_SEAL_KEY"
-# exit 0 = seal valid; 1 = modified or wrong key
+Verify the signature, then verify the evidence file independently:
+node aureal-watermark.cjs verify-report proof.json --public-key pin.json
+# exit 0 = signature valid and signed by the pinned key; 1 = modified, forged or wrong key
 sha256sum evidence.mp3
 # compare with targetFile.hashes.sha256 in proof.json
 Use the JSON for the full SHA-512; the text certificate shortens it for display.
@@ -681,15 +685,15 @@ Use the JSON for the full SHA-512; the text certificate shortens it for display.
 
 **Scope and limits:**
 
-- Requires the same shared secret used to seal the report.
-- A valid seal does not establish authorship, ownership or scan time.
+- Needs no secret: the report carries its public key.
+- A valid signature does not establish authorship, ownership or scan time.
 - The command does not re-hash the audio file; compare the recorded hashes yourself.
-- The public default key makes the seal reproducible by anyone.
+- Without a pin, a valid signature shows the report is self-consistent, not who produced it.
 
 **FAQ:**
 
-- **What if I lost the key?** You cannot verify the existing seal. You can regenerate a report with a new key, but that is a new seal, not a recovery of the old one. Keep the key with the verification record.
-- **Can I verify with the default key?** Yes, if the report was sealed with the default. That confirms the body matches the public constant, which anyone can reproduce; it is not evidence that a particular party produced the report.
+- **What if the signing machine is lost?** Existing reports still verify: verification needs only the report and the public key. New reports need a new key, and reports signed by the old key stay verifiable as long as you keep its public half.
+- **Can I verify a schema 1 report?** No. Schema 1 used a shared-secret HMAC with a public default, so it is rejected rather than presented as proof. Regenerate the report with a current build.
 
 ---
 
@@ -770,14 +774,14 @@ Say "the file carries ID X, which maps to record Y", not "Y leaked it".
 ## BER and confidence
 
 - URL: https://aureal.kellersystems.dev/lexicon/ber-and-confidence
-- Technical basis: 48-bit codeword; BER in verify mode; confidence = clamp((z − 3) / 27); CRC-16
+- Technical basis: 80-bit frame; BER in verify mode; confidence = clamp((z − 3) / 27); CRC-16
 - Reviewed: 2026-11-02
 
-**Answer:** BER is the fraction of the 48 codeword bits that differ from the expected codeword in verify mode. Confidence is a normalized matched-filter score, not a probability. In blind mode BER is always 0 because the hard decisions are compared with themselves; use confidence, CRC validity and the z-score there.
+**Answer:** BER is the fraction of the 80 frame bits that differ from the expected codeword in verify mode. Confidence is a normalized score, not a probability. Blind mode has no expected codeword, so it reports no BER at all (ber: null); use the decision, CRC validity and confidence there.
 
 **Common failure mode:** A confidence of 100% means the match is certain, and a BER of 0 proves the copy is perfect.
 
-**Why it fails:** Confidence is a capped normalisation of a correlation score, not a probability of authorship. In blind mode BER is 0 by construction, so it says nothing about quality. A CRC-valid codeword shows a consistent signal, not a perfect copy or a truthful claim about the file.
+**Why it fails:** Confidence is a capped normalisation of a score, not a probability of authorship. Blind mode reports no BER, so there is no quality signal to read from it. A CRC-valid codeword shows a consistent signal, not a perfect copy or a truthful claim about the file.
 
 **Verified example:**
 
@@ -792,15 +796,15 @@ A valid CRC plus the expected ID is the match. Report BER as signal quality, not
 
 **Scope and limits:**
 
-- Blind-mode BER is always 0; it is not a quality metric there.
+- Blind mode reports no BER at all; verify mode is where BER becomes meaningful.
 - Confidence is a normalized z-score, not a probability.
 - CRC-16 detects many errors but is not cryptographic.
 - A passing threshold is a signal result, not an authorship finding.
 
 **FAQ:**
 
-- **Why is BER 0 in blind mode?** Without an expected ID, the hard decisions are compared against themselves, so no bits differ. Use confidence, CRC validity and z instead; BER becomes meaningful in verify mode when you supply the expected ID.
-- **What confidence is good enough?** Detection needs at least 0.5, or 0.35 when the CRC passes. A marginal pass is still a pass, but record the margin (confidence, z, reps) so a later reviewer can see how close it was.
+- **Why is BER missing in blind mode?** Without an expected ID there is no codeword to compare bit decisions with, so the detector reports ber as null rather than a 0 that would read like a perfect match. Use confidence, CRC validity and the decision instead; BER is reported in verify mode when you supply the expected ID.
+- **What confidence is good enough?** Verify mode needs 0.35 once the CRC passes. Blind mode needs its score above the calibrated threshold; the report carries the p-value and the interval. A marginal pass is still a pass, but record the margin so a later reviewer can see how close it was.
 
 ---
 
@@ -810,11 +814,11 @@ A valid CRC plus the expected ID is the match. Report BER as signal quality, not
 - Technical basis: payloadId omitted = blind; supplied = verify; CRC-16 gates both
 - Reviewed: 2026-11-02
 
-**Answer:** In blind mode you supply the key but no expected ID; the detector recovers whatever CRC-valid codeword it finds. In verify mode you also supply the expected ID, so it can confirm the match and compute BER against that codeword. Blind mode is for intake; verify mode is for a known distribution record.
+**Answer:** In blind mode you supply the key but no expected ID; the detector recovers whatever CRC-valid codeword it finds. In verify mode you also supply the expected ID, so it can confirm the match and compute BER against that codeword. Blind mode is for intake; verify mode is for a known distribution record. The blind gate is calibrated on 10,000 unmarked 2.2 s units (0 accepted); short or weak marks can report no watermark.
 
-**Common failure mode:** Blind mode is weaker because it has no expected ID, and its BER of 0 means a perfect match.
+**Common failure mode:** Blind mode is weaker because it has no expected ID, so its BER must be 0.
 
-**Why it fails:** Blind mode is not weaker at finding a signal; it simply has no reference ID to compare against. The BER of 0 is a definitional artifact, not evidence of quality. Use confidence, CRC and z in blind mode, and use verify mode when you have the expected ID.
+**Why it fails:** Blind mode is not weaker at finding a signal; it simply has no reference ID to compare against. The missing BER (`null`) is a definitional artifact, not evidence of quality. Use confidence, CRC and z in blind mode, and use verify mode when you have the expected ID.
 
 **Verified example:**
 
@@ -830,14 +834,15 @@ Record the mode and key with the result; a blind result and a verify result answ
 **Scope and limits:**
 
 - Both modes need the same key used for embedding.
-- Blind-mode BER is always 0 and carries no quality signal.
+- Blind mode reports no BER at all (ber: null); it would need an expected codeword to compute one.
+- Blind mode is gated against a calibrated null; short or weak marks may report no watermark.
 - Verify mode needs the correct expected ID.
 - A CRC-valid ID does not establish authorship or ownership.
 
 **FAQ:**
 
 - **Which mode should I use for a leak?** Start blind: you usually do not know which recipient's ID is present. Recover the ID, then look it up in the private manifest. Use verify mode when you have a candidate copy and want to confirm a specific ID.
-- **Can blind mode find any Aureal ID?** It can recover a CRC-valid ID embedded with the same key. It cannot see IDs embedded under a different key, and it cannot tell you who owns the file.
+- **Can blind mode find any Aureal ID?** It can recover a CRC-valid ID embedded with the same key when the calibrated gate is met. It cannot see IDs embedded under a different key, it cannot tell you who owns the file, and short or weak marks may return none.
 
 ---
 

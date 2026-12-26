@@ -25,10 +25,10 @@ flowchart LR
     end
 ```
 
-- **Overlay network:** `10.66.0.0/24`. Each client leases one overlay IP bound to its **Ed25519 fingerprint**. Membership is an explicit authorization decision: the hub admits only fingerprints listed in `GHOST_VPN_CLIENTS`.
+- **Overlay network:** `10.66.0.0/24`. Each client leases one overlay IP bound to its **Ed25519 fingerprint**. Membership is an explicit authorization decision: the hub admits only fingerprints listed in `GHOST_VPN_CLIENTS` — and because an unset value is `any`, a deployment that wants an allowlist must set it.
 - **Hub (server):** unprivileged, single binary. TCP is terminated by an embedded [smoltcp](https://github.com/smoltcp-rs/smoltcp) userspace stack; terminated flows proxy out through ordinary OS sockets to the LAN. UDP and ICMP are proxied per-flow. No TUN device, no IP forwarding, no OS NAT commands.
 - **Client (phone/laptop):** a real TUN device (wintun on Windows, `/dev/net/tun` on Unix) with the overlay IP; the GHOST core seals every packet the OS routes into it and ships it to the hub over the mesh.
-- **MTU:** the client TUN runs at **1280 bytes** (the IPv6 minimum). Every tunneled packet fits in a single bulk GTF frame (1446-byte payload capacity) — the mesh never fragments tunnel traffic.
+- **MTU:** the client TUN runs at **1280 bytes** (`vpn::TUN_MTU`). A sealed tunnel datagram is `IP packet + 36 B` (epoch/counter/random segment + 16-byte AEAD tag) = at most 1316 B, inside both GTF bulk payload capacities (1418 B v2 / 1446 B v1) — the mesh never fragments tunnel traffic, and `cargo test` asserts the budget.
 
 ---
 
@@ -152,7 +152,7 @@ Verified live on physical hardware (Xiaomi 2506BPN68G, Android 14): TUN allocate
 
 ## 9. Live WAN Simulation & Chaos Hardening
 
-The LAN over WAN architecture is tested within the Docker 7-node carrier simulation environment (`docker-compose.wan.yml`), subjecting the VPN transport to real-world carrier conditions:
+The LAN over WAN architecture is tested within the Docker 7-node carrier simulation environment (`docker/docker-compose.wan.yml`), subjecting the VPN transport to real-world carrier conditions:
 
 - **Linux `tc netem` Link Conditions:** Link delays from 25ms to 160ms, jitter up to 25ms, and packet loss rates up to 8%.
 - **Live Failover Convergence:** When primary carrier routes degrade or are severed by Chaos Monkey, the `AdaptiveShardRouter` re-routes tunnel traffic to hot standby carriers within 55 ms, preserving TCP connections without session drop or re-keying.
@@ -196,6 +196,6 @@ Windows clients need **wintun.dll** beside the executable and one-time Administr
 | M1 LossyVirtualLink | reorder + 15 % drop → inner pipeline survives, ≥ 7/10 delivered | `vpn_gates` |
 | M2 end-to-end | phone→hub→phone through the real pipeline order; endpoint stability | `m2_end_to_end_phone_to_hub_and_back` |
 | Backpressure | paused reader wakes on headroom/teardown; bounded buffers | `headroom_and_done_signalling`, `proxy_pump_end_to_end_localhost` |
-| Multi-Hop Carrier WAN | 7-node carrier simulation, 4 active test scenarios, live telemetry | `docker-compose.wan.yml`, `wan_mesh` |
+| Multi-Hop Carrier WAN | 7-node carrier simulation, 4 active test scenarios, live telemetry | `docker/docker-compose.wan.yml`, `wan_mesh` |
 
 Run everything: `cargo test --features vpn`. The pristine surface: `cargo test` (68 lib tests, no vpn code compiled).

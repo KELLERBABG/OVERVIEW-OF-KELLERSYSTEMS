@@ -42,10 +42,10 @@ test("ipc: ping and describe answer without a spec", () => {
 
   const describe = handleLine('{"id":2,"method":"describe"}');
   assert.equal(describe.ok, true);
-  /* All 15 modules, not the 9 core ones. */
+  /* All 15 modules: 14 laufen in jedem Profil, grenzbebauung nur in BY/BE. */
   assert.equal(describe.result.rules.length, 15);
-  assert.equal(describe.result.counts.core, 9);
-  assert.equal(describe.result.counts.extra, 6);
+  assert.equal(describe.result.counts.core, 14);
+  assert.equal(describe.result.counts.extra, 1);
   for (const rule of describe.result.rules) {
     assert.ok(rule.id && rule.title && rule.para, "each rule carries id, title and citation");
   }
@@ -164,7 +164,7 @@ test("ipc: dossier_pdf is advertised so the shell can feature-detect it", () => 
 });
 
 test("ipc: dossier_pdf writes a PDF file when given a path", () => {
-  const dir = mkdtempSync(join(tmpdir(), "baulens-ipc-pdf-"));
+  const dir = mkdtempSync(join(tmpdir(), "bauvisier-ipc-pdf-"));
   try {
     const out = join(dir, "Befund.pdf");
     const response = handleRequest({
@@ -429,7 +429,7 @@ test("ipc: the plan exports answer inline with text and the same seal as the dos
 });
 
 test("ipc: the plan exports write a file when given a path and refuse an invented directory", () => {
-  const dir = mkdtempSync(join(tmpdir(), "baulens-ipc-plan-"));
+  const dir = mkdtempSync(join(tmpdir(), "bauvisier-ipc-plan-"));
   try {
     const out = join(dir, "Lageplan.dxf");
     const written = handleRequest({
@@ -466,7 +466,7 @@ test("ipc: plan_export is advertised so the shell can feature-detect it", () => 
 });
 
 test("ipc: plan_export writes one Blatt per Vorhaben and lets a broken plan fail alone", () => {
-  const dir = mkdtempSync(join(tmpdir(), "baulens-ipc-plans-"));
+  const dir = mkdtempSync(join(tmpdir(), "bauvisier-ipc-plans-"));
   try {
     const good = join(root, "test", "fixtures", "good_spec.json");
     const bad = join(root, "test", "fixtures", "bad_spec.json");
@@ -536,7 +536,7 @@ test("ipc: plan_export writes one Blatt per Vorhaben and lets a broken plan fail
 });
 
 test("ipc: plan_export validates its input instead of guessing", () => {
-  const dir = mkdtempSync(join(tmpdir(), "baulens-ipc-plans-bad-"));
+  const dir = mkdtempSync(join(tmpdir(), "bauvisier-ipc-plans-bad-"));
   try {
     const good = join(root, "test", "fixtures", "good_spec.json");
     const cases = [
@@ -570,7 +570,7 @@ test("ipc: plan_export validates its input instead of guessing", () => {
 });
 
 test("ipc: plan_export can write one format only", () => {
-  const dir = mkdtempSync(join(tmpdir(), "baulens-ipc-plans-one-"));
+  const dir = mkdtempSync(join(tmpdir(), "bauvisier-ipc-plans-one-"));
   try {
     const good = join(root, "test", "fixtures", "good_spec.json");
     const response = handleRequest({

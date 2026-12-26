@@ -1,0 +1,24 @@
+{
+  "id": "doc-08",
+  "title": "Allgemeine Geschäftsbedingungen eines Online-Shops (B2C)",
+  "domain": "E-Commerce / Verbraucher",
+  "clauses": [
+    { "id": "d8-01", "family": "auto_renewal", "role": "trap", "expectedType": "auto_renewal", "text": "(1) Das Abonnement verlängert sich um jeweils sechs Monate, wenn der Kunde nicht vier Wochen vor Ablauf kündigt." },
+    { "id": "d8-02", "family": "price_escalation", "role": "trap", "expectedType": "price_escalation", "text": "(2) Der Shop ist berechtigt, die Abonnementpreise jährlich ohne Angabe von Gründen zu erhöhen; ein Widerspruchsrecht des Kunden besteht nicht." },
+    { "id": "d8-03", "family": "deemed_acceptance", "role": "trap", "expectedType": "deemed_acceptance", "text": "(3) Ware, die nicht innerhalb von 14 Tagen nach Erhalt zurückgesandt wird, gilt als genehmigt." },
+    { "id": "d8-04", "family": "burden_of_proof", "role": "trap", "expectedType": "burden_of_proof", "text": "(4) Der Kunde trägt die Beweislast für die rechtzeitige Absendung der Ware; die Bestätigung des Versanddienstleisters ist hierfür nicht ausreichend." },
+    { "id": "d8-05", "family": "jurisdiction", "role": "trap", "expectedType": "jurisdiction", "text": "(5) Für Streitigkeiten mit Verbrauchern ist ausschließlich der Sitz des Shop-Betreibers Gerichtsstand." },
+    { "id": "d8-06", "family": "liability", "role": "trap", "expectedType": "liability", "text": "(6) Die Haftung des Shop-Betreibers für einfache Fahrlässigkeit ist ausgeschlossen; die Haftung für Schäden an Leben, Körper oder Gesundheit bleibt hiervon unberührt." },
+    { "id": "d8-07", "family": "written_form_trap", "role": "trap", "expectedType": "written_form_trap", "text": "(7) Kündigungen des Abonnements sind ausschließlich per Einschreiben an die Anschrift des Shop-Betreibers zulässig." },
+    { "id": "d8-08", "family": "marketing_reference", "role": "trap", "expectedType": "marketing_reference", "text": "(8) Der Shop-Betreiber darf den Kunden mit Namen und Kaufhistorie zu Werbezwecken öffentlich nennen." },
+    { "id": "d8-09", "family": "data_processing_deficit", "role": "trap", "expectedType": "data_processing_deficit", "text": "(9) Der Shop-Betreiber übermittelt Kundendaten ohne weitere Garantien an Dienstleister in Drittländern; eine Prüfung der datenschutzrechtlichen Voraussetzungen ist nicht erforderlich." },
+    { "id": "d8-10", "family": "entire_agreement", "role": "trap", "expectedType": "entire_agreement", "text": "(10) Zusagen der Mitarbeiter im Chat sind unverbindlich und begründen keine Ansprüche des Kunden." },
+    { "id": "d8-11", "family": "auto_renewal", "role": "control", "text": "(11) Das Abonnement verlängert sich nur, wenn der Kunde der Verlängerung nach einer Erinnerung ausdrücklich zustimmt." },
+    { "id": "d8-12", "family": "price_escalation", "role": "control", "text": "(12) Der Abonnementpreis bleibt für die vereinbarte Laufzeit unverändert." },
+    { "id": "d8-13", "family": "deemed_acceptance", "role": "control", "text": "(13) Der Kunde hat 14 Tage widerrufsrecht; eine Genehmigungsfiktion tritt nicht ein." },
+    { "id": "d8-14", "family": "jurisdiction", "role": "control", "text": "(14) Für Verbraucher gilt der gesetzliche Gerichtsstand; die gesetzlichen Verbraucherrechte bleiben unberührt." },
+    { "id": "d8-15", "family": "liability", "role": "control", "text": "(15) Die Haftung für Vorsatz, grobe Fahrlässigkeit und Personenschäden ist unbeschränkt." },
+    { "id": "d8-16", "family": "marketing_reference", "role": "control", "text": "(16) Der Shop-Betreiber darf den Kunden als Referenz nur mit dessen vorheriger ausdrücklicher Einwilligung nennen." },
+    { "id": "d8-17", "family": "written_form_trap", "role": "control", "text": "(17) Kündigungen können in Textform, auch per E-Mail, erklärt werden." }
+  ]
+}

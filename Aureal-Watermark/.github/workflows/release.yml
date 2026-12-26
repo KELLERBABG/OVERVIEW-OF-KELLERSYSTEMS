@@ -44,18 +44,25 @@ jobs:
       - name: Install build-only dependencies (rcedit)
         run: npm install --no-audit --no-fund
 
-      - name: Setup ffmpeg
-        uses: FedericoCarboni/setup-ffmpeg@v3
-        with:
-          ffmpeg-version: release
+      - name: Install ffmpeg
+        # Same binary the CI suite uses (and that test/ffmpeg-bin.js prefers), so a
+        # release cannot fail on setup-ffmpeg scraping ffmpeg.org. The download is a
+        # GitHub release asset, so retry a transient error before giving up.
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            npm install --no-save --no-audit --no-fund ffmpeg-static && exit 0
+            echo "ffmpeg-static download failed (attempt $attempt), retrying"
+            rm -rf node_modules/ffmpeg-static
+            sleep 10
+          done
+          exit 1
 
       - name: Run test suite
         run: node --test
 
       - name: Build release artifacts
         shell: pwsh
-        env:
-          ZIP_NAME: ${{ steps.ver.outputs.zip_name }}
         run: |
           node scripts/bundle.js
           Copy-Item dist/cli.cjs dist/aureal-watermark.cjs -Force
@@ -66,16 +73,12 @@ jobs:
           npx --yes postject dist/aureal-watermark.exe NODE_SEA_BLOB dist/sea-prep.blob --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2
           & .\dist\aureal-watermark.exe --help
 
-          $tempZipDir = Join-Path $env:TEMP "aureal-universal"
-          if (Test-Path $tempZipDir) { Remove-Item $tempZipDir -Recurse -Force }
-          New-Item -ItemType Directory -Path $tempZipDir | Out-Null
-          Copy-Item dist/aureal-watermark.cjs (Join-Path $tempZipDir "aureal-watermark.cjs")
-          Copy-Item site (Join-Path $tempZipDir "site") -Recurse
-          Copy-Item _redirects (Join-Path $tempZipDir "_redirects")
-          Copy-Item assets (Join-Path $tempZipDir "assets") -Recurse
-          Copy-Item README.md, LICENSE.md $tempZipDir
-          Compress-Archive -Path "$tempZipDir\*" -DestinationPath "dist/$env:ZIP_NAME" -Force
-          Remove-Item $tempZipDir -Recurse -Force
+      - name: Verify the published archive matches this commit
+        shell: bash
+        # The archive in downloads/ is the one the site serves, and it is the file this
+        # job publishes. Failing here means the sources changed without regenerating
+        # it, which is how v0.2.8 ended up with two different builds under one name.
+        run: node scripts/release-archive.js --check
 
       - name: Smoke-test packaged CLI
         shell: pwsh
@@ -91,7 +94,8 @@ jobs:
           path: |
             dist/aureal-watermark.exe
             dist/aureal-watermark.cjs
-            dist/${{ steps.ver.outputs.zip_name }}
+            downloads/${{ steps.ver.outputs.zip_name }}
+            downloads/${{ steps.ver.outputs.zip_name }}.sha256
           if-no-files-found: error
 
   build-linux:
@@ -169,6 +173,10 @@ jobs:
       - name: Download all built artifacts
         uses: actions/download-artifact@v4
         with:
+          # One directory, so the paths below are fixed: the Windows artifact keeps
+          # its dist/ and downloads/ layout (several upload paths share only the repo
+          # root), while the Linux and macOS artifacts are single root-level files.
+          path: artifacts
           merge-multiple: true
 
       - name: Publish release assets
@@ -177,10 +185,11 @@ jobs:
           tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
           name: Aureal Watermark ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
           files: |
-            aureal-watermark.exe
-            aureal-watermark-linux-x64
-            aureal-watermark-macos
-            aureal-watermark.cjs
-            *.zip
+            artifacts/**/aureal-watermark.exe
+            artifacts/**/aureal-watermark-linux-x64
+            artifacts/**/aureal-watermark-macos
+            artifacts/**/aureal-watermark.cjs
+            artifacts/**/*.zip
+            artifacts/**/*.zip.sha256
           overwrite_files: true
           fail_on_unmatched_files: true

@@ -17,8 +17,22 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
 
-      - name: Run Test Suite (Zero Dependencies)
+      - name: Install pinned dependencies
+        run: npm ci --ignore-scripts
+
+      - name: CycloneDX SBOM
+        run: npx --yes @cyclonedx/cyclonedx-npm@7.0.1 --output-file sbom.cdx.json
+
+      # ISO 27001 A.8.8 / release gate "Security Posture: 0 Critical/High": the
+      # runtime dependency tree must be free of high and critical advisories.
+      # Dev-only tooling is excluded on purpose so an advisory in a build helper
+      # cannot block a release of the offline product.
+      - name: Dependency vulnerability gate (high/critical)
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Run Test Suite
         run: node --test
 
       - name: Run Holdout Evaluation Benchmark

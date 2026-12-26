@@ -43,7 +43,7 @@ test("Staging: injection is its own script element at the document end", () => {
     });
 
     /* The injection marker lives after the page's own script has closed. */
-    const marker = html.indexOf("<!-- __baulensDesktopInjected -->");
+    const marker = html.indexOf("<!-- __bauvisierDesktopInjected -->");
     assert.ok(marker !== -1, page + ": injection marker missing");
     assert.ok(
       marker > html.indexOf("</scr" + "ipt>"),

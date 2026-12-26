@@ -14,7 +14,7 @@ import { readFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const BUNDLE = "dist/baulens.cjs";
+const BUNDLE = "dist/bauvisier.cjs";
 const SOURCE = "bin/baucheck.js";
 
 if (!existsSync(BUNDLE)) {
@@ -103,7 +103,7 @@ for (const testCase of cases) {
 
 /* Report generation: the dossier hash must match, since it is a customer-facing
    integrity seal. Separate runs, separate output files. */
-const work = mkdtempSync(join(tmpdir(), "baulens-smoke-"));
+const work = mkdtempSync(join(tmpdir(), "bauvisier-smoke-"));
 try {
   const fixture = join("test", "fixtures", "good_spec.json");
   if (existsSync(fixture)) {
@@ -156,7 +156,7 @@ try {
    directory per run would make the comparison fail for a reason that has nothing
    to do with the bundle. Both runs write the same bytes, so the second one simply
    overwrites the first. */
-const planOut = mkdtempSync(join(tmpdir(), "baulens-smoke-plans-"));
+const planOut = mkdtempSync(join(tmpdir(), "bauvisier-smoke-plans-"));
 
 const rpcRequests = [
   { id: 1, method: "ping" },

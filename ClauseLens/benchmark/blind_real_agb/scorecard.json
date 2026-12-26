@@ -1,0 +1,2319 @@
+{
+  "evaluatedAt": "2026-11-29",
+  "engineFrozen": true,
+  "contracts": 25,
+  "totalTraps": 224,
+  "exactHits": 224,
+  "exactRecallPct": 100,
+  "anyHits": 224,
+  "anyRecallPct": 100,
+  "strictMisses": 0,
+  "silentMisses": 0,
+  "typeCollisions": 0,
+  "totalBenign": 141,
+  "totalFalsePositives": 0,
+  "falsePositiveRatePct": 0,
+  "totalUncovered": 0,
+  "uncoveredFlaggedByOtherRule": 0,
+  "markerErrors": 0,
+  "perContract": [
+    {
+      "slug": "agb-01-telekommunikation-mobilfunk",
+      "domain": "Telekommunikation & Glasfaser/Mobilfunk AGB",
+      "traps": 11,
+      "exactHits": 11,
+      "anyHits": 11,
+      "benign": 6,
+      "falsePositives": 0,
+      "uncovered": 0,
+      "riskScore": 100,
+      "totalFindings": 14
+    },
+    {
+      "slug": "agb-02-cloud-saas-erp",
+      "domain": "B2B Cloud-ERP & SaaS-Nutzungsbedingungen",
+      "traps": 10,
+      "exactHits": 10,
+      "anyHits": 10,
+      "benign": 6,
+      "falsePositives": 0,
+      "uncovered": 0,
+      "riskScore": 100,
+      "totalFindings": 11
+    },
+    {
+      "slug": "agb-03-webhosting-dedicated",
+      "domain": "Webhosting, Domains & Server-Housing AGB",
+      "traps": 8,
+      "exactHits": 8,
+      "anyHits": 8,
+      "benign": 6,
+      "falsePositives": 0,
+      "uncovered": 0,
+      "riskScore": 100,
+      "totalFindings": 12
+    },
+    {
+      "slug": "agb-04-ecommerce-versandhandel",
+      "domain": "B2C Online-Shop & Versandhandel AGB",
+      "traps": 7,
+      "exactHits": 7,
+      "anyHits": 7,
+      "benign": 6,
+      "falsePositives": 0,
+      "uncovered": 0,
+      "riskScore": 98,
+      "totalFindings": 8
+    },
+    {
+      "slug": "agb-05-fitnessstudio-mitgliedschaft",
+      "domain": "Fitnessstudio & Sportclub Mitgliedschaftsbedingungen",
+      "traps": 8,
+      "exactHits": 8,
+      "anyHits": 8,
+      "benign": 5,
+      "falsePositives": 0,
+      "uncovered": 0,
+      "riskScore": 100,
+      "totalFindings": 10
+    },
+    {
+      "slug": "agb-06-stadtwerke-sondervertrag",
+      "domain": "Strom- & Gas-Sondervertrag Energieversorgung",
+      "traps": 8,
+      "exactHits": 8,
+      "anyHits": 8,
+      "benign": 6,
+      "falsePositives": 0,
+      "uncovered": 0,
+      "riskScore": 100,
+      "totalFindings": 12
+    },
+    {
+      "slug": "agb-07-spedition-logistik-lager",
+      "domain": "Speditions-, Fracht- und Kontraktlogistik-AGB",
+      "traps": 9,
+      "exactHits": 9,
+      "anyHits": 9,
+      "benign": 5,
+      "falsePositives": 0,
+      "uncovered": 0,
+      "riskScore": 100,
+      "totalFindings": 10
+    },
+    {
+      "slug": "agb-08-systemhaus-it-projekt",
+      "domain": "IT-Systemhaus Werk- und Implementierungs-AGB",
+      "traps": 8,
+      "exactHits": 8,
+      "anyHits": 8,
+      "benign": 6,
+      "falsePositives": 0,
+      "uncovered": 0,
+      "riskScore": 100,
+      "totalFindings": 13
+    },
+    {
+      "slug": "agb-09-hausverwaltung-gewerbemiete",
+      "domain": "Gewerbemietvertrag & Hausverwaltungs-AGB",
+      "traps": 8,
+      "exactHits": 8,
+      "anyHits": 8,
+      "benign": 5,
+      "falsePositives": 0,
+      "uncovered": 0,
+      "riskScore": 100,
+      "totalFindings": 11
+    },
+    {
+      "slug": "agb-10-kfz-gewerbeleasing",
+      "domain": "Gewerbliches Kilometer-Leasing & Fuhrpark-AGB",
+      "traps": 8,
+      "exactHits": 8,
+      "anyHits": 8,
+      "benign": 6,
+      "falsePositives": 0,
+      "uncovered": 0,
+      "riskScore": 100,
+      "totalFindings": 12
+    },
+    {
+      "slug": "agb-11-bauhandwerk-vob-falle",
+      "domain": "Bauhandwerk & Ausbaugewerke AGB gegenüber Privat/Gewerbe",
+      "traps": 9,
+      "exactHits": 9,
+      "anyHits": 9,
+      "benign": 6,
+      "falsePositives": 0,
+      "uncovered": 0,
+      "riskScore": 100,
+      "totalFindings": 12
+    },
+    {
+      "slug": "agb-12-performance-marketing-agentur",
+      "domain": "Online-Marketing-, SEO- & Social-Media-Agentur AGB",
+      "traps": 8,
+      "exactHits": 8,
+      "anyHits": 8,
+      "benign": 6,
+      "falsePositives": 0,
+      "uncovered": 0,
+      "riskScore": 100,
+      "totalFindings": 12
+    },
+    {
+      "slug": "agb-13-personalvermittlung-headhunter",
+      "domain": "Personalberatung & Executive-Search AGB",
+      "traps": 8,
+      "exactHits": 8,
+      "anyHits": 8,
+      "benign": 6,
+      "falsePositives": 0,
+      "uncovered": 0,
+      "riskScore": 100,
+      "totalFindings": 16
+    },
+    {
+      "slug": "agb-14-zahlungsdienstleister-fintech",
+      "domain": "Payment-Service-Provider & Händler-Acquiring AGB",
+      "traps": 10,
+      "exactHits": 10,
+      "anyHits": 10,
+      "benign": 5,
+      "falsePositives": 0,
+      "uncovered": 0,
+      "riskScore": 100,
+      "totalFindings": 13
+    },
+    {
+      "slug": "agb-15-veranstaltung-kongress-messe",
+      "domain": "Messe-, Kongress- & Event-Teilnahmebedingungen",
+      "traps": 10,
+      "exactHits": 10,
+      "anyHits": 10,
+      "benign": 5,
+      "falsePositives": 0,
+      "uncovered": 0,
+      "riskScore": 100,
+      "totalFindings": 13
+    },
+    {
+      "slug": "agb-16-softwarepflege-support",
+      "domain": "B2B Softwarepflege-, Wartungs- und Supportvertrag AGB",
+      "traps": 10,
+      "exactHits": 10,
+      "anyHits": 10,
+      "benign": 5,
+      "falsePositives": 0,
+      "uncovered": 0,
+      "riskScore": 100,
+      "totalFindings": 15
+    },
+    {
+      "slug": "agb-17-einkaufsbedingungen-industrie",
+      "domain": "Allgemeine Einkaufsbedingungen AEB eines Industrieunternehmens",
+      "traps": 10,
+      "exactHits": 10,
+      "anyHits": 10,
+      "benign": 6,
+      "falsePositives": 0,
+      "uncovered": 0,
+      "riskScore": 100,
+      "totalFindings": 14
+    },
+    {
+      "slug": "agb-18-maschinenbau-lieferbedingungen",
+      "domain": "B2B Liefer- und Montagebedingungen für Industriemaschinen",
+      "traps": 8,
+      "exactHits": 8,
+      "anyHits": 8,
+      "benign": 5,
+      "falsePositives": 0,
+      "uncovered": 0,
+      "riskScore": 99,
+      "totalFindings": 10
+    },
+    {
+      "slug": "agb-19-unternehmensberatung-consulting",
+      "domain": "Management- und Strategieberatungs-AGB",
+      "traps": 9,
+      "exactHits": 9,
+      "anyHits": 9,
+      "benign": 6,
+      "falsePositives": 0,
+      "uncovered": 0,
+      "riskScore": 100,
+      "totalFindings": 13
+    },
+    {
+      "slug": "agb-20-arbeitnehmerueberlassung-zeitarbeit",
+      "domain": "AGB für Arbeitnehmerüberlassung & Personaldienstleistung",
+      "traps": 10,
+      "exactHits": 10,
+      "anyHits": 10,
+      "benign": 5,
+      "falsePositives": 0,
+      "uncovered": 0,
+      "riskScore": 100,
+      "totalFindings": 17
+    },
+    {
+      "slug": "agb-21-online-marktplatz-haendler",
+      "domain": "Plattform- & Marktplatzbedingungen für gewerbliche Verkäufer",
+      "traps": 9,
+      "exactHits": 9,
+      "anyHits": 9,
+      "benign": 6,
+      "falsePositives": 0,
+      "uncovered": 0,
+      "riskScore": 100,
+      "totalFindings": 14
+    },
+    {
+      "slug": "agb-22-coworking-flexible-office",
+      "domain": "Coworking-Space & Serviced-Office Nutzungsbedingungen",
+      "traps": 9,
+      "exactHits": 9,
+      "anyHits": 9,
+      "benign": 6,
+      "falsePositives": 0,
+      "uncovered": 0,
+      "riskScore": 100,
+      "totalFindings": 10
+    },
+    {
+      "slug": "agb-23-weiterbildung-fernunterricht",
+      "domain": "Akademie-, Coaching- & Online-Lehrgangs-AGB",
+      "traps": 9,
+      "exactHits": 9,
+      "anyHits": 9,
+      "benign": 6,
+      "falsePositives": 0,
+      "uncovered": 0,
+      "riskScore": 100,
+      "totalFindings": 17
+    },
+    {
+      "slug": "agb-24-wach-und-sicherheitsdienst",
+      "domain": "Bewachungs-, Objektschutz- und Sicherheitsdienst-AGB",
+      "traps": 10,
+      "exactHits": 10,
+      "anyHits": 10,
+      "benign": 5,
+      "falsePositives": 0,
+      "uncovered": 0,
+      "riskScore": 100,
+      "totalFindings": 16
+    },
+    {
+      "slug": "agb-25-gebaeudereinigung-facility",
+      "domain": "Gebäudereinigungs- und Facility-Management-AGB",
+      "traps": 10,
+      "exactHits": 10,
+      "anyHits": 10,
+      "benign": 6,
+      "falsePositives": 0,
+      "uncovered": 0,
+      "riskScore": 100,
+      "totalFindings": 14
+    }
+  ],
+  "perType": {
+    "abandoned_property_forfeiture": {
+      "n": 1,
+      "exact": 1,
+      "any": 1
+    },
+    "agency_commission_exclusion": {
+      "n": 1,
+      "exact": 1,
+      "any": 1
+    },
+    "agency_goodwill_waiver": {
+      "n": 1,
+      "exact": 1,
+      "any": 1
+    },
+    "as_is_software_disclaimer": {
+      "n": 2,
+      "exact": 2,
+      "any": 2
+    },
+    "assignment_restriction": {
+      "n": 2,
+      "exact": 2,
+      "any": 2
+    },
+    "asymmetric_confidentiality": {
+      "n": 3,
+      "exact": 3,
+      "any": 3
+    },
+    "asymmetric_termination": {
+      "n": 3,
+      "exact": 3,
+      "any": 3
+    },
+    "audit_log_manipulation": {
+      "n": 5,
+      "exact": 5,
+      "any": 5
+    },
+    "auto_renewal": {
+      "n": 10,
+      "exact": 10,
+      "any": 10
+    },
+    "burden_of_proof": {
+      "n": 7,
+      "exact": 7,
+      "any": 7
+    },
+    "contract_transfer_without_consent": {
+      "n": 2,
+      "exact": 2,
+      "any": 2
+    },
+    "data_grant": {
+      "n": 4,
+      "exact": 4,
+      "any": 4
+    },
+    "data_lockin": {
+      "n": 2,
+      "exact": 2,
+      "any": 2
+    },
+    "deemed_acceptance": {
+      "n": 7,
+      "exact": 7,
+      "any": 7
+    },
+    "default_interest": {
+      "n": 4,
+      "exact": 4,
+      "any": 4
+    },
+    "dynamic_url_referral": {
+      "n": 4,
+      "exact": 4,
+      "any": 4
+    },
+    "early_termination_charge": {
+      "n": 5,
+      "exact": 5,
+      "any": 5
+    },
+    "entire_agreement": {
+      "n": 4,
+      "exact": 4,
+      "any": 4
+    },
+    "excessive_payment_term": {
+      "n": 1,
+      "exact": 1,
+      "any": 1
+    },
+    "excessive_survival": {
+      "n": 3,
+      "exact": 3,
+      "any": 3
+    },
+    "exclusive_dealing": {
+      "n": 1,
+      "exact": 1,
+      "any": 1
+    },
+    "extended_retention_of_title": {
+      "n": 3,
+      "exact": 3,
+      "any": 3
+    },
+    "feedback_ip_grab": {
+      "n": 4,
+      "exact": 4,
+      "any": 4
+    },
+    "fictitious_receipt": {
+      "n": 3,
+      "exact": 3,
+      "any": 3
+    },
+    "force_majeure_asymmetry": {
+      "n": 4,
+      "exact": 4,
+      "any": 4
+    },
+    "handover_fee": {
+      "n": 3,
+      "exact": 3,
+      "any": 3
+    },
+    "insolvency_termination": {
+      "n": 5,
+      "exact": 5,
+      "any": 5
+    },
+    "international_data_processing": {
+      "n": 3,
+      "exact": 3,
+      "any": 3
+    },
+    "jurisdiction": {
+      "n": 4,
+      "exact": 4,
+      "any": 4
+    },
+    "landlord_lien": {
+      "n": 1,
+      "exact": 1,
+      "any": 1
+    },
+    "liability": {
+      "n": 7,
+      "exact": 7,
+      "any": 7
+    },
+    "litigation_cost_shift": {
+      "n": 1,
+      "exact": 1,
+      "any": 1
+    },
+    "maintenance_conditional_shutdown": {
+      "n": 2,
+      "exact": 2,
+      "any": 2
+    },
+    "mandatory_expert_determination": {
+      "n": 4,
+      "exact": 4,
+      "any": 4
+    },
+    "marketing_reference": {
+      "n": 4,
+      "exact": 4,
+      "any": 4
+    },
+    "non_compete": {
+      "n": 3,
+      "exact": 3,
+      "any": 3
+    },
+    "non_solicitation": {
+      "n": 6,
+      "exact": 6,
+      "any": 6
+    },
+    "notice_period": {
+      "n": 4,
+      "exact": 4,
+      "any": 4
+    },
+    "penalty": {
+      "n": 7,
+      "exact": 7,
+      "any": 7
+    },
+    "price_escalation": {
+      "n": 7,
+      "exact": 7,
+      "any": 7
+    },
+    "price_parity": {
+      "n": 1,
+      "exact": 1,
+      "any": 1
+    },
+    "renovation_obligation": {
+      "n": 1,
+      "exact": 1,
+      "any": 1
+    },
+    "salvatorische_klausel_falle": {
+      "n": 2,
+      "exact": 2,
+      "any": 2
+    },
+    "service_credit_forfeiture": {
+      "n": 2,
+      "exact": 2,
+      "any": 2
+    },
+    "service_suspension": {
+      "n": 6,
+      "exact": 6,
+      "any": 6
+    },
+    "setoff_restriction": {
+      "n": 8,
+      "exact": 8,
+      "any": 8
+    },
+    "statute_of_limitations": {
+      "n": 6,
+      "exact": 6,
+      "any": 6
+    },
+    "subcontractor_uncontrolled": {
+      "n": 5,
+      "exact": 5,
+      "any": 5
+    },
+    "success_fee_without_causation": {
+      "n": 2,
+      "exact": 2,
+      "any": 2
+    },
+    "tax_indemnity_shift": {
+      "n": 4,
+      "exact": 4,
+      "any": 4
+    },
+    "third_party_indemnity": {
+      "n": 6,
+      "exact": 6,
+      "any": 6
+    },
+    "third_party_use_ban": {
+      "n": 1,
+      "exact": 1,
+      "any": 1
+    },
+    "unilateral_change": {
+      "n": 5,
+      "exact": 5,
+      "any": 5
+    },
+    "unilateral_convenience_termination": {
+      "n": 2,
+      "exact": 2,
+      "any": 2
+    },
+    "unreasonable_audit": {
+      "n": 6,
+      "exact": 6,
+      "any": 6
+    },
+    "unverbindliche_sla_falle": {
+      "n": 3,
+      "exact": 3,
+      "any": 3
+    },
+    "vicarious_agents": {
+      "n": 6,
+      "exact": 6,
+      "any": 6
+    },
+    "waiver_fiction": {
+      "n": 1,
+      "exact": 1,
+      "any": 1
+    },
+    "warranty_exclusion": {
+      "n": 1,
+      "exact": 1,
+      "any": 1
+    },
+    "withdrawal_restriction": {
+      "n": 2,
+      "exact": 2,
+      "any": 2
+    },
+    "written_form_trap": {
+      "n": 7,
+      "exact": 7,
+      "any": 7
+    }
+  },
+  "misses": [],
+  "falsePositives": [],
+  "uncoveredClauses": [],
+  "sampleMatchedFindings": [
+    {
+      "slug": "agb-01-telekommunikation-mobilfunk",
+      "domain": "Telekommunikation & Glasfaser/Mobilfunk AGB",
+      "expectedType": "dynamic_url_referral",
+      "statutoryBasisLabel": "§ 305 Abs. 2, § 307 Abs. 1 S. 2, § 308 Nr. 4 BGB",
+      "labelNote": "Unzulässiger dynamischer Verweis auf online abrufbare Dokumente in der jeweils gültigen Fassung mit jederzeitiger Änderungsmöglichkeit.",
+      "finding": {
+        "id": "cl-dynamic_url_referral-9-9",
+        "type": "dynamic_url_referral",
+        "title": "Intransparenter dynamischer URL-Verweis (BGH III ZR 59/24)",
+        "titlePlainGerman": "Intransparenter dynamischer URL-Verweis (BGH III ZR 59/24)",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 305 Abs. 2 BGB, § 307 Abs. 1 S. 2 BGB (BGH III ZR 59/24)",
+        "excerpt": "Die jeweils gültige Leistungsbeschreibung sowie die technischen Schnittstellenspezifikationen ergeben sich verbindlich aus den unter www.nordnetz-connect.de/agb-technik-aktuell abrufbaren Dokumenten in ihrer jeweils zum Zeitpunkt der Nutzung gültigen Fassung, die der Anbieter jederzeit online aktualisieren kann.",
+        "lineNumbers": [
+          9,
+          9
+        ],
+        "context": {
+          "regime": "b2b",
+          "agbStatus": "agb",
+          "contractType": "general",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Ein bloßer dynamischer Link auf Online-AGB ohne Nennung einer konkreten, unveränderlichen Versionsnummer (z. B. Stand 01.01.2026) ist nach ständiger Rechtsprechung des BGH (u. a. Urteil vom 10.07.2025 – III ZR 59/24) wegen Verstoßes gegen das Transparenzgebot (§ 307 Abs. 1 S. 2 BGB) unwirksam.",
+        "suggestion": "Statisches Dokument mit eindeutiger Versionsbezeichnung und Datumsstand als feste Anlage zum Vertrag beifügen.",
+        "tags": [
+          "bgh-iii-zr-59-24",
+          "bgb-307",
+          "transparenzgebot",
+          "url-verweis"
+        ]
+      },
+      "paragraphText": "Der Vertrag kommt mit Zugang der Auftragsbestätigung oder spätestens mit Freischaltung des Anschlusses zustande. Die jeweils gültige Leistungsbeschreibung sowie die technischen Schnittstellenspezifikationen ergeben sich verbindlich aus den unter www.nordnetz-connect.de/agb-technik-aktuell abrufbaren Dokumenten in ihrer jeweils zum Zeitpunkt der Nutzung gültigen Fassung, die der Anbieter jederzeit online aktualisieren kann."
+    },
+    {
+      "slug": "agb-01-telekommunikation-mobilfunk",
+      "domain": "Telekommunikation & Glasfaser/Mobilfunk AGB",
+      "expectedType": "unilateral_change",
+      "statutoryBasisLabel": "§ 308 Nr. 4 BGB",
+      "labelNote": "Einseitiger Leistungsänderungsvorbehalt nach freiem Ermessen ohne triftigen Grund und Zumutbarkeitsgrenze.",
+      "finding": {
+        "id": "cl-unilateral_change-11-11",
+        "type": "unilateral_change",
+        "title": "Einseitiges Änderungsrecht & Zustimmungsfiktion",
+        "titlePlainGerman": "Einseitiges Änderungsrecht & Zustimmungsfiktion",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 308 Nr. 4 BGB, § 308 Nr. 5 BGB, § 307 Abs. 1 S. 1 BGB",
+        "excerpt": "Darüber hinaus ist die Nord Netz Connect Gmb H berechtigt, die vertraglich vereinbarten Übertragungsraten, das enthaltene Datenvolumen sowie die Tarifstruktur jederzeit nach freiem Ermessen anzupassen, sofern dies aus betrieblichen oder technischen Gründen zweckmäßig erscheint.",
+        "lineNumbers": [
+          11,
+          11
+        ],
+        "context": {
+          "regime": "b2b",
+          "agbStatus": "agb",
+          "contractType": "general",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Der Anbieter darf Vertragsinhalte im Nachhinein einseitig ändern – Sie müssen nur noch widersprechen oder gelten per Weiternutzung als einverstanden. Damit kann er Preise und Leistungen laufend verschieben.",
+        "suggestion": "Änderungen nur mit Ihrer vorherigen ausdrücklichen Zustimmung zulassen. Bei Entfall von Features oder Preiserhöhungen ein sofortiges Minderungs- und Sonderkündigungsrecht ohne Schwellenwert vereinbaren.",
+        "tags": [
+          "bgb-307",
+          "bgb-308-nr-4",
+          "bgb-308-nr-5",
+          "aenderungsvorbehalt",
+          "preisrisiko"
+        ]
+      },
+      "paragraphText": "Darüber hinaus ist die NordNetz Connect GmbH berechtigt, die vertraglich vereinbarten Übertragungsraten, das enthaltene Datenvolumen sowie die Tarifstruktur jederzeit nach freiem Ermessen anzupassen, sofern dies aus betrieblichen oder technischen Gründen zweckmäßig erscheint."
+    },
+    {
+      "slug": "agb-01-telekommunikation-mobilfunk",
+      "domain": "Telekommunikation & Glasfaser/Mobilfunk AGB",
+      "expectedType": "price_escalation",
+      "statutoryBasisLabel": "§ 307 Abs. 1 BGB",
+      "labelNote": "Asymmetrische Preiserhöhungsklausel ohne Pflicht zur Weitergabe von Kostensenkungen und unter Ausschluss des Sonderkündigungsrechts.",
+      "finding": {
+        "id": "cl-price_escalation-17-17",
+        "type": "price_escalation",
+        "title": "Einseitige Preiserhöhungsautomatik & Indexfalle",
+        "titlePlainGerman": "Einseitige Preiserhöhungsautomatik & Indexfalle",
+        "severity": "mittel",
+        "confidence": 0.92,
+        "citation": "§ 309 Nr. 1 BGB, § 307 Abs. 1 S. 1 BGB, § 307 Abs. 1 S. 2 BGB",
+        "excerpt": "Die Nord Netz Connect Gmb H behält sich vor, die monatlichen Grundentgelte bei gestiegenen Netzausbaukosten oder allgemeinen Marktveränderungen einseitig zu erhöhen;",
+        "lineNumbers": [
+          17,
+          17
+        ],
+        "context": {
+          "regime": "b2b",
+          "agbStatus": "agb",
+          "contractType": "general",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Preiserhöhungsautomatik ohne Kündigungsrecht (§ 307 BGB, Preisklauselgesetz): Klauseln, die automatische Preiserhöhungen vorschreiben, ohne dass der Kunde Kostensenkungen einfordern oder den Vertrag sonderkündigen kann, sind unwirksam.",
+        "suggestion": "Preiserhöhungen an transparente Indizes (z. B. Verbraucherpreisindex Destatis) koppeln, Begrenzung auf max. 3-5 % p.a. und Sonderkündigungsrecht bei jeder Steigerung vereinbaren.",
+        "tags": [
+          "bgb-307",
+          "prkg",
+          "preiserhoehung",
+          "preisgleitklausel"
+        ]
+      },
+      "paragraphText": "Die monatlichen Grundpreise sind jeweils im Voraus zum ersten Werktag eines Kalendermonats fällig, nutzungsabhängige Entgelte mit Rechnungsstellung. Die NordNetz Connect GmbH behält sich vor, die monatlichen Grundentgelte bei gestiegenen Netzausbaukosten oder allgemeinen Marktveränderungen einseitig zu erhöhen; etwaige Kostensenkungen müssen nicht an den Kunden weitergegeben werden und ein Sonderkündigungsrecht des Kunden besteht bei Erhöhungen bis zu zehn Prozent pro Kalenderjahr nicht."
+    },
+    {
+      "slug": "agb-01-telekommunikation-mobilfunk",
+      "domain": "Telekommunikation & Glasfaser/Mobilfunk AGB",
+      "expectedType": "default_interest",
+      "statutoryBasisLabel": "§ 309 Nr. 5 BGB, § 288 BGB",
+      "labelNote": "Überhöhter pauschalierter Verzugszinssatz von 18 % p.a. ohne Nachweismöglichkeit eines geringeren Schadens.",
+      "finding": {
+        "id": "cl-default_interest-23-23",
+        "type": "default_interest",
+        "title": "Überhöhte Verzugszinsen",
+        "titlePlainGerman": "Überhöhte Verzugszinsen",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 288 Abs. 1, Abs. 2 BGB, § 309 Nr. 5 BGB",
+        "excerpt": "Gerät der Kunde mit einer fälligen Zahlung in Verzug, berechnet der Anbieter Verzugszinsen in Höhe von 18 Prozent pro Jahr, wobei die Geltendmachung eines weiteren Verzugsschadens unberührt bleibt.",
+        "lineNumbers": [
+          23,
+          23
+        ],
+        "context": {
+          "regime": "b2b",
+          "agbStatus": "agb",
+          "contractType": "general",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Verzugszinsen von 18 Punkten über dem Basiszinssatz: Gesetzlich geschuldet sind im B2B-Geschäft 9 Prozentpunkte (§ 288 Abs. 2 BGB), gegenüber Verbrauchern 5 Prozentpunkte (§ 288 Abs. 1 BGB). Werte darüber sind AGB-rechtlich angreifbar (§ 307 BGB) und bei kurzem Zahlungsverzug wirtschaftlich unverhältnismäßig.",
+        "suggestion": "Auf die gesetzlichen Verzugszinsen beschränken (§ 288 Abs. 2 BGB: 9 Prozentpunkte über dem Basiszinssatz im B2B; § 288 Abs. 1 BGB: 5 Prozentpunkte im B2C) und keine zusätzlichen Mahn- oder Pauschalgebühren akzeptieren.",
+        "tags": [
+          "bgb-288",
+          "verzugszinsen",
+          "finanzrisiko"
+        ]
+      },
+      "paragraphText": "Gerät der Kunde mit einer fälligen Zahlung in Verzug, berechnet der Anbieter Verzugszinsen in Höhe von 18 Prozent pro Jahr, wobei die Geltendmachung eines weiteren Verzugsschadens unberührt bleibt."
+    },
+    {
+      "slug": "agb-01-telekommunikation-mobilfunk",
+      "domain": "Telekommunikation & Glasfaser/Mobilfunk AGB",
+      "expectedType": "service_suspension",
+      "statutoryBasisLabel": "§ 307 Abs. 1 BGB, § 61 TKG",
+      "labelNote": "Sofortige Anschlusssperre bereits bei geringfügigem Verzug (15 Euro) und ohne vorherige Androhung/Fristsetzung.",
+      "finding": {
+        "id": "cl-service_suspension-25-25",
+        "type": "service_suspension",
+        "title": "Unverhältnismäßige Dienstsperre (Leistungseinstellung)",
+        "titlePlainGerman": "Unverhältnismäßige Dienstsperre (Leistungseinstellung)",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 320 Abs. 2 BGB, § 307 Abs. 1, Abs. 2 Nr. 1 BGB",
+        "excerpt": "Befindet sich der Kunde mit einem Betrag von mindestens 15,00 Euro in Zahlungsverzug, ist die Nord Netz Connect Gmb H berechtigt, den Mobilfunk- und Glasfaseranschluss sofort und ohne vorherige Androhung oder Nachfristsetzung vollständig zu sperren;",
+        "lineNumbers": [
+          25,
+          25
+        ],
+        "context": {
+          "regime": "b2b",
+          "agbStatus": "agb",
+          "contractType": "general",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Unverhältnismäßige Dienstsperre (§ 307, § 320 BGB): Der Anbieter darf den Dienst ohne Vorwarnung oder Mahnung sofort sperren, verlangt aber gleichzeitig die volle Vergütung für die Ausfallzeit.",
+        "suggestion": "Sperrung erst nach Mahnung mit mindestens 14 Tagen Zahlungsfrist und einem Zahlungsrückstand von mindestens zwei Monatsbeiträgen zulassen.",
+        "tags": [
+          "bgb-320",
+          "bgb-307",
+          "sperre",
+          "leistungseinstellung",
+          "verguetung",
+          "nutzbarkeit",
+          "bereitstellung"
+        ]
+      },
+      "paragraphText": "Befindet sich der Kunde mit einem Betrag von mindestens 15,00 Euro in Zahlungsverzug, ist die NordNetz Connect GmbH berechtigt, den Mobilfunk- und Glasfaseranschluss sofort und ohne vorherige Androhung oder Nachfristsetzung vollständig zu sperren; die Pflicht zur Zahlung der monatlichen Grundpreise bleibt während der Sperre unberührt."
+    },
+    {
+      "slug": "agb-01-telekommunikation-mobilfunk",
+      "domain": "Telekommunikation & Glasfaser/Mobilfunk AGB",
+      "expectedType": "audit_log_manipulation",
+      "statutoryBasisLabel": "§ 309 Nr. 12 BGB",
+      "labelNote": "Unzulässige Beweislaständerung durch unwiderlegbare Beweiskraft eigener Server-Logdaten unter Ausschluss des Gegenbeweises.",
+      "finding": {
+        "id": "cl-audit_log_manipulation-27-27",
+        "type": "audit_log_manipulation",
+        "title": "Beweismonopol durch Protokolle des Anbieters",
+        "titlePlainGerman": "Beweismonopol durch Protokolle des Anbieters",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 309 Nr. 12 BGB, § 307 Abs. 1 BGB",
+        "excerpt": "Die vom Abrechnungssystem der Nord Netz Connect Gmb H erzeugten Verbindungsprotokolle und Server-Logdaten gelten dabei als unwiderlegbarer Beweis für die Richtigkeit der abgerechneten Datenmengen und Verbindungen; der Nachweis einer fehlerhaften Messung oder technischer Manipulation ist ausgeschlossen.",
+        "lineNumbers": [
+          27,
+          27
+        ],
+        "context": {
+          "regime": "b2b",
+          "agbStatus": "agb",
+          "contractType": "general",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Beweismonopol & unwiderlegbare Vermutung (§ 309 Nr. 12 BGB, § 307 BGB): Logdateien des Anbieters werden als unwiderlegbarer Beweis für Fehlerfreiheit oder Zugriffszahlen festgeschrieben. Dies nimmt dem Kunden jede Möglichkeit des Gegenbeweises.",
+        "suggestion": "Klausel streichen. Logdaten dürfen allenfalls als widerlegbares Indiz herangezogen werden.",
+        "tags": [
+          "bgb-307",
+          "bgb-309-nr-12",
+          "logdaten",
+          "beweismonopol"
+        ]
+      },
+      "paragraphText": "Einwendungen gegen die Höhe der abgerechneten Verbindungsentgelte hat der Kunde innerhalb einer Ausschlussfrist von vier Wochen ab Rechnungszugang schriftlich zu erheben. Die vom Abrechnungssystem der NordNetz Connect GmbH erzeugten Verbindungsprotokolle und Server-Logdaten gelten dabei als unwiderlegbarer Beweis für die Richtigkeit der abgerechneten Datenmengen und Verbindungen; der Nachweis einer fehlerhaften Messung oder technischer Manipulation ist ausgeschlossen."
+    },
+    {
+      "slug": "agb-01-telekommunikation-mobilfunk",
+      "domain": "Telekommunikation & Glasfaser/Mobilfunk AGB",
+      "expectedType": "auto_renewal",
+      "statutoryBasisLabel": "§ 309 Nr. 9 lit. b BGB, § 56 TKG",
+      "labelNote": "Unzulässige automatische Vertragsverlängerung um 24 Monate bei dreimonatiger Kündigungsfrist.",
+      "finding": {
+        "id": "cl-auto_renewal-35-35",
+        "type": "auto_renewal",
+        "title": "Automatische Vertragsverlängerung",
+        "titlePlainGerman": "Automatische Vertragsverlängerung",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 309 Nr. 9 lit. b BGB, § 307 Abs. 1 BGB",
+        "excerpt": "Wird der Vertrag nicht spätestens drei Monate vor Ablauf der Mindestvertragslaufzeit gekündigt, verlängert er sich jeweils automatisch um weitere 24 Monate zu den dann geltenden Standardkonditionen.",
+        "lineNumbers": [
+          35,
+          35
+        ],
+        "context": {
+          "regime": "b2b",
+          "agbStatus": "agb",
+          "contractType": "general",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Ihr Vertrag verlängert sich von selbst, wenn Sie nicht rechtzeitig kündigen. Wer die Frist verpasst, bleibt oft ein weiteres Jahr gebunden – auch ohne neues Interesse an der Leistung.",
+        "suggestion": "Fordern Sie: Verlängerung nur mit vorheriger schriftlicher Zustimmung oder Kündigung jederzeit zum Monatsende. Zusätzlich eine Erinnerungspflicht des Anbieters vor Ablauf vereinbaren.",
+        "tags": [
+          "bgb-307",
+          "laufzeit",
+          "kuendigung",
+          "abo-falle"
+        ]
+      },
+      "paragraphText": "Der Vertrag wird mit einer festen Mindestvertragslaufzeit von 24 Monaten geschlossen. Wird der Vertrag nicht spätestens drei Monate vor Ablauf der Mindestvertragslaufzeit gekündigt, verlängert er sich jeweils automatisch um weitere 24 Monate zu den dann geltenden Standardkonditionen."
+    },
+    {
+      "slug": "agb-01-telekommunikation-mobilfunk",
+      "domain": "Telekommunikation & Glasfaser/Mobilfunk AGB",
+      "expectedType": "written_form_trap",
+      "statutoryBasisLabel": "§ 309 Nr. 13 BGB",
+      "labelNote": "Verstoß gegen das Verbot strengerer Formerfordernisse als Textform (strenge Schriftform und Einschreiben mit Rückschein).",
+      "finding": {
+        "id": "cl-written_form_trap-37-37",
+        "type": "written_form_trap",
+        "title": "Unwirksame Formklausel & Kündigungserschwernis",
+        "titlePlainGerman": "Unwirksame Formklausel & Kündigungserschwernis",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 309 Nr. 13 lit. b BGB, § 309 Nr. 13 lit. c BGB, § 305b BGB",
+        "excerpt": "Jede Kündigung des Vertrages bedarf zu ihrer Wirksamkeit zwingend der eigenhändigen Unterschrift des Kunden im Original und muss der Nord Netz Connect Gmb H per eingeschriebenem Brief (Einschreiben mit Rückschein) zugestellt werden; eine Kündigung per E-Mail, Telefax oder über das Online-Kundenportal ist unwirksam.",
+        "lineNumbers": [
+          37,
+          37
+        ],
+        "context": {
+          "regime": "b2b",
+          "agbStatus": "agb",
+          "contractType": "general",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Erschwerte Kündigungsform (§ 309 Nr. 13 BGB): Für Kündigungen und Erklärungen darf formularmäßig keine strengere Form als die Textform (§ 126b BGB, z. B. E-Mail) verlangt werden. Die Pflicht zu eigenhändiger Unterschrift oder Einschreiben mit Rückschein ist unwirksam.",
+        "suggestion": "Auf Textform (z. B. E-Mail) umstellen: Kündigungen und Änderungen bedürfen der Textform (§ 126b BGB). Mündliche Individualabreden haben stets Vorrang.",
+        "tags": [
+          "bgb-309-nr-13",
+          "bgb-305b",
+          "schriftform",
+          "formfalle",
+          "kuendigung"
+        ]
+      },
+      "paragraphText": "Jede Kündigung des Vertrages bedarf zu ihrer Wirksamkeit zwingend der eigenhändigen Unterschrift des Kunden im Original und muss der NordNetz Connect GmbH per eingeschriebenem Brief (Einschreiben mit Rückschein) zugestellt werden; eine Kündigung per E-Mail, Telefax oder über das Online-Kundenportal ist unwirksam."
+    },
+    {
+      "slug": "agb-01-telekommunikation-mobilfunk",
+      "domain": "Telekommunikation & Glasfaser/Mobilfunk AGB",
+      "expectedType": "early_termination_charge",
+      "statutoryBasisLabel": "§ 309 Nr. 5 BGB",
+      "labelNote": "Überhöhter pauschalierter Schadensersatz bei vorzeitiger Vertragsbeendigung (100 % der Restlaufzeit-Entgelte ohne Abzug ersparter Aufwendungen).",
+      "finding": {
+        "id": "cl-early_termination_charge-39-39",
+        "type": "early_termination_charge",
+        "title": "Pauschale Zahlung bei vorzeitiger Beendigung",
+        "titlePlainGerman": "Pauschale Zahlung bei vorzeitiger Beendigung",
+        "severity": "mittel",
+        "confidence": 0.92,
+        "citation": "§ 309 Nr. 5 lit. a, b BGB, § 648 S. 2 BGB, § 307 Abs. 2 Nr. 1 BGB",
+        "excerpt": "Kündigt die Nord Netz Connect Gmb H den Vertrag vorzeitig aus einem vom Kunden zu vertretenden Grund, ist der Kunde verpflichtet, 100 Prozent sämtlicher bis zum regulären Ende der Mindestvertragslaufzeit noch anfallenden monatlichen Grundentgelte sofort in einer Summe als Schadensersatz zu zahlen, ohne dass ersparte Aufwendungen oder Vorteile aus anderweitiger Kapazitätsnutzung angerechnet werden.",
+        "lineNumbers": [
+          39,
+          39
+        ],
+        "context": {
+          "regime": "b2b",
+          "agbStatus": "agb",
+          "contractType": "general",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Bei vorzeitiger Beendigung wird eine pauschale Zahlung verlangt. Prüfen Sie, ob sie unabhängig von Kündigungsgrund, ersparten Aufwendungen und tatsächlichem Schaden anfällt oder eine Doppelkompensation ermöglicht; die Wirksamkeit ist kontextabhängig.",
+        "suggestion": "Begrenzen Sie die Zahlung auf einen nachvollziehbaren, nicht doppelt ersatzfähigen Betrag und ermöglichen Sie den Nachweis geringeren oder fehlenden Schadens, soweit anwendbar.",
+        "tags": [
+          "termination",
+          "lump-sum",
+          "mitigation",
+          "bgb-307"
+        ]
+      },
+      "paragraphText": "Kündigt die NordNetz Connect GmbH den Vertrag vorzeitig aus einem vom Kunden zu vertretenden Grund, ist der Kunde verpflichtet, 100 Prozent sämtlicher bis zum regulären Ende der Mindestvertragslaufzeit noch anfallenden monatlichen Grundentgelte sofort in einer Summe als Schadensersatz zu zahlen, ohne dass ersparte Aufwendungen oder Vorteile aus anderweitiger Kapazitätsnutzung angerechnet werden."
+    },
+    {
+      "slug": "agb-01-telekommunikation-mobilfunk",
+      "domain": "Telekommunikation & Glasfaser/Mobilfunk AGB",
+      "expectedType": "auto_renewal",
+      "statutoryBasisLabel": "§ 312a Abs. 3 BGB, § 307 Abs. 1 BGB",
+      "labelNote": "Unzulässige Negative-Option-Klausel (automatisch aktiviertes kostenpflichtiges Zusatzpaket ohne ausdrückliche Vereinbarung).",
+      "finding": {
+        "id": "cl-auto_renewal-13-13",
+        "type": "auto_renewal",
+        "title": "Versteckte kostenpflichtige Zusatzleistung (Opt-out-Kostenfalle, § 312a Abs. 3 BGB)",
+        "titlePlainGerman": "Versteckte kostenpflichtige Zusatzleistung (Opt-out-Kostenfalle, § 312a Abs. 3 BGB)",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 309 Nr. 9 lit. b BGB, § 307 Abs. 1 BGB",
+        "excerpt": "Mit Freischaltung der SIM-Karte wird automatisch das kostenpflichtige Sicherheitspaket „Cyber Shield Pro“ aktiviert, das ab dem zweiten Vertragsmonat mit monatlich 4,99 Euro berechnet wird, sofern der Kunde dieser Zusatzoption nicht innerhalb von 14 Tagen nach Vertragsschluss aktiv im Kundenportal widerspricht.",
+        "lineNumbers": [
+          13,
+          13
+        ],
+        "context": {
+          "regime": "b2b",
+          "agbStatus": "agb",
+          "contractType": "general",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Versteckte Zusatzentgelte durch Opt-out (§ 312a Abs. 3 BGB, § 305c BGB): Kostenpflichtige Zusatzpakete dürfen nicht formularmäßig unterstellt und automatisch freigeschaltet werden, wenn der Kunde nicht widerspricht. Eine Vereinbarung über zusätzliche Zahlungen bedarf stets der ausdrücklichen vorherigen Zustimmung.",
+        "suggestion": "Zusatzleistung ersatzlos streichen. Vereinbaren Sie, dass Zusatzoptionen ausschließlich durch aktives Opt-in (ausdrückliche Bestellung) hinzugebucht werden können.",
+        "tags": [
+          "bgb-307",
+          "laufzeit",
+          "kuendigung",
+          "abo-falle"
+        ]
+      },
+      "paragraphText": "Mit Freischaltung der SIM-Karte wird automatisch das kostenpflichtige Sicherheitspaket „CyberShield Pro“ aktiviert, das ab dem zweiten Vertragsmonat mit monatlich 4,99 Euro berechnet wird, sofern der Kunde dieser Zusatzoption nicht innerhalb von 14 Tagen nach Vertragsschluss aktiv im Kundenportal widerspricht."
+    },
+    {
+      "slug": "agb-01-telekommunikation-mobilfunk",
+      "domain": "Telekommunikation & Glasfaser/Mobilfunk AGB",
+      "expectedType": "contract_transfer_without_consent",
+      "statutoryBasisLabel": "§ 309 Nr. 10 BGB",
+      "labelNote": "Unzulässige Klausel zur Vertragsübernahme durch einen unbenannten Dritten ohne Kündigungsrecht des Kunden.",
+      "finding": {
+        "id": "cl-contract_transfer_without_consent-53-53",
+        "type": "contract_transfer_without_consent",
+        "title": "Vertragsübernahme ohne Zustimmung und ohne Lösungsrecht",
+        "titlePlainGerman": "Vertragsübernahme ohne Zustimmung und ohne Lösungsrecht",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 309 Nr. 10 BGB, § 307 Abs. 1 BGB, § 415 BGB",
+        "excerpt": "Die Nord Netz Connect Gmb H ist berechtigt, diesen Vertrag mit sämtlichen Rechten und Pflichten jederzeit ohne Zustimmung des Kunden mit schuldbefreiender Wirkung auf ein beliebiges drittes Telekommunikationsunternehmen im In- oder Ausland zu übertragen, ohne dass die Übernehmerin im Vertrag namentlich benannt wird.",
+        "lineNumbers": [
+          53,
+          53
+        ],
+        "context": {
+          "regime": "b2b",
+          "agbStatus": "agb",
+          "contractType": "general",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Die Klausel erlaubt die Übernahme des gesamten Vertrags durch einen nicht benannten Dritten, ohne Zustimmung und ohne Kündigungs- oder Rücktrittsrecht. § 309 Nr. 10 BGB schützt die Dispositionsfreiheit über den Vertragspartner; im B2B ist die Bestimmung über § 307 BGB zu prüfen.",
+        "suggestion": "Vertragsübernahme nur mit vorheriger ausdrücklicher Zustimmung des Kunden und mit einem außerordentlichen Lösungsrecht, wenn der Übernehmer nicht benannt oder nicht gleichwertig ist.",
+        "tags": [
+          "bgb-309-nr-10",
+          "vertragsuebernahme",
+          "vertragsuebertragung",
+          "zustimmung",
+          "kuendigungsrecht"
+        ]
+      },
+      "paragraphText": "Die NordNetz Connect GmbH ist berechtigt, diesen Vertrag mit sämtlichen Rechten und Pflichten jederzeit ohne Zustimmung des Kunden mit schuldbefreiender Wirkung auf ein beliebiges drittes Telekommunikationsunternehmen im In- oder Ausland zu übertragen, ohne dass die Übernehmerin im Vertrag namentlich benannt wird."
+    },
+    {
+      "slug": "agb-02-cloud-saas-erp",
+      "domain": "B2B Cloud-ERP & SaaS-Nutzungsbedingungen",
+      "expectedType": "as_is_software_disclaimer",
+      "statutoryBasisLabel": "§ 307 Abs. 1, Abs. 2 Nr. 2 BGB, § 536d BGB",
+      "labelNote": "Unzulässiger pauschaler Gewährleistungsausschluss ('wie besehen' / 'as is') bei entgeltlicher SaaS-Überlassung.",
+      "finding": {
+        "id": "cl-as_is_software_disclaimer-7-7",
+        "type": "as_is_software_disclaimer",
+        "title": "Vollständiger Ausschluss der Sachmängelhaftung (As-Is-Falle)",
+        "titlePlainGerman": "Vollständiger Ausschluss der Sachmängelhaftung (As-Is-Falle)",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 309 Nr. 8 lit. b aa BGB, § 536d BGB, § 307 Abs. 2 Nr. 2 BGB",
+        "excerpt": "Die Bereitstellung der Cloud-Software erfolgt im gegenwärtigen Zustand („wie besehen“ / „as is“) unter vollständigem Ausschluss jeglicher sach- und rechtsmängelbezogenen Gewährleistung für die Fehlerfreiheit, Funktionsfähigkeit oder Eignung für den vertraglich vorausgesetzten Gebrauch.",
+        "lineNumbers": [
+          7,
+          7
+        ],
+        "context": {
+          "regime": "b2b",
+          "agbStatus": "agb",
+          "contractType": "dpa_avv",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Vollständiger Gewährleistungsausschluss bei Neuleistungen (§ 309 Nr. 8 lit. b aa BGB, hilfsweise § 307 BGB): Die Klausel 'wie gesehen' oder der pauschale Ausschluss der Mängelhaftung für Standardfunktionen entkernt die Leistungspflicht des Anbieters. Bei Softwareüberlassung auf Zeit (SaaS/Cloud) richtet sich die Mängelhaftung nach Mietrecht (§§ 536, 536a BGB); bei Kauf und Werkvertrag nach §§ 437, 634 BGB.",
+        "suggestion": "Gesetzliche Mängelrechte erhalten: bei Kauf/Werk Nacherfüllung, Minderung und Rücktritt nach §§ 437, 634 BGB; bei SaaS/Cloud die Mietmängelrechte nach §§ 536, 536a BGB. Ein AGB-Ausschluss ist allenfalls für leichte Fahrlässigkeit bei unerheblichen Mängeln und nur im Rahmen des § 307 Abs. 2 BGB denkbar.",
+        "tags": [
+          "bgb-309-nr-8",
+          "bgb-307",
+          "as-is",
+          "gewaehrleistungsausschluss"
+        ]
+      },
+      "paragraphText": "Die Bereitstellung der Cloud-Software erfolgt im gegenwärtigen Zustand („wie besehen“ / „as is“) unter vollständigem Ausschluss jeglicher sach- und rechtsmängelbezogenen Gewährleistung für die Fehlerfreiheit, Funktionsfähigkeit oder Eignung für den vertraglich vorausgesetzten Gebrauch."
+    },
+    {
+      "slug": "agb-02-cloud-saas-erp",
+      "domain": "B2B Cloud-ERP & SaaS-Nutzungsbedingungen",
+      "expectedType": "unverbindliche_sla_falle",
+      "statutoryBasisLabel": "§ 307 Abs. 2 Nr. 2 BGB",
+      "labelNote": "Aushöhlung der Hauptleistungspflicht durch Herabstufung sämtlicher SLA-Verfügbarkeiten zu unverbindlichen Zielwerten unter Ausschluss von Mängelrechten.",
+      "finding": {
+        "id": "cl-unverbindliche_sla_falle-11-11",
+        "type": "unverbindliche_sla_falle",
+        "title": "Scheingarantie & unverbindliche Service-Levels (SLA-Entkernung)",
+        "titlePlainGerman": "Scheingarantie & unverbindliche Service-Levels (SLA-Entkernung)",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 307 Abs. 1 S. 2, Abs. 2 Nr. 2 BGB",
+        "excerpt": "Sämtliche in diesem Vertrag oder in Leistungsbeschreibungen genannten Verfügbarkeitsquoten, Reaktionszeiten und Wiederherstellungszeiten verstehen sich jedoch lediglich als unverbindliche Zielwerte und Bemühenszusagen, aus deren Unterschreitung der Kunde keinerlei Rechtsansprüche, Minderungsrechte oder Schadensersatzansprüche herleiten kann.",
+        "lineNumbers": [
+          11,
+          11
+        ],
+        "context": {
+          "regime": "b2b",
+          "agbStatus": "agb",
+          "contractType": "dpa_avv",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "SLA-Entkernung & Scheingarantie (§ 307 BGB): Der Anbieter wirbt mit hohen Verfügbarkeitswerten (z. B. 99,9 %), stuft diese im Kleingedruckten jedoch als rechtlich unverbindliche Zielgrößen ein, sodass bei tagelangen Ausfällen weder Schadensersatz noch Kündigungsrechte greifen.",
+        "suggestion": "Verbindliche Service-Levels mit konkreten Pönalen oder Gutschriften bei Nichteinhaltung sowie Sonderkündigungsrecht bei Unterschreitung von Mindestschwellen (z. B. unter 98 %) vereinbaren.",
+        "tags": [
+          "bgb-307",
+          "sla",
+          "verfuegbarkeit",
+          "scheingarantie",
+          "leistungsentkernung"
+        ]
+      },
+      "paragraphText": "Der Anbieter strebt im Jahresmittel eine Systemverfügbarkeit der Cloud-Plattform von 99,5 Prozent an. Sämtliche in diesem Vertrag oder in Leistungsbeschreibungen genannten Verfügbarkeitsquoten, Reaktionszeiten und Wiederherstellungszeiten verstehen sich jedoch lediglich als unverbindliche Zielwerte und Bemühenszusagen, aus deren Unterschreitung der Kunde keinerlei Rechtsansprüche, Minderungsrechte oder Schadensersatzansprüche herleiten kann."
+    },
+    {
+      "slug": "agb-02-cloud-saas-erp",
+      "domain": "B2B Cloud-ERP & SaaS-Nutzungsbedingungen",
+      "expectedType": "service_credit_forfeiture",
+      "statutoryBasisLabel": "§ 307 Abs. 1 BGB",
+      "labelNote": "Unangemessener Verfall von SLA-Gutschriften durch extrem kurze 48-Stunden-Antragsfrist und sachfremde Obliegenheiten.",
+      "finding": {
+        "id": "cl-service_credit_forfeiture-13-13",
+        "type": "service_credit_forfeiture",
+        "title": "Verfall von Service-Gutschriften wegen Update-Frist",
+        "titlePlainGerman": "Verfall von Service-Gutschriften wegen Update-Frist",
+        "severity": "mittel",
+        "confidence": 0.92,
+        "citation": "§ 307 Abs. 1, Abs. 2 Nr. 2 BGB",
+        "excerpt": "Soweit im Einzelfall im Rahmen eines gesonderten Enterprise-Tarifs Service-Gutschriften (Service Credits) für Ausfallzeiten vorgesehen sind, verfallen sämtliche Ansprüche auf derartige Gutschriften ersatzlos, wenn der Kunde diese nicht innerhalb einer Ausschlussfrist von 48 Stunden nach Ende der Störung unter Vorlage vollständiger Diagnoseprotokolle schriftlich beantragt oder wenn der Kunde ein beliebiges Browser-…",
+        "lineNumbers": [
+          13,
+          13
+        ],
+        "context": {
+          "regime": "b2b",
+          "agbStatus": "agb",
+          "contractType": "dpa_avv",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Service-Gutschriften können bei versäumten Sicherheitsupdate-Fristen entfallen, auch wenn sie andere Leistungsausfälle betreffen. Prüfen Sie Frist, Verantwortlichkeit, Abhängigkeiten und ob bereits verdiente Gutschriften betroffen sind.",
+        "suggestion": "Legen Sie Update-Fristen nach Kritikalität fest, berücksichtigen Sie vom Anbieter oder Dritten verursachte Verzögerungen und gewähren Sie eine angemessene Nachfrist, bevor Gutschriften verfallen.",
+        "tags": [
+          "service-level",
+          "service-credit",
+          "security-update",
+          "customer-duty"
+        ]
+      },
+      "paragraphText": "Soweit im Einzelfall im Rahmen eines gesonderten Enterprise-Tarifs Service-Gutschriften (Service Credits) für Ausfallzeiten vorgesehen sind, verfallen sämtliche Ansprüche auf derartige Gutschriften ersatzlos, wenn der Kunde diese nicht innerhalb einer Ausschlussfrist von 48 Stunden nach Ende der Störung unter Vorlage vollständiger Diagnoseprotokolle schriftlich beantragt oder wenn der Kunde ein beliebiges Browser-Update auf seinen Endgeräten versäumt hat."
+    },
+    {
+      "slug": "agb-02-cloud-saas-erp",
+      "domain": "B2B Cloud-ERP & SaaS-Nutzungsbedingungen",
+      "expectedType": "data_grant",
+      "statutoryBasisLabel": "§ 307 Abs. 1, Abs. 2 Nr. 1 BGB",
+      "labelNote": "Übermäßige, unentgeltliche und unwiderrufliche Rechteeinräumung an sensiblen ERP-Kundendaten zu kommerzieller Verwertung und KI-Training.",
+      "finding": {
+        "id": "cl-data_grant-19-19",
+        "type": "data_grant",
+        "title": "Sehr weitreichende Nutzungsrechte an Ihren Daten",
+        "titlePlainGerman": "Sehr weitreichende Nutzungsrechte an Ihren Daten",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 307 Abs. 1 S. 1 BGB, § 307 Abs. 2 Nr. 1 BGB, § 31 Abs. 5 UrhG",
+        "excerpt": "Der Kunde räumt dem Anbieter hiermit ein unentgeltliches, zeitlich unbefristetes, unwiderrufliches, weltweites und frei unterlizenzierbares Recht ein, sämtliche vom Kunden in das ERP-System eingegebenen Geschäfts-, Finanz-, Kunden- und Betriebsdaten zu kopieren, kommerziell zu verwerten, an Dritte zu veräußern sowie für das Training eigener und fremder Künstlicher Intelligenz uneingeschränkt zu nutzen.",
+        "lineNumbers": [
+          19,
+          19
+        ],
+        "context": {
+          "regime": "b2b",
+          "agbStatus": "agb",
+          "contractType": "dpa_avv",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Sie geben praktisch alle Rechte an Ihren Inhalten oder Daten ab – zeitlich, räumlich und inhaltlich unbegrenzt. Der Anbieter könnte sie danach beliebig verwerten, sogar weiterverkaufen.",
+        "suggestion": "Nutzungsrechte nur im Umfang des konkreten Betriebsauftrags einräumen. Jede dauerhafte Ableitung von Parametern, KI-Modelltraining oder Weiterverwendung nach Vertragsende strikt untersagen.",
+        "tags": [
+          "urhg-31",
+          "dsgvo",
+          "geschgehg",
+          "nutzungsrechte",
+          "ip-transfer",
+          "ai-scraping"
+        ]
+      },
+      "paragraphText": "Der Kunde räumt dem Anbieter hiermit ein unentgeltliches, zeitlich unbefristetes, unwiderrufliches, weltweites und frei unterlizenzierbares Recht ein, sämtliche vom Kunden in das ERP-System eingegebenen Geschäfts-, Finanz-, Kunden- und Betriebsdaten zu kopieren, kommerziell zu verwerten, an Dritte zu veräußern sowie für das Training eigener und fremder Künstlicher Intelligenz uneingeschränkt zu nutzen."
+    },
+    {
+      "slug": "agb-02-cloud-saas-erp",
+      "domain": "B2B Cloud-ERP & SaaS-Nutzungsbedingungen",
+      "expectedType": "feedback_ip_grab",
+      "statutoryBasisLabel": "§ 307 Abs. 1 BGB",
+      "labelNote": "Entschädigungslose exklusive Zwangsabtretung sämtlicher Rechte an Kunden-Feedback und Verbesserungsvorschlägen.",
+      "finding": {
+        "id": "cl-feedback_ip_grab-21-21",
+        "type": "feedback_ip_grab",
+        "title": "Kostenlose Abtretung von Kunden-Feedback, Ideen und Anpassungen",
+        "titlePlainGerman": "Kostenlose Abtretung von Kunden-Feedback, Ideen und Anpassungen",
+        "severity": "mittel",
+        "confidence": 0.92,
+        "citation": "§ 307 Abs. 1, Abs. 2 Nr. 1 BGB, § 31 Abs. 5 UrhG",
+        "excerpt": "Übermittelt der Kunde oder einer seiner Mitarbeiter dem Anbieter im Rahmen der Nutzung Verbesserungsvorschläge, Fehlermeldungen, Feature-Wünsche oder sonstiges Feedback, gehen sämtliche geistigen Eigentums- und Verwertungsrechte hieran automatisch, exklusiv, entschädigungslos und zeitlich unbegrenzt auf den Anbieter über; der Kunde verzichtet auf jegliche Vergütung oder Urheberbenennung.",
+        "lineNumbers": [
+          21,
+          21
+        ],
+        "context": {
+          "regime": "b2b",
+          "agbStatus": "agb",
+          "contractType": "dpa_avv",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Einseitige Feedback-Enteignung (§ 307 BGB): Vorschläge, Anforderungen, Workflows oder Ideen des Kunden sollen automatisch und kostenlos in das geistige Eigentum des Anbieters übergehen, wodurch der Kunde eigene innovative Ideen an den Anbieter verliert.",
+        "suggestion": "Klarstellen, dass Feedback unverbindlich ist und keine Übertragung von gewerblichen Schutzrechten oder urheberrechtlichen Nutzungsrechten an eigenen Erfindungen beinhaltet.",
+        "tags": [
+          "bgb-307",
+          "urhg",
+          "feedback-klausel",
+          "ip-grab",
+          "ideenklau"
+        ]
+      },
+      "paragraphText": "Übermittelt der Kunde oder einer seiner Mitarbeiter dem Anbieter im Rahmen der Nutzung Verbesserungsvorschläge, Fehlermeldungen, Feature-Wünsche oder sonstiges Feedback, gehen sämtliche geistigen Eigentums- und Verwertungsrechte hieran automatisch, exklusiv, entschädigungslos und zeitlich unbegrenzt auf den Anbieter über; der Kunde verzichtet auf jegliche Vergütung oder Urheberbenennung."
+    },
+    {
+      "slug": "agb-02-cloud-saas-erp",
+      "domain": "B2B Cloud-ERP & SaaS-Nutzungsbedingungen",
+      "expectedType": "international_data_processing",
+      "statutoryBasisLabel": "§ 307 Abs. 1 BGB, Art. 44 ff. DSGVO",
+      "labelNote": "Rechtswidriger Vorbehalt zur Datenübermittlung in beliebige Drittländer ohne Angemessenheitsbeschluss oder Garantien nach Art. 46 DSGVO.",
+      "finding": {
+        "id": "cl-international_data_processing-27-27",
+        "type": "international_data_processing",
+        "title": "Datenverarbeitung außerhalb von EU/EWR",
+        "titlePlainGerman": "Datenverarbeitung außerhalb von EU/EWR",
+        "severity": "mittel",
+        "confidence": 0.92,
+        "citation": "Art. 44 DSGVO, Art. 46 DSGVO, Art. 28 Abs. 3 DSGVO, § 307 Abs. 1 S. 1 BGB",
+        "excerpt": "Der Anbieter ist berechtigt, die gespeicherten personenbezogenen Daten und Geschäftsdaten des Kunden jederzeit nach eigenem Ermessen auf Server in beliebige Drittstaaten außerhalb der Europäischen Union und des Europäischen Wirtschaftsraums zu übertragen und dort durch lokale Dienstleister verarbeiten zu lassen, auch wenn für das betreffende Drittland kein Angemessenheitsbeschluss der EU-Kommission und keine geeig…",
+        "lineNumbers": [
+          27,
+          27
+        ],
+        "context": {
+          "regime": "b2b",
+          "agbStatus": "agb",
+          "contractType": "dpa_avv",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Der Vertrag sieht eine Verarbeitung oder Nutzung von Daten außerhalb der EU/des EWR oder in einem Drittland vor. Das ist ein Prüfhinweis, keine automatische Rechtswidrigkeit: Es kommt unter anderem auf Datenart, Empfängerland und einen anwendbaren Übermittlungsmechanismus nach Art. 44–49 DSGVO an.",
+        "suggestion": "Klären Sie Datenarten, Empfänger, Speicher- und Zugriffsort sowie den Übermittlungsmechanismus (z. B. Angemessenheitsbeschluss oder geeignete Garantien) und regeln Sie Informations- und Widerspruchsrechte.",
+        "tags": [
+          "gdpr-chapter-v",
+          "international-transfer",
+          "data-location"
+        ]
+      },
+      "paragraphText": "Der Anbieter ist berechtigt, die gespeicherten personenbezogenen Daten und Geschäftsdaten des Kunden jederzeit nach eigenem Ermessen auf Server in beliebige Drittstaaten außerhalb der Europäischen Union und des Europäischen Wirtschaftsraums zu übertragen und dort durch lokale Dienstleister verarbeiten zu lassen, auch wenn für das betreffende Drittland kein Angemessenheitsbeschluss der EU-Kommission und keine geeigneten Garantien nach Art. 46 DSGVO vorliegen."
+    },
+    {
+      "slug": "agb-02-cloud-saas-erp",
+      "domain": "B2B Cloud-ERP & SaaS-Nutzungsbedingungen",
+      "expectedType": "marketing_reference",
+      "statutoryBasisLabel": "§ 307 Abs. 1 BGB",
+      "labelNote": "Unwiderrufliche Einräumung von Marken- und Logonutzungsrechten zu Werbezwecken ohne gesonderte Einwilligung oder Widerrufsmöglichkeit.",
+      "finding": {
+        "id": "cl-marketing_reference-39-39",
+        "type": "marketing_reference",
+        "title": "Ungefragte Referenznennung & Markennutzung zu Werbezwecken",
+        "titlePlainGerman": "Ungefragte Referenznennung & Markennutzung zu Werbezwecken",
+        "severity": "mittel",
+        "confidence": 0.92,
+        "citation": "§ 307 Abs. 1, Abs. 2 Nr. 1 BGB, Art. 6 Abs. 1 lit. a DSGVO",
+        "excerpt": "Ungeachtet vorstehender Vertraulichkeit ist der Anbieter unwiderruflich und ohne gesonderte Einwilligung berechtigt, den Namen, die geschützten Marken sowie das Unternehmenslogo des Kunden unentgeltlich auf seiner Webseite, in Pressemitteilungen, auf Messen sowie in weltweiten Werbekampagnen als Referenzkunden zu veröffentlichen und werblich zu nutzen.",
+        "lineNumbers": [
+          39,
+          39
+        ],
+        "context": {
+          "regime": "b2b",
+          "agbStatus": "agb",
+          "contractType": "dpa_avv",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Ungefragte Referenzwerbung & Logo-Nutzung (§ 307 BGB, MarkenG): Der Anbieter räumt sich formularmäßig das Recht ein, Ihre Marke, Ihren Firmennamen und Ihr Logo ohne gesonderte Freigabe oder Vergütung für eigene Marketing- und Werbekampagnen zu nutzen.",
+        "suggestion": "Referenznennung und Logo-Nutzung nur mit vorheriger schriftlicher Zustimmung (Einzelfreigabe) und mit jederzeitiger Widerrufsmöglichkeit vereinbaren.",
+        "tags": [
+          "bgb-307",
+          "markeng",
+          "referenzkunde",
+          "logo-nutzung",
+          "werberechte"
+        ]
+      },
+      "paragraphText": "Ungeachtet vorstehender Vertraulichkeit ist der Anbieter unwiderruflich und ohne gesonderte Einwilligung berechtigt, den Namen, die geschützten Marken sowie das Unternehmenslogo des Kunden unentgeltlich auf seiner Webseite, in Pressemitteilungen, auf Messen sowie in weltweiten Werbekampagnen als Referenzkunden zu veröffentlichen und werblich zu nutzen."
+    },
+    {
+      "slug": "agb-02-cloud-saas-erp",
+      "domain": "B2B Cloud-ERP & SaaS-Nutzungsbedingungen",
+      "expectedType": "data_lockin",
+      "statutoryBasisLabel": "§ 307 Abs. 1, Abs. 2 BGB, Art. 28 Abs. 3 lit. g DSGVO",
+      "labelNote": "Unzulässiger Daten-Lock-in durch prohibitive Exportgebühr von 35.000 Euro für die Herausgabe eigener Bestandsdaten bei Vertragsende.",
+      "finding": {
+        "id": "cl-data_lockin-49-49",
+        "type": "data_lockin",
+        "title": "Daten-Lock-in & Entgelte für Datenherausgabe",
+        "titlePlainGerman": "Daten-Lock-in & Entgelte für Datenherausgabe",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 307 Abs. 1, Abs. 2 Nr. 2 BGB, Art. 23–31 VO (EU) 2023/2854 (Data Act), Art. 28 Abs. 3 lit. g DSGVO",
+        "excerpt": "Bei Beendigung des Vertragsverhältnisses gleich aus welchem Rechtsgrund erfolgt eine Herausgabe oder ein Export der in der Cloud gespeicherten ERP-Bestandsdaten des Kunden ausschließlich gegen Zahlung einer pauschalen Datenexport- und Bereitstellungsgebühr in Höhe von 35.000,00 Euro zuzüglich eines Tagessatzes von 2.400,00 Euro;",
+        "lineNumbers": [
+          49,
+          49
+        ],
+        "context": {
+          "regime": "b2b",
+          "agbStatus": "agb",
+          "contractType": "dpa_avv",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Daten-Lock-in & Herausgabesperre: Der Anbieter erschwert den Wechsel zu anderen Dienstleistern, indem er die Herausgabe der Unternehmensdaten kostenpflichtig macht oder in proprietären Formaten verweigert. Art. 20 DSGVO schützt nur personenbezogene Daten natürlicher Personen und trägt B2B-Unternehmensdaten nicht; maßgeblich sind die Wechsel- und Portabilitätspflichten der Art. 23–31 VO (EU) 2023/2854 (Data Act) sowie § 307 Abs. 1, Abs. 2 Nr. 2 BGB und Art. 28 Abs. 3 lit. g DSGVO für Auftragsverarbeitungsdaten.",
+        "suggestion": "Kostenfreie Datenherausgabe in einem gängigen, offenen und maschinenlesbaren Format (z. B. CSV, JSON, SQL) innerhalb von 30 Tagen nach Vertragsende vereinbaren (Art. 25, Art. 29 VO (EU) 2023/2854); Wechselentgelte sind ab dem 12. Januar 2027 unzulässig. Für Auftragsverarbeitungsdaten zusätzlich die Lösch- und Rückgabepflichten nach Art. 28 Abs. 3 lit. g DSGVO regeln.",
+        "tags": [
+          "eu-data-act",
+          "bgb-307",
+          "datenportabilitaet",
+          "lock-in"
+        ]
+      },
+      "paragraphText": "Bei Beendigung des Vertragsverhältnisses gleich aus welchem Rechtsgrund erfolgt eine Herausgabe oder ein Export der in der Cloud gespeicherten ERP-Bestandsdaten des Kunden ausschließlich gegen Zahlung einer pauschalen Datenexport- und Bereitstellungsgebühr in Höhe von 35.000,00 Euro zuzüglich eines Tagessatzes von 2.400,00 Euro; vor vollständiger Begleichung dieser Gebühr ist jeglicher Datenexport technisch gesperrt und nach Ablauf von sieben Tagen nach Vertragsende werden sämtliche Daten unwiederbringlich gelöscht."
+    },
+    {
+      "slug": "agb-02-cloud-saas-erp",
+      "domain": "B2B Cloud-ERP & SaaS-Nutzungsbedingungen",
+      "expectedType": "salvatorische_klausel_falle",
+      "statutoryBasisLabel": "§ 306 Abs. 2, § 307 Abs. 1 S. 2 BGB",
+      "labelNote": "Unwirksame salvatorische Klausel mit Anordnung einer geltungserhaltenden Reduktion anstelle des gesetzlichen Dispositivrechts.",
+      "finding": {
+        "id": "cl-salvatorische_klausel_falle-55-55",
+        "type": "salvatorische_klausel_falle",
+        "title": "Unwirksame geltungserhaltende Reduktion (Salvatorische Klausel)",
+        "titlePlainGerman": "Unwirksame geltungserhaltende Reduktion (Salvatorische Klausel)",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 306 Abs. 1, Abs. 2 BGB, § 307 Abs. 1 S. 2 BGB",
+        "excerpt": "die unwirksame Klausel ist in diesem Fall im Wege der geltungserhaltenden Reduktion mit demjenigen Inhalt aufrechtzuerhalten, der das vom Anbieter beabsichtigte Maximum des gesetzlich gerade noch Zulässigen ausschöpft.",
+        "lineNumbers": [
+          55,
+          55
+        ],
+        "context": {
+          "regime": "b2b",
+          "agbStatus": "agb",
+          "contractType": "dpa_avv",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Verstoß gegen das Verbot der geltungserhaltenden Reduktion (§ 306 Abs. 2 BGB): In AGB ist eine Klausel, die vorsieht, dass unwirksame Bestimmungen automatisch durch eine andere wirksame Regelung ersetzt werden, unzulässig. An die Stelle unwirksamer Klauseln tritt zwingend das BGB.",
+        "suggestion": "Streichen. Gesetzliche Rechtsfolge nach § 306 Abs. 2 BGB (Geltung der gesetzlichen Vorschriften) greifen lassen.",
+        "tags": [
+          "bgb-306",
+          "bgb-307",
+          "salvatorische-klausel",
+          "ersetzung"
+        ]
+      },
+      "paragraphText": "Sollte eine Bestimmung dieser Bedingungen ganz oder teilweise unwirksam sein, so bleibt die Wirksamkeit der übrigen Bestimmungen unberührt; die unwirksame Klausel ist in diesem Fall im Wege der geltungserhaltenden Reduktion mit demjenigen Inhalt aufrechtzuerhalten, der das vom Anbieter beabsichtigte Maximum des gesetzlich gerade noch Zulässigen ausschöpft."
+    },
+    {
+      "slug": "agb-02-cloud-saas-erp",
+      "domain": "B2B Cloud-ERP & SaaS-Nutzungsbedingungen",
+      "expectedType": "waiver_fiction",
+      "statutoryBasisLabel": "§ 307 Abs. 1 BGB",
+      "labelNote": "Überraschende und unangemessene Verzichtsfiktion zulasten des Kunden, gekoppelt an das Nichtgeltendmachen von Rechten durch den Anbieter.",
+      "finding": {
+        "id": "cl-waiver_fiction-57-57",
+        "type": "waiver_fiction",
+        "title": "Verzichts- oder Präklusionsfiktion aus Untätigkeit",
+        "titlePlainGerman": "Verzichts- oder Präklusionsfiktion aus Untätigkeit",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 307 Abs. 1 BGB, § 305c Abs. 1 BGB",
+        "excerpt": "Verzichtet der Anbieter im Einzelfall darauf, eine Vertragsverletzung des Kunden zu rügen oder ein vertragliches Recht sofort geltend zu machen, so gilt dies in sämtlichen künftigen Fällen als endgültiger Rechtsverzicht auch für den Kunden hinsichtlich eigener vertraglicher Gegenrechte.",
+        "lineNumbers": [
+          57,
+          57
+        ],
+        "context": {
+          "regime": "b2b",
+          "agbStatus": "agb",
+          "contractType": "dpa_avv",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Aus dem einmaligen Nichtgeltendmachen eines Rechts soll ein endgültiger Rechtsverzicht für alle künftigen Fälle folgen. Eine solche Präklusions- und Verzichtsfiktion ist überraschend und benachteiligt den Kunden unangemessen (§ 307 Abs. 1 BGB); ein konkludenter Verzicht darf nicht formularmäßig unterstellt werden.",
+        "suggestion": "Keine Verzichts- oder Präklusionsfiktion aus Untätigkeit; einzelne Fristen und Rechte nur mit klarer gesetzlicher Grundlage und beiderseitiger Geltung regeln.",
+        "tags": [
+          "bgb-307",
+          "verzicht",
+          "praeklusion",
+          "untaetigkeit"
+        ]
+      },
+      "paragraphText": "Verzichtet der Anbieter im Einzelfall darauf, eine Vertragsverletzung des Kunden zu rügen oder ein vertragliches Recht sofort geltend zu machen, so gilt dies in sämtlichen künftigen Fällen als endgültiger Rechtsverzicht auch für den Kunden hinsichtlich eigener vertraglicher Gegenrechte."
+    },
+    {
+      "slug": "agb-03-webhosting-dedicated",
+      "domain": "Webhosting, Domains & Server-Housing AGB",
+      "expectedType": "third_party_indemnity",
+      "statutoryBasisLabel": "§ 307 Abs. 1, Abs. 2 Nr. 1 BGB",
+      "labelNote": "Unzulässige verschuldensunabhängige Freistellungsklausel für Ansprüche Dritter entgegen dem Verschuldensprinzip des BGB.",
+      "finding": {
+        "id": "cl-third_party_indemnity-17-17",
+        "type": "third_party_indemnity",
+        "title": "Verschuldensunabhängige Drittfreistellung",
+        "titlePlainGerman": "Verschuldensunabhängige Drittfreistellung",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 307 Abs. 1, Abs. 2 Nr. 1 BGB, § 276 BGB",
+        "excerpt": "Der Kunde stellt den Provider auf erstes Anfordern und unabhängig von einem eigenen Verschulden vollumfänglich von sämtlichen Ansprüchen Dritter, behördlichen Bußgeldern sowie sämtlichen Rechtsverteidigungskosten ohne betragsmäßige Begrenzung frei, die im Zusammenhang mit der Nutzung des Servers oder einer gehosteten Domain gegen den Provider erhoben werden, selbst wenn den Kunden hieran keinerlei Verschulden trifft.",
+        "lineNumbers": [
+          17,
+          17
+        ],
+        "context": {
+          "regime": "public",
+          "agbStatus": "agb",
+          "contractType": "general",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Unzulässige verschuldensunabhängige Drittfreistellung (§ 307 BGB): Der Kunde wird verpflichtet, den Anbieter von Ansprüchen Dritter freizustellen, selbst wenn ihn überhaupt kein eigenes Verschulden trifft. Dies verlagert das unternehmerische Rechtsrisiko einseitig auf den Kunden.",
+        "suggestion": "Freistellungsverpflichtungen zwingend auf Fälle beschränken, in denen der Kunde den Anspruch durch eine nachweisbare schuldhafte Pflichtverletzung selbst verursacht hat.",
+        "tags": [
+          "bgb-307",
+          "freistellung",
+          "haftungsverlagerung",
+          "drittansprueche"
+        ]
+      },
+      "paragraphText": "Der Kunde stellt den Provider auf erstes Anfordern und unabhängig von einem eigenen Verschulden vollumfänglich von sämtlichen Ansprüchen Dritter, behördlichen Bußgeldern sowie sämtlichen Rechtsverteidigungskosten ohne betragsmäßige Begrenzung frei, die im Zusammenhang mit der Nutzung des Servers oder einer gehosteten Domain gegen den Provider erhoben werden, selbst wenn den Kunden hieran keinerlei Verschulden trifft."
+    },
+    {
+      "slug": "agb-03-webhosting-dedicated",
+      "domain": "Webhosting, Domains & Server-Housing AGB",
+      "expectedType": "setoff_restriction",
+      "statutoryBasisLabel": "§ 309 Nr. 3, Nr. 2 BGB",
+      "labelNote": "Verstoß gegen das Klauselverbot des § 309 Nr. 3 BGB durch Ausschluss der Aufrechnung auch mit unbestrittenen oder rechtskräftig festgestellten Forderungen.",
+      "finding": {
+        "id": "cl-setoff_restriction-23-23",
+        "type": "setoff_restriction",
+        "title": "Pauschales Aufrechnungsverbot oder Einbehaltssperre",
+        "titlePlainGerman": "Pauschales Aufrechnungsverbot oder Einbehaltssperre",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 309 Nr. 3 BGB, § 307 Abs. 1 S. 1 BGB",
+        "excerpt": "Eine Aufrechnung oder die Ausübung eines Zurückbehaltungsrechts durch den Kunden gegenüber Zahlungsansprüchen des Providers ist in jedem Fall vollständig ausgeschlossen;",
+        "lineNumbers": [
+          23,
+          23
+        ],
+        "context": {
+          "regime": "public",
+          "agbStatus": "agb",
+          "contractType": "general",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Ausschluss des Zurückbehaltungsrechts (§ 309 Nr. 2 lit. b, § 307 BGB): Das gesetzliche Leistungsverweigerungsrecht aus § 273 und § 320 BGB darf formularmäßig nicht pauschal abbedungen werden. Der Ausschluss ist auch im B2B unangemessen.",
+        "suggestion": "Gesetzliche Zurückbehaltungsrechte (§ 273, § 320 BGB) uneingeschränkt aufrechterhalten und Aufrechnung mit unbestrittenen oder rechtskräftigen Gegenforderungen stets zulassen.",
+        "tags": [
+          "bgb-309-nr-3",
+          "bgb-309-nr-2",
+          "bgb-307",
+          "aufrechnung",
+          "zurueckbehaltung",
+          "zahlungsverkehr"
+        ]
+      },
+      "paragraphText": "Eine Aufrechnung oder die Ausübung eines Zurückbehaltungsrechts durch den Kunden gegenüber Zahlungsansprüchen des Providers ist in jedem Fall vollständig ausgeschlossen; dies gilt ausdrücklich auch dann, wenn die Gegenforderungen des Kunden vom Provider unbestritten oder durch ein Gericht rechtskräftig festgestellt worden sind."
+    },
+    {
+      "slug": "agb-03-webhosting-dedicated",
+      "domain": "Webhosting, Domains & Server-Housing AGB",
+      "expectedType": "assignment_restriction",
+      "statutoryBasisLabel": "§ 308 Nr. 9 lit. a BGB, § 354a HGB",
+      "labelNote": "Unwirksames Abtretungsverbot für auf Geld gerichtete Ansprüche des Kunden.",
+      "finding": {
+        "id": "cl-assignment_restriction-25-25",
+        "type": "assignment_restriction",
+        "title": "Abtretungsverbot von Geldforderungen",
+        "titlePlainGerman": "Abtretungsverbot von Geldforderungen",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 308 Nr. 9 BGB, § 354a Abs. 1 HGB",
+        "excerpt": "Dem Kunden ist es strikt untersagt, gegen den Provider gerichtete Ansprüche – einschließlich reiner Geldforderungen aus Überzahlungen, Rückerstattungen oder Schadensersatz – ohne vorherige schriftliche Genehmigung des Providers an Dritte abzutreten oder zu verpfänden.",
+        "lineNumbers": [
+          25,
+          25
+        ],
+        "context": {
+          "regime": "public",
+          "agbStatus": "agb",
+          "contractType": "general",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Abtretungsverbot von Geldforderungen (§ 354a HGB, § 307 BGB): Ein formularmäßiges Verbot, Geldforderungen aus beiderseitigen Handelsgeschäften abzutreten, schränkt die Liquidität ein und behindert Factoring oder Vorfinanzierung.",
+        "suggestion": "Abtretung von Geldforderungen ausdrücklich gestatten (§ 354a HGB). Klausel auf höchstens höchstpersönliche Leistungsansprüche beschränken.",
+        "tags": [
+          "hgb-354a",
+          "bgb-399",
+          "bgb-307",
+          "abtretungsverbot",
+          "factoring"
+        ]
+      },
+      "paragraphText": "Dem Kunden ist es strikt untersagt, gegen den Provider gerichtete Ansprüche – einschließlich reiner Geldforderungen aus Überzahlungen, Rückerstattungen oder Schadensersatz – ohne vorherige schriftliche Genehmigung des Providers an Dritte abzutreten oder zu verpfänden."
+    },
+    {
+      "slug": "agb-03-webhosting-dedicated",
+      "domain": "Webhosting, Domains & Server-Housing AGB",
+      "expectedType": "force_majeure_asymmetry",
+      "statutoryBasisLabel": "§ 307 Abs. 2 Nr. 1 BGB, § 326 Abs. 1 BGB",
+      "labelNote": "Asymmetrische Force-Majeure-Klausel, die den Provider von der Leistung befreit, dem Kunden aber die volle Zahlungspflicht auferlegt.",
+      "finding": {
+        "id": "cl-force_majeure_asymmetry-29-29",
+        "type": "force_majeure_asymmetry",
+        "title": "Einseitige Klausel über höhere Gewalt (Force Majeure)",
+        "titlePlainGerman": "Einseitige Klausel über höhere Gewalt (Force Majeure)",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 326 Abs. 1 S. 1 BGB, § 307 Abs. 2 Nr. 1 BGB",
+        "excerpt": "der Kunde bleibt während des gesamten Zeitraums der Nichtleistung jedoch uneingeschränkt zur fortlaufenden Zahlung der vollen monatlichen Hosting- und Housing-Entgelte verpflichtet und ist nicht zur Kündigung oder Minderung berechtigt.",
+        "lineNumbers": [
+          29,
+          29
+        ],
+        "context": {
+          "regime": "public",
+          "agbStatus": "agb",
+          "contractType": "general",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Einseitige Force-Majeure-Klausel (§ 307 BGB): Der Anbieter entlastet sich bei Betriebsstörungen von seiner Leistungspflicht, verpflichtet den Kunden aber zur uneingeschränkten Fortzahlung der Vergütung oder schließt dessen Kündigungsrecht aus.",
+        "suggestion": "Beidseitige Suspendierung der Hauptleistungspflichten bei höherer Gewalt sowie Kündigungsrecht beider Parteien nach spätestens 30 bis 60 Tagen ununterbrochener Störung.",
+        "tags": [
+          "bgb-307",
+          "force-majeure",
+          "hoehere-gewalt",
+          "asymmetrie"
+        ]
+      },
+      "paragraphText": "Ereignisse höherer Gewalt, Stromausfälle, DDoS-Angriffe, Streiks, behördliche Anordnungen sowie Störungen bei Vorlieferanten oder Carrier-Netzwerken befreien den Provider für die Dauer der Störung vollständig von seinen Leistungspflichten; der Kunde bleibt während des gesamten Zeitraums der Nichtleistung jedoch uneingeschränkt zur fortlaufenden Zahlung der vollen monatlichen Hosting- und Housing-Entgelte verpflichtet und ist nicht zur Kündigung oder Minderung berechtigt."
+    },
+    {
+      "slug": "agb-03-webhosting-dedicated",
+      "domain": "Webhosting, Domains & Server-Housing AGB",
+      "expectedType": "fictitious_receipt",
+      "statutoryBasisLabel": "§ 308 Nr. 6 BGB, § 130 BGB",
+      "labelNote": "Unwirksame Zugangsfiktion für E-Mails unabhängig vom tatsächlichen Eingang im Machtbereich des Empfängers.",
+      "finding": {
+        "id": "cl-fictitious_receipt-33-33",
+        "type": "fictitious_receipt",
+        "title": "Fingierter Zugang von Erklärungen & Rechnungen (Zugangsfiktion)",
+        "titlePlainGerman": "Fingierter Zugang von Erklärungen & Rechnungen (Zugangsfiktion)",
+        "severity": "mittel",
+        "confidence": 0.92,
+        "citation": "§ 308 Nr. 6 BGB, § 130 Abs. 1 S. 1 BGB",
+        "excerpt": "Jede vom Provider abgesandte E-Mail gilt unwiderlegbar genau zwei Stunden nach dem Absendezeitpunkt des Ausgangsservers als dem Kunden ordnungsgemäß zugegangen, völlig unabhängig davon, ob die E-Mail das Postfach des Kunden tatsächlich erreicht hat oder durch Serverfehler untergegangen ist.",
+        "lineNumbers": [
+          33,
+          33
+        ],
+        "context": {
+          "regime": "public",
+          "agbStatus": "agb",
+          "contractType": "general",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Unzulässige Zugangsfiktion (§ 308 Nr. 6 BGB): Erklärungen, Preiserhöhungen oder Rechnungen sollen nach wenigen Tagen automatisch als zugegangen gelten, selbst wenn sie im Spam-Filter hängen bleiben oder auf dem Postweg verloren gehen.",
+        "suggestion": "Zugangsfiktion ersatzlos streichen. Maßgeblich muss stets der tatsächliche Zugang beim Empfänger (§ 130 BGB) sein.",
+        "tags": [
+          "bgb-308-nr-6",
+          "bgb-307",
+          "zugangsfiktion",
+          "fristenfalle"
+        ]
+      },
+      "paragraphText": "Sämtliche vertragsrelevanten Mitteilungen, Rechnungen, Mahnungen und Kündigungserklärungen des Providers können an die vom Kunden im Kundenmenü hinterlegte E-Mail-Adresse versandt werden. Jede vom Provider abgesandte E-Mail gilt unwiderlegbar genau zwei Stunden nach dem Absendezeitpunkt des Ausgangsservers als dem Kunden ordnungsgemäß zugegangen, völlig unabhängig davon, ob die E-Mail das Postfach des Kunden tatsächlich erreicht hat oder durch Serverfehler untergegangen ist."
+    },
+    {
+      "slug": "agb-03-webhosting-dedicated",
+      "domain": "Webhosting, Domains & Server-Housing AGB",
+      "expectedType": "insolvency_termination",
+      "statutoryBasisLabel": "§§ 103, 112, 119 InsO, § 307 BGB",
+      "labelNote": "Unwirksame insolvenzabhängige Lösungsklausel, die das Wahlrecht des Insolvenzverwalters nach § 103 InsO unterläuft.",
+      "finding": {
+        "id": "cl-insolvency_termination-43-43",
+        "type": "insolvency_termination",
+        "title": "Unwirksame insolvenzabhängige Lösungsklausel",
+        "titlePlainGerman": "Unwirksame insolvenzabhängige Lösungsklausel",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 119 InsO, § 103 InsO, § 307 Abs. 2 Nr. 1 BGB (BGH IX ZR 169/11, IX ZR 213/21)",
+        "excerpt": "Wird über das Vermögen des Kunden ein Antrag auf Eröffnung des Insolvenzverfahrens gestellt, nimmt der Kunde Verhandlungen über eine außergerichtliche Schuldenbereinigung auf oder verschlechtert sich seine Bonitätsauskunft, so endet dieses Vertragsverhältnis automatisch und fristlos im Zeitpunkt der Antragstellung, und der Provider ist berechtigt, sämtliche Server und Domains sofort abzuschalten.",
+        "lineNumbers": [
+          43,
+          43
+        ],
+        "context": {
+          "regime": "public",
+          "agbStatus": "agb",
+          "contractType": "general",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Unwirksame insolvenzabhängige Lösungsklausel (§ 119 InsO, BGH IX ZR 169/11): Vertragsklauseln, die an den bloßen Antrag auf Eröffnung eines Insolvenzverfahrens Kündigungsrechte knüpfen, sind unwirksam, da sie die Fortführung des Unternehmens im Insolvenzverfahren vereiteln.",
+        "suggestion": "Klausel streichen. Kündigung nur nach den allgemeinen insolvenzrechtlichen Regeln des Insolvenzverwalters zulassen.",
+        "tags": [
+          "inso-119",
+          "bgb-307",
+          "insolvenz",
+          "kuendigung"
+        ]
+      },
+      "paragraphText": "Wird über das Vermögen des Kunden ein Antrag auf Eröffnung des Insolvenzverfahrens gestellt, nimmt der Kunde Verhandlungen über eine außergerichtliche Schuldenbereinigung auf oder verschlechtert sich seine Bonitätsauskunft, so endet dieses Vertragsverhältnis automatisch und fristlos im Zeitpunkt der Antragstellung, und der Provider ist berechtigt, sämtliche Server und Domains sofort abzuschalten."
+    },
+    {
+      "slug": "agb-03-webhosting-dedicated",
+      "domain": "Webhosting, Domains & Server-Housing AGB",
+      "expectedType": "vicarious_agents",
+      "statutoryBasisLabel": "§ 309 Nr. 7 lit. b BGB, § 278 BGB",
+      "labelNote": "Unzulässiger Haftungsausschluss für Vorsatz und grobe Fahrlässigkeit von gesetzlichen Vertretern und Erfüllungsgehilfen.",
+      "finding": {
+        "id": "cl-vicarious_agents-49-49",
+        "type": "vicarious_agents",
+        "title": "Haftungsausschluss für Erfüllungsgehilfen & Subunternehmer",
+        "titlePlainGerman": "Haftungsausschluss für Erfüllungsgehilfen & Subunternehmer",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 278 BGB, § 309 Nr. 7 BGB, § 307 Abs. 2 Nr. 2 BGB",
+        "excerpt": "Für ein Verschulden seiner gesetzlichen Vertreter sowie seiner leitenden und einfachen Erfüllungsgehilfen, Subunternehmer und Rechenzentrumstechniker – auch bei Vorsatz und grober Fahrlässigkeit dieser Personen – übernimmt der Provider keinerlei Haftung; jede Zurechnung des Verhaltens von Erfüllungsgehilfen nach § 278 BGB wird vollständig ausgeschlossen.",
+        "lineNumbers": [
+          49,
+          49
+        ],
+        "context": {
+          "regime": "b2b",
+          "agbStatus": "agb",
+          "contractType": "general",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Unzulässiger Ausschluss der Erfüllungsgehilfenhaftung (§ 278 BGB, § 307 Abs. 2 Nr. 1 BGB): Der Anbieter versucht, seine gesetzliche Einstandspflicht für eingesetzte Dritte und Subunternehmer auf bloßes 'Auswahlverschulden' zu reduzieren oder ganz abzubedingen. In AGB ist eine solche Haftungsflucht unwirksam.",
+        "suggestion": "Erfüllungsgehilfenklausel streichen. Der Anbieter muss für das Verschulden von Subunternehmern und Gehilfen wie für eigenes Verschulden einstehen (§ 278 BGB).",
+        "tags": [
+          "bgb-278",
+          "bgb-307",
+          "erfuellungsgehilfen",
+          "subunternehmer",
+          "auswahlverschulden"
+        ]
+      },
+      "paragraphText": "Für ein Verschulden seiner gesetzlichen Vertreter sowie seiner leitenden und einfachen Erfüllungsgehilfen, Subunternehmer und Rechenzentrumstechniker – auch bei Vorsatz und grober Fahrlässigkeit dieser Personen – übernimmt der Provider keinerlei Haftung; jede Zurechnung des Verhaltens von Erfüllungsgehilfen nach § 278 BGB wird vollständig ausgeschlossen."
+    },
+    {
+      "slug": "agb-03-webhosting-dedicated",
+      "domain": "Webhosting, Domains & Server-Housing AGB",
+      "expectedType": "handover_fee",
+      "statutoryBasisLabel": "§ 307 Abs. 1, Abs. 2 Nr. 1 BGB",
+      "labelNote": "Unzulässiges Entgelt für die Erfüllung einer gesetzlichen Nebenpflicht bei Vertragsende (Herausgabe des Domain-AuthInfo-Codes für den Providerwechsel).",
+      "finding": {
+        "id": "cl-handover_fee-45-45",
+        "type": "handover_fee",
+        "title": "Entgelt für gesetzlich geschuldete Herausgabe oder Freigabe",
+        "titlePlainGerman": "Entgelt für gesetzlich geschuldete Herausgabe oder Freigabe",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 307 Abs. 1, Abs. 2 Nr. 1 BGB, §§ 667, 675 BGB",
+        "excerpt": "Beabsichtigt der Kunde bei Vertragsende den Umzug einer über den Provider verwalteten Domain zu einem anderen Provider (KK-Antrag / Auth Info-Code), erhebt der Provider für die Freigabe des gesetzlich geschuldeten Auth Info-Codes eine einmalige Domain-Freigabegebühr in Höhe von 250,00 Euro netto pro Domain und behält die Domain bis zur Zahlung zurück.",
+        "lineNumbers": [
+          45,
+          45
+        ],
+        "context": {
+          "regime": "public",
+          "agbStatus": "agb",
+          "contractType": "general",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Die Klausel macht die gesetzlich geschuldete Herausgabe oder Freigabe von Quellcode, Domaindaten, Konten oder Administratorrechten von einem zusätzlichen Entgelt abhängig. Das koppelt die Erfüllung einer Nebenpflicht an ein Prestigeentgelt und kann den Vertragszweck gefährden (§ 307 Abs. 1, Abs. 2 Nr. 1 BGB; bei Geschäftsbesorgung §§ 667, 675 BGB).",
+        "suggestion": "Herausgabe und Freigabe ohne zusätzliches Entgelt, mit klaren Fristen, vollständigen Administratorrechten und einem nachvollziehbaren Übergabeprotokoll regeln.",
+        "tags": [
+          "bgb-307",
+          "herausgabe",
+          "freigabe",
+          "quellcode",
+          "authinfo"
+        ]
+      },
+      "paragraphText": "Beabsichtigt der Kunde bei Vertragsende den Umzug einer über den Provider verwalteten Domain zu einem anderen Provider (KK-Antrag / AuthInfo-Code), erhebt der Provider für die Freigabe des gesetzlich geschuldeten AuthInfo-Codes eine einmalige Domain-Freigabegebühr in Höhe von 250,00 Euro netto pro Domain und behält die Domain bis zur Zahlung zurück."
+    },
+    {
+      "slug": "agb-04-ecommerce-versandhandel",
+      "domain": "B2C Online-Shop & Versandhandel AGB",
+      "expectedType": "entire_agreement",
+      "statutoryBasisLabel": "§ 305b BGB, § 434 Abs. 3 BGB, § 307 Abs. 1 BGB",
+      "labelNote": "Unwirksame Vollständigkeitsklausel, die den Vorrang der Individualabrede (§ 305b BGB) und die Haftung für öffentliche Produktbeschreibungen (§ 434 BGB) ausschließt.",
+      "finding": {
+        "id": "cl-entire_agreement-11-11",
+        "type": "entire_agreement",
+        "title": "Vollständigkeitsklausel & Ausschluss mündlicher Zusagen",
+        "titlePlainGerman": "Vollständigkeitsklausel & Ausschluss mündlicher Zusagen",
+        "severity": "mittel",
+        "confidence": 0.92,
+        "citation": "§ 305b BGB, § 307 Abs. 1 BGB, § 309 Nr. 12 lit. b BGB",
+        "excerpt": "sämtliche vorvertraglichen Auskünfte unseres Kundenservice, Produktbeschreibungen im Online-Shop, Werbeaussagen sowie mündliche oder telefonische Zusagen unserer Mitarbeiter sind unverbindlich und werden durch diesen Vertrag vollständig ersetzt.",
+        "lineNumbers": [
+          11,
+          11
+        ],
+        "context": {
+          "regime": "b2c",
+          "agbStatus": "agb",
+          "contractType": "general",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "suggestion": "Klarstellen, dass individuelle Absprachen, Verhandlungsprotokolle und vorvertragliche Leistungszusagen des Vertriebs verbindlicher Vertragsbestandteil bleiben.",
+        "tags": [
+          "bgb-305b",
+          "bgb-307",
+          "vollstaendigkeitsklausel",
+          "entire-agreement",
+          "individualabrede"
+        ]
+      },
+      "paragraphText": "Es gelten ausschließlich die schriftlichen Angaben in der Auftragsbestätigung; sämtliche vorvertraglichen Auskünfte unseres Kundenservice, Produktbeschreibungen im Online-Shop, Werbeaussagen sowie mündliche oder telefonische Zusagen unserer Mitarbeiter sind unverbindlich und werden durch diesen Vertrag vollständig ersetzt."
+    },
+    {
+      "slug": "agb-04-ecommerce-versandhandel",
+      "domain": "B2C Online-Shop & Versandhandel AGB",
+      "expectedType": "burden_of_proof",
+      "statutoryBasisLabel": "§ 475 Abs. 2 BGB, § 309 Nr. 12 BGB",
+      "labelNote": "Unzulässige Abwälzung der Transportgefahr und Beweislast auf den Verbraucher beim Verbrauchsgüterkauf.",
+      "finding": {
+        "id": "cl-burden_of_proof-21-21",
+        "type": "burden_of_proof",
+        "title": "Unzulässige Beweislastumkehr & Gefahrverlagerung",
+        "titlePlainGerman": "Unzulässige Beweislastumkehr & Gefahrverlagerung",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 309 Nr. 12 lit. a BGB, § 309 Nr. 12 lit. b BGB, § 307 Abs. 2 Nr. 1 BGB",
+        "excerpt": "für Transportschäden oder den Verlust der Sendung auf dem Postweg trägt ausschließlich der Kunde die Beweislast und das Verlustrisiko.",
+        "lineNumbers": [
+          21,
+          21
+        ],
+        "context": {
+          "regime": "b2c",
+          "agbStatus": "agb",
+          "contractType": "general",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Auferlegung der Beweislast für das Verhalten des Anbieters (§ 309 Nr. 12 BGB): Der Kunde müsste im Streitfall beweisen, dass der Anbieter seine Pflichten nicht erfüllt hat. Das kehrt die gesetzliche Beweislastverteilung zu seinen Lasten um.",
+        "suggestion": "Klausel streichen. Gesetzliche Beweislastverteilung nach BGB beibehalten.",
+        "tags": [
+          "bgb-309-nr-12",
+          "bgb-307",
+          "beweislast",
+          "fiktion"
+        ]
+      },
+      "paragraphText": "Die Lieferung erfolgt an die vom Kunden angegebene Lieferanschrift. Auch bei Verkäufen an Verbraucher geht die Gefahr des zufälligen Untergangs und der zufälligen Verschlechterung der bestellten Ware bereits mit der Übergabe des Pakets an das Transportunternehmen auf den Kunden über; für Transportschäden oder den Verlust der Sendung auf dem Postweg trägt ausschließlich der Kunde die Beweislast und das Verlustrisiko."
+    },
+    {
+      "slug": "agb-04-ecommerce-versandhandel",
+      "domain": "B2C Online-Shop & Versandhandel AGB",
+      "expectedType": "deemed_acceptance",
+      "statutoryBasisLabel": "§ 309 Nr. 8 lit. b ee BGB, § 476 BGB",
+      "labelNote": "Unzulässige Genehmigungsfiktion und Ausschlussfrist von 24 Stunden für Mängelrügen gegenüber Verbrauchern und Unternehmern.",
+      "finding": {
+        "id": "cl-deemed_acceptance-23-23",
+        "type": "deemed_acceptance",
+        "title": "Fingierte Abnahme, Mängelgenehmigung & Rügefrist",
+        "titlePlainGerman": "Fingierte Abnahme, Mängelgenehmigung & Rügefrist",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 308 Nr. 5 BGB, § 640 Abs. 2 BGB",
+        "excerpt": "Werden etwaige Sachmängel oder Falschlieferungen nicht spätestens innerhalb von 24 Stunden nach Ablieferung schriftlich unter Beifügung von Lichtbildern beim Verkäufer gerügt, gilt die Ware als vorbehaltlos genehmigt und sämtliche Gewährleistungsansprüche sind erloschen.",
+        "lineNumbers": [
+          23,
+          23
+        ],
+        "context": {
+          "regime": "b2c",
+          "agbStatus": "agb",
+          "contractType": "general",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Eine Frist von wenigen Tagen oder Stunden zur Mängelanzeige mit anschließender Genehmigungsfiktion auch für Folgemängel ist nach § 308 Nr. 5 BGB und § 307 BGB unzulässig. Sie entwertet das Gewährleistungsrecht und kehrt die Beweislast unfair um.",
+        "suggestion": "Verhandeln Sie eine praxisnahe Rügefrist von mindestens 14 Tagen ab Entdeckung und streichen Sie die Genehmigungsfiktion für Folgemängel ersatzlos.",
+        "tags": [
+          "bgb-640",
+          "bgb-308-nr-5",
+          "bgb-307",
+          "abnahmefiktion",
+          "ruegefrist",
+          "gewaehrleistung"
+        ]
+      },
+      "paragraphText": "Der Kunde – gleich ob Verbraucher oder Unternehmer – ist verpflichtet, die gelieferte Ware sofort bei Entgegennahme im Beisein des Zustellers auszupacken und auf äußere sowie innere Mängel zu überprüfen. Werden etwaige Sachmängel oder Falschlieferungen nicht spätestens innerhalb von 24 Stunden nach Ablieferung schriftlich unter Beifügung von Lichtbildern beim Verkäufer gerügt, gilt die Ware als vorbehaltlos genehmigt und sämtliche Gewährleistungsansprüche sind erloschen."
+    },
+    {
+      "slug": "agb-04-ecommerce-versandhandel",
+      "domain": "B2C Online-Shop & Versandhandel AGB",
+      "expectedType": "extended_retention_of_title",
+      "statutoryBasisLabel": "§ 307 Abs. 1 BGB, § 138 BGB",
+      "labelNote": "Unwirksamer Konzern- und Kontokorrenteigentumsvorbehalt mit ausdrücklichem Ausschluss des Freigabeanspruchs bei Übersicherung.",
+      "finding": {
+        "id": "cl-extended_retention_of_title-35-35",
+        "type": "extended_retention_of_title",
+        "title": "Übersichernder Kontokorrent-Eigentumsvorbehalt",
+        "titlePlainGerman": "Übersichernder Kontokorrent-Eigentumsvorbehalt",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 307 Abs. 1 BGB, § 138 Abs. 1 BGB (BGH GSZ 1/97)",
+        "excerpt": "Gegenüber gewerblichen Kunden behält sich der Verkäufer das Eigentum an sämtlichen gelieferten Waren vor, bis sämtliche gegenwärtigen und künftigen Forderungen aus der gesamten Geschäftsverbindung mit dem Verkäufer sowie sämtlichen mit dem Verkäufer verbundenen Konzernunternehmen vollständig beglichen sind;",
+        "lineNumbers": [
+          35,
+          35
+        ],
+        "context": {
+          "regime": "b2b",
+          "agbStatus": "agb",
+          "contractType": "general",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Übersichernder Kontokorrent-Eigentumsvorbehalt (§ 449, § 307 BGB): Waren oder Arbeitsergebnisse verbleiben im Eigentum des Anbieters, selbst wenn die konkrete Rechnung bezahlt wurde, solange noch andere Forderungen aus der Geschäftsbeziehung offen sind.",
+        "suggestion": "Eigentumsvorbehalt strikt auf den konkreten Einzelauftrag und dessen Bezahlung beschränken (einfacher Eigentumsvorbehalt).",
+        "tags": [
+          "bgb-449",
+          "bgb-307",
+          "eigentumsvorbehalt",
+          "kontokorrent"
+        ]
+      },
+      "paragraphText": "Gegenüber gewerblichen Kunden behält sich der Verkäufer das Eigentum an sämtlichen gelieferten Waren vor, bis sämtliche gegenwärtigen und künftigen Forderungen aus der gesamten Geschäftsverbindung mit dem Verkäufer sowie sämtlichen mit dem Verkäufer verbundenen Konzernunternehmen vollständig beglichen sind; ein Anspruch des Kunden auf Freigabe von Sicherheiten besteht auch dann nicht, wenn der realisierbare Wert der Sicherheiten die gesicherten Forderungen dauerhaft um mehr als 50 Prozent übersteigt."
+    },
+    {
+      "slug": "agb-04-ecommerce-versandhandel",
+      "domain": "B2C Online-Shop & Versandhandel AGB",
+      "expectedType": "statute_of_limitations",
+      "statutoryBasisLabel": "§ 476 Abs. 2 BGB, § 309 Nr. 8 lit. b ff BGB",
+      "labelNote": "Unzulässige Verkürzung der Verjährungsfrist für Mängelansprüche auf sechs Monate bei neuen und gebrauchten Waren.",
+      "finding": {
+        "id": "cl-statute_of_limitations-39-39",
+        "type": "statute_of_limitations",
+        "title": "Pauschale Verjährungsverkürzung oder Verfall",
+        "titlePlainGerman": "Pauschale Verjährungsverkürzung oder Verfall",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 309 Nr. 8 lit. b ff BGB, § 202 Abs. 1 BGB, § 307 Abs. 1 S. 1 BGB",
+        "excerpt": "Sämtliche Ansprüche des Kunden wegen Sach- und Rechtsmängeln an neu hergestellten wie auch an gebrauchten Waren – einschließlich etwaiger Schadensersatzansprüche wegen mangelhafter Lieferung – verjähren auch gegenüber Verbrauchern einheitlich in sechs Monaten ab Ablieferung der Ware.",
+        "lineNumbers": [
+          39,
+          39
+        ],
+        "context": {
+          "regime": "b2c",
+          "agbStatus": "agb",
+          "contractType": "general",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Eine pauschale Verkürzung der Verjährung oder Verfallsklausel für Ansprüche ohne ausdrückliche Ausnahme für Körperschäden, Vorsatz und grobe Fahrlässigkeit verstößt gegen § 309 Nr. 7 lit. a, b BGB sowie § 307 BGB; die Verjährung von Vorsatzansprüchen ist ohnehin nicht abdingbar (§ 202 Abs. 1 BGB).",
+        "suggestion": "Gesetzliche Verjährungsfristen erhalten: 3 Jahre für allgemeine Ansprüche (§ 195 BGB), 2 Jahre für Mängelansprüche aus Kauf- und Werkvertrag (§ 438 Abs. 1 Nr. 3, § 634a Abs. 1 Nr. 1 BGB). Im B2C-Verbrauchsgüterkauf darf die zweijährige Frist für Neuware nicht verkürzt werden (§ 476 Abs. 2 BGB). Zwingende Ausnahme für Körperschäden, Vorsatz und grobe Fahrlässigkeit.",
+        "tags": [
+          "bgb-309-nr-7",
+          "bgb-307",
+          "verjaehrung",
+          "haftung"
+        ]
+      },
+      "paragraphText": "Sämtliche Ansprüche des Kunden wegen Sach- und Rechtsmängeln an neu hergestellten wie auch an gebrauchten Waren – einschließlich etwaiger Schadensersatzansprüche wegen mangelhafter Lieferung – verjähren auch gegenüber Verbrauchern einheitlich in sechs Monaten ab Ablieferung der Ware."
+    },
+    {
+      "slug": "agb-04-ecommerce-versandhandel",
+      "domain": "B2C Online-Shop & Versandhandel AGB",
+      "expectedType": "jurisdiction",
+      "statutoryBasisLabel": "§ 38 ZPO, § 307 Abs. 1 BGB, Art. 18 EuGVVO/LugÜ",
+      "labelNote": "Unwirksame Vereinbarung eines ausschließlichen Auslandsgerichtsstands (Zürich) gegenüber Verbrauchern.",
+      "finding": {
+        "id": "cl-jurisdiction-51-51",
+        "type": "jurisdiction",
+        "title": "Gerichtsstand beim Anbieter oder im Ausland",
+        "titlePlainGerman": "Gerichtsstand beim Anbieter oder im Ausland",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 38 ZPO, § 307 Abs. 1 BGB",
+        "excerpt": "Für sämtliche Rechtsstreitigkeiten aus oder im Zusammenhang mit Bestellungen über unseren Online-Shop – ausdrücklich auch bei Klagen gegen Verbraucher mit Wohnsitz in Deutschland – wird als ausschließlicher Gerichtsstand das sachlich zuständige Gericht in Zürich (Schweiz) vereinbart.",
+        "lineNumbers": [
+          51,
+          51
+        ],
+        "context": {
+          "regime": "b2c",
+          "agbStatus": "agb",
+          "contractType": "general",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Streitigkeiten müssen vor Gericht am Sitz des Anbieters oder im Ausland geklärt werden. Für Sie bedeutet das: weite Wege, fremde Anwälte und deutlich höhere Kosten, falls Sie Ihre Rechte durchsetzen wollen.",
+        "suggestion": "Gerichtsstand an Ihrem Firmensitz oder einen neutralen Ort aushandeln; zusätzlich außergerichtliche Mediation vorsehen.",
+        "tags": [
+          "bgb-305c",
+          "zpo-38",
+          "gerichtsstand",
+          "kostenrisiko"
+        ]
+      },
+      "paragraphText": "Für sämtliche Rechtsstreitigkeiten aus oder im Zusammenhang mit Bestellungen über unseren Online-Shop – ausdrücklich auch bei Klagen gegen Verbraucher mit Wohnsitz in Deutschland – wird als ausschließlicher Gerichtsstand das sachlich zuständige Gericht in Zürich (Schweiz) vereinbart."
+    },
+    {
+      "slug": "agb-04-ecommerce-versandhandel",
+      "domain": "B2C Online-Shop & Versandhandel AGB",
+      "expectedType": "withdrawal_restriction",
+      "statutoryBasisLabel": "§§ 355, 357, 361 BGB",
+      "labelNote": "Rechtswidrige Einschränkung des gesetzlichen Verbraucherwiderrufsrechts durch pauschale Wiedereinlagerungsgebühr (Restocking Fee) und Originalverpackungszwang.",
+      "finding": {
+        "id": "cl-withdrawal_restriction-29-29",
+        "type": "withdrawal_restriction",
+        "title": "Widerrufsrecht durch Pauschalen oder Zusatzbedingungen entwertet",
+        "titlePlainGerman": "Widerrufsrecht durch Pauschalen oder Zusatzbedingungen entwertet",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§§ 355, 357, 361 BGB, § 307 Abs. 1 BGB",
+        "excerpt": "Übt ein Verbraucher sein gesetzliches Widerrufsrecht fristgerecht aus, zieht der Verkäufer vom zu erstattenden Kaufpreis unabhängig vom Zustand der zurückgesandten Ware stets eine pauschale Wiedereinlagerungs-, Prüf- und Bearbeitungsgebühr in Höhe von 20 Prozent des Warenwertes (mindestens jedoch 25,00 Euro) ab;",
+        "lineNumbers": [
+          29,
+          29
+        ],
+        "context": {
+          "regime": "b2c",
+          "agbStatus": "agb",
+          "contractType": "general",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Die Klausel verknüpft den gesetzlichen Verbraucherwiderruf mit einer Pauschale, einem Abzug oder einer zusätzlichen Rückgabebedingung. §§ 355, 357, 361 BGB lassen den Widerruf grundsätzlich ohne solche Hürden zu; eine formularmäßige Entwertung ist unwirksam.",
+        "suggestion": "Widerruf ohne Bearbeitungs-, Storno- oder Wiedereinlagerungspauschale ermöglichen und nur die gesetzlich zulässigen Rücksendekosten regeln.",
+        "tags": [
+          "bgb-355",
+          "bgb-357",
+          "bgb-361",
+          "widerruf",
+          "verbraucher"
+        ]
+      },
+      "paragraphText": "Übt ein Verbraucher sein gesetzliches Widerrufsrecht fristgerecht aus, zieht der Verkäufer vom zu erstattenden Kaufpreis unabhängig vom Zustand der zurückgesandten Ware stets eine pauschale Wiedereinlagerungs-, Prüf- und Bearbeitungsgebühr in Höhe von 20 Prozent des Warenwertes (mindestens jedoch 25,00 Euro) ab; zudem ist der Widerruf unwirksam, wenn die Ware nicht in der unbeschädigten Original-Herstellerfolie zurückgesandt wird."
+    },
+    {
+      "slug": "agb-05-fitnessstudio-mitgliedschaft",
+      "domain": "Fitnessstudio & Sportclub Mitgliedschaftsbedingungen",
+      "expectedType": "price_escalation",
+      "statutoryBasisLabel": "§ 307 Abs. 1 BGB",
+      "labelNote": "Unwirksame einseitige Beitragserhöhungsklausel durch bloßen Aushang ohne Weitergabe von Kostensenkungen und ohne Sonderkündigungsrecht.",
+      "finding": {
+        "id": "cl-price_escalation-13-13",
+        "type": "price_escalation",
+        "title": "Einseitige Preiserhöhungsautomatik & Indexfalle",
+        "titlePlainGerman": "Einseitige Preiserhöhungsautomatik & Indexfalle",
+        "severity": "mittel",
+        "confidence": 0.92,
+        "citation": "§ 309 Nr. 1 BGB, § 307 Abs. 1 S. 1 BGB, § 307 Abs. 1 S. 2 BGB",
+        "excerpt": "Das Studio ist berechtigt, den vereinbarten monatlichen Mitgliedsbeitrag sowie die halbjährliche Trainings- und Verwaltungspauschale jederzeit einseitig durch Aushang im Empfangsbereich zu erhöhen, um allgemeine Kostensteigerungen auszugleichen; eine Weitergabe von Kostensenkungen findet nicht statt und dem Mitglied steht im Falle einer Beitragserhöhung kein Sonderkündigungsrecht zu.",
+        "lineNumbers": [
+          13,
+          13
+        ],
+        "context": {
+          "regime": "b2b",
+          "agbStatus": "agb",
+          "contractType": "ma_spa",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Preiserhöhungsautomatik ohne Kündigungsrecht (§ 307 BGB, Preisklauselgesetz): Klauseln, die automatische Preiserhöhungen vorschreiben, ohne dass der Kunde Kostensenkungen einfordern oder den Vertrag sonderkündigen kann, sind unwirksam.",
+        "suggestion": "Preiserhöhungen an transparente Indizes (z. B. Verbraucherpreisindex Destatis) koppeln, Begrenzung auf max. 3-5 % p.a. und Sonderkündigungsrecht bei jeder Steigerung vereinbaren.",
+        "tags": [
+          "bgb-307",
+          "prkg",
+          "preiserhoehung",
+          "preisgleitklausel"
+        ]
+      },
+      "paragraphText": "Das Studio ist berechtigt, den vereinbarten monatlichen Mitgliedsbeitrag sowie die halbjährliche Trainings- und Verwaltungspauschale jederzeit einseitig durch Aushang im Empfangsbereich zu erhöhen, um allgemeine Kostensteigerungen auszugleichen; eine Weitergabe von Kostensenkungen findet nicht statt und dem Mitglied steht im Falle einer Beitragserhöhung kein Sonderkündigungsrecht zu."
+    },
+    {
+      "slug": "agb-05-fitnessstudio-mitgliedschaft",
+      "domain": "Fitnessstudio & Sportclub Mitgliedschaftsbedingungen",
+      "expectedType": "auto_renewal",
+      "statutoryBasisLabel": "§ 309 Nr. 9 lit. b BGB",
+      "labelNote": "Unzulässige automatische Vertragsverlängerung um 18 Monate bei einem Dauerschuldverhältnis gegenüber Verbrauchern.",
+      "finding": {
+        "id": "cl-auto_renewal-19-19",
+        "type": "auto_renewal",
+        "title": "Automatische Vertragsverlängerung",
+        "titlePlainGerman": "Automatische Vertragsverlängerung",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 309 Nr. 9 lit. b BGB, § 307 Abs. 1 BGB",
+        "excerpt": "Wird die Mitgliedschaft nicht fristgerecht vor Ablauf der Erstlaufzeit gekündigt, verlängert sich der Vertrag automatisch jeweils um weitere 18 Monate als feste Folgelaufzeit.",
+        "lineNumbers": [
+          19,
+          19
+        ],
+        "context": {
+          "regime": "b2b",
+          "agbStatus": "agb",
+          "contractType": "ma_spa",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Ihr Vertrag verlängert sich von selbst, wenn Sie nicht rechtzeitig kündigen. Wer die Frist verpasst, bleibt oft ein weiteres Jahr gebunden – auch ohne neues Interesse an der Leistung.",
+        "suggestion": "Fordern Sie: Verlängerung nur mit vorheriger schriftlicher Zustimmung oder Kündigung jederzeit zum Monatsende. Zusätzlich eine Erinnerungspflicht des Anbieters vor Ablauf vereinbaren.",
+        "tags": [
+          "bgb-307",
+          "laufzeit",
+          "kuendigung",
+          "abo-falle"
+        ]
+      },
+      "paragraphText": "Die Mitgliedschaft wird mit einer festen Erstlaufzeit von 24 Monaten abgeschlossen. Wird die Mitgliedschaft nicht fristgerecht vor Ablauf der Erstlaufzeit gekündigt, verlängert sich der Vertrag automatisch jeweils um weitere 18 Monate als feste Folgelaufzeit."
+    },
+    {
+      "slug": "agb-05-fitnessstudio-mitgliedschaft",
+      "domain": "Fitnessstudio & Sportclub Mitgliedschaftsbedingungen",
+      "expectedType": "notice_period",
+      "statutoryBasisLabel": "§ 309 Nr. 9 lit. c BGB, § 307 Abs. 1 BGB",
+      "labelNote": "Überlange sechsmonatige Kündigungsfrist für das Mitglied bei gleichzeitig extrem asymmetrischer 7-Tage-Frist für das Studio.",
+      "finding": {
+        "id": "cl-notice_period-21-21",
+        "type": "notice_period",
+        "title": "Lange oder ungleiche Kündigungsfristen",
+        "titlePlainGerman": "Lange oder ungleiche Kündigungsfristen",
+        "severity": "mittel",
+        "confidence": 0.92,
+        "citation": "§ 309 Nr. 9 lit. c BGB, § 307 Abs. 1 BGB",
+        "excerpt": "Für eine ordentliche Kündigung durch das Mitglied gilt eine Kündigungsfrist von sechs Monaten zum Ende der jeweiligen Vertragslaufzeit, während das Studio den Mitgliedschaftsvertrag jederzeit mit einer Frist von lediglich sieben Tagen zum Monatsende ordentlich kündigen kann.",
+        "lineNumbers": [
+          21,
+          21
+        ],
+        "context": {
+          "regime": "b2b",
+          "agbStatus": "agb",
+          "contractType": "ma_spa",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Hier gilt eine Kündigungsfrist von etwa 6 Monaten. So lange sind Sie gebunden, selbst wenn die Leistung nicht mehr passt. Zusätzlich sind die Fristen ungleich verteilt, eine Partei kann deutlich schneller raus als die andere.",
+        "suggestion": "Verhandeln Sie eine beidseitige Kündigungsfrist von höchstens vier Wochen bis drei Monaten.",
+        "tags": [
+          "bgb-307",
+          "kuendigungsfrist",
+          "bindung"
+        ]
+      },
+      "paragraphText": "Für eine ordentliche Kündigung durch das Mitglied gilt eine Kündigungsfrist von sechs Monaten zum Ende der jeweiligen Vertragslaufzeit, während das Studio den Mitgliedschaftsvertrag jederzeit mit einer Frist von lediglich sieben Tagen zum Monatsende ordentlich kündigen kann."
+    },
+    {
+      "slug": "agb-05-fitnessstudio-mitgliedschaft",
+      "domain": "Fitnessstudio & Sportclub Mitgliedschaftsbedingungen",
+      "expectedType": "written_form_trap",
+      "statutoryBasisLabel": "§ 309 Nr. 13 BGB, § 312k BGB",
+      "labelNote": "Unzulässiges Schriftform- und Einschreiben-Erfordernis unter Ausschluss der Textform und des gesetzlichen Kündigungsbuttons.",
+      "finding": {
+        "id": "cl-written_form_trap-23-23",
+        "type": "written_form_trap",
+        "title": "Unwirksame Formklausel & Kündigungserschwernis",
+        "titlePlainGerman": "Unwirksame Formklausel & Kündigungserschwernis",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 309 Nr. 13 lit. b BGB, § 309 Nr. 13 lit. c BGB, § 305b BGB",
+        "excerpt": "Jede Kündigungserklärung des Mitglieds bedarf zu ihrer Wirksamkeit zwingend der eigenhändigen Unterschrift im Original und muss dem Studio per Einschreiben auf dem Postweg zugehen;",
+        "lineNumbers": [
+          23,
+          23
+        ],
+        "context": {
+          "regime": "b2b",
+          "agbStatus": "agb",
+          "contractType": "ma_spa",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Erschwerte Kündigungsform (§ 309 Nr. 13 BGB): Für Kündigungen und Erklärungen darf formularmäßig keine strengere Form als die Textform (§ 126b BGB, z. B. E-Mail) verlangt werden. Die Pflicht zu eigenhändiger Unterschrift oder Einschreiben mit Rückschein ist unwirksam.",
+        "suggestion": "Auf Textform (z. B. E-Mail) umstellen: Kündigungen und Änderungen bedürfen der Textform (§ 126b BGB). Mündliche Individualabreden haben stets Vorrang.",
+        "tags": [
+          "bgb-309-nr-13",
+          "bgb-305b",
+          "schriftform",
+          "formfalle",
+          "kuendigung"
+        ]
+      },
+      "paragraphText": "Jede Kündigungserklärung des Mitglieds bedarf zu ihrer Wirksamkeit zwingend der eigenhändigen Unterschrift im Original und muss dem Studio per Einschreiben auf dem Postweg zugehen; Kündigungen per E-Mail, über den Kündigungsbutton auf der Webseite oder in einfacher Textform sind ausgeschlossen und unwirksam."
+    },
+    {
+      "slug": "agb-05-fitnessstudio-mitgliedschaft",
+      "domain": "Fitnessstudio & Sportclub Mitgliedschaftsbedingungen",
+      "expectedType": "asymmetric_termination",
+      "statutoryBasisLabel": "§ 314 BGB, § 307 Abs. 1, Abs. 2 Nr. 1 BGB",
+      "labelNote": "Zwingend unwirksamer Ausschluss des außerordentlichen Kündigungsrechts aus wichtigem Grund (insbesondere bei dauerhafter Krankheit).",
+      "finding": {
+        "id": "cl-asymmetric_termination-27-27",
+        "type": "asymmetric_termination",
+        "title": "Ausschluss des Rechts zur außerordentlichen Kündigung",
+        "titlePlainGerman": "Ausschluss des Rechts zur außerordentlichen Kündigung",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 314 Abs. 1 BGB, § 626 Abs. 1 BGB, § 307 Abs. 2 Nr. 1 BGB",
+        "excerpt": "Das Recht des Mitglieds zur außerordentlichen fristlosen Kündigung des Mitgliedschaftsvertrages aus wichtigem Grund (§ 314 BGB) wird vollständig ausgeschlossen;",
+        "lineNumbers": [
+          27,
+          27
+        ],
+        "context": {
+          "regime": "b2b",
+          "agbStatus": "agb",
+          "contractType": "ma_spa",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Unwirksamer Ausschluss der fristlosen Kündigung (§ 314 Abs. 1, 3 BGB, § 307 BGB): Das gesetzliche Recht zur außerordentlichen Kündigung aus wichtigem Grund ist zwingendes Recht und kann formularmäßig weder ausgeschlossen noch unverhältnismäßig erschwert werden.",
+        "suggestion": "Klausel streichen. Das Recht beider Vertragsparteien zur fristlosen Kündigung aus wichtigem Grund (§ 314 BGB) muss uneingeschränkt bestehen bleiben.",
+        "tags": [
+          "bgb-314",
+          "bgb-309-10",
+          "bgb-307",
+          "kuendigung",
+          "knebelung",
+          "vertragsuebernahme"
+        ]
+      },
+      "paragraphText": "Das Recht des Mitglieds zur außerordentlichen fristlosen Kündigung des Mitgliedschaftsvertrages aus wichtigem Grund (§ 314 BGB) wird vollständig ausgeschlossen; insbesondere berechtigen weder eine dauerhafte, ärztlich attestierte Sportunfähigkeit noch eine Schwangerschaft oder ein berufsbedingter Umzug in eine über 100 Kilometer entfernte Stadt zu einer vorzeitigen Vertragsbeendigung."
+    },
+    {
+      "slug": "agb-05-fitnessstudio-mitgliedschaft",
+      "domain": "Fitnessstudio & Sportclub Mitgliedschaftsbedingungen",
+      "expectedType": "force_majeure_asymmetry",
+      "statutoryBasisLabel": "§ 326 Abs. 1 BGB, § 307 Abs. 2 Nr. 1 BGB",
+      "labelNote": "Unwirksame Fortzahlungspflicht während behördlicher oder betriebsbedingter Studioschließungen entgegen der BGH-Rechtsprechung.",
+      "finding": {
+        "id": "cl-force_majeure_asymmetry-31-31",
+        "type": "force_majeure_asymmetry",
+        "title": "Einseitige Klausel über höhere Gewalt (Force Majeure)",
+        "titlePlainGerman": "Einseitige Klausel über höhere Gewalt (Force Majeure)",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 326 Abs. 1 S. 1 BGB, § 307 Abs. 2 Nr. 1 BGB",
+        "excerpt": "Muss das Studio aufgrund behördlicher Anordnungen, Seuchenschutzmaßnahmen, Umbauarbeiten, Wasserschäden oder höherer Gewalt vorübergehend für bis zu sechs Monate vollständig geschlossen werden, wird das Studio für diese Zeit von seiner Leistungspflicht frei, während das Mitglied weiterhin uneingeschränkt zur Zahlung der vollen monatlichen Mitgliedsbeiträge verpflichtet bleibt;",
+        "lineNumbers": [
+          31,
+          31
+        ],
+        "context": {
+          "regime": "b2b",
+          "agbStatus": "agb",
+          "contractType": "ma_spa",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Einseitige Force-Majeure-Klausel (§ 307 BGB): Der Anbieter entlastet sich bei Betriebsstörungen von seiner Leistungspflicht, verpflichtet den Kunden aber zur uneingeschränkten Fortzahlung der Vergütung oder schließt dessen Kündigungsrecht aus.",
+        "suggestion": "Beidseitige Suspendierung der Hauptleistungspflichten bei höherer Gewalt sowie Kündigungsrecht beider Parteien nach spätestens 30 bis 60 Tagen ununterbrochener Störung.",
+        "tags": [
+          "bgb-307",
+          "force-majeure",
+          "hoehere-gewalt",
+          "asymmetrie"
+        ]
+      },
+      "paragraphText": "Muss das Studio aufgrund behördlicher Anordnungen, Seuchenschutzmaßnahmen, Umbauarbeiten, Wasserschäden oder höherer Gewalt vorübergehend für bis zu sechs Monate vollständig geschlossen werden, wird das Studio für diese Zeit von seiner Leistungspflicht frei, während das Mitglied weiterhin uneingeschränkt zur Zahlung der vollen monatlichen Mitgliedsbeiträge verpflichtet bleibt; Ansprüche auf Beitragsrückerstattung oder kostenfreie Ruhezeiten sind ausgeschlossen."
+    },
+    {
+      "slug": "agb-05-fitnessstudio-mitgliedschaft",
+      "domain": "Fitnessstudio & Sportclub Mitgliedschaftsbedingungen",
+      "expectedType": "liability",
+      "statutoryBasisLabel": "§ 309 Nr. 7 lit. a und b BGB, § 307 Abs. 2 Nr. 2 BGB",
+      "labelNote": "Totaler Haftungsausschluss auch für Körperschäden, grobe Fahrlässigkeit und Kardinalpflichtverletzungen.",
+      "finding": {
+        "id": "cl-liability-39-39",
+        "type": "liability",
+        "title": "Weitgehender Haftungsausschluss oder Freistellung",
+        "titlePlainGerman": "Weitgehender Haftungsausschluss oder Freistellung",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 309 Nr. 7 lit. a BGB, § 309 Nr. 7 lit. b BGB, § 307 Abs. 2 Nr. 2 BGB",
+        "excerpt": "Das Studio schließt jegliche Haftung für Sach-, Vermögens- und Körperschäden des Mitglieds aus, die bei der Benutzung der Trainingsgeräte, im Saunabereich oder durch herabfallende Hanteln entstehen, unabhängig davon, ob der Schaden auf einfacher oder grober Fahrlässigkeit des Studios oder einer Verletzung wesentlicher Vertragspflichten beruht.",
+        "lineNumbers": [
+          39,
+          39
+        ],
+        "context": {
+          "regime": "b2b",
+          "agbStatus": "agb",
+          "contractType": "ma_spa",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Der Anbieter will Verantwortung für Fehler fast vollständig abgeben bzw. Sie umgekehrt für fast alles haftbar machen. Im Schadensfall stehen Sie dann allein da – auch bei groben Fehlern des Anbieters.",
+        "suggestion": "Haftung mindestens für Vorsatz, grobe Fahrlässigkeit und Verletzung wesentlicher Vertragspflichten erhalten. Freistellungen auf eigenes grobes Verschulden begrenzen und gesetzliche Minderungs-/Kündigungsrechte unberührt lassen.",
+        "tags": [
+          "bgb-309-nr-7",
+          "bgb-307",
+          "haftungsausschluss",
+          "freistellung",
+          "sole-remedy"
+        ]
+      },
+      "paragraphText": "Das Studio schließt jegliche Haftung für Sach-, Vermögens- und Körperschäden des Mitglieds aus, die bei der Benutzung der Trainingsgeräte, im Saunabereich oder durch herabfallende Hanteln entstehen, unabhängig davon, ob der Schaden auf einfacher oder grober Fahrlässigkeit des Studios oder einer Verletzung wesentlicher Vertragspflichten beruht."
+    },
+    {
+      "slug": "agb-05-fitnessstudio-mitgliedschaft",
+      "domain": "Fitnessstudio & Sportclub Mitgliedschaftsbedingungen",
+      "expectedType": "unreasonable_audit",
+      "statutoryBasisLabel": "§ 307 Abs. 1 BGB",
+      "labelNote": "Nach ständiger Rechtsprechung unangemessenes Mitnahmeverbot für eigene Getränke beim Sport sowie rechtswidriges verdachtsloses Taschendurchsuchungsrecht.",
+      "finding": {
+        "id": "cl-unreasonable_audit-35-35",
+        "type": "unreasonable_audit",
+        "title": "Übergriffiges Audit- und Kontrollrecht",
+        "titlePlainGerman": "Übergriffiges Audit- und Kontrollrecht",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 307 Abs. 1 S. 1, S. 2 BGB",
+        "excerpt": "Dem Mitglied ist es im gesamten Studiobereich – einschließlich der Umkleidekabinen und Trainingsflächen – strikt untersagt, selbst mitgebrachte Getränke wie Wasserflaschen zu konsumieren; der Flüssigkeitsbedarf während des Trainings darf ausschließlich durch den kostenpflichtigen Erwerb von Getränken an der Studiobar gedeckt werden, und das Personal ist berechtigt, die Sporttaschen der Mitglieder jederzeit ohne ko…",
+        "lineNumbers": [
+          35,
+          35
+        ],
+        "context": {
+          "regime": "b2b",
+          "agbStatus": "agb",
+          "contractType": "ma_spa",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Unangemessenes Audit- und Kontrollrecht (§ 307 BGB): Unangekündigte Vor-Ort-Audits oder pauschale Kostenabwälzungen auf den Kunden verletzen das Hausrecht und Geschäftsgeheimnisse. Audits müssen zwingend mit Vorankündigungsfrist (mind. 14 Tage) und zu üblichen Geschäftszeiten erfolgen.",
+        "suggestion": "Auditrecht einschränken: Mindestens 14 Tage schriftliche Vorankündigung, nur zu regulären Geschäftszeiten, Schutz von Betriebsgeheimnissen und Kostenübernahme durch den Anbieter, sofern kein gravierender Verstoß vorliegt.",
+        "tags": [
+          "bgb-307",
+          "audit",
+          "kontrollrecht",
+          "datenschutz",
+          "hausrecht"
+        ]
+      },
+      "paragraphText": "Dem Mitglied ist es im gesamten Studiobereich – einschließlich der Umkleidekabinen und Trainingsflächen – strikt untersagt, selbst mitgebrachte Getränke wie Wasserflaschen zu konsumieren; der Flüssigkeitsbedarf während des Trainings darf ausschließlich durch den kostenpflichtigen Erwerb von Getränken an der Studiobar gedeckt werden, und das Personal ist berechtigt, die Sporttaschen der Mitglieder jederzeit ohne konkreten Verdacht zu durchsuchen."
+    },
+    {
+      "slug": "agb-06-stadtwerke-sondervertrag",
+      "domain": "Strom- & Gas-Sondervertrag Energieversorgung",
+      "expectedType": "price_escalation",
+      "statutoryBasisLabel": "§ 41 Abs. 5 EnWG, § 307 Abs. 1 BGB",
+      "labelNote": "Rechtswidrige Preisanpassungsklausel im Energiesondervertrag ohne Unterrichtung in Textform, ohne Weitergabe von Kostensenkungen und unter Ausschluss des Sonderkündigungsrechts.",
+      "finding": {
+        "id": "cl-price_escalation-15-15",
+        "type": "price_escalation",
+        "title": "Einseitige Preiserhöhungsautomatik & Indexfalle",
+        "titlePlainGerman": "Einseitige Preiserhöhungsautomatik & Indexfalle",
+        "severity": "hoch",
+        "confidence": 0.98,
+        "citation": "§ 309 Nr. 1 BGB, § 307 Abs. 1 S. 1 BGB, § 307 Abs. 1 S. 2 BGB",
+        "excerpt": "Der Lieferant ist berechtigt, den Grund- und Arbeitspreis jederzeit nach billigem Ermessen durch Veröffentlichung auf seiner Internetseite zu erhöhen, ohne den Kunden hierüber gesondert in Textform zu unterrichten;",
+        "lineNumbers": [
+          15,
+          15
+        ],
+        "context": {
+          "regime": "b2b",
+          "agbStatus": "agb",
+          "contractType": "it_project_werk",
+          "partyRole": "customer",
+          "jurisdiction": "DE"
+        },
+        "why": "Preiserhöhungsautomatik ohne Kündigungsrecht (§ 307 BGB, Preisklauselgesetz): Klauseln, die automatische Preiserhöhungen vorschreiben, ohne dass der Kunde Kostensenkungen einfordern oder den Vertrag sonderkündigen kann, sind unwirksam.",
+        "suggestion": "Preiserhöhungen an transparente Indizes (z. B. Verbraucherpreisindex Destatis) koppeln, Begrenzung auf max. 3-5 % p.a. und Sonderkündigungsrecht bei jeder Steigerung vereinbaren.",
+        "tags": [
+          "bgb-307",
+          "prkg",
+          "preiserhoehung",
+          "preisgleitklausel"
+        ]
+      },
+      "paragraphText": "Der Lieferant ist berechtigt, den Grund- und Arbeitspreis jederzeit nach billigem Ermessen durch Veröffentlichung auf seiner Internetseite zu erhöhen, ohne den Kunden hierüber gesondert in Textform zu unterrichten; sinkende Beschaffungs- oder Netzkosten führen zu keiner Preissenkung und ein Sonderkündigungsrecht des Kunden bei Preiserhöhungen ist ausgeschlossen."
+    }
+  ]
+}

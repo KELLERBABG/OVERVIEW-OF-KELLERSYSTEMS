@@ -11,6 +11,7 @@ from .noise import (
     depolarizing_channel_2,
 )
 from .stabilizer import StabilizerState
+from .xstate import XState
 from .latency import (
     DEFAULT_C_FIBER_KM_PER_S,
     ZERO_LATENCY,
@@ -62,6 +63,7 @@ from .physical import (
     t2_dephase_probability,
     memory_fidelity_after_dt,
     bell_pair_fidelity_after_dt,
+    bell_pair_fidelity_non_markovian,
     depolarizing_from_distance,
 )
 from .ipc_node import (
@@ -70,6 +72,7 @@ from .ipc_node import (
     MessageType,
     IPCMessage,
 )
+from . import logical_entanglement, readout_chain
 
 __all__ = [
     "QubitState",
@@ -80,6 +83,7 @@ __all__ = [
     "dephasing_channel", "depolarizing_channel_2",
     # Phase 3
     "StabilizerState",
+    "XState",
     "DEFAULT_C_FIBER_KM_PER_S", "ZERO_LATENCY", "ClassicalLink",
     "swap_coordination_delay_s", "total_coordination_delay_s",
     "Check", "DecodeResult", "MWPMDecoder", "RotatedSurfaceCode",
@@ -96,6 +100,8 @@ __all__ = [
     "dark_count_probability",
     "t1_decay_probability", "t2_dephase_probability",
     "memory_fidelity_after_dt", "bell_pair_fidelity_after_dt",
+    "bell_pair_fidelity_non_markovian",
     "depolarizing_from_distance",
     "IPCNode", "TopologyRunner", "MessageType", "IPCMessage",
+    "logical_entanglement", "readout_chain",
 ]

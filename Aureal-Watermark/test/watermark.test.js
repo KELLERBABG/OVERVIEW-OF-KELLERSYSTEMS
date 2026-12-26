@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { embedWatermark, detectWatermark, packCodeword } from "../src/index.js";
 import { validateFmt } from "../src/embed.js";
 import { resamplePcm } from "../src/resample.js";
+import { writeWav, parseWav } from "../src/wav.js";
 import { tone, noise } from "./helpers.js";
 
 const SR = 44100;
@@ -32,6 +33,58 @@ test("embed is deterministic for the same input and options", () => {
   const a = embedWatermark(pcm, FMT, { payloadId: ID, key: KEY });
   const b = embedWatermark(pcm, FMT, { payloadId: ID, key: KEY });
   assert.deepEqual(Array.from(a), Array.from(b));
+});
+
+test("embedding never rescales the master (no global limiter)", () => {
+  const pcm = tone(SECS, SR, 2, "level");
+  // Normalise to exactly full scale, as a commercial master often is.
+  let peak = 0;
+  for (let i = 0; i < pcm.length; i++) peak = Math.max(peak, Math.abs(pcm[i]));
+  for (let i = 0; i < pcm.length; i++) pcm[i] *= 1 / peak;
+
+  const marked = embedWatermark(pcm, FMT, { payloadId: ID, key: KEY, strength: 1 });
+  let after = 0;
+  for (let i = 0; i < marked.length; i++) after = Math.max(after, Math.abs(marked[i]));
+
+  // Full-scale programme material must survive at full scale. A global limiter used to
+  // scale the whole file to 0.995, which breaks every null test against the master and
+  // moves the level of an approved deliverable.
+  assert.ok(after >= 1, `master was attenuated: peak ${after}`);
+  assert.ok(marked.watermarkMeta.peakOut >= 1, "peakOut must report the delivered peak");
+
+  // No global limiter means the float buffer may overshoot; the integer encoder clamps it.
+  // On a master already at 0 dBFS the delivered file's peak is therefore bit-exact, which
+  // is the M0 exit criterion: 0.000 dB, not "close enough".
+  const peakOf = (wav) => wav.samples.reduce((m, s) => Math.max(m, Math.abs(s)), 0);
+  // Both integer depths must deliver the same peak, bit for bit: the encoder clamps the
+  // watermark's overshoot, it never rescales the master.
+  for (const bitDepth of [16, 24]) {
+    const deliveredBefore = peakOf(parseWav(writeWav(pcm, { sampleRate: SR, channels: 2, bitDepth })));
+    const deliveredAfter = peakOf(parseWav(writeWav(marked, { sampleRate: SR, channels: 2, bitDepth })));
+    const peakDeltaDb = 20 * Math.log10(deliveredAfter / deliveredBefore);
+    assert.equal(peakDeltaDb, 0, `${bitDepth}-bit delivered peak delta must be exactly 0.000 dB, got ${peakDeltaDb}`);
+  }
+  // 32-bit float keeps the overshoot the float buffer has. That is the documented trade:
+  // the product reports it (`peakOut`, `overCeilingSamples`) instead of limiting it, and a
+  // float deliverable is the one depth where the peak does move. Asserted so the claim is a
+  // measurement, not a promise.
+  const floatPeak = marked.reduce((m, s) => Math.max(m, Math.abs(s)), 0);
+  const delivered32 = peakOf(parseWav(writeWav(marked, { sampleRate: SR, channels: 2, bitDepth: 32 })));
+  assert.ok(Math.abs(delivered32 - floatPeak) < 1e-6, `32-bit float must keep the buffer peak: ${delivered32} vs ${floatPeak}`);
+  assert.ok(delivered32 > 1, `expected the watermark to overshoot a full-scale master, got ${delivered32}`);
+  assert.equal(marked.watermarkMeta.peakOut, floatPeak);
+  assert.equal(detectWatermark(marked, FMT, { payloadId: ID, key: KEY }).detected, true);
+
+  // A master with headroom must not be pushed into clipping by the watermark.
+  const quiet = tone(SECS, SR, 2, "level-quiet");
+  let qp = 0;
+  for (let i = 0; i < quiet.length; i++) qp = Math.max(qp, Math.abs(quiet[i]));
+  for (let i = 0; i < quiet.length; i++) quiet[i] *= 0.9 / qp;
+  const qMarked = embedWatermark(quiet, FMT, { payloadId: ID, key: KEY, strength: 1 });
+  let qAfter = 0;
+  for (let i = 0; i < qMarked.length; i++) qAfter = Math.max(qAfter, Math.abs(qMarked[i]));
+  assert.ok(qAfter <= 1, `watermark pushed the master into clipping: ${qAfter}`);
+  assert.equal(qMarked.watermarkMeta.overCeilingSamples, 0, "no sample may exceed 0 dBFS on a master with headroom");
 });
 
 test("unmarked audio is not detected (negative control)", () => {
@@ -152,17 +205,19 @@ test("audio shorter than one frame is rejected", () => {
   assert.throws(() => embedWatermark(new Float32Array(4410 * 2), FMT, { payloadId: ID }), RangeError);
 });
 
-test("verify mode reports a real BER; blind mode reports the documented 0", () => {
+test("verify mode reports a real BER; blind mode reports none (no expected codeword)", () => {
   const marked = embedWatermark(fixture("ber"), FMT, { payloadId: ID, key: KEY });
   const verify = detectWatermark(marked, FMT, { payloadId: ID, key: KEY });
   const blind = detectWatermark(marked, FMT, { key: KEY });
   assert.equal(verify.ber, 0);
-  assert.equal(blind.ber, 0);
+  assert.equal(blind.ber, null);
+  assert.equal(blind.details.berBasis, "verify-only");
 });
 
 test("the payload codeword is not visible in the metadata as plaintext", () => {
   const marked = embedWatermark(fixture("meta"), FMT, { payloadId: ID, key: KEY });
   assert.equal(marked.watermarkMeta.payloadId, ID);
-  assert.equal(marked.watermarkMeta.geometry.bits, 48);
+  assert.equal(marked.watermarkMeta.geometry.bits, 80);
+  // The v1 codec is still available for decoding legacy frames, never for emission.
   assert.equal(packCodeword(ID).length, 48);
 });

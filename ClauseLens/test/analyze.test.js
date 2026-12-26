@@ -65,20 +65,33 @@ test("findings have complete shape and valid severity", () => {
 });
 
 test("severity mapping: key traps are rated 'hoch'", () => {
-  assert.equal(byType(dirty, "auto_renewal")[0].severity, "hoch");
+  // The fixture names a GmbH, so the inferred B2B context correctly makes the
+  // 12-month/3-month renewal and the provider venue informational. The high
+  // severity controls remain the consumer AGB case (§ 309 Nr. 9 lit. b BGB,
+  // § 38 ZPO).
+  const dirtyConsumer = analyzeContract(dirtyText, { context: { regime: "b2c" } });
+  assert.equal(byType(dirtyConsumer, "auto_renewal")[0].severity, "hoch");
   assert.equal(byType(dirty, "default_interest")[0].severity, "hoch"); // 12 Prozentpunkte > 9
-  assert.equal(byType(dirty, "jurisdiction")[0].severity, "hoch"); // ausschliesslich + Anbieter-Sitz
+  assert.equal(byType(dirtyConsumer, "jurisdiction")[0].severity, "hoch"); // ausschliesslich + Anbieter-Sitz
   assert.equal(byType(dirty, "penalty")[0].severity, "hoch");
   assert.equal(byType(dirty, "data_grant")[0].severity, "hoch");
   // gesetzliche Verzugszinsen ohne Prozentsatz sind unkritisch -> kein Befund im clean fixture
   assert.equal(byType(clean, "default_interest").length, 0);
 });
 
-test("clean fixture produces no 'hoch' findings", () => {
+test("clean fixture produces no findings at all (M2 exit gate)", () => {
+  // MASTER_PLAN § 6 / M2 exit gate: clean_contract.txt must yield 0 findings and
+  // risk score 0. The only former hit was a statutory reference —
+  // "Wettbewerbsverbote unterliegen den gesetzlichen Grenzen der §§ 74 ff. HGB"
+  // — which restates the law instead of imposing an obligation.
+  assert.deepEqual(
+    clean.findings.map((f) => f.type),
+    [],
+    `clean fixture must stay silent, got: ${clean.findings.map((f) => f.type).join(", ")}`
+  );
+  assert.equal(clean.riskScore, 0);
   assert.equal(clean.counts.hoch, 0);
-  const nc = byType(clean, "non_compete");
-  assert.equal(nc.length, 1);
-  assert.equal(nc[0].severity, "mittel"); // reine Erwaehnung ohne nachvertragliche Wirkung
+  assert.equal(byType(clean, "non_compete").length, 0);
 });
 
 test("line numbers are sane and point at the right clauses", () => {

@@ -1,5 +1,5 @@
 name: "ClauseLens Legal CI/CD Gate"
-description: "Audit contracts, terms, and agreements for German BGB §§ 305–310 risks with zero external network egress."
+description: "Audit contracts, terms, and agreements for German BGB §§ 305–310 risks. The audit runs fully offline; only the optional licence activation (email + license-key inputs) makes a network call."
 author: "Keller Systems"
 
 branding:
@@ -8,7 +8,7 @@ branding:
 
 inputs:
   path:
-    description: "Path to contract file or directory to audit"
+    description: "Path to a contract file or a directory of contracts to audit"
     required: true
     default: "contracts"
   fail-on:
@@ -45,29 +45,99 @@ runs:
       env:
         CLAUSELENS_EMAIL: ${{ inputs.email }}
         CLAUSELENS_KEY: ${{ inputs.license-key }}
+        ACTION_PATH: ${{ github.action_path }}
       run: |
-        node ${{ github.action_path }}/bin/clauselens.js login --email "$CLAUSELENS_EMAIL" --key "$CLAUSELENS_KEY"
+        set -euo pipefail
+        node "$ACTION_PATH/bin/clauselens.js" login --email "$CLAUSELENS_EMAIL" --key "$CLAUSELENS_KEY"
 
+    # All inputs reach the shell through env: and are quoted. Interpolating
+    # ${{ inputs.* }} straight into `run:` lets a quote in an input break out of
+    # the command; env: values are passed as data.
     - name: Run ClauseLens Audit
       shell: bash
+      env:
+        CL_PATH: ${{ inputs.path }}
+        CL_PROFILE: ${{ inputs.profile }}
+        CL_FAIL_ON: ${{ inputs.fail-on }}
+        ACTION_PATH: ${{ github.action_path }}
       run: |
-        node ${{ github.action_path }}/bin/clauselens.js analyze "${{ inputs.path }}" --json /tmp/clauselens-result.json --report /tmp/clauselens-report.md --profile "${{ inputs.profile }}"
-        
-        SCORE=$(node -e "const r = require('/tmp/clauselens-result.json'); console.log(r.riskScore);")
-        LEVEL=$(node -e "const r = require('/tmp/clauselens-result.json'); console.log(r.riskLevel);")
-        COUNT=$(node -e "const r = require('/tmp/clauselens-result.json'); console.log(r.findings.length);")
-        
-        echo "risk-score=$SCORE" >> $GITHUB_OUTPUT
-        echo "risk-level=$LEVEL" >> $GITHUB_OUTPUT
-        echo "findings-count=$COUNT" >> $GITHUB_OUTPUT
-        
-        cat /tmp/clauselens-report.md >> $GITHUB_STEP_SUMMARY
-        
-        if [ "${{ inputs.fail-on }}" = "high" ] && [ "$LEVEL" = "hoch" ]; then
-          echo "::error::ClauseLens audit failed: Contract contains critical high-risk clauses (Score: $SCORE/100)."
+        set -euo pipefail
+
+        # RUNNER_TEMP is per-job; a hardcoded /tmp path collides when two jobs
+        # share a self-hosted runner.
+        WORKDIR="${RUNNER_TEMP:-/tmp}"
+        RESULT="$WORKDIR/clauselens-result.json"
+        REPORT="$WORKDIR/clauselens-report.md"
+        rm -f "$RESULT" "$REPORT"
+
+        # `analyze` reads one file; a directory needs the batch command.
+        if [ -d "$CL_PATH" ]; then
+          MODE="batch"
+          STATUS=0
+          node "$ACTION_PATH/bin/clauselens.js" batch "$CL_PATH" \
+            --json "$RESULT" --report "$REPORT" --profile "$CL_PROFILE" || STATUS=$?
+        elif [ -f "$CL_PATH" ]; then
+          MODE="analyze"
+          STATUS=0
+          node "$ACTION_PATH/bin/clauselens.js" analyze "$CL_PATH" \
+            --json "$RESULT" --report "$REPORT" --profile "$CL_PROFILE" || STATUS=$?
+        else
+          echo "::error::ClauseLens: Pfad nicht gefunden: $CL_PATH"
           exit 1
         fi
-        if [ "${{ inputs.fail-on }}" = "medium" ] && [ "$LEVEL" != "niedrig" ]; then
-          echo "::error::ClauseLens audit failed: Contract exceeds medium risk threshold (Score: $SCORE/100)."
+
+        if [ "$STATUS" -ne 0 ]; then
+          echo "::error::ClauseLens $MODE ist mit Exit-Code $STATUS fehlgeschlagen."
+          exit "$STATUS"
+        fi
+        if [ ! -s "$RESULT" ]; then
+          echo "::error::ClauseLens: $MODE hat kein Ergebnis erzeugt."
           exit 1
         fi
+
+        read -r SCORE LEVEL COUNT <<<"$(node -e '
+          const fs = require("fs");
+          const r = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+          const docs = Array.isArray(r.documents) ? r.documents : null;
+          if (docs) {
+            const counts = docs.map((d) => (d.counts ? (d.counts.hoch || 0) + (d.counts.mittel || 0) + (d.counts.niedrig || 0) : (d.findings || []).length));
+            const total = counts.reduce((a, b) => a + b, 0);
+            const level = docs.some((d) => d.riskLevel === "hoch") ? "hoch"
+              : docs.some((d) => d.riskLevel === "mittel") ? "mittel" : "niedrig";
+            const score = docs.length ? Math.max(...docs.map((d) => Number(d.riskScore) || 0)) : 0;
+            console.log(score, level, total);
+          } else {
+            console.log(Number(r.riskScore) || 0, r.riskLevel || "niedrig", (r.findings || []).length);
+          }
+        ' "$RESULT")"
+
+        {
+          echo "risk-score=$SCORE"
+          echo "risk-level=$LEVEL"
+          echo "findings-count=$COUNT"
+        } >> "$GITHUB_OUTPUT"
+
+        if [ -f "$REPORT" ]; then
+          cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+        fi
+
+        case "$CL_FAIL_ON" in
+          high)
+            if [ "$LEVEL" = "hoch" ]; then
+              echo "::error::ClauseLens audit failed: high-risk clauses found (score $SCORE/100)."
+              exit 1
+            fi
+            ;;
+          medium)
+            if [ "$LEVEL" != "niedrig" ]; then
+              echo "::error::ClauseLens audit failed: risk level $LEVEL (score $SCORE/100)."
+              exit 1
+            fi
+            ;;
+          none)
+            ;;
+          *)
+            echo "::error::Unbekannter fail-on Wert \"$CL_FAIL_ON\" (erwartet: high, medium, none)."
+            exit 1
+            ;;
+        esac

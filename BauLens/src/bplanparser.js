@@ -1,5 +1,5 @@
 /**
- * BauLens - Bebauungsplan (B-Plan) & Festsetzungs-Parser
+ * BauVisier - Bebauungsplan (B-Plan) & Festsetzungs-Parser
  * Parses XPlanung GML (IT-Planungsrat XML standard), B-Plan GeoJSON, and
  * unstructured B-Plan text provisions to extract zoning rules (BauGB / BauNVO).
  * Also performs 2D geometric checks (building footprint vs. Baugrenze/Baulinie).

@@ -104,29 +104,51 @@
     const totalFrames = Math.round(seconds * sampleRate);
     const pcm = new Float32Array(totalFrames * 2); // stereo
     const notes = [220, 261.63, 329.63, 392.00, 440, 523.25]; // Am chord arpeggio
-    const noteDur = sampleRate * 0.65;
+    const noteDur = Math.round(sampleRate * 0.65);
+    const hatDur = Math.round(sampleRate * 0.325);
+
+    // Deterministic PRNG + 1-pole high-pass state for crisp, musical hi-hat/air
+    let rngState = 0x12345678;
+    const nextRand = () => {
+      rngState = (Math.imul(rngState, 1664525) + 1013904223) >>> 0;
+      return (rngState / 4294967296) * 2 - 1;
+    };
+    let lpL = 0;
+    let lpR = 0;
+    const hpAlpha = Math.exp((-2 * Math.PI * 5500) / sampleRate);
 
     for (let i = 0; i < totalFrames; i++) {
       const t = i / sampleRate;
       const noteIdx = Math.floor(i / noteDur) % notes.length;
       const f0 = notes[noteIdx];
       const noteT = (i % noteDur) / sampleRate;
-      const env = Math.exp(-noteT * 2.8) * (1 - Math.exp(-noteT * 60));
+      const env = Math.exp(-noteT * 2.6) * (1 - Math.exp(-noteT * 60));
 
-      // Rich harmonic acoustic overtones (warm fundamental + natural air)
+      // Rich harmonic pluck + warm octave pad
       const h1 = Math.sin(2 * Math.PI * f0 * t);
       const h2 = Math.sin(2 * Math.PI * f0 * 2 * t);
       const h3 = Math.sin(2 * Math.PI * f0 * 3 * t);
       const h4 = Math.sin(2 * Math.PI * f0 * 4 * t);
       const h5 = Math.sin(2 * Math.PI * f0 * 5 * t);
       const h6 = Math.sin(2 * Math.PI * f0 * 6 * t);
+      const sub = Math.sin(2 * Math.PI * 110 * t) * 0.16;
 
-      // Symmetrically balanced stereo spread (centered phantom image, 0.0 dB ILD)
-      const sL = (0.52 * h1 + 0.26 * h2 + 0.15 * h3 + 0.07 * h4 + 0.04 * h5 + 0.02 * h6) * env * 0.72;
-      const sR = (0.52 * h1 + 0.25 * h2 + 0.16 * h3 + 0.07 * h4 + 0.04 * h5 + 0.02 * h6) * env * 0.72;
+      // Subtle rhythmic hi-hat + studio air (>5.5 kHz) so the reference track has
+      // realistic upper-spectrum energy like a real master, masking the watermark.
+      const hatT = (i % hatDur) / sampleRate;
+      const hatEnv = 0.012 + 0.075 * Math.exp(-hatT * 42);
+      const nL = nextRand();
+      const nR = nextRand();
+      lpL = hpAlpha * lpL + (1 - hpAlpha) * nL;
+      lpR = hpAlpha * lpR + (1 - hpAlpha) * nR;
+      const airL = (nL - lpL) * hatEnv;
+      const airR = (nR - lpR) * hatEnv;
 
-      pcm[i * 2] = sL;     // Left
-      pcm[i * 2 + 1] = sR; // Right
+      const toneL = (0.50 * h1 + 0.25 * h2 + 0.15 * h3 + 0.07 * h4 + 0.04 * h5 + 0.02 * h6) * env * 0.68 + sub;
+      const toneR = (0.50 * h1 + 0.24 * h2 + 0.16 * h3 + 0.07 * h4 + 0.04 * h5 + 0.02 * h6) * env * 0.68 + sub;
+
+      pcm[i * 2] = Math.max(-0.95, Math.min(0.95, toneL + airL));
+      pcm[i * 2 + 1] = Math.max(-0.95, Math.min(0.95, toneR + airR));
     }
     return { pcm, sampleRate, channels: 2 };
   }

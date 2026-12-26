@@ -66,6 +66,12 @@ export function runCli(args, { cwd, env, timeout = 120000 } = {}) {
   });
 }
 
+/** M6: the daemon refuses to start without a tenant directory and gates every route. */
+export const TEST_TOKEN = "rest-test-token-0123456789";
+export const TEST_TENANTS = JSON.stringify([
+  { id: "test", token: TEST_TOKEN, routes: ["embed", "detect", "batch", "metrics"] },
+]);
+
 /** Start the REST microservice on an ephemeral port and wait for health. */
 /**
  * Start the REST microservice on an ephemeral port and wait for health.
@@ -82,7 +88,13 @@ export async function startServer(env = {}, attempts = 3) {
       s.listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => resolve(p)); });
     });
     const child = spawn(process.execPath, [join(process.cwd(), "docker", "server.js")], {
-      env: { ...process.env, PORT: String(port), HOST: "127.0.0.1", ...env },
+      env: {
+        ...process.env,
+        AUREAL_TENANTS: TEST_TENANTS,
+        PORT: String(port),
+        HOST: "127.0.0.1",
+        ...env,
+      },
       stdio: ["ignore", "pipe", "pipe"],
     });
     let log = "";

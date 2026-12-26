@@ -4,6 +4,13 @@ from typing import Optional, Dict, Any
 from ..core.config import settings
 from ..core.logger import logger
 
+
+def _mask_chat(value: str | int) -> str:
+    text = str(value)
+    if len(text) <= 6:
+        return '***'
+    return f"{text[:3]}***{text[-2:]}"
+
 class TelegramBotClient:
     """Production Telegram Bot API client with simulated sandbox fallback."""
 
@@ -22,7 +29,7 @@ class TelegramBotClient:
         str_chat_id = str(chat_id)
 
         if not self.token:
-            logger.info(f"[SIMULATED TELEGRAM] ChatID: {str_chat_id} | Text: {text[:60]}...")
+            logger.info(f"[SIMULATED TELEGRAM] ChatID: {_mask_chat(str_chat_id)} | Text: {text[:60]}...")
             return {
                 "status": "simulated",
                 "chat_id": str_chat_id,
@@ -46,7 +53,9 @@ class TelegramBotClient:
                 if resp.status_code == 200:
                     data = resp.json()
                     msg_id = data.get("result", {}).get("message_id")
-                    logger.info(f"[TELEGRAM DISPATCH SUCCESS] Msg ID: {msg_id} -> Chat: {str_chat_id}")
+                    logger.info(
+                        f"[TELEGRAM DISPATCH SUCCESS] Msg ID: {msg_id} -> Chat: {_mask_chat(str_chat_id)}"
+                    )
                     return {"status": "sent", "message_id": msg_id, "mock": False}
                 logger.error(f"[TELEGRAM ERROR] {resp.status_code}: {resp.text}")
                 return {"status": "error", "code": resp.status_code, "detail": resp.text, "mock": False}

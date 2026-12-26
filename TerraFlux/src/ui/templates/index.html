@@ -45,6 +45,11 @@
           </select>
         </div>
 
+        <button id="setupBtn" onclick="openSetupModal()" class="hidden px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold rounded-lg transition items-center space-x-1.5">
+          <i class="fa-solid fa-plus text-emerald-400"></i>
+          <span>Farm Setup</span>
+        </button>
+
         <button onclick="triggerAdvisory()" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg shadow-sm transition flex items-center space-x-1.5">
           <i class="fa-solid fa-paper-plane"></i>
           <span>Dispatch Advisory</span>
@@ -62,7 +67,10 @@
           <div id="userProfileBadge" class="hidden items-center space-x-2 bg-slate-800/90 border border-slate-700 px-3 py-1.5 rounded-lg text-xs">
             <i class="fa-solid fa-circle-user text-sky-400"></i>
             <span id="userFullName" class="font-medium text-slate-200">Admin</span>
-            <span id="userRoleBadge" class="text-[9px] bg-sky-500/10 text-sky-400 border border-sky-500/20 px-1.5 py-0.5 rounded font-mono uppercase">admin</span>
+            <span id="userRoleBadge" class="text-[9px] bg-sky-500/10 text-sky-400 border border-sky-500/20 px-1.5 py-0.5 rounded font-mono uppercase">grower</span>
+            <button onclick="openPasswordModal()" title="Change password" class="text-slate-400 hover:text-sky-300 ml-1.5 text-xs transition">
+              <i class="fa-solid fa-key"></i>
+            </button>
             <button onclick="handleLogout()" title="Sign Out" class="text-slate-400 hover:text-red-400 ml-1.5 text-xs transition">
               <i class="fa-solid fa-arrow-right-from-bracket"></i>
             </button>
@@ -94,12 +102,12 @@
           <i class="fa-solid fa-droplet text-blue-400"></i>
         </div>
         <div class="mt-2 flex items-baseline space-x-2">
-          <span id="currentMoistureVal" class="text-2xl font-bold text-white font-mono">19.4%</span>
+          <span id="currentMoistureVal" class="text-2xl font-bold text-white font-mono">–</span>
           <span class="text-xs text-slate-400">VWC</span>
         </div>
         <div class="mt-2">
           <div class="w-full bg-slate-700 h-1.5 rounded-full overflow-hidden">
-            <div id="moistureBar" class="bg-blue-500 h-full rounded-full" style="width: 48%;"></div>
+            <div id="moistureBar" class="bg-slate-500 h-full rounded-full" style="width: 0%;"></div>
           </div>
           <div class="flex justify-between text-[10px] text-slate-400 mt-1 font-mono">
             <span>WP: <span id="wpVal">10.0%</span></span>
@@ -115,12 +123,12 @@
           <i class="fa-solid fa-cloud-sun text-amber-400"></i>
         </div>
         <div class="mt-2 flex items-baseline space-x-2">
-          <span id="et0Val" class="text-2xl font-bold text-amber-400 font-mono">4.8 mm</span>
+          <span id="et0Val" class="text-2xl font-bold text-amber-400 font-mono">–</span>
           <span class="text-xs text-slate-400">tomorrow</span>
         </div>
         <div class="mt-2 flex items-center justify-between text-xs text-slate-300">
-          <span>Rain (48h): <strong id="rainVal" class="text-emerald-400">0.0 mm</strong></span>
-          <span id="tempVal" class="text-slate-400">27.5°C max</span>
+          <span>Rain (48h): <strong id="rainVal" class="text-emerald-400">–</strong></span>
+          <span id="tempVal" class="text-slate-400">–</span>
         </div>
       </div>
 
@@ -130,12 +138,12 @@
           <i class="fa-solid fa-tower-broadcast text-emerald-400"></i>
         </div>
         <div class="mt-2 flex items-baseline space-x-2">
-          <span id="batteryVal" class="text-2xl font-bold text-emerald-400 font-mono">3.64 V</span>
-          <span class="text-xs text-emerald-400/80">Solar OK</span>
+          <span id="batteryVal" class="text-2xl font-bold text-emerald-400 font-mono">–</span>
+          <span id="probeQuality" class="text-xs text-slate-400/80">NO DATA</span>
         </div>
         <div class="mt-2 flex items-center justify-between text-xs text-slate-400 font-mono">
-          <span id="probeName">Dragino LSE01</span>
-          <span class="text-[10px] bg-slate-700 px-1.5 py-0.5 rounded">EU868 LoRa</span>
+          <span id="probeName">No probe</span>
+          <span class="text-[10px] bg-slate-700 px-1.5 py-0.5 rounded">LoRaWAN</span>
         </div>
       </div>
 
@@ -145,10 +153,10 @@
           <i class="fa-solid fa-clock text-purple-400"></i>
         </div>
         <div class="mt-2 flex items-baseline space-x-2">
-          <span id="actionRequiredBadge" class="text-lg font-bold text-amber-400">Action Recommended</span>
+          <span id="actionRequiredBadge" class="text-lg font-bold text-slate-400">Waiting for data</span>
         </div>
         <div class="mt-2 flex items-center justify-between text-xs text-slate-300">
-          <span id="suggestedWatering">Target: <strong>12.0 mm</strong></span>
+          <span id="suggestedWatering">Target: <strong>–</strong></span>
           <span class="text-slate-400 text-[11px] flex items-center space-x-1 font-mono">
             <i class="fa-solid fa-globe text-[10px] text-sky-400"></i>
             <span id="fieldTimezone">Europe/Berlin</span> (<span id="fieldAlertHour">19:00</span>)
@@ -168,7 +176,7 @@
           <div class="flex items-center justify-between pb-3 border-b border-slate-700">
             <div>
               <h2 class="text-sm font-semibold text-white">Soil Moisture Depletion & Water Balance Timeline</h2>
-              <p class="text-xs text-slate-400">Hourly VWC % vs. FAO-56 Readily Available Water (RAW) threshold</p>
+              <p class="text-xs text-slate-400">Hourly VWC % vs. FAO-56 Readily Available Water (RAW) threshold · <span id="chartTimezoneLabel">Europe/Berlin</span></p>
             </div>
             <div class="flex items-center space-x-2">
               <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-blue-500/10 text-blue-400 border border-blue-500/20">
@@ -185,7 +193,7 @@
         </div>
 
         <!-- Simulation Playground -->
-        <div class="bg-slate-800/50 border border-slate-700/70 rounded-xl p-5 shadow-sm">
+        <div id="simulation-playground" class="bg-slate-800/50 border border-slate-700/70 rounded-xl p-5 shadow-sm">
           <div class="flex items-center justify-between pb-3 border-b border-slate-700">
             <div>
               <h2 class="text-sm font-semibold text-white flex items-center space-x-2">
@@ -421,7 +429,7 @@
       </div>
 
       <!-- Right Column: Interactive WhatsApp Virtual Smartphone (5 cols) -->
-      <div class="lg:col-span-5 flex flex-col items-center">
+      <div id="simulator-panel" class="lg:col-span-5 flex flex-col items-center">
         
         <div class="w-full max-w-sm bg-[#111b21] rounded-[36px] p-3 shadow-2xl border-4 border-slate-700 ring-1 ring-slate-600/50">
           <!-- Phone Speaker & Camera Notch -->
@@ -443,7 +451,7 @@
                     <span>TerraFlux Bot</span>
                     <i class="fa-solid fa-circle-check text-[11px] text-sky-400"></i>
                   </div>
-                  <div class="text-[10px] text-sky-400">bot • @terraflux_bot</div>
+                  <div class="text-[10px] text-sky-400">simulator • authenticated</div>
                 </div>
               </div>
               <div class="flex items-center space-x-3 text-slate-400 text-xs">
@@ -462,19 +470,7 @@
 
               <!-- Message from Bot -->
               <div class="flex flex-col items-start max-w-[90%]">
-                <div class="bg-[#182533] text-slate-100 p-2.5 rounded-lg rounded-tl-none shadow text-[11.5px] leading-relaxed border border-[#242f3d] whitespace-pre-line" id="latestBotMessage">
-💧 <b>TerraFlux Daily Advisory</b>
-📍 <b>Kaiserstuhl Vineyard</b> (Grapevine • 14.5ha)
-
-🌱 <b>Soil Moisture:</b> 19.4% (Threshold: 16.6%)
-☀️ <b>Tomorrow's ET₀:</b> 4.8mm | <b>Rain:</b> 0.0mm
-
-👉 <b>ACTION:</b> Water <b>12.0mm</b> tomorrow at <b>06:00</b>
-⏱️ <b>Drip Run Time:</b> ~2h 15m
-
-<i>Tap an inline action button below to confirm:</i>
-                </div>
-                <span class="text-[9px] text-slate-400 mt-0.5 ml-1 font-mono">19:00</span>
+                <div class="bg-[#182533] text-slate-400 p-2.5 rounded-lg rounded-tl-none shadow text-[11.5px] leading-relaxed border border-[#242f3d] whitespace-pre-line" id="latestBotMessage">No messages yet. Select a block, dispatch an advisory, or send a command below.</div>
               </div>
 
             </div>
@@ -500,7 +496,7 @@
 
             <!-- Chat Input Box -->
             <form onsubmit="handleUserChatSubmit(event)" class="bg-[#17212b] p-2 flex items-center space-x-2 border-t border-[#242f3d]">
-              <input type="text" id="chatInput" placeholder="Message @terraflux_bot..." class="flex-1 bg-[#242f3d] text-white text-xs px-3 py-2 rounded-full focus:outline-none placeholder-slate-400 border border-slate-700" />
+              <input type="text" id="chatInput" placeholder="Try DONE, STATUS, WATER 10MM or HELP..." class="flex-1 bg-[#242f3d] text-white text-xs px-3 py-2 rounded-full focus:outline-none placeholder-slate-400 border border-slate-700" />
               <button type="submit" class="w-8 h-8 bg-sky-500 hover:bg-sky-400 rounded-full flex items-center justify-center text-white text-xs transition shadow">
                 <i class="fa-solid fa-paper-plane text-[11px]"></i>
               </button>
@@ -516,15 +512,19 @@
               <i class="fa-brands fa-telegram text-sky-400"></i>
               <span>Telegram /start Invite Link</span>
             </span>
-            <span id="inviteTokenBadge" class="font-mono text-[9px] bg-sky-950/80 text-sky-300 px-1.5 py-0.5 rounded border border-sky-800">kaiser_alpha</span>
+            <span id="inviteTokenBadge" class="font-mono text-[9px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded border border-slate-600">No active link</span>
           </div>
           <div class="flex items-center space-x-1.5">
-            <input id="inviteLinkInput" readonly class="bg-slate-900 border border-slate-700 text-[10.5px] text-slate-300 rounded px-2 py-1 w-full font-mono select-all focus:outline-none" value="https://t.me/TerraFluxBot?start=kaiser_alpha" />
+            <input id="inviteLinkInput" readonly placeholder="Select a block" class="bg-slate-900 border border-slate-700 text-[10.5px] text-slate-300 rounded px-2 py-1 w-full font-mono select-all focus:outline-none" value="" />
             <button onclick="copyInviteLink()" title="Copy link" class="px-2 py-1 bg-slate-700 hover:bg-slate-600 rounded text-[10px] text-white transition">
               <i class="fa-solid fa-copy"></i>
             </button>
+            <button onclick="refreshInviteLink()" title="Generate a new single-use link" class="px-2 py-1 bg-sky-700 hover:bg-sky-600 rounded text-[10px] text-white transition">
+              <i class="fa-solid fa-rotate"></i>
+            </button>
           </div>
-          <p class="text-[10px] text-slate-400 text-center">Share with growers: 1-click self-serve onboarding binds chat ID.</p>
+          <p id="inviteExpiry" class="text-[10px] text-slate-500 text-center"></p>
+          <p class="text-[10px] text-slate-400 text-center">Single use, expires automatically. The grower sends <span class="font-mono">/start &lt;token&gt;</span> and confirms on first link.</p>
         </div>
 
         <p class="text-xs text-slate-400 mt-2 text-center max-w-xs">
@@ -539,7 +539,7 @@
 
   <script>
     let moistureChart = null;
-    let currentFieldPhone = '+4915123456789';
+    let currentFields = [];
 
     function copyInviteLink() {
       const el = document.getElementById('inviteLinkInput');
@@ -579,12 +579,13 @@
         }
         const fields = await res.json();
 
-        // Populate field selector dropdown dynamically
+        currentFields = Array.isArray(fields) ? fields : [];
+
+        // Populate field selector dropdown dynamically. Names come from the database
+        // and are escaped before they reach innerHTML.
         if (fields && fields.length > 0 && (fieldSelectEl.dataset.initialized !== 'true' || forceReloadDropdown)) {
-          fieldSelectEl.innerHTML = fields.map(f => 
-            `<option value="${f.id}" class="bg-slate-800 text-slate-100" ${f.id == fieldId ? 'selected' : ''}>
-              ${f.name} (${f.crop_key} - ${f.area_ha}ha)
-            </option>`
+          fieldSelectEl.innerHTML = fields.map(f =>
+            `<option value="${f.id}" class="bg-slate-800 text-slate-100" ${f.id == fieldId ? 'selected' : ''}>${escapeHtml(f.name)} (${escapeHtml(f.crop_key)} - ${f.area_ha}ha)</option>`
           ).join('');
           fieldSelectEl.dataset.initialized = 'true';
           fieldSelectEl.disabled = false;
@@ -592,13 +593,36 @@
         }
         clearAuthRequired();
 
+        // A freshly provisioned deployment has an administrator but no blocks yet.
+        // Stop here instead of requesting /fields//telemetry and logging a 404.
+        if (!fields.length) {
+          fieldSelectEl.innerHTML = '<option value="" class="bg-slate-800 text-slate-100">No blocks yet — use Farm Setup</option>';
+          fieldSelectEl.disabled = true;
+          fieldSelectEl.dataset.initialized = 'false';
+          renderChart([], null, null);
+          return;
+        }
+
         const field = fields.find(f => f.id == fieldId) || fields[0];
 
         if (field) {
-          currentFieldPhone = field.farmer_phone;
+          const inviteBadge = document.getElementById('inviteTokenBadge');
+          const inviteInput = document.getElementById('inviteLinkInput');
+          const inviteExpiry = document.getElementById('inviteExpiry');
           if (field.invite_token) {
-            document.getElementById('inviteTokenBadge').innerText = field.invite_token;
-            document.getElementById('inviteLinkInput').value = field.telegram_deep_link || `https://t.me/TerraFluxBot?start=${field.invite_token}`;
+            inviteBadge.innerText = 'Active link';
+            inviteBadge.className = 'font-mono text-[9px] bg-emerald-950/80 text-emerald-300 px-1.5 py-0.5 rounded border border-emerald-800';
+            inviteInput.value = field.telegram_deep_link || '';
+            inviteInput.placeholder = '';
+            inviteExpiry.innerText = field.invite_token_expires_at
+              ? `Expires ${formatTimestamp(field.invite_token_expires_at)}`
+              : '';
+          } else {
+            inviteBadge.innerText = 'No active link';
+            inviteBadge.className = 'font-mono text-[9px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded border border-slate-600';
+            inviteInput.value = '';
+            inviteInput.placeholder = 'Generate a link for this block';
+            inviteExpiry.innerText = '';
           }
           if (field.timezone) {
             document.getElementById('fieldTimezone').innerText = field.timezone;
@@ -606,34 +630,60 @@
           if (field.daily_alert_hour !== undefined) {
             document.getElementById('fieldAlertHour').innerText = String(field.daily_alert_hour).padStart(2, '0') + ':00';
           }
-          document.getElementById('currentMoistureVal').innerText = field.soil_status.current_moisture_pct.toFixed(1) + '%';
-          document.getElementById('wpVal').innerText = field.soil_status.wilting_point_pct.toFixed(1) + '%';
-          document.getElementById('threshVal').innerText = field.soil_status.threshold_moisture_pct.toFixed(1) + '%';
-          document.getElementById('fcVal').innerText = field.soil_status.field_capacity_pct.toFixed(1) + '%';
-          
+
+          const status = field.soil_status || {};
+          const moisture = status.current_moisture_pct;
+          const hasMoisture = typeof moisture === 'number' && Number.isFinite(moisture);
+          document.getElementById('currentMoistureVal').innerText = hasMoisture ? moisture.toFixed(1) + '%' : '–';
+          document.getElementById('wpVal').innerText = Number.isFinite(status.wilting_point_pct) ? status.wilting_point_pct.toFixed(1) + '%' : '–';
+          document.getElementById('threshVal').innerText = Number.isFinite(status.threshold_moisture_pct) ? status.threshold_moisture_pct.toFixed(1) + '%' : '–';
+          document.getElementById('fcVal').innerText = Number.isFinite(status.field_capacity_pct) ? status.field_capacity_pct.toFixed(1) + '%' : '–';
+
           // Progress bar scaled relative to field capacity (plus 15% head-room)
-          const maxScale = (field.soil_status.field_capacity_pct || 25.0) * 1.15;
-          const pct = Math.min(100, Math.max(0, (field.soil_status.current_moisture_pct / maxScale) * 100));
+          const maxScale = (status.field_capacity_pct || 25.0) * 1.15;
+          const pct = hasMoisture ? Math.min(100, Math.max(0, (moisture / maxScale) * 100)) : 0;
           const barEl = document.getElementById('moistureBar');
+          const badgeEl = document.getElementById('actionRequiredBadge');
           barEl.style.width = pct + '%';
-          
-          if (field.soil_status.is_stressed) {
+
+          if (!hasMoisture) {
+            barEl.className = 'bg-slate-500 h-full rounded-full transition-all duration-500';
+            badgeEl.innerText = field.data_quality === 'stale' ? 'Probe Data Stale' : 'No Probe Data';
+            badgeEl.className = 'text-lg font-bold text-slate-400';
+            document.getElementById('suggestedWatering').innerHTML = 'Target: <strong>–</strong>';
+          } else if (status.is_stressed) {
             barEl.className = 'bg-red-500 h-full rounded-full transition-all duration-500';
-            document.getElementById('actionRequiredBadge').innerText = 'Urgent Irrigation Needed';
-            document.getElementById('actionRequiredBadge').className = 'text-lg font-bold text-red-400';
-          } else if (field.soil_status.current_moisture_pct <= field.soil_status.threshold_moisture_pct + 1.5) {
+            badgeEl.innerText = 'Urgent Irrigation Needed';
+            badgeEl.className = 'text-lg font-bold text-red-400';
+          } else if (moisture <= status.threshold_moisture_pct + 1.5) {
             barEl.className = 'bg-amber-500 h-full rounded-full transition-all duration-500';
-            document.getElementById('actionRequiredBadge').innerText = 'Action Recommended';
-            document.getElementById('actionRequiredBadge').className = 'text-lg font-bold text-amber-400';
+            badgeEl.innerText = 'Action Recommended';
+            badgeEl.className = 'text-lg font-bold text-amber-400';
           } else {
             barEl.className = 'bg-blue-500 h-full rounded-full transition-all duration-500';
-            document.getElementById('actionRequiredBadge').innerText = 'Moisture Optimal';
-            document.getElementById('actionRequiredBadge').className = 'text-lg font-bold text-emerald-400';
+            badgeEl.innerText = 'Moisture Optimal';
+            badgeEl.className = 'text-lg font-bold text-emerald-400';
           }
 
+          const qualityEl = document.getElementById('probeQuality');
+          const quality = field.data_quality || 'no_data';
+          const qualityLabels = { ok: 'LIVE', simulated: 'SIMULATED', stale: 'STALE', no_data: 'NO DATA' };
+          const qualityClasses = {
+            ok: 'text-xs text-emerald-400',
+            simulated: 'text-xs text-sky-400',
+            stale: 'text-xs text-amber-400',
+            no_data: 'text-xs text-slate-400'
+          };
+          qualityEl.innerText = qualityLabels[quality] || 'NO DATA';
+          qualityEl.className = qualityClasses[quality] || qualityClasses.no_data;
+
           if (field.sensor) {
-            document.getElementById('batteryVal').innerText = field.sensor.battery_volts.toFixed(2) + ' V';
-            document.getElementById('probeName').innerText = field.sensor.name;
+            const battery = field.sensor.battery_volts;
+            document.getElementById('batteryVal').innerText = Number.isFinite(battery) ? battery.toFixed(2) + ' V' : '–';
+            document.getElementById('probeName').innerText = field.sensor.name || 'Unnamed probe';
+          } else {
+            document.getElementById('batteryVal').innerText = '–';
+            document.getElementById('probeName').innerText = 'No probe registered';
           }
         }
 
@@ -647,7 +697,11 @@
           return;
         }
         const telData = await telRes.json();
-        renderChart(telData.readings || [], field ? field.soil_status.threshold_moisture_pct : 16.6);
+        renderChart(
+          telData.readings || [],
+          field && field.soil_status ? field.soil_status.threshold_moisture_pct : null,
+          field ? field.timezone : null
+        );
         loadHistory();
 
       } catch (err) {
@@ -671,11 +725,20 @@
       if (notice) notice.classList.add('hidden');
     }
 
-    function formatTimestamp(iso) {
+    function currentFieldTimezone() {
+      const fieldId = document.getElementById('fieldSelect').value;
+      const field = currentFields.find(f => String(f.id) === String(fieldId));
+      return (field && field.timezone) || currentFields[0]?.timezone || 'Europe/Berlin';
+    }
+
+    function formatTimestamp(iso, timeZone) {
       if (!iso) return '–';
       const d = new Date(iso);
       if (isNaN(d.getTime())) return iso;
-      return d.toLocaleString([], { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+      return d.toLocaleString([], {
+        timeZone: timeZone || undefined,
+        month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit'
+      });
     }
 
     function statusBadgeClass(status) {
@@ -745,7 +808,7 @@
         }
         rows.innerHTML = entries.slice(0, 25).map(e => `
           <tr>
-            <td class="p-2 text-slate-400">${escapeHtml(formatTimestamp(e.when))}</td>
+            <td class="p-2 text-slate-400">${escapeHtml(formatTimestamp(e.when, currentFieldTimezone()))}</td>
             <td class="p-2 text-slate-200">${escapeHtml(e.kind)}</td>
             <td class="p-2 text-slate-300">${escapeHtml(e.depth)}</td>
             <td class="p-2 ${statusBadgeClass(e.status)}">${escapeHtml(e.status)}</td>
@@ -756,16 +819,21 @@
       }
     }
 
-    function renderChart(readings, threshold) {
+    function renderChart(readings, threshold, timeZone) {
       const ctx = document.getElementById('moistureChart').getContext('2d');
-      // Resilient timestamp parsing supporting both ISO 'T' and space ' '
+      const zone = timeZone || currentFieldTimezone();
+      const zoneLabel = document.getElementById('chartTimezoneLabel');
+      if (zoneLabel) zoneLabel.innerText = zone;
+      // Labels are rendered in the farm's timezone, not the viewer's.
       const labels = readings.map(r => {
         if (!r.timestamp) return '';
-        const parts = r.timestamp.split(/[T ]/);
-        return parts[1] ? parts[1].substring(0, 5) : r.timestamp;
+        const d = new Date(r.timestamp);
+        if (isNaN(d.getTime())) return String(r.timestamp).split(/[T ]/)[1]?.substring(0, 5) || '';
+        return d.toLocaleTimeString('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit' });
       });
       const moistures = readings.map(r => r.soil_moisture_pct);
-      const thresholds = Array(readings.length).fill(threshold);
+      // Never invent a curve for an empty block: the chart shows only measured readings.
+      const thresholds = Array(readings.length).fill(Number.isFinite(threshold) ? threshold : null);
 
       if (moistureChart) {
         moistureChart.destroy();
@@ -774,11 +842,11 @@
       moistureChart = new Chart(ctx, {
         type: 'line',
         data: {
-          labels: labels.length > 0 ? labels : ['00:00', '06:00', '12:00', '18:00', '24:00'],
+          labels: labels,
           datasets: [
             {
               label: 'Soil Moisture (% VWC)',
-              data: moistures.length > 0 ? moistures : [23.5, 22.8, 21.9, 20.6, 19.4],
+              data: moistures,
               borderColor: '#3b82f6',
               backgroundColor: 'rgba(59, 130, 246, 0.15)',
               borderWidth: 2.5,
@@ -788,7 +856,7 @@
             },
             {
               label: 'RAW Threshold (%)',
-              data: thresholds.length > 0 ? thresholds : [16.6, 16.6, 16.6, 16.6, 16.6],
+              data: thresholds,
               borderColor: '#f59e0b',
               borderDash: [5, 5],
               borderWidth: 1.8,
@@ -836,26 +904,37 @@
         }
         const data = await res.json();
         
+        if (data.status === 'no_data') {
+          document.getElementById('actionRequiredBadge').innerText = data.data_quality === 'stale' ? 'Probe Data Stale' : 'No Probe Data';
+          document.getElementById('actionRequiredBadge').className = 'text-lg font-bold text-slate-400';
+          document.getElementById('suggestedWatering').innerHTML = 'Target: <strong>–</strong>';
+          appendMessage('bot', data.message || 'No current soil measurement is available for this block.');
+          return;
+        }
+
         // Update KPI cards dynamically from decision & weather
         if (data.weather) {
-          document.getElementById('et0Val').innerText = data.weather.et0_tomorrow_mm.toFixed(1) + ' mm';
-          document.getElementById('rainVal').innerText = data.weather.rain_48h_mm.toFixed(1) + ' mm';
-          document.getElementById('tempVal').innerText = data.weather.max_temp_c.toFixed(1) + '°C max';
+          const et0 = data.weather.et0_tomorrow_mm;
+          const rain = data.weather.rain_48h_mm;
+          const temp = data.weather.max_temp_c;
+          document.getElementById('et0Val').innerText = Number.isFinite(et0) ? et0.toFixed(1) + ' mm' : '–';
+          document.getElementById('rainVal').innerText = Number.isFinite(rain) ? rain.toFixed(1) + ' mm' : '–';
+          document.getElementById('tempVal').innerText = Number.isFinite(temp) ? temp.toFixed(1) + '°C max' : '–';
         }
         if (data.decision) {
+          const target = data.decision.target_depth_mm;
           if (data.decision.should_irrigate) {
             document.getElementById('actionRequiredBadge').innerText = 'Action Recommended';
             document.getElementById('actionRequiredBadge').className = 'text-lg font-bold text-amber-400';
-            document.getElementById('suggestedWatering').innerHTML = `Target: <strong>${data.decision.target_depth_mm.toFixed(1)} mm</strong>`;
+            document.getElementById('suggestedWatering').innerHTML = `Target: <strong>${Number.isFinite(target) ? target.toFixed(1) : '0.0'} mm</strong>`;
           } else {
             document.getElementById('actionRequiredBadge').innerText = 'No Watering Needed';
             document.getElementById('actionRequiredBadge').className = 'text-lg font-bold text-emerald-400';
-            document.getElementById('suggestedWatering').innerHTML = `Target: <strong>0.0 mm</strong>`;
+            document.getElementById('suggestedWatering').innerHTML = 'Target: <strong>0.0 mm</strong>';
           }
         }
 
-        // Append bot message to WhatsApp simulator
-        appendMessage('bot', data.whatsapp_message);
+        appendMessage('bot', data.whatsapp_message || data.message || '(no message)');
       } catch (e) {
         alert('Advisory trigger error: ' + e.message);
       }
@@ -883,9 +962,10 @@
           timestamp: t.timestamp,
           soil_moisture_pct: t.soil_moisture_pct
         }));
-        renderChart(readings, data.final_status.threshold_pct);
+        renderChart(readings, data.final_status.threshold_pct, currentFieldTimezone());
         
-        document.getElementById('currentMoistureVal').innerText = data.final_status.moisture_pct.toFixed(1) + '%';
+        const finalMoisture = data.final_status ? data.final_status.moisture_pct : null;
+        document.getElementById('currentMoistureVal').innerText = Number.isFinite(finalMoisture) ? finalMoisture.toFixed(1) + '%' : '–';
         
         // Trigger advisory evaluation post-scenario
         triggerAdvisory();
@@ -894,9 +974,12 @@
       }
     }
 
-    function appendMessage(sender, text) {
+    function appendMessage(sender, text, formatted = false) {
       const container = document.getElementById('chatMessages');
       const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      // Bot replies carry WhatsApp-style *bold* / _italic_. Escape first, then apply
+      // only those two markers, so field names can never inject markup.
+      const body = formatted ? formatBotMarkup(text) : escapeHtml(text);
 
       if (sender === 'user') {
         const msgHtml = `
@@ -912,7 +995,7 @@
         const msgHtml = `
           <div class="flex flex-col items-start max-w-[90%]">
             <div class="bg-[#202c33] text-slate-100 p-2.5 rounded-lg rounded-tl-none shadow text-[11.5px] leading-relaxed border border-[#2a3942] whitespace-pre-line">
-              ${escapeHtml(text)}
+              ${body}
             </div>
             <span class="text-[9px] text-slate-400 mt-0.5 ml-1 font-mono">${timeStr}</span>
           </div>
@@ -923,34 +1006,55 @@
     }
 
     function escapeHtml(str) {
-      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br/>');
+      if (str === null || str === undefined) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br/>');
+    }
+
+    function formatBotMarkup(str) {
+      let safe = escapeHtml(str);
+      safe = safe.replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>');
+      safe = safe.replace(/_([^_\n]+)_/g, '<em>$1</em>');
+      return safe;
     }
 
     async function sendQuickReply(action) {
       appendMessage('user', action);
-      try {
-        const payload = {
-          update_id: Date.now(),
-          callback_query: {
-            id: 'query_' + Date.now(),
-            message: { chat: { id: currentFieldPhone || "+4915123456789" } },
-            data: action
-          }
-        };
+      await sendSimulatorMessage(action);
+    }
 
-        const res = await fetch('/api/v1/telegram/webhook', {
+    // The virtual phone talks to the authenticated simulator endpoint. It never posts
+    // to the public Telegram webhook and never impersonates a real chat id.
+    async function sendSimulatorMessage(text) {
+      const fieldId = document.getElementById('fieldSelect').value;
+      if (!fieldId) {
+        appendMessage('bot', 'Sign in and select a block to use the simulator.');
+        showAuthRequired();
+        return;
+      }
+      const tokenUsed = localStorage.getItem('terraflux_token');
+      try {
+        const res = await fetch('/api/v1/dev/simulator/message', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+          headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+          body: JSON.stringify({ field_id: Number(fieldId), text: text })
         });
-        const data = await res.json();
-        
+        if (res.status === 401) {
+          if (!isStaleAuthResponse(tokenUsed)) { handleLogout(false); showAuthRequired(); }
+          appendMessage('bot', 'Your session expired. Sign in again to use the simulator.');
+          return;
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          appendMessage('bot', 'Simulator error: ' + (data.detail || res.status));
+          return;
+        }
         setTimeout(() => {
-          appendMessage('bot', data.reply);
+          appendMessage('bot', data.reply || '(no reply)', true);
           loadFieldData(); // refresh chart and moisture stats
         }, 300);
       } catch (err) {
-        console.error('Quick reply error:', err);
+        console.error('Simulator error:', err);
+        appendMessage('bot', 'Simulator error: ' + err.message);
       }
     }
 
@@ -962,31 +1066,7 @@
 
       appendMessage('user', text);
       input.value = '';
-
-      try {
-        const payload = {
-          update_id: Date.now(),
-          message: {
-            message_id: Math.floor(Math.random() * 10000),
-            chat: { id: currentFieldPhone || "+4915123456789" },
-            text: text
-          }
-        };
-
-        const res = await fetch('/api/v1/telegram/webhook', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        const data = await res.json();
-        
-        setTimeout(() => {
-          appendMessage('bot', data.reply);
-          loadFieldData(); // refresh chart and moisture stats
-        }, 300);
-      } catch (err) {
-        console.error('Chat error:', err);
-      }
+      await sendSimulatorMessage(text);
     }
 
     async function calculateEconomics() {
@@ -1022,6 +1102,126 @@
         document.getElementById('roiPct').innerText = Math.round(data.three_year_roi_pct).toLocaleString() + '%';
       } catch (e) {
         console.error('Economics error:', e);
+      }
+    }
+
+    async function refreshInviteLink() {
+      const fieldId = document.getElementById('fieldSelect').value;
+      if (!fieldId) { showAuthRequired(); return; }
+      const tokenUsed = localStorage.getItem('terraflux_token');
+      try {
+        const res = await fetch(`/api/v1/fields/${fieldId}/invite-token`, {
+          method: 'POST', headers: getAuthHeaders()
+        });
+        if (res.status === 401) {
+          if (!isStaleAuthResponse(tokenUsed)) { handleLogout(false); showAuthRequired(); }
+          return;
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) { alert('Could not generate an invite link: ' + (data.detail || res.status)); return; }
+        await loadFieldData();
+      } catch (err) {
+        alert('Could not generate an invite link: ' + err.message);
+      }
+    }
+
+    function openSetupModal() {
+      if (!localStorage.getItem('terraflux_token')) { openAuthModal(); return; }
+      document.getElementById('setupAlert').classList.add('hidden');
+      document.getElementById('setupModal').classList.remove('hidden');
+      updateProbeTargetLabel();
+    }
+
+    function closeSetupModal() {
+      document.getElementById('setupModal').classList.add('hidden');
+    }
+
+    function showSetupError(message) {
+      const el = document.getElementById('setupAlert');
+      el.innerText = message;
+      el.classList.remove('hidden');
+    }
+
+    function updateProbeTargetLabel() {
+      const fieldId = document.getElementById('fieldSelect').value;
+      const field = currentFields.find(f => String(f.id) === String(fieldId));
+      const label = document.getElementById('probeTargetLabel');
+      if (label) label.innerText = field ? `Attach to: ${field.name}` : 'Select a block first';
+    }
+
+    async function submitNewField(event) {
+      event.preventDefault();
+      const form = event.target;
+      const area = parseFloat(document.getElementById('setupArea').value);
+      if (!Number.isFinite(area) || area <= 0) { showSetupError('Enter a positive block area.'); return; }
+
+      const payload = {
+        name: document.getElementById('setupName').value.trim(),
+        area_ha: area,
+        crop_key: document.getElementById('setupCrop').value,
+        growth_stage: document.getElementById('setupStage').value,
+        soil_key: document.getElementById('setupSoil').value,
+        timezone: document.getElementById('setupTimezone').value,
+        language: document.getElementById('setupLanguage').value,
+        daily_alert_hour: parseInt(document.getElementById('setupHour').value, 10),
+        farmer_phone: document.getElementById('setupPhone').value.trim() || null,
+        farmer_chat_id: document.getElementById('setupChatId').value.trim() || null
+      };
+      const tokenUsed = localStorage.getItem('terraflux_token');
+      try {
+        const res = await fetch('/api/v1/fields', {
+          method: 'POST',
+          headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (res.status === 401) {
+          if (!isStaleAuthResponse(tokenUsed)) { handleLogout(false); showAuthRequired(); }
+          return;
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) { showSetupError(typeof data.detail === 'string' ? data.detail : 'Could not create the block.'); return; }
+        form.reset();
+        closeSetupModal();
+        await loadFieldData(true);
+        document.getElementById('fieldSelect').value = data.id;
+        await loadFieldData();
+      } catch (err) {
+        showSetupError('Could not create the block: ' + err.message);
+      }
+    }
+
+    async function submitNewProbe(event) {
+      event.preventDefault();
+      const form = event.target;
+      const fieldId = document.getElementById('fieldSelect').value;
+      if (!fieldId) { showSetupError('Create or select a block first.'); return; }
+
+      const payload = {
+        deveui: document.getElementById('probeDeveui').value.trim(),
+        name: document.getElementById('probeLabel').value.trim() || null,
+        zone: document.getElementById('probeZone').value.trim() || null,
+        valve_id: document.getElementById('probeValve').value.trim() || null,
+        install_depth_cm: parseInt(document.getElementById('probeDepth').value, 10) || 40,
+        is_simulated: document.getElementById('probeSimulated').checked
+      };
+      const tokenUsed = localStorage.getItem('terraflux_token');
+      try {
+        const res = await fetch(`/api/v1/fields/${fieldId}/sensors`, {
+          method: 'POST',
+          headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (res.status === 401) {
+          if (!isStaleAuthResponse(tokenUsed)) { handleLogout(false); showAuthRequired(); }
+          return;
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) { showSetupError(typeof data.detail === 'string' ? data.detail : 'Could not register the probe.'); return; }
+        form.reset();
+        closeSetupModal();
+        await loadFieldData();
+      } catch (err) {
+        showSetupError('Could not register the probe: ' + err.message);
       }
     }
 
@@ -1090,6 +1290,9 @@
         closeAuthModal();
         updateAuthUI(data);
         loadFieldData(true);
+        if (data.must_change_password) {
+          openPasswordModal(true);
+        }
       } catch (err) {
         alertEl.innerText = 'Connection error: ' + err.message;
         alertEl.classList.remove('hidden');
@@ -1115,6 +1318,9 @@
       const badge = document.getElementById('userProfileBadge');
       badge.classList.add('hidden');
       badge.classList.remove('flex');
+      const setupBtn = document.getElementById('setupBtn');
+      setupBtn.classList.add('hidden');
+      setupBtn.classList.remove('flex');
       showAuthRequired();
       if (refresh) {
         loadFieldData(true);
@@ -1129,11 +1335,61 @@
         badge.classList.add('flex');
         document.getElementById('userFullName').innerText = user.full_name || user.email;
         document.getElementById('userRoleBadge').innerText = user.role || 'grower';
+        const setupBtn = document.getElementById('setupBtn');
+        setupBtn.classList.remove('hidden');
+        setupBtn.classList.add('flex');
       } else {
         document.getElementById('loginBtn').classList.remove('hidden');
         const badge = document.getElementById('userProfileBadge');
         badge.classList.add('hidden');
         badge.classList.remove('flex');
+        const setupBtn = document.getElementById('setupBtn');
+        setupBtn.classList.add('hidden');
+        setupBtn.classList.remove('flex');
+      }
+    }
+
+    function openPasswordModal(forced = false) {
+      document.getElementById('passwordAlert').classList.add('hidden');
+      document.getElementById('passwordForm').reset();
+      document.getElementById('passwordForcedNotice').classList.toggle('hidden', !forced);
+      document.getElementById('passwordModal').classList.remove('hidden');
+    }
+
+    function closePasswordModal() {
+      document.getElementById('passwordModal').classList.add('hidden');
+    }
+
+    async function handlePasswordChange(event) {
+      event.preventDefault();
+      const current = document.getElementById('passwordCurrent').value;
+      const next = document.getElementById('passwordNew').value;
+      const repeat = document.getElementById('passwordRepeat').value;
+      const alertEl = document.getElementById('passwordAlert');
+      alertEl.classList.add('hidden');
+      if (next !== repeat) { alertEl.innerText = 'The new passwords do not match.'; alertEl.classList.remove('hidden'); return; }
+      if (next.length < 8) { alertEl.innerText = 'Use at least 8 characters.'; alertEl.classList.remove('hidden'); return; }
+
+      try {
+        const res = await fetch('/api/v1/auth/password', {
+          method: 'POST',
+          headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
+          body: JSON.stringify({ current_password: current, new_password: next })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          alertEl.innerText = typeof data.detail === 'string' ? data.detail : 'Could not change the password.';
+          alertEl.classList.remove('hidden');
+          return;
+        }
+        // Changing the password revokes every existing token; keep this session alive.
+        if (data.access_token) localStorage.setItem('terraflux_token', data.access_token);
+        closePasswordModal();
+        alert('Password changed. Other signed-in devices have been signed out.');
+        loadFieldData(true);
+      } catch (err) {
+        alertEl.innerText = 'Connection error: ' + err.message;
+        alertEl.classList.remove('hidden');
       }
     }
 
@@ -1148,7 +1404,11 @@
         if (res.ok) {
           const user = await res.json();
           updateAuthUI(user);
-          loadFieldData(true);
+          if (user.must_change_password) {
+            openPasswordModal(true);
+          } else {
+            loadFieldData(true);
+          }
         } else {
           handleLogout(false);
         }
@@ -1160,11 +1420,191 @@
 
     // Init on load
     window.addEventListener('DOMContentLoaded', () => {
+      // checkAuthStatus loads the fields only when a token exists; calling
+      // loadFieldData unconditionally produced an expected-but-noisy 401 on first visit.
       checkAuthStatus();
-      loadFieldData();
       calculateEconomics();
+      document.getElementById('fieldSelect').addEventListener('change', updateProbeTargetLabel);
     });
   </script>
+
+  <!-- Farm Setup Modal (blocks + probes) -->
+  <div id="setupModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-3xl p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto custom-scrollbar">
+      <button onclick="closeSetupModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white text-lg">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      <div class="flex items-center space-x-3 mb-4">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-sky-400 flex items-center justify-center text-white shadow">
+          <i class="fa-solid fa-seedling text-lg"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-white">Farm Setup</h3>
+          <p class="text-xs text-slate-400">Create a block, then attach its LoRaWAN probe. No hardware needed to start.</p>
+        </div>
+      </div>
+
+      <div id="setupAlert" class="hidden mb-3 p-2.5 rounded-lg text-xs bg-red-500/10 border border-red-500/30 text-red-400"></div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <form onsubmit="submitNewField(event)" class="space-y-3">
+          <h4 class="text-xs font-semibold text-emerald-400 uppercase tracking-wide">1. New block</h4>
+          <div class="space-y-1">
+            <label class="block text-xs text-slate-300">Block name</label>
+            <input id="setupName" required maxlength="200" placeholder="e.g. South Slope" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="space-y-1">
+              <label class="block text-xs text-slate-300">Area (ha)</label>
+              <input id="setupArea" type="number" min="0.01" step="0.01" value="1" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div class="space-y-1">
+              <label class="block text-xs text-slate-300">Alert hour</label>
+              <input id="setupHour" type="number" min="0" max="23" value="19" required class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="space-y-1">
+              <label class="block text-xs text-slate-300">Crop</label>
+              <select id="setupCrop" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                <option value="grapevine">Grapevine</option>
+                <option value="maize">Maize</option>
+                <option value="apple">Apple</option>
+                <option value="olive">Olive</option>
+              </select>
+            </div>
+            <div class="space-y-1">
+              <label class="block text-xs text-slate-300">Growth stage</label>
+              <select id="setupStage" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                <option value="initial">Initial</option>
+                <option value="development">Development</option>
+                <option value="mid_season" selected>Mid season</option>
+                <option value="late_season">Late season</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="space-y-1">
+              <label class="block text-xs text-slate-300">Soil</label>
+              <select id="setupSoil" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                <option value="sandy_loam">Sandy loam</option>
+                <option value="clay_loam">Clay loam</option>
+                <option value="silt_loam">Silt loam</option>
+                <option value="sand">Sand</option>
+              </select>
+            </div>
+            <div class="space-y-1">
+              <label class="block text-xs text-slate-300">Language</label>
+              <select id="setupLanguage" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                <option value="en">English</option>
+                <option value="de">Deutsch</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="space-y-1">
+              <label class="block text-xs text-slate-300">Timezone</label>
+              <select id="setupTimezone" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                <option>Europe/Berlin</option>
+                <option>Europe/Vienna</option>
+                <option>Europe/Zurich</option>
+                <option>Europe/Paris</option>
+                <option>Europe/Madrid</option>
+                <option>Europe/Rome</option>
+                <option>UTC</option>
+              </select>
+            </div>
+            <div class="space-y-1">
+              <label class="block text-xs text-slate-300">Farmer phone (E.164)</label>
+              <input id="setupPhone" maxlength="32" placeholder="+4915123456789" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+          </div>
+          <div class="space-y-1">
+            <label class="block text-xs text-slate-300">Telegram chat ID (optional)</label>
+            <input id="setupChatId" maxlength="64" placeholder="Filled by the invite link" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <button type="submit" class="w-full py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs rounded-lg transition">
+            <i class="fa-solid fa-plus mr-1"></i>Create block
+          </button>
+        </form>
+
+        <form onsubmit="submitNewProbe(event)" class="space-y-3">
+          <h4 class="text-xs font-semibold text-sky-400 uppercase tracking-wide">2. Register probe</h4>
+          <p id="probeTargetLabel" class="text-[11px] text-slate-400">Select a block first</p>
+          <div class="space-y-1">
+            <label class="block text-xs text-slate-300">DevEUI</label>
+            <input id="probeDeveui" required maxlength="32" placeholder="A84041F2C1D3" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white font-mono focus:outline-none focus:border-sky-500" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="space-y-1">
+              <label class="block text-xs text-slate-300">Label</label>
+              <input id="probeLabel" maxlength="200" placeholder="North probe" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500" />
+            </div>
+            <div class="space-y-1">
+              <label class="block text-xs text-slate-300">Zone</label>
+              <input id="probeZone" maxlength="32" placeholder="A1" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="space-y-1">
+              <label class="block text-xs text-slate-300">Valve ID</label>
+              <input id="probeValve" maxlength="64" placeholder="Valve 1" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500" />
+            </div>
+            <div class="space-y-1">
+              <label class="block text-xs text-slate-300">Install depth (cm)</label>
+              <input id="probeDepth" type="number" min="1" max="300" value="40" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500" />
+            </div>
+          </div>
+          <label class="flex items-start space-x-2 text-[11px] text-slate-400">
+            <input id="probeSimulated" type="checkbox" class="mt-0.5 accent-sky-500" />
+            <span>This is a simulated probe. Only simulated probes accept a persisted demo timeline; a physical probe is never overwritten.</span>
+          </label>
+          <button type="submit" class="w-full py-2 bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs rounded-lg transition">
+            <i class="fa-solid fa-tower-broadcast mr-1"></i>Register probe
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Password Modal -->
+  <div id="passwordModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-6 shadow-2xl relative">
+      <button onclick="closePasswordModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white text-lg">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      <div class="flex items-center space-x-3 mb-4">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-500 to-emerald-400 flex items-center justify-center text-white shadow">
+          <i class="fa-solid fa-key text-lg"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-white">Change password</h3>
+          <p class="text-xs text-slate-400">Every other signed-in device is signed out.</p>
+        </div>
+      </div>
+      <p id="passwordForcedNotice" class="hidden mb-3 p-2.5 rounded-lg text-xs bg-amber-500/10 border border-amber-500/30 text-amber-300">
+        This account still uses a one-time password. Choose a new one to continue.
+      </p>
+      <div id="passwordAlert" class="hidden mb-3 p-2.5 rounded-lg text-xs bg-red-500/10 border border-red-500/30 text-red-400"></div>
+      <form id="passwordForm" onsubmit="handlePasswordChange(event)" class="space-y-3">
+        <div class="space-y-1">
+          <label class="block text-xs text-slate-300">Current password</label>
+          <input id="passwordCurrent" type="password" required autocomplete="current-password" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500" />
+        </div>
+        <div class="space-y-1">
+          <label class="block text-xs text-slate-300">New password</label>
+          <input id="passwordNew" type="password" required minlength="8" autocomplete="new-password" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500" />
+        </div>
+        <div class="space-y-1">
+          <label class="block text-xs text-slate-300">Repeat new password</label>
+          <input id="passwordRepeat" type="password" required minlength="8" autocomplete="new-password" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500" />
+        </div>
+        <button type="submit" class="w-full py-2.5 bg-sky-500 hover:bg-sky-400 text-white font-semibold text-xs rounded-lg transition shadow-lg shadow-sky-500/20">
+          Update password
+        </button>
+      </form>
+    </div>
+  </div>
 
   <!-- Auth Modal -->
   <div id="authModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 hidden">
@@ -1212,9 +1652,10 @@
         </button>
       </form>
 
-      <div class="mt-4 pt-3 border-t border-slate-800 text-[11px] text-slate-400 text-center">
-        <span>Admin Demo Credentials:</span>
-        <code class="text-sky-300 ml-1">admin@terraflux.ag / kaiserstuhl2026</code>
+      <div class="mt-4 pt-3 border-t border-slate-800 text-[11px] text-slate-400 text-center leading-relaxed">
+        Administrator access is provisioned from <code class="text-sky-300">ADMIN_EMAIL</code> /
+        <code class="text-sky-300">ADMIN_PASSWORD</code>. On a development boot without a
+        configured password, the one-time password is printed once in the startup log.
       </div>
     </div>
   </div>

@@ -3,3 +3,11 @@
   X-Frame-Options: SAMEORIGIN
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'self' https://license.kellersystems.dev; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'
+
+# Scraped lead letters and CI logs must never be indexed even while they are
+# still in the repository.
+/outreach/*
+  X-Robots-Tag: noindex, nofollow
+/_ci_log/*
+  X-Robots-Tag: noindex, nofollow

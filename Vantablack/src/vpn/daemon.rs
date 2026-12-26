@@ -27,7 +27,6 @@ pub enum VpnMode {
 #[derive(Clone)]
 pub enum VpnMode {}
 
-/// Exports VPN Prometheus metrics, status string, and JSON telemetry.
 #[cfg(feature = "vpn")]
 pub fn vpn_export(mode: &Option<VpnMode>) -> (&'static str, String, serde_json::Value) {
     match mode {
@@ -56,10 +55,16 @@ pub fn vpn_export(mode: &Option<VpnMode>) -> (&'static str, String, serde_json::
                 m.udp_flows,
                 m.counter_headroom_min,
             );
+            let datapath = if h.kernel_tun_active() {
+                "kernel_tun"
+            } else {
+                "smoltcp"
+            };
             (
                 "hub",
                 prom,
                 serde_json::json!({
+                    "datapath": datapath,
                     "leases": m.leases,
                     "tcp_flows": m.tcp_flows,
                     "udp_flows": m.udp_flows,
@@ -106,7 +111,6 @@ pub fn vpn_export(_mode: &Option<VpnMode>) -> (&'static str, String, serde_json:
     ("disabled", String::new(), serde_json::json!({}))
 }
 
-/// Initializes the VPN subsystem with optional ExitIpRotator based on environment or exit-node flag.
 pub fn init_vpn_mode_with_rotator(
     rotator: Option<Arc<vantablack::ghost::net::mesh::ExitIpRotator>>,
 ) -> anyhow::Result<Option<VpnMode>> {
@@ -181,7 +185,7 @@ pub fn init_vpn_mode_with_rotator(
                         loop {
                             sleep(Duration::from_millis(1000)).await;
                             handle.push_inbound(probe.clone());
-                            sent += 1;
+                            sent = sent.saturating_add(1);
                             let mut replies = 0u32;
                             for pkt in handle.drain_outbound() {
                                 if pkt.len() >= 21
@@ -189,11 +193,11 @@ pub fn init_vpn_mode_with_rotator(
                                     && pkt[9] == 1
                                     && pkt[20] == 0
                                 {
-                                    replies += 1;
+                                    replies = replies.saturating_add(1);
                                 }
                             }
                             if replies > 0 {
-                                replies_total += replies;
+                                replies_total = replies_total.saturating_add(replies);
                                 tracing::info!(
                                     sent, replies, replies_total,
                                     "FAKE-TUN self-test: PASS — ICMP echo reply returned through the mesh"
@@ -269,7 +273,6 @@ pub fn init_vpn_mode_with_rotator(
                 let cfg = VpnConfig {
                     role: VpnRole::Hub,
                     lan_subnet: (subnet, prefix),
-                    // Default to Quad9/Cloudflare Privacy DNS (1.1.1.1) to eliminate ISP DNS leaks
                     dns_server: std::env::var("GHOST_VPN_DNS")
                         .ok()
                         .and_then(|v| v.parse().ok())
@@ -277,7 +280,6 @@ pub fn init_vpn_mode_with_rotator(
                     search_domain: std::env::var("GHOST_VPN_SEARCH")
                         .ok()
                         .filter(|x| !x.is_empty()),
-                    // If GHOST_VPN_CLIENTS is not set, allow all authenticated mesh peers (exit mode)
                     allowed_fingerprints: std::env::var("GHOST_VPN_CLIENTS")
                         .ok()
                         .map(|v| {
@@ -309,8 +311,31 @@ pub fn init_vpn_mode_with_rotator(
     }
 }
 
-/// Backward-compatible wrapper without rotator.
 #[allow(dead_code)]
 pub fn init_vpn_mode() -> anyhow::Result<Option<VpnMode>> {
     init_vpn_mode_with_rotator(None)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_disabled_vpn_reports_no_metrics_and_no_telemetry_body() {
+        // The control center and the Prometheus scrape both consume this trio;
+        // a disabled VPN has to say so explicitly rather than export zeros that
+        // look like a live tunnel sitting at counter 0.
+        let mode: Option<VpnMode> = None;
+        let (role, prom, json) = vpn_export(&mode);
+        assert_eq!(role, "disabled");
+        assert!(
+            prom.is_empty(),
+            "a disabled VPN must not emit a Prometheus body"
+        );
+        assert_eq!(
+            json,
+            serde_json::json!({}),
+            "and an empty telemetry object, not zeroed counters"
+        );
+    }
 }

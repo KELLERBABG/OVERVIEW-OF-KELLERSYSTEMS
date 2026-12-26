@@ -1,5 +1,5 @@
 /**
- * BauLens - Compliance Repair Engine
+ * BauVisier - Compliance Repair Engine
  * Suggests concrete architectural modifications and legal remedies when violations occur:
  * - Option A: Spatial Translation (Shift building footprint into available setback buffer)
  * - Option B: Height / Geometry Optimization (Trim building height / adjust roof slope)

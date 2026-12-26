@@ -171,16 +171,30 @@ pub struct Lexer<'a> {
     pos: usize,
     line: usize,
     col: usize,
+    mysql_backslash_escapes: bool,
 }
 
 impl<'a> Lexer<'a> {
     pub fn new(src: &'a str) -> Self {
+        let has_ci = |needle: &str| {
+            let nb = needle.as_bytes();
+            src.as_bytes()
+                .windows(nb.len())
+                .any(|w| w.eq_ignore_ascii_case(nb))
+        };
+        let mysql_backslash_escapes = has_ci("ENGINE=InnoDB")
+            || has_ci("ENGINE = InnoDB")
+            || has_ci("ENGINE=MyISAM")
+            || has_ci("ENGINE = MyISAM")
+            || has_ci("AUTO_INCREMENT")
+            || has_ci("CHARACTER SET utf8");
         Lexer {
             src,
             bytes: src.as_bytes(),
             pos: 0,
             line: 1,
             col: 1,
+            mysql_backslash_escapes,
         }
     }
 
@@ -238,6 +252,30 @@ impl<'a> Lexer<'a> {
                 self.advance_byte();
                 while self.pos < self.bytes.len() {
                     if self.bytes[self.pos] == b'*' && self.peek_byte_offset(1) == Some(b'/') {
+                        self.advance_byte();
+                        self.advance_byte();
+                        break;
+                    }
+                    self.advance_byte();
+                }
+            } else if b == b'{' && self.peek_byte_offset(1) == Some(b'%') {
+                // Jinja/dbt statement tag: {% ... %}
+                self.advance_byte();
+                self.advance_byte();
+                while self.pos < self.bytes.len() {
+                    if self.bytes[self.pos] == b'%' && self.peek_byte_offset(1) == Some(b'}') {
+                        self.advance_byte();
+                        self.advance_byte();
+                        break;
+                    }
+                    self.advance_byte();
+                }
+            } else if b == b'{' && self.peek_byte_offset(1) == Some(b'#') {
+                // Jinja/dbt comment tag: {# ... #}
+                self.advance_byte();
+                self.advance_byte();
+                while self.pos < self.bytes.len() {
+                    if self.bytes[self.pos] == b'#' && self.peek_byte_offset(1) == Some(b'}') {
                         self.advance_byte();
                         self.advance_byte();
                         break;
@@ -343,7 +381,31 @@ impl<'a> Lexer<'a> {
             return Token::new(TokenKind::Ident(text.to_string()), line, col);
         }
 
-        // Single-quoted string literal
+        // PostgreSQL escape string literal: E'...' or e'...'
+        if (b == b'E' || b == b'e') && self.peek_byte_offset(1) == Some(b'\'') {
+            self.advance_byte(); // E/e
+            self.advance_byte(); // '
+            let mut s = String::new();
+            while let Some(c) = self.advance_byte() {
+                if c == b'\'' {
+                    if self.peek_byte() == Some(b'\'') {
+                        self.advance_byte();
+                        s.push('\'');
+                    } else {
+                        return Token::new(TokenKind::StringLit(s), line, col);
+                    }
+                } else if c == b'\\' {
+                    if let Some(esc) = self.advance_byte() {
+                        s.push(esc as char);
+                    }
+                } else {
+                    s.push(c as char);
+                }
+            }
+            return Token::new(TokenKind::StringLit(s), line, col);
+        }
+
+        // Standard SQL single-quoted string literal (only '' escapes a quote, \ is literal)
         if b == b'\'' {
             self.advance_byte();
             let mut s = String::new();
@@ -355,9 +417,10 @@ impl<'a> Lexer<'a> {
                     } else {
                         return Token::new(TokenKind::StringLit(s), line, col);
                     }
-                } else if c == b'\\' && self.peek_byte() == Some(b'\'') {
-                    self.advance_byte();
-                    s.push('\'');
+                } else if self.mysql_backslash_escapes && c == b'\\' {
+                    if let Some(esc) = self.advance_byte() {
+                        s.push(esc as char);
+                    }
                 } else {
                     s.push(c as char);
                 }

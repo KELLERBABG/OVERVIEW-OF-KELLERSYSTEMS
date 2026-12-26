@@ -1,0 +1,67 @@
+{
+  "id": "b2b_saas_vendor",
+  "version": "1.0.0",
+  "title": "B2B SaaS / Cloud — Anbieterposition",
+  "jurisdiction": "DE",
+  "reviewStatus": "draft_pending_volljurist",
+  "context": {
+    "regime": "b2b",
+    "agbStatus": "agb",
+    "contractType": "saas",
+    "partyRole": "vendor",
+    "jurisdiction": "DE"
+  },
+  "checklists": ["dsgvo_art28_avv", "eu_data_act_art25_switching"],
+  "clauses": [
+    {
+      "id": "liability_balance",
+      "title": "Ausgewogene Haftungsbegrenzung",
+      "detectorTypes": ["liability", "warranty_exclusion"],
+      "citation": "§ 307 Abs. 1, Abs. 2 Nr. 1 BGB; § 309 Nr. 7 BGB",
+      "preferred": "Unbeschränkte Haftung für Vorsatz, grobe Fahrlässigkeit und Personenschäden; im Übrigen Begrenzung auf den vertragstypischen, vorhersehbaren Schaden und die Jahresvergütung.",
+      "fallback": "Haftung für einfache Fahrlässigkeit nur bei Verletzung wesentlicher Vertragspflichten, begrenzt auf die vertragstypische Vorhersehbarkeit und 100 % der Jahresvergütung.",
+      "walkAway": "Keine Freizeichnung von Vorsatz, grober Fahrlässigkeit oder Personenschäden; keine Haftungsklausel, die wesentliche Vertragspflichten vollständig entwertet.",
+      "rationaleForCounterparty": "Die Klausel hält die gesetzlich zwingenden Haftungsgrenzen ein und verteilt das wirtschaftliche Risiko proportional zur Vergütung.",
+      "tierOnMatch": "fallback",
+      "acceptedCarveOuts": ["Vorsatz|grobe Fahrl(?:ä|ae)ssigkeit|Kardinalpflicht|vorhersehbaren Schaden"],
+      "walkAwayIf": [
+        { "excerptMatches": "s(?:ä|ae)mtliche Sch(?:ä|ae)den|jegliche Haftung" }
+      ]
+    },
+    {
+      "id": "price_adjustment",
+      "title": "Preisanpassung",
+      "detectorTypes": ["price_escalation", "unilateral_change"],
+      "citation": "§ 307 Abs. 1 BGB; § 308 Nr. 4 BGB",
+      "preferred": "Jährliche Preisanpassung höchstens im Umfang der Verbraucherpreisindexänderung, mit 60 Tagen Vorlauf und Sonderkündigungsrecht.",
+      "fallback": "Preisanpassung einmal jährlich nach billigem Ermessen, begrenzt auf die Kostenentwicklung, mit 60 Tagen Vorlauf und Sonderkündigungsrecht.",
+      "walkAway": "Keine rückwirkende oder anlasslose Preiserhöhung ohne Vorlauf und Ausstiegsrecht.",
+      "rationaleForCounterparty": "Indexierte Anpassungen sind kalkulierbar und vermeiden jährliche Neuverhandlungen; entscheidend ist die Begrenzung und das Ausstiegsrecht.",
+      "tierOnMatch": "fallback",
+      "walkAwayIf": [{ "excerptMatches": "jederzeit|r(?:ü|ue)ckwirkend|nach freiem Ermessen" }]
+    },
+    {
+      "id": "availability",
+      "title": "Verfügbarkeit und Service Credits",
+      "detectorTypes": ["service_credit_forfeiture", "availability"],
+      "citation": "§ 307 Abs. 1 BGB",
+      "preferred": "Verfügbarkeit von 99,9 % im Monatsmittel; Service Credits sind der abschließende Ausgleich für Verfügbarkeitsunterschreitungen, nicht für Vorsatz oder grobe Fahrlässigkeit.",
+      "fallback": "Verfügbarkeit von 99,5 %; Service Credits bis 10 % der Monatsgebühr, danach Sonderkündigungsrecht des Kunden.",
+      "walkAway": "Kein Ausschluss des Kündigungsrechts bei dauerhafter Nichtverfügbarkeit.",
+      "rationaleForCounterparty": "Service Credits sind marktüblich; sie dürfen das gesetzliche Kündigungsrecht bei Leistungsausfall nicht ersetzen.",
+      "tierOnMatch": "fallback"
+    },
+    {
+      "id": "customer_data",
+      "title": "Kundendaten und Nutzungsrechte",
+      "detectorTypes": ["data_grant", "data_lockin"],
+      "citation": "Art. 28 DSGVO; §§ 305–307 BGB",
+      "preferred": "Der Kunde bleibt Inhaber aller Rechte an seinen Daten; der Anbieter erhält ein beschränktes, widerrufliches Nutzungsrecht ausschließlich zur Leistungserbringung.",
+      "fallback": "Nutzungsrecht zur Leistungserbringung und zur anonymisierten Produktverbesserung, mit Widerspruchsrecht und ohne Weitergabe an Dritte.",
+      "walkAway": "Kein Eigentumsübergang an Kundendaten und keine Nutzung für eigene Zwecke ohne Rechtsgrundlage.",
+      "rationaleForCounterparty": "Die Rechteeinräumung muss auf den Vertragszweck begrenzt sein; alles darüber hinaus braucht eine eigene Rechtsgrundlage.",
+      "tierOnMatch": "fallback",
+      "walkAwayIf": [{ "excerptMatches": "Eigentum des Anbieters|s(?:ä|ae)mtliche Rechte.{0,40}(?:gehen|stehen).{0,20}Anbieter" }]
+    }
+  ]
+}

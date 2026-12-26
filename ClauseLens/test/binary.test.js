@@ -15,7 +15,7 @@ import { extractText, detectFormat } from "../src/textio.js";
 import { analyzeContract } from "../src/analyze.js";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
-const bin = join(root, "bin", "clauselens.js");
+const bin = join(root, "test", "helpers", "cli_harness.mjs");
 
 const KILLER =
   "Die Haftung des Anbieters ist ausgeschlossen. Der Kunde stellt den Anbieter von " +
@@ -289,7 +289,7 @@ test("CLI Smoke: analyse einer PDF-Datei endet mit Exit 0 und Befunden", () => {
     writeFileSync(pdfPath, minimalPdf(contentStream(), true));
     execFileSync(process.execPath, [bin, "analyze", pdfPath, "--json", jsonPath], {
       encoding: "utf8",
-      env: { ...process.env, CLAUSELENS_TEST_ACCOUNT: "1" },
+      env: { ...process.env },
     });
     const json = JSON.parse(readFileSync(jsonPath, "utf8"));
     assert.ok(json.riskScore > 0);

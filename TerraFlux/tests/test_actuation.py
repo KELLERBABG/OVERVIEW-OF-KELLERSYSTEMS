@@ -1,4 +1,6 @@
 """Tests for the actuation layer (valve plans, simulated controller, audit trail)."""
+from datetime import datetime, timezone
+
 from sqlmodel import Session, select
 
 from src.api.database import engine
@@ -84,7 +86,9 @@ def test_actuation_endpoints(client, admin_headers):
         session.add(SensorModel(
             deveui=f'ACTPROBE{uuid.uuid4().hex[:8].upper()}',
             name='Actuation Probe', field_id=field_id, zone='A1', valve_id='V1',
-            last_moisture_pct=14.0
+            last_moisture_pct=14.0,
+            last_seen=datetime.now(timezone.utc),
+            last_measurement_at=datetime.now(timezone.utc),
         ))
         session.commit()
 

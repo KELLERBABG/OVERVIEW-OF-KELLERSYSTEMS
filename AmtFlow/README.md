@@ -67,7 +67,7 @@ npm test
 ### 1. Behördenbrief analysieren & Frist berechnen
 
 ```typescript
-import { extractLetterMetadata, generateCalendarIcs } from 'amtflow';
+import { LetterExtractor, redactPII, calculateStatutoryDeadline } from './src/extractor';
 
 const briefText = `
 Jobcenter Berlin Mitte
@@ -78,31 +78,31 @@ Aufforderung zur Mitwirkung:
 Bitte reichen Sie Ihre Mietbescheinigung bis zum 08.09.2026 ein.
 `;
 
-// Extrahiert alle relevanten Daten
-const ergebnis = extractLetterMetadata(briefText);
+// Extrahiert Absender, Aktenzeichen, Frist, Dringlichkeit und Handlungsschritte
+const ergebnis = LetterExtractor.extractMetadata(briefText, new Date());
 
-console.log(ergebnis.senderAgency);   // "Jobcenter"
-console.log(ergebnis.aktenzeichen);   // "BG-98213-4412"
-console.log(ergebnis.deadlineDate);   // "08.09.2026"
-console.log(ergebnis.urgencyLevel);   // "HIGH"
-console.log(ergebnis.actionChecklist); // ["Mietbescheinigung vom Vermieter einreichen"]
+console.log(ergebnis.senderAuthority);
+console.log(ergebnis.referenceNumber);
+console.log(ergebnis.deadlineDate);
+console.log(ergebnis.urgencyLevel);
+console.log(ergebnis.actionList);
 
-// .ics Kalenderdatei für Google / Apple Kalender generieren
-const icsDatei = generateCalendarIcs(ergebnis);
+// PII-Schwärzung (IBAN, E-Mail, Telefon, Sozialversicherungs- und Steuer-ID)
+const { redactedText, redactions } = redactPII(briefText);
+
+// Gesetzliche Widerspruchsfrist (§§ 187, 188, 193 BGB; Bekanntgabe nach 3 Tagen)
+const frist = calculateStatutoryDeadline(new Date(2026, 7, 3));
+console.log(frist.notificationDate, frist.deadlineDate);
 ```
+
+Die Weboberfläche (`npm run dev`) bietet dieselbe Analyse für eingefügten Brieftext.
 
 ### 2. Fristverlängerung generieren (DIN 5008)
 
 ```typescript
-import { generateFormalReply } from 'amtflow';
+import { ReplyGenerator } from './src/reply_generator';
 
-const antwortBrief = generateFormalReply({
-  templateType: 'FRISTVERLAENGERUNG',
-  metadata: ergebnis,
-  senderName: 'Max Mustermann',
-  senderAddress: 'Musterstraße 12, 10115 Berlin',
-  customReason: 'Krankheit und noch ausstehende Unterlagen des Vermieters'
-});
+const antwortBrief = ReplyGenerator.generateStandardFristverlaengerung(ergebnis, 'Max Mustermann');
 
 console.log(antwortBrief);
 ```
@@ -162,7 +162,7 @@ console.log(antwortBrief);
 ## 🔒 Datenschutz & Offline-Sicherheit
 
 * **100 % Lokale Verarbeitung**: Texterkennung (OCR) und Analyse laufen ausschließlich im lokalen Speicher des Browsers bzw. Smartphones.
-* **Kein Server-Upload**: Es werden zu keinem Zeitpunkt Dokumente oder personenbezogene Daten an externe Server übertragen.
+* **Kein Server-Upload (Browser-Version)**: Die Weboberfläche und die Engine (`src/extractor.ts`) verarbeiten Text ausschließlich im Browser. Hinweis: `server.js` enthält einen `/api/analyze`-Endpunkt, der Brieftexte an die Google Gemini API sendet. Diese Funktion widerspricht der Offline-Aussage und ist vor einer Veröffentlichung zu entscheiden (entfernen oder als optional kennzeichnen).
 * **Keine Benutzerkonten & Kein Tracking**: Keine Cookies, keine Analytics, keine Drittanbieter-Tracker.
 
 ---

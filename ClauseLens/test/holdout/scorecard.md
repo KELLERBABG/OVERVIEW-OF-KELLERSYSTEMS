@@ -5,16 +5,16 @@ of the expected detector type overlaps its marked lines. The eight formerly unco
 
 | Korpus | Herkunft | Befunde | Score | erkannt | Trefferquote | Fehlalarme (harmlos) | ungedeckt |
 |---|---|---|---|---|---|---|---|
-| adv-cloud-plattform | generated | 10 | 100 | 9/9 | 100% | 0/10 | 0 |
-| adv-it-wartungsvertrag | generated | 6 | 74 | 6/6 | 100% | 0/6 | 0 |
-| adv-marketing-agentur | generated | 6 | 66 | 5/5 | 100% | 0/6 | 0 |
-| adv-personalberatung | generated | 8 | 100 | 7/7 | 100% | 0/6 | 0 |
-| adv-spedition-kontraktlogistik | generated | 6 | 82 | 6/6 | 100% | 0/7 | 0 |
-| adv-zuliefervertrag | generated | 6 | 82 | 6/6 | 100% | 0/8 | 0 |
+| adv-cloud-plattform | generated | 12 | 100 | 9/9 | 100% | 0/10 | 0 |
+| adv-it-wartungsvertrag | generated | 6 | 77 | 6/6 | 100% | 0/6 | 0 |
+| adv-marketing-agentur | generated | 7 | 75 | 5/5 | 100% | 0/6 | 0 |
+| adv-personalberatung | generated | 9 | 99 | 7/7 | 100% | 0/6 | 0 |
+| adv-spedition-kontraktlogistik | generated | 8 | 97 | 6/6 | 100% | 0/7 | 0 |
+| adv-zuliefervertrag | generated | 10 | 100 | 6/6 | 100% | 0/8 | 0 |
 | gen-franchise-handelsvertreter | generated | 13 | 100 | 14/14 | 100% | 0/6 | 0 |
 | gen-saas-subscription | generated | 16 | 100 | 16/16 | 100% | 0/7 | 0 |
 | gen-werkvertrag-systemhaus | generated | 26 | 100 | 26/26 | 100% | 0/6 | 0 |
-| web-real-clauses | web | 20 | 100 | 14/14 | 100% | 0/1 | 0 |
+| web-real-clauses | web | 22 | 100 | 14/14 | 100% | 0/1 | 0 |
 | **Summe** | | | | **109/109** | **100%** | **0/63** | **0** |
 
 ## Trefferquote je Detektor (schlechteste zuerst)

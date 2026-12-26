@@ -6,7 +6,6 @@ import { generateKeyPairSync } from "node:crypto";
 import { createServer } from "node:http";
 import {
   DEFAULT_LICENSE_SERVER,
-  WORKERS_DEV_SERVER,
   getMachineFingerprint,
   verifySeatOnline,
   saveStoredAccount,
@@ -178,31 +177,28 @@ test("account: exhausted server quota (429) keeps a valid session", async () => 
   });
 });
 
-test("account: a 403 from the custom domain retries the workers.dev endpoint", async () => {
+test("account: a 403 is reported as bot-protection, not retried on another host", async () => {
+  // Regression guard for the retired *.workers.dev fallback. A second licence
+  // origin is a second host a firm cannot whitelist, so the block must surface
+  // with the remedy (a WAF exception) instead of silently moving traffic.
   const calls = [];
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url) => {
     calls.push(String(url));
-    if (String(url).startsWith(DEFAULT_LICENSE_SERVER)) {
-      return new Response("<html>challenge</html>", { status: 403, headers: { "Content-Type": "text/html" } });
-    }
-    return new Response(JSON.stringify({ valid: true, seatId: "seat_workers_1", tier: "pro", token: "tok" }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
+    return new Response("<html>challenge</html>", { status: 403, headers: { "Content-Type": "text/html" } });
   };
   try {
     const result = await verifySeatOnline({
-      email: "fallback@firma.de",
+      email: "blocked@firma.de",
       licenseKey: KEY,
       machineId: MACHINE,
     });
 
-    assert.equal(result.valid, true);
-    assert.equal(result.seatId, "seat_workers_1");
-    assert.equal(calls.length, 2);
+    assert.equal(result.valid, false);
+    assert.match(result.error, /403/);
+    assert.match(result.error, /WAF/);
+    assert.equal(calls.length, 1, "only the configured licence origin may be contacted");
     assert.ok(calls[0].startsWith(DEFAULT_LICENSE_SERVER));
-    assert.ok(calls[1].startsWith(WORKERS_DEV_SERVER));
   } finally {
     globalThis.fetch = originalFetch;
   }

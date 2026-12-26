@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://lens.kellersystems.dev/sitemap.xml
+# LLM & AI agent reference: https://lens.kellersystems.dev/llms.txt

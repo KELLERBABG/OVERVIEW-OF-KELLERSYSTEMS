@@ -191,7 +191,7 @@ async function boot(options = {}) {
       return options.stored !== undefined ? options.stored : null;
     }
     if (cmd === "license_state_write") { writes.push(args.state); return null; }
-    if (cmd === "engine_info") return { transport: "test", engine: { result: { product: "BauLens", version: "0.0.0", counts: { total: 15 } } } };
+    if (cmd === "engine_info") return { transport: "test", engine: { result: { product: "BauVisier", version: "0.0.0", counts: { total: 15 } } } };
     if (cmd === "open_url") { (options.opened || []).push(args.url); return null; }
     if (cmd === "scan_workspace") return { root: args.path, projects: [], fileCount: 0 };
     if (cmd === "batch_check") return { results: [], checked: 0, passed: 0, failed: 0 };
@@ -206,8 +206,8 @@ async function boot(options = {}) {
         listen: async (type, fn) => { tauriListeners[type] = fn; },
       },
     },
-    BauLensLicensing: licensing,
-    BauLensLicensingConfig: options.config || {
+    BauVisierLicensing: licensing,
+    BauVisierLicensingConfig: options.config || {
       trialDays: 14,
       organizationId: "org_test",
       checkoutUrl: null,
@@ -568,4 +568,80 @@ test("Gate, studio trial boot: every page action runs and print reaches the shel
   assert.deepEqual(h.pageCalls, STUDIO_ACTIONS, "every studio action runs during the trial");
   assert.ok(h.commands.includes("print_dossier"), "print reaches the shell during the trial");
   assert.equal(h.paywall.classList.contains("is-on"), false);
+});
+
+/* ------------------------------------------------------------------ *
+ * Tarifmerkmale und Verbrauch
+ * ------------------------------------------------------------------ */
+
+const TIER_CONFIG = {
+  trialDays: 14,
+  organizationId: "org_test",
+  checkoutUrl: null,
+  pricingUrl: "https://lens.kellersystems.dev/pricing/",
+  tiers: [
+    {
+      id: "starter",
+      name: "Starter",
+      benefitId: "b-starter",
+      limits: { projects: 1, reruns: 10, seats: 1 },
+      capabilities: { matrix: false, repair: false },
+    },
+    {
+      id: "pro",
+      name: "Professional",
+      benefitId: "b-pro",
+      limits: { projects: null, reruns: null, seats: 1 },
+      capabilities: { matrix: false, repair: true },
+    },
+    {
+      id: "buero",
+      name: "Team",
+      benefitId: "b-team",
+      limits: { projects: null, reruns: null, seats: 3 },
+      capabilities: { matrix: true, repair: true },
+    },
+  ],
+};
+
+const licensed = (benefitId, usage = {}) => ({
+  version: 1,
+  firstStartAt: Date.now() - DAY,
+  license: { key: "K", validatedAt: Date.now(), expiresAt: null, benefitId },
+  usage,
+});
+
+test("Unlimited tiers write no usage ledger, so license-state.json stays small", async () => {
+  const h = await boot({ stored: licensed("b-pro"), config: TIER_CONFIG });
+  for (let i = 0; i < 8; i += 1) h.fire("workhorse:check", { files: [`projekt-${i}.ifc`] });
+  await h.settle();
+  assert.equal(h.writes.length, 0, "Professional has no project or run cap to record");
+});
+
+test("Starter records the project and its runs", async () => {
+  const h = await boot({ stored: licensed("b-starter"), config: TIER_CONFIG });
+  h.fire("workhorse:check", { files: ["a.ifc"] });
+  await h.settle();
+  assert.equal(h.writes.length, 1);
+  assert.equal(h.writes[0].usage["a.ifc"].runs, 1);
+});
+
+test("A single file opened in the detail view counts against the Starter project", async () => {
+  const h = await boot({ stored: licensed("b-starter"), config: TIER_CONFIG });
+  h.fire("workhorse:detail", { path: "C:\\plaene\\haus.ifc" });
+  await h.settle();
+  assert.equal(h.writes.length, 1, "the single-file path is a run of its own");
+  assert.ok(h.writes[0].usage["C:\\plaene\\haus.ifc"]);
+});
+
+test("The DACH matrix is refused for Professional and runs for Team", async () => {
+  const pro = await boot({ stored: licensed("b-pro"), config: TIER_CONFIG });
+  pro.fire("workhorse:lands-matrix", { file: "a.ifc" });
+  await pro.settle();
+  assert.equal(pro.commands.includes("engine_method"), false, "matrix must not reach the engine");
+
+  const team = await boot({ stored: licensed("b-team"), config: TIER_CONFIG });
+  team.fire("workhorse:lands-matrix", { file: "a.ifc" });
+  await team.settle();
+  assert.equal(team.commands.includes("engine_method"), true, "Team may run the matrix");
 });

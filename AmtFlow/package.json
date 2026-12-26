@@ -2,15 +2,13 @@
   "name": "amtflow",
   "version": "1.0.0",
   "description": "Civic Behördenbrief OCR, plain-language simplification, translation, and deadline extractor",
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "cap:sync": "cap sync",
     "cap:open:android": "cap open android",
     "cap:open:ios": "cap open ios",
-    "test": "node src/classifier.test.js && python test_catalog_all.py",
+    "test": "node src/classifier.test.js && node --experimental-strip-types --test src/extractor.test.ts && python test_catalog_all.py",
     "start": "node server.js"
   },
   "keywords": [

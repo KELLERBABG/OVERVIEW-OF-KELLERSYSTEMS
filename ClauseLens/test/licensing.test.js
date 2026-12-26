@@ -60,7 +60,9 @@ test("licensing: keys stay valid when the base64url payload contains a dash", ()
   // This licensee is chosen so its base64url payload really contains a dash.
   const licensee = "€Lct~<GXo5#B";
   const key = generateLicense({ tier: TIERS.PRO, licensee, expiresAt: "2099-01-01", secret: SECRET });
-  const payloadB64 = key.slice("CL-PRO-".length, -17);
+  const payloadB64 = key.slice("CL-PRO-".length, -33);
+  // 32 hex chars = 128 bit; a shorter signature must fail the length check below.
+  assert.equal(key.split("-").pop().length, 32, "Lizenzsignatur muss 128 Bit (32 Hex) lang sein");
   assert.ok(payloadB64.includes("-"), "Testschlüssel muss einen Bindestrich in der Nutzlast haben");
 
   const verified = verifyLicense(key, SECRET);

@@ -1,35 +1,22 @@
 # TerraFlux — Development Roadmap & Action Tasks
 
-> This file is the authoritative internal development roadmap and task sequencing plan.
+> This file mirrors the task queue in `DEV/TASKS.json`. **All three tasks are completed.**
+> The status of every item below is verified by the test suite (`pytest -q` → 142 passing,
+> 20 test files, ruff clean, 82 % coverage).
+>
 > **Language:** `Python`
-> **Summary:** A Python precision viticulture and micro-irrigation platform (`src/core/advisor.py`, `water_balance.py`, `models.py`, `api/main.py`, `scheduler.py`, `bot/handler.py`, `bot/telegram_client.py`, `bot/twilio_client.py`, `ingestion/lorawan_decoder.py`, `weather.py`, `actuation/controller.py`) with 21 passing test suites in `tests/`.
+> **Summary:** A Python precision viticulture and micro-irrigation platform (`src/core/advisor.py`, `water_balance.py`, `models.py`, `api/main.py`, `scheduler.py`, `bot/handler.py`, `bot/telegram_client.py`, `bot/twilio_client.py`, `ingestion/lorawan_decoder.py`, `weather.py`, `actuation/controller.py`) with 20 passing test suites in `tests/`.
 
 ## Task Queue
 
-- [ ] **TASK-01: Enforce FAO-56 RAW depletion bounds and deep percolation prevention in water_balance.py**
-  - **Target Files:** `src/core/water_balance.py`, `tests/test_advisor.py`
-  - **Context Files:** `src/core/models.py`
-  - **Verify:** `pytest tests/test_advisor.py -q`
-  - **Spec:** Harden `src/core/water_balance.py` to enforce two strict agronomic invariants:
+- [x] **TASK-01: Enforce FAO-56 RAW depletion bounds and deep percolation prevention in water_balance.py** — *completed 2026-11-10*
+  - **Implementation:** the recommendation is bounded per event to `min(0.9 × RAW, 0.8 × depletion)` and further capped by what one 6-hour irrigation window can apply and what the soil can infiltrate. Larger refills carry a "split over N cycles" instruction instead of pretending one event restores `Dr ≤ RAW`.
+  - **Tests:** `tests/test_advisor.py`, `tests/test_agronomy_rules.py`
 
-1. **Depletion Bound:** Recommended irrigation depth $I_{\text{rec}}$ must bring root-zone depletion $D_r$ back into the readily available water range ($D_r \le \text{RAW} = p \cdot \text{TAW}$), ensuring transpiration is not reduced.
-2. **Leaching Prevention:** Recommended irrigation depth must never exceed remaining root-zone storage capacity ($I_{\text{rec}} \le D_r$), preventing deep drainage loss and fertilizer runoff into groundwater.
-3. Add unit tests in `tests/test_advisor.py` verifying compliant irrigation recommendations under synthetic drought and heavy rain scenarios.
+- [x] **TASK-02: Implement phenological growth stage Kc curve and Regulated Deficit Irrigation (RDI)** — *completed 2026-11-10*
+  - **Implementation:** `K_c` per growth stage comes from `config/crops.yaml` (`WaterBalanceEngine.get_crop_kc`). RDI is modelled the FAO-56 way, by raising the management-allowed depletion fraction (`p + 0.15`, capped at 0.80) in the late stages — not by clamping `K_c`.
+  - **Tests:** `tests/test_agronomy_rules.py`
 
-- [ ] **TASK-02: Implement phenological growth stage Kc curve and Regulated Deficit Irrigation (RDI)**
-  - **Target Files:** `src/core/advisor.py`, `tests/test_advisor.py`
-  - **Context Files:** `src/core/water_balance.py`
-  - **Verify:** `pytest tests/test_advisor.py -q`
-  - **Spec:** Update `src/core/advisor.py` to compute dynamic $K_c$ from the vineyard's phenological stage:
-
-1. Budburst to Flowering ($K_c \approx 0.3$), Berry Set to Veraison (RDI stress phase: clamp $K_c$ to $0.4\text{--}0.5$), Veraison to Harvest ($K_c \approx 0.6\text{--}0.7$), Post-Harvest ($K_c \approx 0.4$).
-2. Prove via unit tests that during the RDI phase, the advisor targets controlled moderate water stress (depletion maintained between $0.4 \text{ TAW}$ and $0.6 \text{ TAW}$) without triggering permanent wilting.
-
-- [ ] **TASK-03: Harden two-way bot command state machine and audit log in bot/handler.py**
-  - **Target Files:** `src/bot/handler.py`, `tests/test_bot_handler.py`
-  - **Context Files:** `src/api/main.py`, `src/core/models.py`
-  - **Verify:** `pytest tests/test_bot_handler.py -q`
-  - **Spec:** Ensure `src/bot/handler.py` handles farmer text commands (`DONE`, `DELAY 1D`, `WATER 15mm`, `STATUS`) with idempotent database updates and rate-limiting.
-
-1. Double-sending `DONE` on the same day must not apply duplicate irrigation depths.
-2. Add unit tests in `tests/test_bot_handler.py` for command parsing, multi-depth soil balance updates, and localized language formatting.
+- [x] **TASK-03: Harden two-way bot command state machine and audit log in bot/handler.py** — *completed 2026-12-01*
+  - **Implementation:** `DONE`/`YES` is idempotent. Only a `PENDING` advisory with a positive depth can be consumed; an `ACCEPTED`/`AUTO_LOGGED` advisory is never replayed; a repeat confirmation inside a 12 h window returns an "already recorded" reply instead of writing a second irrigation event. Zone-scoped confirmations are deduplicated per zone, and the explicit `WATER <mm>` command bypasses the guard for additional waterings.
+  - **Tests:** `tests/test_bot_handler.py` (6 tests)

@@ -37,24 +37,16 @@ export function runAllLandsMatrix(spec, options = {}) {
     });
 
     const isBayBO = code === "BY";
-    const isBW = code === "BW";
     const h = Number(spec.gebaeude?.hoehe_m) || 0;
 
-    // Compute effective setback requirements for quick comparison
-    let setbackReq = 0;
-    if (isBayBO) {
-      setbackReq = null; // No standard MBO §6 setback regime
-    } else if (isBW) {
-      setbackReq = Math.max(5.0, 0.5 * h);
-    } else if (country === "AT") {
-      const f = profile.ruleOverrides?.abstandsflaeche?.params?.factor ?? 0.5;
-      const minM = profile.ruleOverrides?.abstandsflaeche?.params?.minM ?? 3.0;
-      setbackReq = Math.max(minM, f * h);
-    } else if (country === "CH") {
-      setbackReq = Math.max(3.5, 0.5 * h);
-    } else {
-      setbackReq = Math.max(3.0, 0.5 * h);
-    }
+    /* Die Matrix spiegelt die Profilparameter. Die früheren Sonderfälle
+       ("BY hat keine Abstandsflächen", BW 5 m, alle anderen 0,5 H) haben die
+       eigene Engine dementiert. */
+    const setback = profile.ruleOverrides?.abstandsflaeche;
+    const setbackEnabled = setback?.enabled !== false;
+    const factor = setback?.params?.factor ?? 0.4;
+    const minM = setback?.params?.minM ?? 3.0;
+    const setbackReq = setbackEnabled ? Math.max(minM, factor * h) : null;
 
     const stateEntry = {
       code,

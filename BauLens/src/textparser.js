@@ -1,5 +1,5 @@
 /**
- * BauLens - Text & Baubeschreibung Ingestion Parser
+ * BauVisier - Text & Baubeschreibung Ingestion Parser
  * Extracts building and parcel parameters from unstructured German project text,
  * DIN 277 calculation sheets, or Bauantrags-Vorlagen.
  */

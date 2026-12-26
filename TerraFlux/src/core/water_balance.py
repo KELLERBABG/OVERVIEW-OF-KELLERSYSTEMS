@@ -23,7 +23,7 @@ class SoilWaterStatus:
     field_capacity_pct: float
     wilting_point_pct: float
     saturation_pct: float
-    current_moisture_pct: float
+    current_moisture_pct: Optional[float]
     root_depth_m: float
     depletion_fraction_p: float
     taw_mm: float  # Total Available Water (mm)
@@ -63,7 +63,9 @@ class WaterBalanceEngine:
         available = [(v, cls.ROOT_ZONE_WEIGHTS[depth]) for depth, v in readings if v is not None]
         if not available:
             if fallback_pct is None:
-                return (0.0, 'unknown')
+                # No measurement is not zero moisture: it is unknown. Callers must
+                # treat None as "cannot advise", never as a plausible dry value.
+                return (None, 'unknown')
             return (round(float(fallback_pct), 2), 'single_depth')
         total_weight = sum(weight for _, weight in available)
         value = sum(v * weight for v, weight in available) / total_weight
@@ -120,7 +122,7 @@ class WaterBalanceEngine:
     @classmethod
     def analyze_soil_status(
         cls,
-        current_moisture_pct: float,
+        current_moisture_pct: Optional[float],
         crop_key: str,
         growth_stage: str,
         soil_key: str,
@@ -136,6 +138,12 @@ class WaterBalanceEngine:
         crop = cls.get_crop_params(crop_key)
 
         fc = float(soil.get('field_capacity_pct', 22.0))
+        # Without a reading the reservoir level is unknown. The thresholds are still
+        # meaningful, so they are computed at field capacity and the caller is
+        # responsible for refusing to advise (see AgronomicAdvisor.data_quality).
+        has_reading = current_moisture_pct is not None
+        if not has_reading:
+            current_moisture_pct = fc
         wp = float(soil.get('wilting_point_pct', 10.0))
         sat = float(soil.get('saturation_pct', 42.0))
         zr = float(crop.get('root_depth_m', 1.0))
@@ -171,7 +179,7 @@ class WaterBalanceEngine:
             field_capacity_pct=round(fc, 1),
             wilting_point_pct=round(wp, 1),
             saturation_pct=round(sat, 1),
-            current_moisture_pct=round(current_moisture_pct, 1),
+            current_moisture_pct=round(current_moisture_pct, 1) if has_reading else None,
             root_depth_m=round(zr, 2),
             depletion_fraction_p=round(p, 2),
             taw_mm=round(taw_mm, 1),

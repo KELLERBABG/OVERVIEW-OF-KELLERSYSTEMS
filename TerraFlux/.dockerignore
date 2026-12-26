@@ -1,0 +1,67 @@
+# ==============================================================================
+# Docker build context exclusions for TerraFlux (FieldSense Engine)
+# Keep the context to the files the image actually needs: requirements.txt,
+# config/, src/, migrations/ and alembic.ini.
+# ==============================================================================
+
+# Version control and CI metadata
+.git
+.gitignore
+.gitattributes
+.github
+
+# Environment & secrets (never bake credentials into an image layer)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local databases (the container uses its own /app/data volume)
+*.db
+*.db.bak-*
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Python caches and coverage output
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Virtual environments and installed dependencies
+.venv/
+venv/
+ENV/
+node_modules/
+
+# Build artifacts and packaging output
+build/
+dist/
+*.egg-info/
+*.egg
+target/
+*.exe
+*.dll
+*.pdb
+
+# Logs and local agent/tool state
+*.log
+.freebuff/
+.reasonix/
+*reasonix*
+
+# IDE and OS files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

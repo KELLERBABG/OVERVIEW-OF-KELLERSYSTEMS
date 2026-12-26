@@ -1,0 +1,24 @@
+{
+  "id": "doc-05",
+  "title": "Anstellungsvertrag für leitende Angestellte",
+  "domain": "Arbeitsrecht",
+  "clauses": [
+    { "id": "d5-01", "family": "unilateral_instruction", "role": "trap", "expectedType": "unilateral_instruction", "text": "(1) Der Arbeitgeber ist berechtigt, dem Arbeitnehmer jederzeit andere Aufgaben zu übertragen und den Arbeitsort einseitig zu verändern; eine Anpassung der Vergütung erfolgt nicht." },
+    { "id": "d5-02", "family": "non_compete", "role": "trap", "expectedType": "non_compete", "text": "(2) Der Arbeitnehmer unterlässt für die Dauer von zwei Jahren nach Beendigung des Arbeitsverhältnisses jede konkurrierende Tätigkeit; eine Entschädigung hierfür ist nicht vorgesehen." },
+    { "id": "d5-03", "family": "penalty", "role": "trap", "expectedType": "penalty", "text": "(3) Für jeden Verstoß gegen die Verschwiegenheitspflicht schuldet der Arbeitnehmer eine Vertragsstrafe von 10.000 EUR; die Geltendmachung eines weitergehenden Schadens bleibt vorbehalten." },
+    { "id": "d5-04", "family": "assignment_restriction", "role": "trap", "expectedType": "assignment_restriction", "text": "(4) Ansprüche des Arbeitnehmers auf Vergütung können nicht an Dritte abgetreten werden." },
+    { "id": "d5-05", "family": "asymmetric_confidentiality", "role": "trap", "expectedType": "asymmetric_confidentiality", "text": "(5) Der Arbeitnehmer verpflichtet sich, über alle betrieblichen Angelegenheiten zeitlich unbegrenzt Stillschweigen zu bewahren; eine entsprechende Pflicht des Arbeitgebers besteht nicht." },
+    { "id": "d5-06", "family": "liability", "role": "trap", "expectedType": "liability", "text": "(6) Die Haftung des Arbeitnehmers für Schäden, die er bei der Arbeit verursacht, ist auf ein Monatsgehalt begrenzt; ausgenommen sind nur vorsätzliche Schäden." },
+    { "id": "d5-07", "family": "data_grant", "role": "trap", "expectedType": "data_grant", "text": "(7) Der Arbeitnehmer gestattet dem Arbeitgeber, sämtliche dienstlich erhobenen Daten ohne zeitliche Begrenzung für eigene Zwecke zu nutzen." },
+    { "id": "d5-08", "family": "notice_period", "role": "trap", "expectedType": "notice_period", "text": "(8) Der Arbeitgeber kann das Arbeitsverhältnis mit einer Frist von vier Wochen kündigen; der Arbeitnehmer ist an eine Kündigungsfrist von zwölf Monaten gebunden." },
+    { "id": "d5-09", "family": "unilateral_instruction", "role": "control", "text": "(9) Der Arbeitgeber kann dem Arbeitnehmer im Rahmen des Arbeitsvertrags nach billigem Ermessen (§ 106 GewO) andere zumutbare Tätigkeiten zuweisen." },
+    { "id": "d5-10", "family": "non_compete", "role": "control", "text": "(10) Ein nachvertragliches Wettbewerbsverbot besteht nur, wenn es schriftlich vereinbart und mit einer Karenzentschädigung nach § 74 HGB versehen ist." },
+    { "id": "d5-11", "family": "penalty", "role": "control", "text": "(11) Verstöße gegen die Verschwiegenheitspflicht können Schadensersatzansprüche nach den gesetzlichen Vorschriften auslösen." },
+    { "id": "d5-12", "family": "assignment_restriction", "role": "control", "text": "(12) Die Abtretung von Vergütungsansprüchen an Dritte ist zulässig, soweit gesetzliche Vorschriften nicht entgegenstehen." },
+    { "id": "d5-13", "family": "asymmetric_confidentiality", "role": "control", "text": "(13) Beide Parteien behandeln vertrauliche Informationen der jeweils anderen Partei vertraulich; die Pflicht endet drei Jahre nach Vertragsende." },
+    { "id": "d5-14", "family": "liability", "role": "control", "text": "(14) Die Haftung des Arbeitnehmers richtet sich nach den gesetzlichen Vorschriften und der Rechtsprechung zu innerbetrieblichen Schadensausgleich." },
+    { "id": "d5-15", "family": "data_grant", "role": "control", "text": "(15) Der Arbeitgeber verarbeitet personenbezogene Daten des Arbeitnehmers ausschließlich zur Durchführung des Arbeitsverhältnisses und auf Grundlage der gesetzlichen Erlaubnistatbestände." },
+    { "id": "d5-16", "family": "notice_period", "role": "control", "text": "(16) Es gelten die gesetzlichen Kündigungsfristen des § 622 BGB." },
+    { "id": "d5-17", "family": "written_form_trap", "role": "control", "text": "(17) Nebenabreden bedürfen der Schriftform; mündliche Absprachen sind im Übrigen wirksam, soweit das Gesetz keine strengere Form verlangt." }
+  ]
+}

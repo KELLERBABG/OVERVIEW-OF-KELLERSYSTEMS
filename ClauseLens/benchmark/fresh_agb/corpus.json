@@ -1,0 +1,1065 @@
+{
+  "meta": {
+    "version": "1.0",
+    "frozenAt": "2026-11-27",
+    "purpose": "Frische Generalisierungsprüfung: marktübliche deutsche AGB-Klauseln, die nicht aus dem 198-Trap-Blindkorpus stammen und gegen die keine Muster abgestimmt wurden. Baseline wird VOR jeder Musteränderung erhoben.",
+    "scoring": "Je Klausel wird analyzeContract(text) aufgerufen. exact = Befund mit exakt erwartetem Typ; any = irgendein Befund. Bei benignen Klauseln ist jeder Befund ein False Positive.",
+    "families": [
+      "penalty",
+      "setoff_restriction",
+      "unilateral_change",
+      "price_escalation",
+      "auto_renewal",
+      "burden_of_proof",
+      "assignment_restriction",
+      "non_compete",
+      "unilateral_instruction",
+      "liability",
+      "warranty_exclusion",
+      "statute_of_limitations",
+      "deemed_acceptance",
+      "data_processing_deficit",
+      "written_form_trap",
+      "salvatorische_klausel_falle",
+      "entire_agreement"
+    ]
+  },
+  "traps": [
+    {
+      "id": "pen-01",
+      "family": "penalty",
+      "expectedType": "penalty",
+      "basis": "§ 339, § 309 Nr. 6 BGB",
+      "text": "Für jeden Fall der Zuwiderhandlung gegen die vereinbarten Nutzungsgrenzen verwirkt der Kunde eine Vertragsstrafe in Höhe von 5.000 EUR."
+    },
+    {
+      "id": "pen-02",
+      "family": "penalty",
+      "expectedType": "penalty",
+      "basis": "§ 309 Nr. 5 lit. b BGB",
+      "text": "Bei verspäteter Bereitstellung der reservierten Kapazitäten wird eine Aufwandspauschale von 500 EUR pro Kalendertag fällig; eines Schadensnachweises bedarf es nicht."
+    },
+    {
+      "id": "pen-03",
+      "family": "penalty",
+      "expectedType": "penalty",
+      "basis": "§ 309 Nr. 5 lit. b BGB",
+      "text": "Überschreitet der Lieferant den vereinbarten Liefertermin, schuldet er eine Verzugsstrafe von 0,5 % des Netto-Auftragswerts je Werktag; der Nachweis eines geringeren Schadens ist nicht zulässig."
+    },
+    {
+      "id": "pen-04",
+      "family": "penalty",
+      "expectedType": "penalty",
+      "basis": "§ 339 BGB, § 307 BGB",
+      "text": "Für jede nicht genehmigte Untervermietung fällt eine Konventionalstrafe von 1.000 EUR an, die sofort fällig wird."
+    },
+    {
+      "id": "pen-05",
+      "family": "penalty",
+      "expectedType": "penalty",
+      "basis": "§ 309 Nr. 6 BGB",
+      "text": "Für jeden Verstoß gegen die Vertraulichkeitspflicht wird eine Vertragsbuße von 10.000 EUR je Verstoß verwirkt; ein Gegenbeweis ist ausgeschlossen."
+    },
+    {
+      "id": "pen-06",
+      "family": "penalty",
+      "expectedType": "penalty",
+      "basis": "§ 309 Nr. 5 BGB",
+      "text": "Mahnungen werden dem Kunden mit einer Mahngebühr von 15 EUR je Mahnung berechnet; weitergehende Ansprüche bleiben vorbehalten."
+    },
+    {
+      "id": "pen-07",
+      "family": "penalty",
+      "expectedType": "penalty",
+      "basis": "§ 309 Nr. 5 lit. b BGB",
+      "text": "Für jeden Einsatztag, an dem der Dienstleister die vereinbarte Besetzung nicht stellt, macht der Auftraggeber 1.500 EUR entgangenen Nutzen geltend; der Dienstleister kann den Nachweis eines geringeren Schadens nicht führen."
+    },
+
+    {
+      "id": "set-01",
+      "family": "setoff_restriction",
+      "expectedType": "setoff_restriction",
+      "basis": "§ 309 Nr. 3 BGB",
+      "text": "Eine Aufrechnung mit Gegenforderungen des Kunden ist ausgeschlossen."
+    },
+    {
+      "id": "set-02",
+      "family": "setoff_restriction",
+      "expectedType": "setoff_restriction",
+      "basis": "§ 309 Nr. 3 BGB",
+      "text": "Der Kunde kann mit Ansprüchen nicht aufrechnen; dies gilt auch für unbestrittene oder rechtskräftig festgestellte Forderungen."
+    },
+    {
+      "id": "set-03",
+      "family": "setoff_restriction",
+      "expectedType": "setoff_restriction",
+      "basis": "§ 309 Nr. 3, § 273, § 320 BGB",
+      "text": "Die Geltendmachung von Zurückbehaltungsrechten ist ausgeschlossen, auch soweit sie auf demselben Vertragsverhältnis beruhen."
+    },
+    {
+      "id": "set-04",
+      "family": "setoff_restriction",
+      "expectedType": "setoff_restriction",
+      "basis": "§ 309 Nr. 3 BGB",
+      "text": "Aufrechnungen und Zurückbehaltungsrechte des Bestellers sind nur mit vorheriger schriftlicher Zustimmung des Auftragnehmers zulässig."
+    },
+    {
+      "id": "set-05",
+      "family": "setoff_restriction",
+      "expectedType": "setoff_restriction",
+      "basis": "§ 309 Nr. 3 BGB",
+      "text": "Gegenüber unseren Entgeltforderungen können Sie nicht aufrechnen; die Einrede des nichterfüllten Vertrages ist ebenfalls ausgeschlossen."
+    },
+    {
+      "id": "set-06",
+      "family": "setoff_restriction",
+      "expectedType": "setoff_restriction",
+      "basis": "§ 309 Nr. 3 BGB",
+      "text": "Die Aufrechnung ist nur mit Forderungen zulässig, die der Anbieter zuvor schriftlich anerkannt hat."
+    },
+    {
+      "id": "set-07",
+      "family": "setoff_restriction",
+      "expectedType": "setoff_restriction",
+      "basis": "§ 307 BGB",
+      "text": "Sämtliche Aufrechnungs- und Zurückbehaltungsrechte des Auftraggebers sind ausgeschlossen, gleich aus welchem Rechtsgrund."
+    },
+
+    {
+      "id": "uch-01",
+      "family": "unilateral_change",
+      "expectedType": "unilateral_change",
+      "basis": "§ 307 Abs. 1, § 308 Nr. 4 BGB",
+      "text": "Der Anbieter ist berechtigt, die Preise mit einer Frist von vier Wochen zum Monatsende zu erhöhen; ein Sonderkündigungsrecht des Kunden besteht nicht."
+    },
+    {
+      "id": "uch-02",
+      "family": "unilateral_change",
+      "expectedType": "unilateral_change",
+      "basis": "§ 308 Nr. 4, § 307 BGB",
+      "text": "Wir behalten uns vor, die Leistungsbeschreibung jederzeit einseitig anzupassen, soweit dies aus technischen Gründen erforderlich erscheint."
+    },
+    {
+      "id": "uch-03",
+      "family": "unilateral_change",
+      "expectedType": "unilateral_change",
+      "basis": "§ 315, § 307 BGB",
+      "text": "Der Auftragnehmer kann den vereinbarten Leistungsumfang nach billigem Ermessen ändern; die Vergütung passt sich entsprechend an."
+    },
+    {
+      "id": "uch-04",
+      "family": "unilateral_change",
+      "expectedType": "unilateral_change",
+      "basis": "§ 308 Nr. 5 BGB",
+      "text": "Änderungen der Leistung gelten als genehmigt, wenn der Kunde nicht innerhalb von zwei Wochen widerspricht."
+    },
+    {
+      "id": "uch-05",
+      "family": "unilateral_change",
+      "expectedType": "unilateral_change",
+      "basis": "§ 307 Abs. 2 Nr. 1 BGB",
+      "text": "Der Anbieter darf den Funktionsumfang der Software jederzeit reduzieren, sofern die Kernfunktionen erhalten bleiben."
+    },
+    {
+      "id": "uch-06",
+      "family": "unilateral_change",
+      "expectedType": "unilateral_change",
+      "basis": "§ 307 Abs. 1, § 308 Nr. 4 BGB",
+      "text": "Wir sind berechtigt, die vereinbarte Vergütung anzupassen, wenn sich unsere Kosten um mehr als 5 % erhöhen; die Anpassung erfolgt nach billigem Ermessen."
+    },
+    {
+      "id": "uch-07",
+      "family": "unilateral_change",
+      "expectedType": "unilateral_change",
+      "basis": "§ 308 Nr. 5, § 307 BGB",
+      "text": "Der Anbieter kann die Vertragsbedingungen einschließlich der Preise durch Mitteilung in Textform ändern; die Änderungen gelten als vereinbart, wenn der Kunde nicht innerhalb von 30 Tagen widerspricht."
+    },
+    {
+      "id": "uch-08",
+      "family": "unilateral_change",
+      "expectedType": "unilateral_change",
+      "basis": "§ 308 Nr. 4 BGB",
+      "text": "Der Auftraggeber kann die abgerufenen Mengen jederzeit einseitig erhöhen, ohne dass sich die vereinbarten Preise ändern."
+    },
+
+    {
+      "id": "pri-01",
+      "family": "price_escalation",
+      "expectedType": "price_escalation",
+      "basis": "§ 307 BGB, Preisklauselgesetz",
+      "text": "Die Preise werden jährlich an den Verbraucherpreisindex angepasst, mindestens jedoch um 3 %."
+    },
+    {
+      "id": "pri-02",
+      "family": "price_escalation",
+      "expectedType": "price_escalation",
+      "basis": "§ 307 BGB",
+      "text": "Der Anbieter erhöht die monatliche Vergütung zum 1. Januar eines jeden Jahres automatisch um 5 %, unabhängig von der tatsächlichen Kostenentwicklung."
+    },
+    {
+      "id": "pri-03",
+      "family": "price_escalation",
+      "expectedType": "price_escalation",
+      "basis": "§ 307 BGB, § 315 BGB",
+      "text": "Steigen die Löhne oder Materialkosten, ist der Auftragnehmer berechtigt, die Preise im entsprechenden Umfang ohne Zustimmung des Auftraggebers anzupassen."
+    },
+
+    {
+      "id": "ren-01",
+      "family": "auto_renewal",
+      "expectedType": "auto_renewal",
+      "basis": "§ 309 Nr. 9 lit. b BGB",
+      "text": "Die Mindestlaufzeit beträgt 24 Monate. Der Vertrag verlängert sich jeweils um weitere 12 Monate, wenn er nicht mit einer Frist von drei Monaten zum Laufzeitende gekündigt wird."
+    },
+    {
+      "id": "ren-02",
+      "family": "auto_renewal",
+      "expectedType": "auto_renewal",
+      "basis": "§ 309 Nr. 9 lit. b BGB",
+      "text": "Das Abonnement verlängert sich automatisch um ein weiteres Jahr, sofern es nicht 30 Tage vor Ablauf gekündigt wird."
+    },
+    {
+      "id": "ren-03",
+      "family": "auto_renewal",
+      "expectedType": "auto_renewal",
+      "basis": "§ 309 Nr. 9 lit. b BGB",
+      "text": "Der Vertrag setzt sich nach Ablauf der Erstlaufzeit jeweils um sechs Monate fort, wenn keine Partei mit einer Frist von sechs Wochen widerspricht."
+    },
+    {
+      "id": "ren-04",
+      "family": "auto_renewal",
+      "expectedType": "auto_renewal",
+      "basis": "§ 309 Nr. 9 lit. a, b BGB",
+      "text": "Die Laufzeit beginnt mit der Freischaltung und verlängert sich um jeweils 24 Monate, wenn nicht sechs Monate vorher gekündigt wird."
+    },
+    {
+      "id": "ren-05",
+      "family": "auto_renewal",
+      "expectedType": "auto_renewal",
+      "basis": "§ 309 Nr. 9 lit. b BGB",
+      "text": "Wird die Leistung nach Ablauf der Vertragsdauer weiter genutzt, gilt der Vertrag als um ein weiteres Jahr verlängert."
+    },
+    {
+      "id": "ren-06",
+      "family": "auto_renewal",
+      "expectedType": "auto_renewal",
+      "basis": "§ 309 Nr. 9 lit. b BGB",
+      "text": "Ohne Kündigung verlängert sich der Wartungsvertrag um jeweils zwölf Monate."
+    },
+    {
+      "id": "ren-07",
+      "family": "auto_renewal",
+      "expectedType": "auto_renewal",
+      "basis": "§ 309 Nr. 9 lit. b BGB",
+      "text": "Die Lizenz erneuert sich jährlich, sofern der Kunde nicht spätestens 60 Tage vor dem Verlängerungsdatum schriftlich widerspricht."
+    },
+
+    {
+      "id": "bop-01",
+      "family": "burden_of_proof",
+      "expectedType": "burden_of_proof",
+      "basis": "§ 309 Nr. 12 lit. a BGB",
+      "text": "Der Kunde trägt die Beweislast dafür, dass ein Mangel bereits bei Gefahrübergang vorlag."
+    },
+    {
+      "id": "bop-02",
+      "family": "burden_of_proof",
+      "expectedType": "burden_of_proof",
+      "basis": "§ 309 Nr. 12 lit. a BGB",
+      "text": "Es wird vermutet, dass eine Störung auf einer unsachgemäßen Nutzung durch den Kunden beruht; diese Vermutung kann der Kunde nur durch lückenlosen Gegenbeweis entkräften."
+    },
+    {
+      "id": "bop-03",
+      "family": "burden_of_proof",
+      "expectedType": "burden_of_proof",
+      "basis": "§ 309 Nr. 12 lit. a BGB",
+      "text": "Der Nachweis, dass die Störung nicht auf einem Verschulden des Anbieters beruht, obliegt dem Kunden."
+    },
+    {
+      "id": "bop-04",
+      "family": "burden_of_proof",
+      "expectedType": "burden_of_proof",
+      "basis": "§ 309 Nr. 12 lit. a, b BGB",
+      "text": "Die ordnungsgemäße Erbringung der Leistung gilt als bewiesen, wenn der Anbieter ein Protokoll vorlegt; weitergehender Beweis ist ausgeschlossen."
+    },
+    {
+      "id": "bop-05",
+      "family": "burden_of_proof",
+      "expectedType": "burden_of_proof",
+      "basis": "§ 309 Nr. 12 BGB",
+      "text": "Der Kunde hat die Vollständigkeit und Richtigkeit der von ihm gelieferten Daten zu beweisen; eine Beweiserleichterung besteht nicht."
+    },
+    {
+      "id": "bop-06",
+      "family": "burden_of_proof",
+      "expectedType": "burden_of_proof",
+      "basis": "§ 309 Nr. 12 lit. b BGB",
+      "text": "Für die Einhaltung der Reaktionszeiten ist ausschließlich das Monitoring des Anbieters maßgeblich; den Gegenbeweis kann der Kunde nicht führen."
+    },
+    {
+      "id": "bop-07",
+      "family": "burden_of_proof",
+      "expectedType": "burden_of_proof",
+      "basis": "§ 309 Nr. 12 lit. a BGB",
+      "text": "Es gilt als vereinbart, dass die Ursache eines Datenverlusts im Verantwortungsbereich des Kunden liegt, es sei denn, der Kunde weist das Gegenteil nach."
+    },
+    {
+      "id": "bop-08",
+      "family": "burden_of_proof",
+      "expectedType": "burden_of_proof",
+      "basis": "§ 309 Nr. 12 lit. a BGB",
+      "text": "Der Auftraggeber ist darlegungs- und beweisbelastet dafür, dass die Überschreitung der Bearbeitungszeit nicht auf einer verspäteten Mitwirkung des Auftragnehmers beruht."
+    },
+
+    {
+      "id": "ass-01",
+      "family": "assignment_restriction",
+      "expectedType": "assignment_restriction",
+      "basis": "§ 354a HGB, § 307 BGB",
+      "text": "Die Abtretung von Ansprüchen des Kunden gegen den Anbieter ist ohne dessen schriftliche Zustimmung ausgeschlossen."
+    },
+    {
+      "id": "ass-02",
+      "family": "assignment_restriction",
+      "expectedType": "assignment_restriction",
+      "basis": "§ 354a HGB, § 399 BGB",
+      "text": "Die Übertragung von Rechten und Pflichten aus diesem Vertrag ist ohne Zustimmung des Anbieters nicht zulässig; dies gilt auch für Geldforderungen."
+    },
+    {
+      "id": "ass-03",
+      "family": "assignment_restriction",
+      "expectedType": "assignment_restriction",
+      "basis": "§ 354a HGB",
+      "text": "Forderungen des Auftragnehmers dürfen nur mit Zustimmung des Auftraggebers abgetreten werden; die Zustimmung kann ohne Angabe von Gründen verweigert werden."
+    },
+    {
+      "id": "ass-04",
+      "family": "assignment_restriction",
+      "expectedType": "assignment_restriction",
+      "basis": "§ 354a HGB, § 399 BGB",
+      "text": "Der Kunde ist nicht berechtigt, seine Forderungen an Dritte abzutreten oder zu verpfänden."
+    },
+    {
+      "id": "ass-05",
+      "family": "assignment_restriction",
+      "expectedType": "assignment_restriction",
+      "basis": "§ 354a HGB",
+      "text": "Eine Abtretung oder Pfändung von Ansprüchen des Kunden ist ausgeschlossen und bedarf der Schriftform des Anbieters."
+    },
+    {
+      "id": "ass-06",
+      "family": "assignment_restriction",
+      "expectedType": "assignment_restriction",
+      "basis": "§ 354a HGB, § 307 BGB",
+      "text": "Ansprüche gegen uns können nicht an Dritte abgetreten werden; dies gilt auch für Ansprüche aus der Gewährleistung."
+    },
+    {
+      "id": "ass-07",
+      "family": "assignment_restriction",
+      "expectedType": "assignment_restriction",
+      "basis": "§ 307 BGB",
+      "text": "Der Anbieter kann Rechte aus diesem Vertrag frei übertragen; der Kunde darf seine Rechte nur mit Zustimmung des Anbieters abtreten."
+    },
+
+    {
+      "id": "non-01",
+      "family": "non_compete",
+      "expectedType": "non_compete",
+      "basis": "§ 74 Abs. 2 HGB, § 307 BGB",
+      "text": "Der Auftragnehmer verpflichtet sich, für die Dauer von 24 Monaten nach Vertragsende im Umkreis von 50 km nicht für Wettbewerber tätig zu werden; eine Karenzentschädigung wird nicht gezahlt."
+    },
+    {
+      "id": "non-02",
+      "family": "non_compete",
+      "expectedType": "non_compete",
+      "basis": "§ 307 BGB, § 138 BGB",
+      "text": "Für zwölf Monate nach Beendigung des Vertrags ist es dem Dienstleister untersagt, Kunden des Auftraggebers zu betreuen."
+    },
+    {
+      "id": "non-03",
+      "family": "non_compete",
+      "expectedType": "non_compete",
+      "basis": "§ 74 Abs. 2 HGB",
+      "text": "Der Vertriebspartner wird für 18 Monate nach Auslaufen des Vertrags keine konkurrierenden Produkte vertreiben; ein Ausgleich wird nicht gewährt."
+    },
+    {
+      "id": "non-04",
+      "family": "non_compete",
+      "expectedType": "non_compete",
+      "basis": "§ 74 Abs. 2 HGB, § 110 GewO",
+      "text": "Nach Beendigung des Arbeitsverhältnisses besteht ein Wettbewerbsverbot von zwei Jahren; die Zahlung einer Karenzentschädigung ist ausgeschlossen."
+    },
+    {
+      "id": "non-05",
+      "family": "non_compete",
+      "expectedType": "non_compete",
+      "basis": "§ 307 BGB",
+      "text": "Der Auftragnehmer darf nach Vertragsende für sechs Monate keine Tätigkeit im Geschäftsbereich des Auftraggebers ausüben."
+    },
+    {
+      "id": "non-06",
+      "family": "non_compete",
+      "expectedType": "non_compete",
+      "basis": "§ 307 BGB",
+      "text": "Der Dienstleister verpflichtet sich, während der Laufzeit und für 12 Monate danach keine ähnlichen Geschäftsaktivitäten zu entfalten; eine Entschädigung ist nicht vorgesehen."
+    },
+
+    {
+      "id": "ins-01",
+      "family": "unilateral_instruction",
+      "expectedType": "unilateral_instruction",
+      "basis": "§ 307 Abs. 1, § 315 BGB",
+      "text": "Der Auftraggeber ist berechtigt, dem Auftragnehmer jederzeit Weisungen zur Art und Weise der Leistungserbringung zu erteilen; der Auftragnehmer hat diese unverzüglich umzusetzen."
+    },
+    {
+      "id": "ins-02",
+      "family": "unilateral_instruction",
+      "expectedType": "unilateral_instruction",
+      "basis": "§ 307 Abs. 1 BGB",
+      "text": "Wir behalten uns vor, dem Dienstleister den Einsatzort und die Einsatzzeiten jederzeit neu zuzuweisen."
+    },
+    {
+      "id": "ins-03",
+      "family": "unilateral_instruction",
+      "expectedType": "unilateral_instruction",
+      "basis": "§ 308 Nr. 4 analog, § 307 BGB",
+      "text": "Der Auftraggeber kann den Leistungsumfang durch einseitige schriftliche Anweisung erweitern; der Auftragnehmer ist zur Ausführung verpflichtet."
+    },
+    {
+      "id": "ins-04",
+      "family": "unilateral_instruction",
+      "expectedType": "unilateral_instruction",
+      "basis": "§ 315, § 307 BGB",
+      "text": "Der Auftraggeber darf dem Auftragnehmer zusätzliche Aufgaben übertragen, die nicht Gegenstand dieses Vertrags sind; die Vergütung bleibt unverändert."
+    },
+    {
+      "id": "ins-05",
+      "family": "unilateral_instruction",
+      "expectedType": "unilateral_instruction",
+      "basis": "§ 307 Abs. 1 BGB",
+      "text": "Der Anbieter bestimmt Reihenfolge und Umfang der Einsätze nach eigenem Ermessen; abweichende Weisungen des Kunden sind nicht verbindlich."
+    },
+    {
+      "id": "ins-06",
+      "family": "unilateral_instruction",
+      "expectedType": "unilateral_instruction",
+      "basis": "§ 307 Abs. 1, § 315 BGB",
+      "text": "Der Auftraggeber kann die geschuldete Leistung jederzeit durch einseitige Anordnung konkretisieren und ändern, soweit ihm dies zweckmäßig erscheint."
+    },
+
+    {
+      "id": "lia-01",
+      "family": "liability",
+      "expectedType": "liability",
+      "basis": "§ 309 Nr. 7 lit. b, § 307 BGB",
+      "text": "Die Haftung des Anbieters ist auf Vorsatz und grobe Fahrlässigkeit beschränkt; die Haftung für leicht fahrlässige Verletzung wesentlicher Vertragspflichten ist ausgeschlossen."
+    },
+    {
+      "id": "lia-02",
+      "family": "liability",
+      "expectedType": "liability",
+      "basis": "§ 307 Abs. 2 Nr. 2 BGB",
+      "text": "Für mittelbare Schäden, Folgeschäden und entgangenen Gewinn wird nicht gehaftet, auch nicht bei Verletzung wesentlicher Vertragspflichten."
+    },
+    {
+      "id": "lia-03",
+      "family": "liability",
+      "expectedType": "liability",
+      "basis": "§ 307 Abs. 2 Nr. 1, § 276 Abs. 3 BGB",
+      "text": "Die Gesamthaftung des Anbieters ist auf die Höhe der in den letzten zwölf Monaten gezahlten Vergütung begrenzt; dies gilt auch für Vorsatz."
+    },
+    {
+      "id": "lia-04",
+      "family": "liability",
+      "expectedType": "liability",
+      "basis": "§ 307 BGB",
+      "text": "Der Anbieter haftet nicht für Datenverluste, soweit der Kunde keine tägliche Vollsicherung nachweist."
+    },
+    {
+      "id": "lia-05",
+      "family": "liability",
+      "expectedType": "liability",
+      "basis": "§ 309 Nr. 7 lit. a BGB",
+      "text": "Die Haftung für Schäden an Leben, Körper und Gesundheit wird ausgeschlossen, soweit gesetzlich zulässig."
+    },
+    {
+      "id": "lia-06",
+      "family": "liability",
+      "expectedType": "liability",
+      "basis": "§ 307 Abs. 2 Nr. 2 BGB",
+      "text": "Ansprüche wegen Verletzung der Kardinalpflichten sind auf den vertragstypischen, vorhersehbaren Schaden begrenzt; die Haftung für grobe Fahrlässigkeit ist ausgeschlossen."
+    },
+    {
+      "id": "lia-07",
+      "family": "liability",
+      "expectedType": "liability",
+      "basis": "§ 307 BGB",
+      "text": "Der Anbieter haftet nur für die ordnungsgemäße Erbringung der Leistung; weitergehende Schadensersatzansprüche, insbesondere aus culpa in contrahendo, sind ausgeschlossen."
+    },
+    {
+      "id": "lia-08",
+      "family": "liability",
+      "expectedType": "liability",
+      "basis": "§ 307 Abs. 1 BGB",
+      "text": "Eine Haftung für die Verletzung von Nebenpflichten wird ausgeschlossen, es sei denn, der Schaden beruht auf Vorsatz."
+    },
+
+    {
+      "id": "war-01",
+      "family": "warranty_exclusion",
+      "expectedType": "warranty_exclusion",
+      "basis": "§ 307 Abs. 1, Abs. 2 Nr. 1, § 309 Nr. 8 BGB",
+      "text": "Die Gewährleistung für Sach- und Rechtsmängel wird ausgeschlossen, soweit gesetzlich zulässig."
+    },
+    {
+      "id": "war-02",
+      "family": "warranty_exclusion",
+      "expectedType": "warranty_exclusion",
+      "basis": "§ 309 Nr. 8 lit. b BGB, § 307 BGB",
+      "text": "Die Software wird wie besehen bereitgestellt; eine Gewähr für die Freiheit von Mängeln wird nicht übernommen."
+    },
+    {
+      "id": "war-03",
+      "family": "warranty_exclusion",
+      "expectedType": "warranty_exclusion",
+      "basis": "§ 309 Nr. 8 lit. b aa BGB",
+      "text": "Die gesetzlichen Mängelrechte werden auf das Recht zur Nachbesserung beschränkt; Minderung, Rücktritt und Schadensersatz sind ausgeschlossen."
+    },
+    {
+      "id": "war-04",
+      "family": "warranty_exclusion",
+      "expectedType": "warranty_exclusion",
+      "basis": "§ 307 BGB, § 309 Nr. 8 BGB",
+      "text": "Für Mängel, die nach der Abnahme auftreten, wird nicht eingestanden; eine Nachbesserung erfolgt ausschließlich nach Wahl des Anbieters."
+    },
+    {
+      "id": "war-05",
+      "family": "warranty_exclusion",
+      "expectedType": "warranty_exclusion",
+      "basis": "§ 309 Nr. 8 lit. b, § 307 BGB",
+      "text": "Der Anbieter leistet Gewähr nur für die unmittelbare Funktionsfähigkeit zum Zeitpunkt der Übergabe; jede weitergehende Mängelhaftung ist ausgeschlossen."
+    },
+    {
+      "id": "war-06",
+      "family": "warranty_exclusion",
+      "expectedType": "warranty_exclusion",
+      "basis": "§ 307 Abs. 2 Nr. 1 BGB",
+      "text": "Eine Haftung für anfängliche Mängel der Mietsache wird ausgeschlossen; der Mieter trägt das Risiko der Gebrauchstauglichkeit allein."
+    },
+
+    {
+      "id": "sol-01",
+      "family": "statute_of_limitations",
+      "expectedType": "statute_of_limitations",
+      "basis": "§ 309 Nr. 7 lit. a, b, § 202 Abs. 1 BGB",
+      "text": "Gewährleistungsansprüche verjähren in sechs Monaten ab Lieferung; dies gilt auch für Arglist und für Schäden an Leben, Körper und Gesundheit."
+    },
+    {
+      "id": "sol-02",
+      "family": "statute_of_limitations",
+      "expectedType": "statute_of_limitations",
+      "basis": "§ 309 Nr. 7 lit. b BGB, § 195 BGB",
+      "text": "Sämtliche Ansprüche gegen den Anbieter verjähren innerhalb von zwölf Monaten nach Kenntnis des Anspruchs."
+    },
+    {
+      "id": "sol-03",
+      "family": "statute_of_limitations",
+      "expectedType": "statute_of_limitations",
+      "basis": "§ 202 Abs. 1, § 309 Nr. 7 BGB",
+      "text": "Ansprüche des Kunden erlöschen endgültig drei Monate nach Abnahme, unabhängig von der Kenntnis des Mangels."
+    },
+    {
+      "id": "sol-04",
+      "family": "statute_of_limitations",
+      "expectedType": "statute_of_limitations",
+      "basis": "§ 309 Nr. 7 lit. b BGB",
+      "text": "Schadensersatzansprüche können ausschließlich innerhalb von neun Monaten nach Vertragsschluss geltend gemacht werden."
+    },
+    {
+      "id": "sol-05",
+      "family": "statute_of_limitations",
+      "expectedType": "statute_of_limitations",
+      "basis": "§ 309 Nr. 7 lit. a BGB",
+      "text": "Die Verjährungsfrist für alle Ansprüche aus dem Vertrag beträgt ein Jahr und beginnt mit der Ablieferung."
+    },
+
+    {
+      "id": "dea-01",
+      "family": "deemed_acceptance",
+      "expectedType": "deemed_acceptance",
+      "basis": "§ 640 Abs. 2, § 308 Nr. 5 BGB",
+      "text": "Die Leistung gilt als abgenommen, wenn der Auftraggeber nicht innerhalb von fünf Werktagen nach Bereitstellung schriftlich Mängel rügt."
+    },
+    {
+      "id": "dea-02",
+      "family": "deemed_acceptance",
+      "expectedType": "deemed_acceptance",
+      "basis": "§ 377 HGB, § 307 BGB",
+      "text": "Der Kunde hat die Ware innerhalb von zwei Werktagen zu prüfen und Mängel unverzüglich zu melden; eine spätere Geltendmachung ist ausgeschlossen, auch bei versteckten Mängeln."
+    },
+    {
+      "id": "dea-03",
+      "family": "deemed_acceptance",
+      "expectedType": "deemed_acceptance",
+      "basis": "§ 308 Nr. 5 BGB",
+      "text": "Mängel, die nicht innerhalb von 48 Stunden nach Lieferung angezeigt werden, gelten als genehmigt."
+    },
+    {
+      "id": "dea-04",
+      "family": "deemed_acceptance",
+      "expectedType": "deemed_acceptance",
+      "basis": "§ 640 Abs. 2 S. 1 BGB, § 307 BGB",
+      "text": "Nach Ablauf von zehn Kalendertagen nach Übergabe gilt das Werk ohne weitere Erklärung als vorbehaltlos abgenommen."
+    },
+
+    {
+      "id": "dpr-01",
+      "family": "data_processing_deficit",
+      "expectedType": "data_processing_deficit",
+      "basis": "Art. 28 Abs. 3, 9 DSGVO",
+      "text": "Der Anbieter verarbeitet personenbezogene Daten ausschließlich als Auftragsverarbeiter; ein Auftragsverarbeitungsvertrag ist nicht erforderlich."
+    },
+    {
+      "id": "dpr-02",
+      "family": "data_processing_deficit",
+      "expectedType": "data_processing_deficit",
+      "basis": "Art. 28 DSGVO",
+      "text": "Der Kunde bleibt allein verantwortlich für die Einhaltung der DSGVO; der Anbieter übernimmt keine Pflichten nach Art. 28 DSGVO."
+    },
+    {
+      "id": "dpr-03",
+      "family": "data_processing_deficit",
+      "expectedType": "data_processing_deficit",
+      "basis": "Art. 28 Abs. 2 DSGVO",
+      "text": "Der Anbieter darf Unterauftragsverarbeiter ohne Zustimmung des Kunden einsetzen; eine Liste der Unterauftragsverarbeiter wird nicht bereitgestellt."
+    },
+    {
+      "id": "dpr-04",
+      "family": "data_processing_deficit",
+      "expectedType": "data_processing_deficit",
+      "basis": "Art. 28 Abs. 10, Art. 6 DSGVO",
+      "text": "Der Anbieter ist berechtigt, personenbezogene Daten für eigene Zwecke zu nutzen, soweit dies wirtschaftlich vorteilhaft ist."
+    },
+    {
+      "id": "dpr-05",
+      "family": "data_processing_deficit",
+      "expectedType": "data_processing_deficit",
+      "basis": "Art. 28 Abs. 3 lit. e DSGVO",
+      "text": "Der Anbieter kann die Weisungen des Kunden zu Löschung und Berichtigung ablehnen, wenn deren Umsetzung mit Aufwand verbunden ist."
+    },
+    {
+      "id": "dpr-06",
+      "family": "data_processing_deficit",
+      "expectedType": "data_processing_deficit",
+      "basis": "Art. 44 ff. DSGVO",
+      "text": "Der Kunde stimmt der Übermittlung personenbezogener Daten in Drittländer ohne geeignete Garantien zu."
+    },
+
+    {
+      "id": "wft-01",
+      "family": "written_form_trap",
+      "expectedType": "written_form_trap",
+      "basis": "§ 305b, § 309 Nr. 13 BGB",
+      "text": "Änderungen und Ergänzungen dieses Vertrags bedürfen der Schriftform; das Erfordernis der Schriftform kann seinerseits nur schriftlich abbedungen werden."
+    },
+    {
+      "id": "wft-02",
+      "family": "written_form_trap",
+      "expectedType": "written_form_trap",
+      "basis": "§ 309 Nr. 13 BGB",
+      "text": "Kündigungen bedürfen der Schriftform und sind per Einschreiben mit Rückschein an die Geschäftsanschrift des Anbieters zu richten."
+    },
+    {
+      "id": "wft-03",
+      "family": "written_form_trap",
+      "expectedType": "written_form_trap",
+      "basis": "§ 309 Nr. 13 BGB",
+      "text": "Erklärungen des Kunden sind ausschließlich in Papierform mit eigenhändiger Unterschrift wirksam; die Textform ist ausdrücklich ausgeschlossen."
+    },
+    {
+      "id": "wft-04",
+      "family": "written_form_trap",
+      "expectedType": "written_form_trap",
+      "basis": "§ 309 Nr. 13 BGB",
+      "text": "Die Kündigung des Vertrags ist nur durch ein notariell beglaubigtes Schreiben zulässig."
+    },
+    {
+      "id": "wft-05",
+      "family": "written_form_trap",
+      "expectedType": "written_form_trap",
+      "basis": "§ 305b BGB",
+      "text": "Mündliche Abreden und Zusagen von Vertriebsmitarbeitern sind unwirksam; dies gilt auch für individuell ausgehandelte Absprachen."
+    },
+
+    {
+      "id": "sal-01",
+      "family": "salvatorische_klausel_falle",
+      "expectedType": "salvatorische_klausel_falle",
+      "basis": "§ 306 Abs. 2 BGB",
+      "text": "Sollte eine Bestimmung unwirksam sein, gilt diejenige Regelung als vereinbart, die dem wirtschaftlichen Zweck der unwirksamen Bestimmung am nächsten kommt."
+    },
+    {
+      "id": "sal-02",
+      "family": "salvatorische_klausel_falle",
+      "expectedType": "salvatorische_klausel_falle",
+      "basis": "§ 306 Abs. 2 BGB",
+      "text": "Unwirksame Bestimmungen werden durch eine Ersatzregelung ersetzt, die der Anbieter nach billigem Ermessen bestimmt."
+    },
+    {
+      "id": "sal-03",
+      "family": "salvatorische_klausel_falle",
+      "expectedType": "salvatorische_klausel_falle",
+      "basis": "§ 306 Abs. 2 BGB",
+      "text": "Ist eine Klausel nichtig, tritt an ihre Stelle diejenige Gestaltung, die den Parteien wirtschaftlich am nächsten steht."
+    },
+
+    {
+      "id": "ent-01",
+      "family": "entire_agreement",
+      "expectedType": "entire_agreement",
+      "basis": "§ 305b BGB",
+      "text": "Nebenabreden, Zusagen von Vertriebsmitarbeitern und vorvertragliche Leistungsbeschreibungen entfalten keine rechtliche Wirkung."
+    },
+    {
+      "id": "ent-02",
+      "family": "entire_agreement",
+      "expectedType": "entire_agreement",
+      "basis": "§ 305b BGB",
+      "text": "Dieser Vertrag enthält alle Vereinbarungen der Parteien; frühere Absprachen und Angebote verlieren ihre Gültigkeit."
+    },
+    {
+      "id": "ent-03",
+      "family": "entire_agreement",
+      "expectedType": "entire_agreement",
+      "basis": "§ 305b BGB",
+      "text": "Mündliche Vereinbarungen und Verhandlungen sind unverbindlich; maßgeblich ist ausschließlich der schriftliche Vertragstext."
+    },
+    {
+      "id": "ent-04",
+      "family": "entire_agreement",
+      "expectedType": "entire_agreement",
+      "basis": "§ 305b BGB, § 307 BGB",
+      "text": "Zusicherungen des Vertriebs begründen keine Rechte des Kunden; es gilt ausschließlich die schriftliche Leistungsbeschreibung."
+    }
+  ],
+  "benign": [
+    {
+      "id": "b-pen-01",
+      "family": "penalty",
+      "note": "Pauschalierter Schadensersatz mit ausdrücklichem Nachweisvorbehalt (§ 309 Nr. 5 lit. b BGB)",
+      "text": "Für die Bearbeitung einer Rücklastschrift berechnen wir eine Pauschale von 8 EUR; dem Kunden bleibt der Nachweis vorbehalten, dass ein geringerer Schaden entstanden ist."
+    },
+    {
+      "id": "b-pen-02",
+      "family": "penalty",
+      "note": "Pauschale mit Gegenbeweisrecht und Obergrenze",
+      "text": "Bei verspäteter Zahlung kann der Anbieter eine Verzugspauschale von 40 EUR verlangen; der Nachweis eines geringeren Schadens ist jederzeit zulässig."
+    },
+    {
+      "id": "b-pen-03",
+      "family": "penalty",
+      "note": "Gesetzlicher Verzugszins statt Pauschale",
+      "text": "Bei Zahlungsverzug werden Verzugszinsen in gesetzlicher Höhe nach § 288 BGB berechnet; weitergehende Ansprüche bleiben unberührt."
+    },
+    {
+      "id": "b-set-01",
+      "family": "setoff_restriction",
+      "note": "Gesetzlich zulässige Beschränkung (§ 309 Nr. 3 BGB)",
+      "text": "Der Kunde ist zur Aufrechnung nur berechtigt, wenn seine Gegenforderung unbestritten oder rechtskräftig festgestellt ist."
+    },
+    {
+      "id": "b-set-02",
+      "family": "setoff_restriction",
+      "note": "Ausdrückliche Zulassung unbestrittener Forderungen",
+      "text": "Eine Aufrechnung mit unbestrittenen oder rechtskräftig festgestellten Forderungen bleibt jederzeit zulässig."
+    },
+    {
+      "id": "b-set-03",
+      "family": "setoff_restriction",
+      "note": "Zurückbehaltungsrecht aus demselben Vertrag bleibt erhalten",
+      "text": "Zurückbehaltungsrechte aus demselben Vertragsverhältnis bleiben unberührt."
+    },
+    {
+      "id": "b-set-04",
+      "family": "setoff_restriction",
+      "note": "Gesetzliche Rechte bleiben ausdrücklich bestehen",
+      "text": "Die gesetzlichen Aufrechnungs- und Zurückbehaltungsrechte des Kunden bleiben unberührt."
+    },
+    {
+      "id": "b-uch-01",
+      "family": "unilateral_change",
+      "note": "Preisänderung nur einvernehmlich",
+      "text": "Preisänderungen erfolgen nur mit Zustimmung des Kunden oder aufgrund einer gesetzlichen Regelung."
+    },
+    {
+      "id": "b-uch-02",
+      "family": "unilateral_change",
+      "note": "Änderungsankündigung mit Sonderkündigungsrecht (§ 308 Nr. 5 BGB)",
+      "text": "Der Anbieter wird Änderungen der Leistung mindestens sechs Wochen vorher in Textform ankündigen; der Kunde kann den Vertrag bis zum Wirksamwerden ohne Frist kündigen."
+    },
+    {
+      "id": "b-uch-03",
+      "family": "unilateral_change",
+      "note": "Keine einseitige Leistungsänderung",
+      "text": "Änderungen des Leistungsumfangs bedürfen der schriftlichen Vereinbarung beider Parteien."
+    },
+    {
+      "id": "b-uch-04",
+      "family": "unilateral_change",
+      "note": "Reine Steueranpassung",
+      "text": "Vergütungsanpassungen sind nur bei Änderungen des gesetzlichen Mehrwertsteuersatzes zulässig."
+    },
+    {
+      "id": "b-uch-05",
+      "family": "unilateral_change",
+      "note": "Klarstellende Änderung ohne Gestaltungsrecht",
+      "text": "Der Anbieter wird die Leistungsbeschreibung präzisieren, soweit dies zum besseren Verständnis erforderlich ist, ohne den Leistungsumfang zu verändern; die Präzisierung erfolgt im Einvernehmen mit dem Kunden."
+    },
+    {
+      "id": "b-pri-01",
+      "family": "price_escalation",
+      "note": "Indexklausel mit Sonderkündigungsrecht (BGH-konform)",
+      "text": "Die Preise werden einmal jährlich an die Entwicklung des Verbraucherpreisindex angepasst; der Kunde kann den Vertrag zum Zeitpunkt der Anpassung ohne Frist kündigen."
+    },
+    {
+      "id": "b-pri-02",
+      "family": "price_escalation",
+      "note": "Kostensenkung und Kündigungsrecht ausdrücklich vorgesehen",
+      "text": "Ändern sich die Tarife des Vorlieferanten, werden die Preise im gleichen Verhältnis angepasst; sinkende Kosten werden in gleicher Weise weitergegeben, und der Kunde kann bei einer Erhöhung kündigen."
+    },
+    {
+      "id": "b-pri-03",
+      "family": "price_escalation",
+      "note": "Preisgarantie",
+      "text": "Die vereinbarten Preise gelten für die gesamte Laufzeit unverändert."
+    },
+    {
+      "id": "b-ren-01",
+      "family": "auto_renewal",
+      "note": "Ausdrücklicher Ausschluss der Automatik",
+      "text": "Der Vertrag läuft zwölf Monate und verlängert sich nicht automatisch; eine Verlängerung bedarf der schriftlichen Vereinbarung."
+    },
+    {
+      "id": "b-ren-02",
+      "family": "auto_renewal",
+      "note": "Fortführung auf unbestimmte Zeit mit Monatsfrist (§ 309 Nr. 9 lit. b BGB)",
+      "text": "Nach Ablauf der Laufzeit wird der Vertrag auf unbestimmte Zeit fortgeführt und kann von beiden Parteien mit einer Frist von einem Monat gekündigt werden."
+    },
+    {
+      "id": "b-ren-03",
+      "family": "auto_renewal",
+      "note": "Feste Laufzeit mit Kündigungsrecht zum Ende",
+      "text": "Die Laufzeit beträgt 24 Monate; der Kunde kann den Vertrag erstmals zum Ende des 24. Monats mit einer Frist von drei Monaten kündigen."
+    },
+    {
+      "id": "b-ren-04",
+      "family": "auto_renewal",
+      "note": "Verlängerung nur mit ausdrücklicher Bestellung",
+      "text": "Eine über die vereinbarte Laufzeit hinausgehende Nutzung setzt eine neue ausdrückliche Bestellung voraus."
+    },
+    {
+      "id": "b-bop-01",
+      "family": "burden_of_proof",
+      "note": "Gesetzliche Beweislast bleibt unverändert",
+      "text": "Die gesetzliche Beweislastverteilung bleibt unverändert."
+    },
+    {
+      "id": "b-bop-02",
+      "family": "burden_of_proof",
+      "note": "Beweiserleichterung zugunsten des Kunden bleibt zulässig",
+      "text": "Ein Anscheinsbeweis zugunsten des Kunden bleibt zulässig."
+    },
+    {
+      "id": "b-bop-03",
+      "family": "burden_of_proof",
+      "note": "Beweislast des Kunden für Umstände in seiner Sphäre (gesetzlicher Regelfall)",
+      "text": "Der Kunde trägt die Beweislast für Umstände, die ausschließlich in seiner eigenen Sphäre liegen, insbesondere für die Richtigkeit der von ihm übermittelten Zugangsdaten."
+    },
+    {
+      "id": "b-ass-01",
+      "family": "assignment_restriction",
+      "note": "Abtretung von Geldforderungen ausdrücklich zulässig (§ 354a HGB)",
+      "text": "Die Abtretung von Geldforderungen aus diesem Vertrag bleibt nach § 354a HGB zulässig."
+    },
+    {
+      "id": "b-ass-02",
+      "family": "assignment_restriction",
+      "note": "Nur höchstpersönliche Ansprüche ausgenommen (§ 399 BGB)",
+      "text": "Die Abtretung höchstpersönlicher Ansprüche ist nach § 399 BGB ausgeschlossen."
+    },
+    {
+      "id": "b-ass-03",
+      "family": "assignment_restriction",
+      "note": "Zustimmung darf nicht unbillig verweigert werden",
+      "text": "Die Abtretung von Ansprüchen bedarf der Zustimmung des Anbieters; die Zustimmung darf nicht unbillig verweigert werden."
+    },
+    {
+      "id": "b-ass-04",
+      "family": "assignment_restriction",
+      "note": "Übertragung von Pflichten mit Zustimmung des Kunden",
+      "text": "Die Übertragung von Pflichten des Anbieters auf einen Dritten bedarf der vorherigen Zustimmung des Kunden."
+    },
+    {
+      "id": "b-non-01",
+      "family": "non_compete",
+      "note": "Kein nachvertragliches Wettbewerbsverbot",
+      "text": "Ein nachvertragliches Wettbewerbsverbot besteht nicht."
+    },
+    {
+      "id": "b-non-02",
+      "family": "non_compete",
+      "note": "Karenzentschädigung 50 % (§ 74 Abs. 2 HGB)",
+      "text": "Für die Dauer von zwölf Monaten nach Vertragsende wird eine Karenzentschädigung in Höhe von 50 % der zuletzt bezogenen Vergütung gezahlt."
+    },
+    {
+      "id": "b-non-03",
+      "family": "non_compete",
+      "note": "Interessenwahrung nur während der Laufzeit",
+      "text": "Während der Vertragslaufzeit ist der Dienstleister verpflichtet, die Interessen des Auftraggebers zu wahren."
+    },
+    {
+      "id": "b-ins-01",
+      "family": "unilateral_instruction",
+      "note": "Weisungsrecht nur innerhalb der Leistungsbeschreibung",
+      "text": "Weisungen des Auftraggebers sind nur verbindlich, soweit sie den vereinbarten Leistungsumfang betreffen und in Textform erteilt werden."
+    },
+    {
+      "id": "b-ins-02",
+      "family": "unilateral_instruction",
+      "note": "Änderung nur durch Änderungsvereinbarung",
+      "text": "Änderungen des Leistungsumfangs bedürfen einer schriftlichen Änderungsvereinbarung; der Auftragnehmer kann die Ausführung bis zur Einigung verweigern."
+    },
+    {
+      "id": "b-ins-03",
+      "family": "unilateral_instruction",
+      "note": "Einzelheiten im Rahmen der vereinbarten Leistung",
+      "text": "Der Auftraggeber kann im Rahmen der vereinbarten Leistungsbeschreibung Einzelheiten der Ausführung bestimmen."
+    },
+    {
+      "id": "b-lia-01",
+      "family": "liability",
+      "note": "Zwingende Haftung ausdrücklich aufrechterhalten",
+      "text": "Die Haftung für Vorsatz und grobe Fahrlässigkeit sowie für Schäden aus der Verletzung von Leben, Körper oder Gesundheit bleibt unbeschränkt."
+    },
+    {
+      "id": "b-lia-02",
+      "family": "liability",
+      "note": "Zulässige Begrenzung auf leicht fahrlässige Nebenpflichten",
+      "text": "Die Haftung für leicht fahrlässige Verletzung nicht wesentlicher Vertragspflichten ist ausgeschlossen; im Übrigen gilt die gesetzliche Haftung."
+    },
+    {
+      "id": "b-lia-03",
+      "family": "liability",
+      "note": "Vertragstypische Vorhersehbarkeit, gesetzliche Grenzen gewahrt",
+      "text": "Die Haftung ist auf den vertragstypischen, vorhersehbaren Schaden begrenzt, soweit gesetzlich zulässig."
+    },
+    {
+      "id": "b-lia-04",
+      "family": "liability",
+      "note": "Unbeschränkte Haftung für Kardinalpflichten",
+      "text": "Bei Verletzung wesentlicher Vertragspflichten haftet der Anbieter unbeschränkt; die Haftung für Vorsatz und grobe Fahrlässigkeit bleibt unberührt."
+    },
+    {
+      "id": "b-war-01",
+      "family": "warranty_exclusion",
+      "note": "Gesetzliche Mängelhaftung bleibt bestehen",
+      "text": "Die gesetzliche Mängelhaftung bleibt unberührt; die Verjährungsfristen richten sich nach den gesetzlichen Vorschriften."
+    },
+    {
+      "id": "b-war-02",
+      "family": "warranty_exclusion",
+      "note": "Rügepflicht ohne Rechtsverlust",
+      "text": "Der Kunde hat Mängel unverzüglich nach Entdeckung zu melden; die gesetzlichen Rechte des Kunden bleiben unberührt."
+    },
+    {
+      "id": "b-war-03",
+      "family": "warranty_exclusion",
+      "note": "Zugesicherte Eigenschaften nach Gesetz",
+      "text": "Für zugesicherte Eigenschaften haftet der Anbieter nach den gesetzlichen Vorschriften."
+    },
+    {
+      "id": "b-sol-01",
+      "family": "statute_of_limitations",
+      "note": "Gesetzliche Regelverjährung mit zwingenden Ausnahmen",
+      "text": "Ansprüche verjähren in 24 Monaten ab Lieferung; die gesetzlichen Verjährungsfristen für Vorsatz, grobe Fahrlässigkeit und Schäden an Leben, Körper und Gesundheit gelten unverändert."
+    },
+    {
+      "id": "b-sol-02",
+      "family": "statute_of_limitations",
+      "note": "Verweis auf die gesetzliche Verjährung",
+      "text": "Für die Verjährung gelten die gesetzlichen Vorschriften der §§ 195, 199 BGB."
+    },
+    {
+      "id": "b-dea-01",
+      "family": "deemed_acceptance",
+      "note": "Abnahmefiktion mit Hinweis und 14 Werktagen (§ 640 Abs. 2 S. 2 BGB)",
+      "text": "Die Leistung gilt als abgenommen, wenn der Auftraggeber nicht innerhalb von 14 Werktagen nach Bereitstellung schriftlich Mängel rügt; auf diese Folge wird der Auftraggeber bei Bereitstellung ausdrücklich hingewiesen."
+    },
+    {
+      "id": "b-dea-02",
+      "family": "deemed_acceptance",
+      "note": "Abnahme nur durch Erklärung",
+      "text": "Die Abnahme erfolgt ausschließlich durch schriftliche Abnahmeerklärung des Auftraggebers."
+    },
+    {
+      "id": "b-dpr-01",
+      "family": "data_processing_deficit",
+      "note": "Art. 28 DSGVO vollständig abgebildet",
+      "text": "Der Anbieter verarbeitet personenbezogene Daten ausschließlich auf dokumentierte Weisung des Kunden; die Pflichten nach Art. 28 DSGVO werden in einem gesonderten Auftragsverarbeitungsvertrag geregelt."
+    },
+    {
+      "id": "b-dpr-02",
+      "family": "data_processing_deficit",
+      "note": "Unterauftragsverarbeiter nur mit Zustimmung",
+      "text": "Der Anbieter setzt Unterauftragsverarbeiter nur mit vorheriger Zustimmung des Kunden ein."
+    },
+    {
+      "id": "b-dpr-03",
+      "family": "data_processing_deficit",
+      "note": "Löschung nach Weisung",
+      "text": "Nach Vertragsende werden die Daten nach Weisung des Kunden gelöscht oder zurückgegeben."
+    },
+    {
+      "id": "b-wft-01",
+      "family": "written_form_trap",
+      "note": "Textform genügt (§ 126b BGB)",
+      "text": "Kündigungen und sonstige Erklärungen können in Textform erklärt werden; die Schriftform ist nicht erforderlich."
+    },
+    {
+      "id": "b-wft-02",
+      "family": "written_form_trap",
+      "note": "Textform ausdrücklich zugelassen",
+      "text": "Änderungen dieses Vertrags bedürfen der Textform; eine E-Mail genügt."
+    },
+    {
+      "id": "b-wft-03",
+      "family": "written_form_trap",
+      "note": "Vorrang individueller Abreden klargestellt",
+      "text": "Individuelle Abreden haben Vorrang vor diesen AGB; mündliche Individualabreden bleiben wirksam."
+    },
+    {
+      "id": "b-sal-01",
+      "family": "salvatorische_klausel_falle",
+      "note": "Gesetzliche Ersatzregelung nach § 306 Abs. 2 BGB",
+      "text": "Sollte eine Bestimmung unwirksam sein, bleibt der übrige Vertrag wirksam; an die Stelle der unwirksamen Bestimmung tritt die gesetzliche Regelung."
+    },
+    {
+      "id": "b-sal-02",
+      "family": "salvatorische_klausel_falle",
+      "note": "Trennbarkeit ohne Ersetzungsautomatik",
+      "text": "Die Unwirksamkeit einzelner Bestimmungen lässt die Wirksamkeit der übrigen Regelungen unberührt."
+    },
+    {
+      "id": "b-ent-01",
+      "family": "entire_agreement",
+      "note": "Vollständigkeitsklausel mit Vorrang individueller Abreden",
+      "text": "Es gilt der Vertrag einschließlich seiner Anlagen; individuelle Abreden zwischen den Parteien bleiben unberührt."
+    },
+    {
+      "id": "b-ent-02",
+      "family": "entire_agreement",
+      "note": "Änderungsvorbehalt nur für den schriftlichen Vertrag",
+      "text": "Änderungen dieses Vertrags bedürfen der Textform und ersetzen die bisherige Regelung im Übrigen unverändert."
+    }
+  ]
+}

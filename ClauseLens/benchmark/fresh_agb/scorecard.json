@@ -1,0 +1,159 @@
+{
+  "generatedAt": "2026-11-29",
+  "frozen": false,
+  "corpusHash": "f8479f4b4c6833102a523733c4b8650f087bc7c4ce041062af09d7a1bed0b21c",
+  "corpusSize": {
+    "traps": 100,
+    "benign": 53
+  },
+  "totals": {
+    "traps": 100,
+    "exact": 100,
+    "any": 100,
+    "benign": 53,
+    "fp": 0,
+    "exactPct": 100,
+    "anyPct": 100,
+    "fpPct": 0
+  },
+  "families": [
+    {
+      "family": "assignment_restriction",
+      "traps": 7,
+      "exact": 7,
+      "any": 7,
+      "benign": 4,
+      "fp": 0
+    },
+    {
+      "family": "auto_renewal",
+      "traps": 7,
+      "exact": 7,
+      "any": 7,
+      "benign": 4,
+      "fp": 0
+    },
+    {
+      "family": "burden_of_proof",
+      "traps": 8,
+      "exact": 8,
+      "any": 8,
+      "benign": 3,
+      "fp": 0
+    },
+    {
+      "family": "data_processing_deficit",
+      "traps": 6,
+      "exact": 6,
+      "any": 6,
+      "benign": 3,
+      "fp": 0
+    },
+    {
+      "family": "deemed_acceptance",
+      "traps": 4,
+      "exact": 4,
+      "any": 4,
+      "benign": 2,
+      "fp": 0
+    },
+    {
+      "family": "entire_agreement",
+      "traps": 4,
+      "exact": 4,
+      "any": 4,
+      "benign": 2,
+      "fp": 0
+    },
+    {
+      "family": "liability",
+      "traps": 8,
+      "exact": 8,
+      "any": 8,
+      "benign": 4,
+      "fp": 0
+    },
+    {
+      "family": "non_compete",
+      "traps": 6,
+      "exact": 6,
+      "any": 6,
+      "benign": 3,
+      "fp": 0
+    },
+    {
+      "family": "penalty",
+      "traps": 7,
+      "exact": 7,
+      "any": 7,
+      "benign": 3,
+      "fp": 0
+    },
+    {
+      "family": "price_escalation",
+      "traps": 3,
+      "exact": 3,
+      "any": 3,
+      "benign": 3,
+      "fp": 0
+    },
+    {
+      "family": "salvatorische_klausel_falle",
+      "traps": 3,
+      "exact": 3,
+      "any": 3,
+      "benign": 2,
+      "fp": 0
+    },
+    {
+      "family": "setoff_restriction",
+      "traps": 7,
+      "exact": 7,
+      "any": 7,
+      "benign": 4,
+      "fp": 0
+    },
+    {
+      "family": "statute_of_limitations",
+      "traps": 5,
+      "exact": 5,
+      "any": 5,
+      "benign": 2,
+      "fp": 0
+    },
+    {
+      "family": "unilateral_change",
+      "traps": 8,
+      "exact": 8,
+      "any": 8,
+      "benign": 5,
+      "fp": 0
+    },
+    {
+      "family": "unilateral_instruction",
+      "traps": 6,
+      "exact": 6,
+      "any": 6,
+      "benign": 3,
+      "fp": 0
+    },
+    {
+      "family": "warranty_exclusion",
+      "traps": 6,
+      "exact": 6,
+      "any": 6,
+      "benign": 3,
+      "fp": 0
+    },
+    {
+      "family": "written_form_trap",
+      "traps": 5,
+      "exact": 5,
+      "any": 5,
+      "benign": 3,
+      "fp": 0
+    }
+  ],
+  "misses": [],
+  "falsePositives": []
+}

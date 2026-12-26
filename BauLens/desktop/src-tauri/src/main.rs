@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    baulens_desktop_lib::run()
+    bauvisier_desktop_lib::run()
 }

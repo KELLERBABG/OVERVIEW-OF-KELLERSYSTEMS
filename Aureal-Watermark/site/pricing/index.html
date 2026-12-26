@@ -12,16 +12,16 @@
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <style>
   :root {
-    --bg: #0d0e11;
-    --card: #14161b;
-    --card-subtle: #111317;
-    --border: #222630;
-    --border-bright: #323846;
-    --text: #e6edf3;
-    --text-muted: #7d8590;
-    --accent: #2563eb;
-    --accent-hover: #1d4ed8;
-    --cyan: #38bdf8;
+    --bg: #1c1d18;
+    --card: #23241e;
+    --card-subtle: #1f201b;
+    --border: rgba(243, 239, 230, 0.11);
+    --border-bright: rgba(243, 239, 230, 0.18);
+    --text: #f3efe6;
+    --text-muted: #bdb7a9;
+    --accent: #d8a556;
+    --accent-hover: #e4b66d;
+    --cyan: #d8a556;
     --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
   }
 
@@ -46,6 +46,8 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
     padding-bottom: 1.25rem;
     margin-bottom: 2.5rem;
     border-bottom: 1px solid var(--border);
@@ -101,6 +103,7 @@
 
   .nav-links {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.75rem;
   }
 
@@ -260,25 +263,25 @@
     font-weight: 600;
     text-align: center;
     text-decoration: none;
-    padding: 0.55rem 0.75rem;
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    background: #1b1f27;
+    padding: 0.65rem 1rem;
+    border-radius: 8px;
+    border: 1px solid var(--border-bright);
+    background: #2b2c25;
     color: var(--text);
-    transition: background 0.15s, border-color 0.15s;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
     margin-top: auto;
   }
 
   .btn-tier:hover {
-    background: #252b36;
-    border-color: var(--border-bright);
+    background: #34352c;
+    border-color: var(--accent);
     color: #ffffff;
   }
 
   .tier-card.featured .btn-tier {
     background: var(--accent);
-    border-color: #3b82f6;
-    color: #ffffff;
+    border-color: var(--accent);
+    color: #1c1d18;
   }
 
   .tier-card.featured .btn-tier:hover {
@@ -290,35 +293,33 @@
     align-items: center;
     justify-content: center;
     gap: 0.45rem;
-    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-    border: 1px solid rgba(56, 189, 248, 0.4);
-    color: #38bdf8;
+    background: #2b2c25;
+    border: 1px solid var(--border-bright);
+    color: var(--text);
     cursor: pointer;
     font-size: 0.82rem;
     font-weight: 700;
     padding: 0.65rem 1rem;
     border-radius: 8px;
     transition: all 0.2s ease;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
     width: 100%;
     box-sizing: border-box;
   }
   .btn-checkout:hover {
-    background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
-    border-color: #38bdf8;
-    color: #ffffff;
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #1c1d18;
     transform: translateY(-1px);
-    box-shadow: 0 0 20px rgba(56, 189, 248, 0.4);
   }
   .tier-card.featured .btn-checkout {
-    background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
-    border-color: rgba(255, 255, 255, 0.3);
-    color: #ffffff;
-    box-shadow: 0 0 20px rgba(59, 130, 246, 0.4);
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #1c1d18;
   }
   .tier-card.featured .btn-checkout:hover {
-    background: linear-gradient(135deg, #1d4ed8 0%, #6d28d9 100%);
-    box-shadow: 0 0 25px rgba(124, 58, 237, 0.6);
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+    color: #1c1d18;
   }
   .instant-delivery-tag {
     font-family: var(--mono);
@@ -372,7 +373,7 @@
   .matrix-table td {
     padding: 0.75rem 1rem;
     border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-    color: #cbd5e1;
+    color: #e2ddd2;
   }
 
   .matrix-table tr:last-child td {
@@ -388,7 +389,7 @@
   .val-yes {
     font-family: var(--mono);
     font-weight: 600;
-    color: #34d399;
+    color: #8fb888;
   }
 
   .val-no {
@@ -410,6 +411,19 @@
     }
   }
 
+  .download-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+    margin-bottom: 3.5rem;
+  }
+
+  @media (min-width: 820px) {
+    .download-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
   .info-box {
     background: var(--card-subtle);
     border: 1px solid var(--border);
@@ -421,7 +435,7 @@
     font-family: var(--mono);
     font-size: 0.82rem;
     font-weight: 600;
-    color: #f0f6fc;
+    color: var(--text);
     margin-bottom: 0.5rem;
   }
 
@@ -429,6 +443,18 @@
     font-size: 0.78rem;
     color: var(--text-muted);
     line-height: 1.5;
+  }
+
+  .dual-license-note a,
+  .info-box a {
+    color: var(--cyan);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .dual-license-note a:hover,
+  .info-box a:hover {
+    color: var(--text);
   }
 
   /* Footer */
@@ -478,15 +504,13 @@
   /* The page already referenced `--mono`; point it at the real face. */
   --font-heading: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --border-glow: #3b82f6;
-  --edge-glow: rgba(59, 130, 246, 0.16);
+  --border-glow: rgba(216, 165, 86, 0.42);
+  --edge-glow: rgba(216, 165, 86, 0.14);
 }
 
-/* A flat page reads as unfinished next to the landing page's glow. One static
-   gradient band, painted with the body box — no fixed layer, no repaint. */
 body {
   background-color: var(--bg);
-  background-image: radial-gradient(ellipse 70% 420px at 50% 0%, #101a33 0%, rgba(13, 14, 17, 0) 72%);
+  background-image: radial-gradient(ellipse 70% 420px at 50% 0%, rgba(216, 165, 86, 0.08) 0%, rgba(28, 29, 24, 0) 72%);
   background-repeat: no-repeat;
   background-size: 100% 420px;
 }
@@ -504,7 +528,7 @@ p, .section-desc, .page-intro p, .tier-desc { text-wrap: pretty; }
 }
 .tier-price, .tier-tag { font-family: var(--font-mono); }
 
-::selection { background: rgba(59, 130, 246, 0.35); color: #fff; }
+::selection { background: rgba(216, 165, 86, 0.28); color: #fff; }
 
 /* --------------------------------------------------------------- anchors */
 
@@ -528,12 +552,12 @@ html { scroll-behavior: smooth; }
 /* The featured tier is the page's whole argument — give it an edge. */
 .tier-card.featured {
   border-color: var(--border-glow);
-  background: linear-gradient(180deg, rgba(37, 99, 235, 0.08) 0%, var(--card) 42%);
-  box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.22), 0 18px 40px rgba(0, 0, 0, 0.45);
+  background: linear-gradient(180deg, rgba(216, 165, 86, 0.09) 0%, var(--card) 42%);
+  box-shadow: 0 0 0 1px rgba(216, 165, 86, 0.24), 0 18px 40px rgba(0, 0, 0, 0.45);
 }
 .tier-card.featured:hover {
-  border-color: #60a5fa;
-  box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.35), 0 22px 46px rgba(0, 0, 0, 0.5);
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 1px rgba(216, 165, 86, 0.4), 0 22px 46px rgba(0, 0, 0, 0.5);
 }
 
 .tier-tag { color: var(--cyan); }
@@ -545,12 +569,12 @@ html { scroll-behavior: smooth; }
 }
 .btn-checkout:hover {
   border-color: var(--cyan);
-  box-shadow: 0 8px 24px rgba(56, 189, 248, 0.22);
+  box-shadow: 0 8px 24px rgba(216, 165, 86, 0.22);
 }
 .btn-tier:hover {
   border-color: var(--border-glow);
   color: #fff;
-  background: #1f2530;
+  background: #34352c;
 }
 
 .nav-btn, .nav-link, a { transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease; }
@@ -592,9 +616,8 @@ html { scroll-behavior: smooth; }
 </style>
 
   <!-- Aureal brand faces: Space Grotesk for headings, JetBrains Mono for data -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <!-- Self-hosted fonts: no third-party request leaves the origin. -->
+  <link href="/assets/fonts/fonts.css" rel="stylesheet">
 </head>
 <body>
 
@@ -603,72 +626,7 @@ html { scroll-behavior: smooth; }
   <header class="nav-header">
     <a href="/" class="nav-brand">
       <div class="brand-icon-wrap">
-        <div class="brand-glow"></div>
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="32" height="32" style="border-radius:7px; flex-shrink:0; position:relative;">
-          <defs>
-            <linearGradient id="aurBg" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#160c2b" />
-              <stop offset="45%" stop-color="#0b0617" />
-              <stop offset="100%" stop-color="#040208" />
-            </linearGradient>
-            <linearGradient id="aurBorder" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#a855f7" stop-opacity="0.85" />
-              <stop offset="50%" stop-color="#6366f1" stop-opacity="0.4" />
-              <stop offset="100%" stop-color="#06b6d4" stop-opacity="0.8" />
-            </linearGradient>
-            <linearGradient id="sonicGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#c084fc" />
-              <stop offset="50%" stop-color="#8b5cf6" />
-              <stop offset="100%" stop-color="#06b6d4" />
-            </linearGradient>
-            <linearGradient id="coreGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stop-color="#ffffff" />
-              <stop offset="40%" stop-color="#f3e8ff" />
-              <stop offset="100%" stop-color="#38bdf8" />
-            </linearGradient>
-            <filter id="crispGlow" x="-20%" y="-20%" width="140%" height="140%">
-              <feGaussianBlur stdDeviation="3.5" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-          </defs>
-          <rect width="512" height="512" rx="116" fill="url(#aurBg)" />
-          <rect x="2" y="2" width="508" height="508" rx="114" fill="none" stroke="url(#aurBorder)" stroke-width="3" />
-          <g opacity="0.3" stroke="#a855f7" stroke-width="1.8" fill="none" stroke-dasharray="5 7">
-            <circle cx="256" cy="256" r="212" />
-            <circle cx="256" cy="256" r="168" />
-            <circle cx="256" cy="256" r="124" />
-          </g>
-          <circle cx="256" cy="256" r="124" fill="rgba(139, 92, 246, 0.04)" />
-          <g stroke="url(#sonicGrad)" fill="none" stroke-linecap="round" filter="url(#crispGlow)">
-            <path d="M 108 152 A 180 180 0 0 0 108 360" stroke-width="5.5" opacity="0.45" />
-            <path d="M 148 182 A 130 130 0 0 0 148 330" stroke-width="7.5" opacity="0.75" />
-            <path d="M 188 214 A 80 80 0 0 0 188 298" stroke-width="9.5" opacity="0.95" />
-            <path d="M 324 214 A 80 80 0 0 1 324 298" stroke-width="9.5" opacity="0.95" />
-            <path d="M 364 182 A 130 130 0 0 1 364 330" stroke-width="7.5" opacity="0.75" />
-            <path d="M 404 152 A 180 180 0 0 1 404 360" stroke-width="5.5" opacity="0.45" />
-          </g>
-          <g fill="url(#coreGrad)" filter="url(#crispGlow)">
-            <rect x="249" y="104" width="14" height="304" rx="7" />
-            <rect x="227" y="142" width="12" height="228" rx="6" opacity="0.92" />
-            <rect x="273" y="142" width="12" height="228" rx="6" opacity="0.92" />
-            <rect x="207" y="184" width="10" height="144" rx="5" opacity="0.75" />
-            <rect x="295" y="184" width="10" height="144" rx="5" opacity="0.75" />
-            <rect x="189" y="218" width="8" height="76" rx="4" opacity="0.55" />
-            <rect x="315" y="218" width="8" height="76" rx="4" opacity="0.55" />
-          </g>
-          <circle cx="256" cy="256" r="16" fill="#ffffff" filter="url(#crispGlow)" />
-          <circle cx="256" cy="256" r="8" fill="#0b0617" />
-          <circle cx="256" cy="256" r="3.5" fill="#38bdf8" />
-          <g stroke="rgba(255, 255, 255, 0.45)" stroke-width="2" stroke-linecap="round">
-            <line x1="256" y1="44" x2="256" y2="70" />
-            <line x1="256" y1="442" x2="256" y2="468" />
-            <line x1="44" y1="256" x2="70" y2="256" />
-            <line x1="442" y1="256" x2="468" y2="256" />
-          </g>
-        </svg>
+        <img src="/assets/icon.svg" alt="Aureal Watermark" width="32" height="32" style="border-radius:7px; flex-shrink:0; display:block;">
       </div>
       <div class="brand-titles">
         <div class="brand-product">Aureal <span class="sub-accent">Watermark</span></div>
@@ -679,37 +637,22 @@ html { scroll-behavior: smooth; }
       <a href="/" class="nav-btn">Homepage</a>
       <a href="/studio" class="nav-btn">Studio</a>
       <a href="/docs" class="nav-btn">Docs</a>
-      <a href="https://github.com/KELLERBABG/Aureal-Watermark" target="_blank" class="nav-btn" rel="noopener">GitHub</a>
     </div>
   </header>
 
+  <main>
   <!-- Page Intro -->
   <section class="page-intro">
     <h1>Commercial Subscriptions &amp; Promo Licensing</h1>
     <p>
       Acoustic watermark licensing tailored for independent producers, record labels, and audio distribution desks. Trace promo leaks with recipient-keyed manifests and the one-click leak auditor.
     </p>
-    <div class="dual-license-note">
-      Non-commercial evaluation is 100% free. Commercial music releases, promo pool distributions, and automated pipelines require an active Creator, Label, or Platform subscription.
+    <p>Prices are charged in US dollars (USD); applicable taxes are shown at checkout.</p>
+    <div class="dual-license-note" id="free-tier">
+      Free evaluation tier included to test watermark survival on your own pipeline (no commercial-use right). Commercial releases and promo pools require an active license.
+      <a href="/docs#licensing-sla">What the free tier is for &rarr;</a>
     </div>
 
-    <!-- Billing Interval Toggle -->
-    <div style="display:flex;align-items:center;justify-content:center;gap:1rem;margin:2rem 0 0.5rem;">
-      <span style="font-size:0.9rem;font-weight:600;color:var(--text);" id="lbl-monthly">Monthly</span>
-      <label for="pricing-toggle" style="position:relative;display:inline-block;width:52px;height:28px;flex-shrink:0;">
-        <input type="checkbox" id="pricing-toggle" checked aria-label="Bill yearly instead of monthly" style="opacity:0;width:0;height:0;position:absolute;">
-        <span class="billing-track" aria-hidden="true"></span>
-      </label>
-      <span style="font-size:0.9rem;font-weight:600;color:var(--cyan);" id="lbl-yearly">Yearly <span style="background:rgba(56,189,248,0.15);padding:0.2rem 0.5rem;border-radius:12px;font-size:0.75rem;border:1px solid var(--cyan);">Save ~17%</span></span>
-    </div>
-    <style>
-      .billing-track { position:absolute; cursor:pointer; inset:0; background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.25); border-radius:28px; transition:background-color .2s ease; }
-      .billing-track::after { content:""; position:absolute; width:20px; height:20px; left:3px; top:3px; background:#fff; border-radius:50%; transition:transform .2s ease; }
-      #pricing-toggle:checked + .billing-track { background-color: var(--purple); }
-      #pricing-toggle:checked + .billing-track::after { transform: translateX(24px); }
-      #pricing-toggle:focus-visible + .billing-track { outline:2px solid var(--cyan); outline-offset:2px; }
-      @media (prefers-reduced-motion: reduce) { .billing-track, .billing-track::after { transition:none; } }
-    </style>
   </section>
 
   <!-- Tiers Grid -->
@@ -718,42 +661,42 @@ html { scroll-behavior: smooth; }
     <div class="tier-card">
       <div class="tier-tag">[ SOLO CREATOR ]</div>
       <div class="tier-title">Creator Studio</div>
-      <div class="tier-price" id="price-creator">€89 <span>/ year</span></div>
+      <div class="tier-price">$9 <span>/ month · $89 / year</span></div>
       <div class="tier-desc">For independent producers, beatmakers, and mixing engineers releasing commercial music with zero track limits.</div>
       <ul class="tier-specs">
         <li><strong>Unlimited</strong> commercial releases on personal catalogue</li>
         <li>Standalone Command Line Tool (macOS, Windows, Linux)</li>
         <li>Offline Web Audio Studio with Background DSP Worker</li>
-        <li>Dual-band codec resilience (survives MP3, AAC, YouTube/SoundCloud)</li>
+        <li>Dual-band carrier tuned for codec resilience (full benchmark matrix in Docs)</li>
         <li>16 &amp; 24-bit Lossless WAV Master Export</li>
-        <li>Embedded watermarks remain permanent forever</li>
+        <li>Watermark persists in the master; recovery depends on later processing</li>
       </ul>
-      <a href="https://buy.polar.sh/polar_cl_8GNdKaiazCaCLqwFuDS5noS1SrupHxSK9nxr34Iohvq" class="btn-tier btn-checkout">
+      <a href="https://buy.polar.sh/polar_cl_426gL6ROOCsezt4yCRZbr3cH89eisQfG48tFq0xBYaz?product_id=7a187e68-9cfb-465f-ba26-2b9b5c10e971" target="_blank" rel="noopener noreferrer" class="btn-tier btn-checkout" id="cta-creator">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>
-        <span id="btn-text-creator">Subscribe &bull; €89 / yr</span>
+        Start checkout
       </a>
-      <div class="instant-delivery-tag">14-Day Money-Back Guarantee &bull; Instant Key</div>
+      <div class="instant-delivery-tag">14-Day Money-Back Guarantee &bull; Key issued after payment &bull; Billing period chosen at checkout<br><a href="/legal/terms" target="_blank" rel="noopener noreferrer" style="color:var(--cyan);text-decoration:underline;text-underline-offset:2px;">Terms of Sale</a></div>
     </div>
 
     <!-- Label & A&R Desk -->
     <div class="tier-card featured">
       <div class="tier-tag">[ LABEL &amp; PROMO DESK ]</div>
       <div class="tier-title">Promo Leak Suite</div>
-      <div class="tier-price" id="price-label">€290 <span>/ year</span></div>
+      <div class="tier-price">$29 <span>/ month · $290 / year</span></div>
       <div class="tier-desc">Complete pre-release leak tracking: individually tagged promo copies, a private recipient manifest, and the one-click leak auditor.</div>
       <ul class="tier-specs">
         <li>Everything in Creator Studio</li>
         <li><strong>Unlimited</strong> promo pool distributions &amp; album campaigns</li>
         <li><strong>Batch distribution</strong> &mdash; one uniquely tagged copy per recipient</li>
-        <li>Automated 1-Click Forensic Leak Auditor (<code>audit_leak.js</code>)</li>
-        <li>Private recipient manifests (IDs, per-file hashes, watermark key)</li>
-        <li>Priority Founder &amp; Pipeline Integration Support</li>
+        <li>Automated 1-Click Forensic Leak Auditor</li>
+        <li>Private recipient manifests (IDs, per-file hashes, key fingerprint)</li>
+        <li>Founder &amp; pipeline integration support (terms in the agreement)</li>
       </ul>
-      <a href="https://buy.polar.sh/polar_cl_yJRWpGLnbQTA8xrpZcnxaqssxDdjegF3RGkea1ClCZG" class="btn-tier btn-checkout">
+      <a href="https://buy.polar.sh/polar_cl_wMPvvwjKHuA67GY3bpAkEyJkYijJYGgmVAxle2AplAw" target="_blank" rel="noopener noreferrer" class="btn-tier btn-checkout" id="cta-promo">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>
-        <span id="btn-text-label">Subscribe &bull; €290 / yr</span>
+        Start checkout
       </a>
-      <div class="instant-delivery-tag">14-Day Money-Back Guarantee &bull; Instant Key</div>
+      <div class="instant-delivery-tag">14-Day Money-Back Guarantee &bull; Key issued after payment &bull; Billing period chosen at checkout<br><a href="/legal/terms" target="_blank" rel="noopener noreferrer" style="color:var(--cyan);text-decoration:underline;text-underline-offset:2px;">Terms of Sale</a></div>
     </div>
 
     <!-- Enterprise / Platform API -->
@@ -764,7 +707,7 @@ html { scroll-behavior: smooth; }
       <div class="tier-desc">For beat marketplaces, stem distribution platforms, streaming catalogs, and speech tech providers.</div>
       <ul class="tier-specs">
         <li>Headless Node.js and Docker REST microservice rights</li>
-        <li>Commercial automated export hook SLA</li>
+        <li>Commercial automated export hook with measured service levels</li>
         <li>High-throughput batch watermarking pipelines</li>
         <li>Dedicated integration support &amp; private key vaults</li>
         <li>Flexible volume-based licensing or custom MSA</li>
@@ -774,44 +717,37 @@ html { scroll-behavior: smooth; }
     </div>
   </div>
 
-  <script>
-    (function() {
-      const toggle = document.getElementById("pricing-toggle");
-      const pCreator = document.getElementById("price-creator");
-      const pLabel = document.getElementById("price-label");
-      const btnCreator = document.getElementById("btn-text-creator");
-      const btnLabel = document.getElementById("btn-text-label");
-      const lblMonthly = document.getElementById("lbl-monthly");
-      const lblYearly = document.getElementById("lbl-yearly");
-      const thCreator = document.getElementById("th-creator");
-      const thLabel = document.getElementById("th-label");
 
-      function updatePricing() {
-        const isYearly = toggle.checked;
-        if (isYearly) {
-          pCreator.innerHTML = "€89 <span>/ year</span>";
-          pLabel.innerHTML = "€290 <span>/ year</span>";
-          btnCreator.innerText = "Subscribe • €89 / yr";
-          btnLabel.innerText = "Subscribe • €290 / yr";
-        } else {
-          pCreator.innerHTML = "€9 <span>/ month</span>";
-          pLabel.innerHTML = "€29 <span>/ month</span>";
-          btnCreator.innerText = "Subscribe • €9 / mo";
-          btnLabel.innerText = "Subscribe • €29 / mo";
-        }
-        // Keep the comparison matrix in step with the cards on screen.
-        if (thCreator) thCreator.textContent = `€${isYearly ? "89/yr" : "9/mo"}`;
-        if (thLabel) thLabel.textContent = `€${isYearly ? "290/yr" : "29/mo"}`;
-        if (lblMonthly) lblMonthly.style.color = isYearly ? "var(--text-muted, #94a3b8)" : "var(--text)";
-        if (lblYearly) lblYearly.style.color = isYearly ? "var(--cyan)" : "var(--text-muted, #94a3b8)";
-      }
+  <!-- Delivery & Activation -->
+  <section id="download">
+    <h2 class="section-title">Download &amp; Activation</h2>
+    <div class="section-desc">Every tier runs the same software; the license key grants the commercial right. Start right away in the Offline Web Studio — no install, nothing to download. The release archive and CLI are optional, for automation and batch pipelines.</div>
 
-      if (toggle) {
-        toggle.addEventListener("change", updatePricing);
-        updatePricing();
-      }
-    })();
-  </script>
+    <div class="download-grid">
+      <div class="info-box">
+        <h3>1. Open the Offline Web Studio — no install required</h3>
+        <p>
+          No install required &mdash; open <a href="/studio">/studio</a> in your browser to watermark and verify audio offline.<br><br>
+          <strong>Optional — CLI / Node.js 18+ (for automation &amp; batch pipelines):</strong> download the <a href="/downloads/aureal-watermark-v0.2.8-universal.zip">Aureal Watermark v0.2.8 &mdash; universal archive (ZIP)</a> (<a href="/downloads/aureal-watermark-v0.2.8-universal.zip.sha256">SHA-256</a>) for Windows, macOS, and Linux, containing <code>aureal-watermark.cjs</code>, <code>START-HERE.md</code>, the offline Studio, documentation, and license texts.
+        </p>
+      </div>
+
+      <div class="info-box">
+        <h3>2. Activate the key from your receipt</h3>
+        <p>
+          Polar emails your license key immediately after payment. Open <a href="/studio">/studio</a>, click the license badge, and paste your key.<br><br>
+          <strong>Optional — CLI / Node.js 18+ (for automation &amp; batch pipelines):</strong> unzip the archive and run <code>node aureal-watermark.cjs license &lt;YOUR-KEY&gt;</code>. Activation contacts Polar.sh once; the license is cached locally afterwards and audio processing stays offline.
+        </p>
+      </div>
+
+      <div class="info-box">
+        <h3>3. Confirm and get help</h3>
+        <p>
+          In <a href="/studio">/studio</a>, the license badge shows your active tier. For CLI setups, <code>node aureal-watermark.cjs version</code> prints the engine version and <code>node aureal-watermark.cjs license</code> shows the active tier (see <code>START-HERE.md</code>). Refunds, activation problems, or a missing key: email <a href="mailto:business@kellersystems.dev">business@kellersystems.dev</a> with your Polar order reference.
+        </p>
+      </div>
+    </div>
+  </section>
 
   <!-- Technical Feature Comparison Matrix -->
   <section>
@@ -824,8 +760,8 @@ html { scroll-behavior: smooth; }
           <tr>
             <th>Feature / Capability</th>
             <th>Non-Commercial (Free)</th>
-            <th>Creator Studio (<span id="th-creator">€89/yr</span>)</th>
-            <th>Label &amp; A&amp;R (<span id="th-label">€290/yr</span>)</th>
+            <th>Creator Studio ($9/mo · $89/yr)</th>
+            <th>Promo Leak Suite ($29/mo · $290/yr)</th>
             <th>Platform / API</th>
           </tr>
         </thead>
@@ -887,28 +823,28 @@ html { scroll-behavior: smooth; }
             <td><span class="val-yes">YES</span></td>
           </tr>
           <tr>
-            <td>Headroom Limiter (&le; 0.995 True-Peak)</td>
+            <td>Level-Preserving Headroom (no master gain)</td>
             <td><span class="val-yes">YES</span></td>
             <td><span class="val-yes">YES</span></td>
             <td><span class="val-yes">YES</span></td>
             <td><span class="val-yes">YES</span></td>
           </tr>
           <tr>
-            <td>Dynamic Silence Muting (&le; -60 dBFS)</td>
+            <td>Dynamic Silence Muting (&le; -54 dBFS)</td>
             <td><span class="val-yes">YES</span></td>
             <td><span class="val-yes">YES</span></td>
             <td><span class="val-yes">YES</span></td>
             <td><span class="val-yes">YES</span></td>
           </tr>
           <tr>
-            <td>Automated Backend Integration SLA</td>
+            <td>Automated Backend Integration (measured service levels)</td>
             <td><span class="val-no">NO</span></td>
             <td><span class="val-no">NO</span></td>
             <td><span class="val-no">NO</span></td>
             <td><span class="val-yes">YES</span></td>
           </tr>
           <tr>
-            <td>Commercial EULA &amp; Priority Support</td>
+            <td>Commercial EULA &amp; support terms</td>
             <td><span class="val-no">NO (PolyForm NC only)</span></td>
             <td><span class="val-yes">YES</span></td>
             <td><span class="val-yes">YES</span></td>
@@ -919,7 +855,7 @@ html { scroll-behavior: smooth; }
     </div>
   </section>
 
-  <!-- Procurement & Operational Guarantees -->
+  <!-- Procurement & Operational Notes -->
   <div class="procurement-grid">
     <div class="info-box">
       <h3>Local Audio Processing</h3>
@@ -931,45 +867,25 @@ html { scroll-behavior: smooth; }
     <div class="info-box">
       <h3>PROCUREMENT &amp; PAYMENT METHODS</h3>
       <p>
-        Commercial licenses are fulfilled directly with a signed digital certificate and tax invoice. We support corporate purchase orders (PO), SEPA / ACH wire transfers, and credit card payments. Multi-seat discounts and enterprise custom SLAs are available upon inquiry.
+        Commercial licenses are fulfilled directly with a signed digital certificate and tax invoice. We support corporate purchase orders (PO), SEPA / ACH wire transfers, and credit card payments. Multi-seat discounts and enterprise terms are quoted per contract; measured latency and throughput are available on request from <a href="mailto:business@kellersystems.dev">business@kellersystems.dev</a>. Card checkout is processed by Polar as merchant of record; the tax and total are confirmed on the checkout page before payment.
       </p>
     </div>
   </div>
+  </main>
 
   <!-- Footer -->
   <footer class="footer">
     <div>
-      <a href="/">Home</a> &bull; <a href="/studio">Studio</a> &bull; <a href="/docs">Documentation</a> &bull; <a href="/lexicon/">Lexicon</a> &bull; <a href="/verifier">Audio Verifier</a>
+      <a href="/">Home</a> &bull; <a href="/studio">Studio</a> &bull; <a href="/docs">Documentation</a> &bull; <a href="/lexicon/">Lexicon</a>
     </div>
     <div>
-      Licensed under <a href="https://github.com/KELLERBABG/Aureal-Watermark/blob/main/LICENSE.md" target="_blank" rel="noopener">PolyForm Noncommercial 1.0.0</a> &bull; Full terms in <a href="https://kellersystems.dev/legal/" target="_blank" rel="noopener noreferrer">Commercial EULA</a>
+      Licensed under PolyForm Noncommercial 1.0.0 &bull; Full terms in <a href="/legal/terms" target="_blank" rel="noopener noreferrer">Commercial EULA</a>
     </div>
     <div>
-      <a href="https://kellersystems.dev/impressum/" target="_blank" rel="noopener noreferrer">Impressum</a> &bull; <a href="https://kellersystems.dev/privacy/" target="_blank" rel="noopener noreferrer">Datenschutz</a> &bull; <a href="https://kellersystems.dev/legal/" target="_blank" rel="noopener noreferrer">Terms of Sale</a> &bull; Direct inquiries: <a href="mailto:info@kellersystems.dev">info@kellersystems.dev</a>
+      <a href="https://kellersystems.dev/impressum/" target="_blank" rel="noopener noreferrer">Impressum</a> &bull; <a href="/legal/privacy" target="_blank" rel="noopener noreferrer">Datenschutz</a> &bull; <a href="/legal/terms" target="_blank" rel="noopener noreferrer">Terms of Sale</a> &bull; Direct inquiries: <a href="mailto:info@kellersystems.dev">info@kellersystems.dev</a>
     </div>
   </footer>
 </div>
 
-
-<script>
-/* Injected by the design-system pass: the nav toggle had no handler. */
-(function () {
-  var btn = document.querySelector('.nav-toggle');
-  var nav = document.getElementById('primary-nav') || document.querySelector('.nav-links');
-  if (!btn || !nav) return;
-  function set(open) {
-    nav.classList.toggle('open', open);
-    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-  }
-  btn.addEventListener('click', function (event) {
-    event.preventDefault();
-    set(!nav.classList.contains('open'));
-  });
-  document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape') set(false);
-  });
-})();
-</script>
 </body>
 </html>
-

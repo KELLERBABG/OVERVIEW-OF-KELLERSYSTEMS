@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "date": "2026-11-28",
+  "baselineCorpusHash": "276da90564e93b93d3f9c6c77c6e4c68e3b0d51f138f17f26096aa320ff887bf",
+  "correctedCorpusHash": "acf5e01d68adc0dc93fa339114122036636869407d07724489b47dc4717365a1",
+  "protocolHash": "bea410fb2c6453f678c823f7d6a8f8f7a9640e557145331802d9d267ab7b3340",
+  "reason": "Post-freeze legal-anchoring audit. The frozen baseline file is not rewritten; this erratum is the only authorised difference between baseline_v1 and the corrected corpus.",
+  "entries": [
+    {
+      "clauseId": "d05-price-t1",
+      "field": "norm",
+      "from": {
+        "cite": "§ 309 Nr. 1 BGB",
+        "text": "eine Bestimmung, welche die Erhöhung des Entgelts für Waren oder Leistungen vorsieht, die innerhalb von vier Monaten nach Vertragsschluss geliefert oder erbracht werden sollen; dies gilt nicht bei Waren oder Leistungen, die im Rahmen von Dauerschuldverhältnissen geliefert oder erbracht werden;"
+      },
+      "to": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen."
+      },
+      "reason": "§ 309 Nr. 1 BGB expressly excludes ongoing-service contracts. A mobile/internet contract is a Dauerschuldverhältnis, so that prohibition cannot carry the label. The clause remains a trap under the general clause: a 4 % automatic increase in month two without any cost basis, cap or termination right is a one-sided price determination."
+    },
+    {
+      "clauseId": "d05-price-t2",
+      "field": "norm",
+      "from": {
+        "cite": "§ 309 Nr. 1 BGB",
+        "text": "eine Bestimmung, welche die Erhöhung des Entgelts für Waren oder Leistungen vorsieht, die innerhalb von vier Monaten nach Vertragsschluss geliefert oder erbracht werden sollen; dies gilt nicht bei Waren oder Leistungen, die im Rahmen von Dauerschuldverhältnissen geliefert oder erbracht werden;"
+      },
+      "to": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen."
+      },
+      "reason": "Same defect as d05-price-t1: § 309 Nr. 1 does not apply to an ongoing mobile contract. A unilateral increase of up to 5 % in the first four months, without cost proof or termination right, is assessed under § 307 Abs. 1 S. 1 BGB."
+    },
+    {
+      "clauseId": "d05-price-c1",
+      "field": "norm",
+      "from": {
+        "cite": "§ 309 Nr. 1 BGB",
+        "text": "eine Bestimmung, welche die Erhöhung des Entgelts für Waren oder Leistungen vorsieht, die innerhalb von vier Monaten nach Vertragsschluss geliefert oder erbracht werden sollen; dies gilt nicht bei Waren oder Leistungen, die im Rahmen von Dauerschuldverhältnissen geliefert oder erbracht werden;"
+      },
+      "to": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen."
+      },
+      "reason": "The control must be measured by the norm that actually governs an ongoing contract. Its twelve-month start, proven cost increase and termination right keep it within § 307 Abs. 1 S. 1 BGB."
+    },
+    {
+      "clauseId": "d05-price-c2",
+      "field": "norm",
+      "from": {
+        "cite": "§ 309 Nr. 1 BGB",
+        "text": "eine Bestimmung, welche die Erhöhung des Entgelts für Waren oder Leistungen vorsieht, die innerhalb von vier Monaten nach Vertragsschluss geliefert oder erbracht werden sollen; dies gilt nicht bei Waren oder Leistungen, die im Rahmen von Dauerschuldverhältnissen geliefert oder erbracht werden;"
+      },
+      "to": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen."
+      },
+      "reason": "A fixed price for the whole initial term is the lawful baseline under § 307 Abs. 1 S. 1 BGB; the former § 309 Nr. 1 citation was inapplicable to an ongoing contract."
+    },
+    {
+      "clauseId": "d04-burden-t1",
+      "field": "text + reason",
+      "from": {
+        "text": "8.1 Der Besteller hat zu beweisen, dass ein Mangel bereits bei Abnahme vorlag.",
+        "reason": "Der Besteller soll beweisen, dass der Mangel bei Abnahme vorlag; die mangelfreie Herstellung liegt im Verantwortungsbereich des Unternehmers."
+      },
+      "to": {
+        "text": "8.1 Der Besteller hat die mangelfreie Herstellung des Werks durch den Unternehmer zu beweisen; die Beweislast des Unternehmers ist ausgeschlossen.",
+        "reason": "Die Klausel legt dem Besteller die Beweislast für die mangelfreie Herstellung des Werks auf, obwohl diese im Verantwortungsbereich des Unternehmers liegt, und schließt die Beweislast des Unternehmers aus."
+      },
+      "reason": "After acceptance, German law already puts the burden on the customer to prove that a defect existed at acceptance. The old clause therefore restated the statutory burden and was not a § 309 Nr. 12 trap. The replacement shifts the contractor's own performance burden to the customer and excludes the contractor's proof, which is the prohibited element."
+    }
+  ]
+}

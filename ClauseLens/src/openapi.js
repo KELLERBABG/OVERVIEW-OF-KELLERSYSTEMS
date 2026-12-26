@@ -10,14 +10,14 @@ export function getOpenApiSpec() {
       title: "ClauseLens Contract Risk Audit API",
       version: "1.0.0",
       description:
-        "Autonome, deterministische Vertragsanalyse & AGB-Prüfung nach BGB §§ 305–310. Zero external dependencies, 100% offline & datenschutzkonform.",
+        "Autonome, deterministische Vertragsanalyse & AGB-Prüfung nach BGB §§ 305–310. Zero external dependencies, 100% offline & datenschutzkonform. Der lokale Server bindet 127.0.0.1, authentifiziert nicht und prüft keine Tarifrechte: Seat- und Mengengrenzen (maxBatchDocs, customConfig) setzt die CLI und die Seat-Ausgabe im Lizenz-Worker durch, nicht diese API.",
       contact: {
         name: "ClauseLens Team",
-        url: "https://clauselens.kellersystems.dev",
+        url: "https://clause.kellersystems.dev",
       },
       license: {
-        name: "MIT",
-        url: "https://opensource.org/licenses/MIT",
+        name: "Proprietary (see LICENSE)",
+        url: "https://clause.kellersystems.dev/terms",
       },
     },
     servers: [
@@ -54,7 +54,7 @@ export function getOpenApiSpec() {
       "/api/v1/rules": {
         get: {
           summary: "Katalog der aktiven BGB-Prüfregeln",
-          description: "Listet alle 35 spezialisierten Prüfdetektoren und verfügbaren Policy-Profile.",
+          description: "Listet alle 47 spezialisierten Prüfdetektoren und verfügbaren Policy-Profile.",
           responses: {
             "200": {
               description: "Regelkatalog",
@@ -63,7 +63,7 @@ export function getOpenApiSpec() {
                   schema: {
                     type: "object",
                     properties: {
-                      count: { type: "integer", example: 35 },
+                      count: { type: "integer", example: 47 },
                       profiles: {
                         type: "array",
                         items: { type: "string" },
@@ -145,8 +145,13 @@ export function getOpenApiSpec() {
                   schema: {
                     type: "object",
                     properties: {
+                      schemaVersion: { type: "string", example: "1.1.0" },
                       riskScore: { type: "integer", example: 85 },
                       riskLevel: { type: "string", enum: ["hoch", "mittel", "niedrig"], example: "hoch" },
+                      disclaimer: {
+                        type: "string",
+                        description: "Verpflichtender RDG-Hinweis: Die automatisierte Erstprüfung ist keine Rechtsberatung.",
+                      },
                       counts: {
                         type: "object",
                         properties: {

@@ -33,7 +33,7 @@ test("XBau: generates readable Bauantrag and Abweichungsantrag forms", () => {
   };
 
   const form = generateBauantragFormular(spec);
-  assert.ok(form.includes("ANTRAG AUF BAugenehmigung"));
+  assert.ok(form.includes("ANTRAG AUF BAUGENEHMIGUNG"));
   assert.ok(form.includes("Stuttgart (BW)"));
   assert.ok(form.includes("Flurstück 99/2"));
 
@@ -81,6 +81,8 @@ test("BCF Engine: converts violations into BIM Collaboration Format 2.1 topics",
   assert.equal(bcf.topics.length, 2);
   assert.equal(bcf.topics[0].priority, "Critical");
   assert.equal(bcf.topics[1].priority, "Major");
-  assert.ok(bcf.topics[0].viewpoint.perspective_camera);
+  /* Ohne Koordinaten im Befund gibt es keinen Viewpoint: eine Kamera auf
+     (10, -15, 12) zeigt in kein Modell. */
+  assert.equal(bcf.topics[0].viewpoint, null);
 });
 

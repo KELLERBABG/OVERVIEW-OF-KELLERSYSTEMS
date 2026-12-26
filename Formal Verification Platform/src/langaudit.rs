@@ -12,7 +12,7 @@ use serde::Serialize;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-pub const LANGS: &[&str] = &["c", "cpp", "asm", "go", "java", "kotlin", "php", "swift", "scala", "ruby", "dart", "r", "zig", "lua", "bash", "powershell", "csharp", "ts", "sql"];
+pub const LANGS: &[&str] = &["sql", "lua", "c", "bash", "ts", "typescript"];
 
 /// One defect (or unproven obligation) with the place it was found.
 #[derive(Debug, Clone, Serialize)]
@@ -121,44 +121,16 @@ pub fn collect_files(root: &Path, exts: &[&str]) -> Vec<PathBuf> {
 #[allow(unused_variables)]
 pub fn audit(lang: &str, path: &Path) -> Result<LangAudit, String> {
     match lang {
-        #[cfg(feature = "lang-c")]
-        "c" => crate::c::audit_path(path),
-        #[cfg(feature = "lang-cpp")]
-        "cpp" | "c++" => crate::cpp::audit_path(path),
-        #[cfg(feature = "lang-asm")]
-        "asm" => crate::asm::audit_path(path),
-        #[cfg(feature = "lang-go")]
-        "go" => crate::go::audit_path(path),
-        #[cfg(feature = "lang-java")]
-        "java" => crate::java::audit_path(path),
-        #[cfg(feature = "lang-kotlin")]
-        "kotlin" | "kt" => crate::kotlin::audit_path(path),
-        #[cfg(feature = "lang-php")]
-        "php" => crate::php::audit_path(path),
-        #[cfg(feature = "lang-swift")]
-        "swift" => crate::swift::audit_path(path),
-        #[cfg(feature = "lang-scala")]
-        "scala" => crate::scala::audit_path(path),
-        #[cfg(feature = "lang-ruby")]
-        "ruby" | "rb" => crate::ruby::audit_path(path),
-        #[cfg(feature = "lang-dart")]
-        "dart" => crate::dart::audit_path(path),
-        #[cfg(feature = "lang-r")]
-        "r" => crate::r::audit_path(path),
-        #[cfg(feature = "lang-zig")]
-        "zig" => crate::zig::audit_path(path),
-        #[cfg(feature = "lang-lua")]
-        "lua" | "luau" => Ok(crate::lua::audit_path(path)),
         #[cfg(feature = "lang-bash")]
         "bash" | "sh" => Ok(crate::bash::audit_path(path)),
-        #[cfg(feature = "lang-powershell")]
-        "powershell" | "ps1" => Ok(crate::powershell::audit_path(path)),
-        #[cfg(feature = "lang-csharp")]
-        "csharp" | "cs" | "c#" => crate::csharp::audit_path(path),
-        #[cfg(feature = "lang-ts")]
-        "ts" | "js" | "typescript" | "javascript" => crate::typescript::audit_path(path),
+        #[cfg(feature = "lang-c")]
+        "c" => crate::c::audit_path(path),
+        #[cfg(feature = "lang-lua")]
+        "lua" | "luau" => Ok(crate::lua::audit_path(path)),
         #[cfg(feature = "lang-sql")]
         "sql" => crate::sql::audit_path(path),
+        #[cfg(feature = "lang-ts")]
+        "ts" | "typescript" => crate::typescript::audit_path(path),
         other if LANGS.contains(&other) => Err(format!(
             "the '{other}' engine is not built into this binary (enable cargo feature `lang-{other}`)"
         )),

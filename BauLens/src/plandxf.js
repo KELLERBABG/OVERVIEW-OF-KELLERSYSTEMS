@@ -1,5 +1,5 @@
 /**
- * BauLens - the Lageplan drawing sheet as DXF.
+ * BauVisier - the Lageplan drawing sheet as DXF.
  *
  * Why DXF next to the SVG: the Blatt has to go into an existing plan set. The
  * architect who receives it is working in CAD, and a DXF can be inserted,
@@ -106,7 +106,7 @@ function num(value) {
  * Pairs of group code and value, joined into the line-per-entry form DXF uses.
  *
  * Values that would be empty are dropped: in DXF an empty value line is the
- * value "" for its code, and a reader that trims blank lines - BauLens's own
+ * value "" for its code, and a reader that trims blank lines - BauVisier's own
  * src/cadparser.js does - would pair every following code with the wrong value.
  * Omitting an optional empty field is always legal.
  */
@@ -282,7 +282,7 @@ function lineEntity(handles, op, space) {
 /**
  * A rectangle becomes one closed LWPOLYLINE rather than four lines: a reader
  * sees the parcel boundary or the Hauskörper as a single object it can measure
- * and fill, and BauLens's own CAD import reads it back as a polygon.
+ * and fill, and BauVisier's own CAD import reads it back as a polygon.
  */
 function rectEntity(handles, op, space) {
   const x1 = space.toModelX(op.x);

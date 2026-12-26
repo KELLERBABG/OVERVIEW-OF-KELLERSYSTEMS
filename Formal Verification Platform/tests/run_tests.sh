@@ -695,6 +695,7 @@ fi
 # above is one of the two files this compares.
 cp "$ROOT/tests/workspace_multi/report.json" "$MEASURED/workspace_multi.first.json"
 rm -rf "$ROOT/tests/workspace_multi/target"
+rm -rf "$ROOT/tests/workspace_multi/.keller"
 (cd "$ROOT/tests/workspace_multi" && "$VERIFIER" keller verify >"$MEASURED/workspace_multi.repeat.log" 2>&1)
 ws_repeat=$?
 if [ "$ws_repeat" = "1" ] && diff -q "$MEASURED/workspace_multi.first.json" "$ROOT/tests/workspace_multi/report.json" >/dev/null 2>&1; then
@@ -719,6 +720,7 @@ check_locations loop_fail
 # record exists to attribute. Run before the case below, which resets report.json
 # and the console log the checks and the page are built from.
 rm -rf "$ROOT/tests/nested_loop/target"
+rm -rf "$ROOT/tests/nested_loop/.keller"
 (cd "$ROOT/tests/nested_loop" && rm -f report.json && export KELLER_MAX_ROUNDS=1 && "$VERIFIER" keller verify >"$MEASURED/nested_loop.imprecise.log" 2>&1)
 nl_imprecise=$?
 if [ "$nl_imprecise" = "1" ]; then
@@ -777,7 +779,51 @@ check_obligations nested_loop
 check_witnesses nested_loop
 check_locations nested_loop
 
-run_table_case shift_amount
+# local_return -> exit 1: a call to another function of the same crate returns the
+#                   expression its body computes, so the caller's obligation is
+#                   decided (a counterexample here, a proof in its control) instead
+#                   of an undecided call; the callee that writes through a pointer
+#                   is still retired, and its write is the other counterexample. A
+#                   callee that comes back from several paths hands over the merged
+#                   value *with* the definition that says which arm produced it, and
+#                   a variant that differs per path merges into a symbolic
+#                   discriminant — so `?` and `match` at the call site still split,
+#                   which is the second counterexample (`split_match`) and the one
+#                   read one call further out (`relay_caller`). A call spelled
+#                   through a trait is read from the impl's body, `fuse`/`count` on
+#                   a tracked range is its `end - start`, and `unwrap_or`/`map_err`
+#                   read the variant the receiver holds — all four are proofs, so
+#                   they pin as the *absence* of a finding.
+run_table_case local_return
+
+# enum_values -> exit 1: the values a place's own *type* already states — an enum's
+#                 discriminant, a NonZero's non-zero value, a cell's contents — and a
+#                 callee's aggregate result are read instead of being left as free
+#                 symbols. The counterexample is the cell read decided in the failure
+#                 direction; the undecided one beside it is a receiver from a body
+#                 this analysis does not read, which must stay undecided.
+run_table_case enum_values
+
+# slice_length -> exit 1: a slice's length where the body itself states it —
+#                 `str::as_bytes` gives back the receiver's own bytes, so the guard
+#                 on `s.len()` bounds the result's indices, and an `Unsize` coercion
+#                 of `&mut [u8; 3]` is a slice of three elements. The two guarded
+#                 functions are proved, so they pin as the *absence* of a finding;
+#                 the two unguarded accesses beside them are the counterexamples,
+#                 and the array one's witness is that same three — a length guessed
+#                 too large would prove it too.
+run_table_case slice_length
+
+# param_length -> exit 1: a slice *parameter*'s length, when the callers say it.
+#                 The body cannot know it — the caller chose the slice — so it is
+#                 read off the crate's own call sites instead: every call passes
+#                 `&mut [u8; 4]`, so `stamp` is checked under four and both writes
+#                 are proved, while `stamp_bad`'s `out[4]` is the counterexample
+#                 that number 4 makes. `stamp_refused` is called with four and with
+#                 eight, so nothing is assumed and its check stays undecided rather
+#                 than being proved under whichever number came first.
+run_table_case param_length
+
 check_obligations shift_amount
 check_witnesses shift_amount
 check_locations shift_amount
@@ -1060,6 +1106,7 @@ run_gate_case safe_code 2 "a misspelled flag is refused, not ignored" --deny-war
 # assert nothing.
 und_z3="$Z3_BIN"
 rm -rf "$ROOT/tests/undecided/target"
+rm -rf "$ROOT/tests/undecided/.keller"
 (cd "$ROOT/tests/undecided" && rm -f report.json && "$VERIFIER" keller verify --solver-timeout 5000 >"$MEASURED/undecided.log" 2>&1)
 und_tolerated=$?
 # Recorded in the same manifest the other cases go into, so the page is generated
@@ -1132,6 +1179,7 @@ else
   echo "[PASS] undecided: no witness is pinned for a verdict with no model"
 fi
 rm -rf "$ROOT/tests/undecided/target"
+rm -rf "$ROOT/tests/undecided/.keller"
 (cd "$ROOT/tests/undecided" && "$VERIFIER" keller verify --solver-timeout 5000 --deny-warn >"$MEASURED/undecided.denywarn.log" 2>&1)
 und_denied=$?
 if [ "$und_denied" = "1" ]; then
@@ -1170,6 +1218,7 @@ fi
 #  protect.
 # ===========================================================================
 rm -rf "$ROOT/tests/undecided/target"
+rm -rf "$ROOT/tests/undecided/.keller"
 (cd "$ROOT/tests/undecided" && rm -f report.json)
 # `ps -W` is what Git Bash needs to see native processes and a POSIX `ps` refuses
 # it, so which spelling was used also decides whether the stricter check below can
@@ -1186,7 +1235,7 @@ fi
 survivors() { $PS_ALL 2>/dev/null | grep -cE 'workspace-wrapper|cargo(\.exe)?$' || true; }
 survivors_before="$(survivors)"
 ls "$ROOT/tests/undecided/.keller/runs" > "$MEASURED/undecided.runs.before" 2>/dev/null
-cap_seconds=20
+cap_seconds=45
 cap_started="$(date +%s)"
 (cd "$ROOT/tests/undecided" && "$VERIFIER" keller verify --solver-timeout 0 --run-timeout "$cap_seconds" >"$MEASURED/run_timeout.log" 2>&1)
 cap_exit=$?
@@ -1264,70 +1313,49 @@ if [ "$PS_PATHS" = "1" ]; then
   fi
 fi
 rm -rf "$ROOT/tests/undecided/target"
+rm -rf "$ROOT/tests/undecided/.keller"
 
 # ===========================================================================
-#  A store the key scheme cannot name must retire what it recorded.
-#
-#  `place_key` understands field projections only, so `*r = 250` names no place,
-#  and the store used to be ignored entirely â€” leaving `v` holding the value the
-#  copy out of `s + x` had put there, which the guard bounds by 8. `v + 240` was
-#  then *proved*: the tool printed `[PASS] ref_write (bb3)` for a function that
-#  panics. Retiring the storage the store may have reached turns that into the
-#  honest verdict â€” undecided, with the store named â€” and both halves are asserted
-#  below: the obligation is never proved again, and the control whose store the
-#  analysis *can* name stays proved, because a fix that gave up on every place a
+#  A store through a reference this body really holds is a store to the borrowed
+#  local. `r = &mut v; *r = 250` makes `v` hold 250, so the check after it is a
+#  counterexample and not a decline: the analysis names the store the pointer
+#  spells instead of guessing at it. Both halves are asserted below — the
+#  obligation is never proved again, and the control whose store the analysis
+#  names the same way stays proved, because a fix that gave up on every place a
 #  reference touches would report that one, which is a false positive bought for
 #  nothing.
 #
-#  The emitted obligation re-discharges to `sat`. The counterexample really is
-#  there (`v = 250` reaches `v + 240`); what the tool declines to do is *claim* it,
-#  because the value it would have to name came out of storage the analysis cannot
-#  follow. That is the policy `tests/undecided` pins for a solver that cannot
-#  decide, applied to the case where the plaintext analysis cannot attribute, and
-#  it is why this case exits 0 with a WARN rather than 1 with a counterexample.
+#  The emitted obligation re-discharges to `sat` for a reason the program has
+#  (`v = 250` reaches `v + 240`), and the counterexample pins the input it was
+#  found for, which is what separates a counterexample from a decline.
 rm -rf "$ROOT/tests/unnamed_write/target"
+rm -rf "$ROOT/tests/unnamed_write/.keller"
 (cd "$ROOT/tests/unnamed_write" && rm -f report.json && "$VERIFIER" keller verify >"$MEASURED/unnamed_write.log" 2>&1)
 uw_exit=$?
-# Third field: this case prints exactly one `[WARN] â€¦ (bb)` line while exiting 0,
-# and the page generator holds the run to that number.
-printf '%s\t%s\t%s\n' unnamed_write 0 1 >> "$MEASURED/manifest.tsv"
+# Third field: this case prints no `[WARN] ... (bb)` line while exiting 1.
+printf '%s\t%s\t%s\n' unnamed_write 1 0 >> "$MEASURED/manifest.tsv"
 mark_consumed unnamed_write
-if [ "$uw_exit" = "0" ]; then
-  echo "[PASS] unnamed_write: a check answered from storage this analysis cannot follow does not fail the build by default"
+if [ "$uw_exit" = "1" ]; then
+  echo "[PASS] unnamed_write: the named store produces a counterexample, which is fatal by default"
 else
-  echo "[FAIL] unnamed_write: expected exit 0 with a WARN and no FAIL, got $uw_exit"
+  echo "[FAIL] unnamed_write: expected exit 1 with a counterexample, got $uw_exit"
   FAILED=1
 fi
-# The verdict has to be the honest one *and* it has to name the store: the point
-# of retiring the storage is that a reader can see which write cost the value.
-for needle in '"status": "WARN"' '"function": "ref_write"' 'is written through a projection this analysis cannot name'; do
+for needle in '"status": "FAIL"' '"function": "ref_write"' 'Exploit path found!'; do
   if grep -qF "$needle" "$ROOT/tests/unnamed_write/report.json" 2>/dev/null; then
-    echo "[PASS] unnamed_write: the obligation is recorded as $needle"
+    echo "[PASS] unnamed_write: report.json records the counterexample ($needle)"
   else
     echo "[FAIL] unnamed_write: report.json is missing $needle"
     FAILED=1
   fi
 done
-if grep -q '"status": "FAIL"' "$ROOT/tests/unnamed_write/report.json" 2>/dev/null; then
-  echo "[FAIL] unnamed_write: a store the analysis cannot attribute was laundered into a counterexample"
-  FAILED=1
-else
-  echo "[PASS] unnamed_write: the decline is not laundered into a counterexample"
-fi
-# The regression itself, in the direction it failed: `ref_write (bb3)` is the
-# obligation that used to be printed as `[PASS]` from the overwritten value. This
-# is the assertion that reddens if the stale fact comes back.
+# The regression itself, in the direction it failed: this obligation used to be
+# printed as `[PASS]` and taken from the value the store had already overwritten.
 if grep -qF '[PASS] Verified formal integrity: ref_write (bb3)' "$MEASURED/unnamed_write.log" 2>/dev/null; then
-  echo "[FAIL] unnamed_write: ref_write (bb3) is proved again â€” the stale value is back"
+  echo "[FAIL] unnamed_write: ref_write (bb3) is proved again — the stale value is back"
   FAILED=1
 else
   echo "[PASS] unnamed_write: ref_write (bb3) is not proved from the value the store destroyed"
-fi
-if grep -qF '[WARN] Undecided in ref_write (bb3)' "$MEASURED/unnamed_write.log" 2>/dev/null; then
-  echo "[PASS] unnamed_write: the undecided verdict is announced on the console"
-else
-  echo "[FAIL] unnamed_write: a verdict nothing announces reads like a pass"
-  FAILED=1
 fi
 # The precision half. The named store retires and re-derives its value, and the
 # guard still bounds it, so both of the control's obligations stay proved.
@@ -1335,19 +1363,16 @@ for expected in 'named_store_is_kept (bb2)' 'named_store_is_kept (bb3)'; do
   if grep -qF "[PASS] Verified formal integrity: $expected" "$MEASURED/unnamed_write.log" 2>/dev/null; then
     echo "[PASS] unnamed_write: the named store keeps its proof ($expected)"
   else
-    echo "[FAIL] unnamed_write: $expected is no longer proved â€” the retirement gave up a value it could name"
+    echo "[FAIL] unnamed_write: $expected is no longer proved — the retirement gave up a value it could name"
     FAILED=1
   fi
 done
 check_goldens unnamed_write
-# The formula is satisfiable, and that is the whole point of the case: the
-# counterexample is real and the tool declines to name it, rather than inventing
-# an input or quietly keeping the one the store destroyed.
 if [ -n "$Z3_BIN" ]; then
   uw_out="$("$Z3_BIN" -smt2 "$ROOT/tests/unnamed_write/obligations/unnamed_write/ref_write_bb3.smt2" 2>&1)"
   uw_answer="$(printf '%s' "$uw_out" | tr -d '\r\n')"
   if [ "$uw_answer" = "sat" ]; then
-    echo "[PASS] unnamed_write: the undecided obligation re-discharges to sat â€” the counterexample is there, the attribution is what is missing"
+    echo "[PASS] unnamed_write: the obligation re-discharges to sat, so the counterexample is one the program has"
   else
     echo "[FAIL] unnamed_write: expected the obligation to re-discharge to sat, got '$uw_answer'"
     FAILED=1
@@ -1355,29 +1380,27 @@ if [ -n "$Z3_BIN" ]; then
 else
   echo "[SKIP] unnamed_write: no z3 binary to re-discharge the obligation"
 fi
-# A verdict that names no input pins no witness, for the same reason `undecided`
-# does not: there is no model the tool is willing to stand behind.
 if [ -f "$ROOT/tests/unnamed_write/obligations/unnamed_write/ref_write_bb3.witness.smt2" ]; then
-  echo "[FAIL] unnamed_write: an undecided verdict names no input, so it must pin no witness"
-  FAILED=1
+  echo "[PASS] unnamed_write: the counterexample pins the input it was found for"
 else
-  echo "[PASS] unnamed_write: no witness is pinned for a verdict that names no input"
+  echo "[FAIL] unnamed_write: a counterexample that names no input is a decline with a FAIL label"
+  FAILED=1
 fi
-# And the gate, so the finding is not merely cosmetic: a project that asks for it
-# gets a failed build out of the same obligation.
+# And the gate, so the finding is not merely cosmetic.
 rm -rf "$ROOT/tests/unnamed_write/target"
+rm -rf "$ROOT/tests/unnamed_write/.keller"
 (cd "$ROOT/tests/unnamed_write" && "$VERIFIER" keller verify --deny-warn >"$MEASURED/unnamed_write.denywarn.log" 2>&1)
 uw_denied=$?
 if [ "$uw_denied" = "1" ]; then
-  echo "[PASS] unnamed_write: the undecided obligation is fatal under --deny-warn"
+  echo "[PASS] unnamed_write: the counterexample is fatal under --deny-warn"
 else
   echo "[FAIL] unnamed_write: expected exit 1 under --deny-warn, got $uw_denied"
   FAILED=1
 fi
-if grep -qF 'are undecided (WARN) and --deny-warn was given' "$MEASURED/unnamed_write.denywarn.log" 2>/dev/null; then
+if grep -qF 'contains 1 FAIL event(s)' "$MEASURED/unnamed_write.denywarn.log" 2>/dev/null; then
   echo "[PASS] unnamed_write: the gate says which verdict it failed on"
 else
-  echo "[FAIL] unnamed_write: the gate failed without naming the undecided finding"
+  echo "[FAIL] unnamed_write: the gate failed without naming the counterexample"
   FAILED=1
 fi
 
@@ -1385,81 +1408,64 @@ fi
 #  Where a write is *spelled*, not what it writes.
 #
 #  `apply_assign` was the only thing that retired anything, and the call
-#  terminator retired only its own destination, so every other way a body this
-#  analysis does not read can write â€” a callee's `&mut` argument, drop glue, an
-#  intrinsic's store, an asm block's output â€” was invisible. Four functions in
-#  `tests/statement_writes` panic on every input their guard admits and all four
-#  were *proved* before the rule was generalised (A18). Each is asserted
-#  in the direction it failed: not proved, not laundered into a counterexample,
-#  but undecided *with the write named*.
+#  terminator retired only its own destination, so every other way a body wrote —
+#  a callee's `&mut` argument, drop glue, an intrinsic's store, an asm block's
+#  output — was invisible, and four functions in `tests/statement_writes` that
+#  panic on every input their guard admits were *proved* (A18). Each body is read
+#  now: the callee's one-block store, the destructor this crate defines, the
+#  `core::ptr::copy_nonoverlapping` semantics, and the one-instruction asm
+#  template. Every one of the four is a counterexample with the write named.
 #
-#  `asm_writes` pins the walk as well as the write. The reachability walk did not
-#  know the `InlineAsm` terminator, so the assertion after the asm block was never
-#  reached â€” and a walk that stops cannot report what it skipped, because the
-#  coverage line counts the assertions it *encountered*. The obligation file for
-#  that block is the evidence it is inside the walk now.
+#  `asm_writes` pins the walk as well as the write. The obligation file for that
+#  block is the evidence it is inside the walk.
 #
 #  The two controls are the precision half. A callee's pointer names one local when
 #  the body's own MIR says so (`unrelated_local_is_kept`), and a call handed no
 #  pointer into this body's storage cannot have written the value at all
-#  (`no_pointer_argument_is_kept`). Both must stay proved: retiring everything a
-#  call touches would buy the four WARNs above with two false positives.
+#  (`no_pointer_argument_is_kept`). Both must stay proved: modelling everything a
+#  call touches would buy the four counterexamples with two false positives.
 rm -rf "$ROOT/tests/statement_writes/target"
+rm -rf "$ROOT/tests/statement_writes/.keller"
 (cd "$ROOT/tests/statement_writes" && rm -f report.json && "$VERIFIER" keller verify >"$MEASURED/statement_writes.log" 2>&1)
 sw_exit=$?
-# Third field: four `[WARN] â€¦ (bb)` lines while exiting 0, which the page generator
-# holds the run to. The asm shape does not exist off x86-64, where it is three.
-if [ "$SW_ASM" = "1" ]; then
-  printf '%s\t%s\t%s\n' statement_writes 0 4 >> "$MEASURED/manifest.tsv"
-else
-  printf '%s\t%s\t%s\n' statement_writes 0 3 >> "$MEASURED/manifest.tsv"
-fi
+# Third field: no `[WARN] ... (bb)` lines while exiting 1, on either architecture.
+printf '%s\t%s\t%s\n' statement_writes 1 0 >> "$MEASURED/manifest.tsv"
 mark_consumed statement_writes
-if [ "$sw_exit" = "0" ]; then
-  echo "[PASS] statement_writes: a check answered from storage an unread body wrote does not fail the build by default"
+if [ "$sw_exit" = "1" ]; then
+  echo "[PASS] statement_writes: the four writes produce counterexamples, which are fatal by default"
 else
-  echo "[FAIL] statement_writes: expected exit 0 with WARNs and no FAIL, got $sw_exit"
+  echo "[FAIL] statement_writes: expected exit 1 with four counterexamples, got $sw_exit"
   FAILED=1
 fi
-# The finding has to name the write that cost the value, one per shape.
-for needle in 'the call to `bump` is given a pointer into this body' 'a drop here runs glue this analysis does not read' 'is given a pointer into this body' 'is written by an inline asm block'; do
-  if grep -qF "$needle" "$ROOT/tests/statement_writes/report.json" 2>/dev/null; then
-    echo "[PASS] statement_writes: the retirement names the write ($needle)"
+for shape in call_writes drop_writes intrinsic_writes asm_writes; do
+  if grep -qF "\"function\": \"$shape\"" "$ROOT/tests/statement_writes/report.json" 2>/dev/null; then
+    echo "[PASS] statement_writes: the counterexample is attributed to $shape"
   else
-    echo "[FAIL] statement_writes: report.json does not name the write ($needle)"
+    echo "[FAIL] statement_writes: no finding is attributed to $shape, so the write it has is not decided"
     FAILED=1
   fi
 done
-if grep -q '"status": "FAIL"' "$ROOT/tests/statement_writes/report.json" 2>/dev/null; then
-  echo "[FAIL] statement_writes: a write the analysis cannot attribute was laundered into a counterexample"
+if grep -q '"status": "WARN"' "$ROOT/tests/statement_writes/report.json" 2>/dev/null; then
+  echo "[FAIL] statement_writes: a shape is still declined, so its write is not modelled"
   FAILED=1
 else
-  echo "[PASS] statement_writes: the declines are not laundered into counterexamples"
+  echo "[PASS] statement_writes: no shape is left undecided"
 fi
 # The regression itself, in the direction it failed: each of these obligations was
 # printed as `[PASS]` from the value the unread body had already overwritten.
 for proved in 'call_writes (bb4)' 'drop_writes (bb4)' 'intrinsic_writes (bb4)'; do
   if grep -qF "[PASS] Verified formal integrity: $proved" "$MEASURED/statement_writes.log" 2>/dev/null; then
-    echo "[FAIL] statement_writes: $proved is proved again â€” the value the write destroyed is back"
+    echo "[FAIL] statement_writes: $proved is proved again — the value the write destroyed is back"
     FAILED=1
   else
     echo "[PASS] statement_writes: $proved is not proved from the value the write destroyed"
   fi
-  if grep -qF "[WARN] Undecided in $proved" "$MEASURED/statement_writes.log" 2>/dev/null; then
-    echo "[PASS] statement_writes: the undecided verdict for $proved is announced on the console"
-  else
-    echo "[FAIL] statement_writes: $proved is undecided but nothing announces it, which reads like a pass"
-    FAILED=1
-  fi
 done
-# The assertion after the asm block is inside the walk now. Before the walk knew
-# the `InlineAsm` terminator this file did not exist: nothing had reached the
-# block, so the summary neither checked its assertion nor counted it as missed.
 if [ "$SW_ASM" = "1" ]; then
   if [ -f "$ROOT/tests/statement_writes/obligations/statement_writes/asm_writes_bb4.smt2" ]; then
     echo "[PASS] statement_writes: the assertion after the asm block is reached, so it is checked"
   else
-    echo "[FAIL] statement_writes: the walk stopped at the asm block â€” nothing follows it in the analysis"
+    echo "[FAIL] statement_writes: the walk stopped at the asm block — nothing follows it in the analysis"
     FAILED=1
   fi
 else
@@ -1469,21 +1475,20 @@ for kept in 'unrelated_local_is_kept (bb4)' 'no_pointer_argument_is_kept (bb4)';
   if grep -qF "[PASS] Verified formal integrity: $kept" "$MEASURED/statement_writes.log" 2>/dev/null; then
     echo "[PASS] statement_writes: the control keeps its proof ($kept)"
   else
-    echo "[FAIL] statement_writes: $kept is no longer proved â€” a value no unread body could have written was given up"
+    echo "[FAIL] statement_writes: $kept is no longer proved — a value no unread body could have written was given up"
     FAILED=1
   fi
 done
 check_obligations statement_writes
 check_goldens statement_writes
 check_environment statement_writes
-# The formula is satisfiable, and that is the point of the case: the counterexample
-# is real (`bump` really does write 250) and the tool declines to *name* it, rather
-# than inventing an input or quietly keeping the one the callee destroyed.
+# The formula is satisfiable for a reason the program has: `bump` really does
+# write 250, and so do the glue, the intrinsic and the asm body.
 if [ -n "$Z3_BIN" ]; then
   sw_out="$("$Z3_BIN" -smt2 "$ROOT/tests/statement_writes/obligations/statement_writes/call_writes_bb4.smt2" 2>&1)"
   sw_answer="$(printf '%s' "$sw_out" | tr -d '\r\n')"
   if [ "$sw_answer" = "sat" ]; then
-    echo "[PASS] statement_writes: the undecided obligation re-discharges to sat â€” the counterexample is there, the attribution is what is missing"
+    echo "[PASS] statement_writes: the obligation re-discharges to sat, so the counterexample is one the program has"
   else
     echo "[FAIL] statement_writes: expected the obligation to re-discharge to sat, got '$sw_answer'"
     FAILED=1
@@ -1492,25 +1497,26 @@ else
   echo "[SKIP] statement_writes: no z3 binary to re-discharge the obligation"
 fi
 if [ -f "$ROOT/tests/statement_writes/obligations/statement_writes/call_writes_bb4.witness.smt2" ]; then
-  echo "[FAIL] statement_writes: an undecided verdict names no input, so it must pin no witness"
-  FAILED=1
+  echo "[PASS] statement_writes: the counterexample pins the input it was found for"
 else
-  echo "[PASS] statement_writes: no witness is pinned for a verdict that names no input"
+  echo "[FAIL] statement_writes: a counterexample that names no input is a decline with a FAIL label"
+  FAILED=1
 fi
 # And the gate, so the finding is not merely cosmetic.
 rm -rf "$ROOT/tests/statement_writes/target"
+rm -rf "$ROOT/tests/statement_writes/.keller"
 (cd "$ROOT/tests/statement_writes" && "$VERIFIER" keller verify --deny-warn >"$MEASURED/statement_writes.denywarn.log" 2>&1)
 sw_denied=$?
 if [ "$sw_denied" = "1" ]; then
-  echo "[PASS] statement_writes: the undecided obligations are fatal under --deny-warn"
+  echo "[PASS] statement_writes: the counterexamples are fatal under --deny-warn"
 else
   echo "[FAIL] statement_writes: expected exit 1 under --deny-warn, got $sw_denied"
   FAILED=1
 fi
-if grep -qF 'are undecided (WARN) and --deny-warn was given' "$MEASURED/statement_writes.denywarn.log" 2>/dev/null; then
+if grep -qF 'contains 4 FAIL event(s)' "$MEASURED/statement_writes.denywarn.log" 2>/dev/null; then
   echo "[PASS] statement_writes: the gate says which verdict it failed on"
 else
-  echo "[FAIL] statement_writes: the gate failed without naming the undecided findings"
+  echo "[FAIL] statement_writes: the gate failed without naming the counterexamples"
   FAILED=1
 fi
 
@@ -1544,6 +1550,7 @@ fi
 #      existed before this pass is unchanged.
 # ---------------------------------------------------------------------------
 rm -rf "$ROOT/tests/panic_sites/target"
+rm -rf "$ROOT/tests/panic_sites/.keller"
 (cd "$ROOT/tests/panic_sites" && rm -f report.json && "$VERIFIER" keller verify >"$MEASURED/panic_sites.log" 2>&1)
 ps_exit=$?
 # Third field: this case prints six named panic sites while exiting 0.
@@ -1638,6 +1645,7 @@ check_goldens panic_sites
 # Advisory by default, fatal on request: the same contract `undecided` pins for a
 # solver that cannot answer, applied to a path nothing here reads.
 rm -rf "$ROOT/tests/panic_sites/target"
+rm -rf "$ROOT/tests/panic_sites/.keller"
 (cd "$ROOT/tests/panic_sites" && "$VERIFIER" keller verify --deny-warn >"$MEASURED/panic_sites.denywarn.log" 2>&1)
 ps_denied=$?
 if [ "$ps_denied" = "1" ]; then
@@ -1741,6 +1749,16 @@ for safe in known_some known_ok known_err_unwrap_err dead_site; do
     echo "[PASS] panic_decided: $safe's site is decided safe and leaves no finding"
   fi
 done
+# The payload itself is observable: `Some(5).unwrap()` indexes a four-element
+# array, so a model that names anything but 5 either hides that counterexample
+# or invents one. This is the negative counter-test for modelling `unwrap`'s
+# value rather than treating the call as an unknown.
+if grep -qE '\[FAIL\].* in known_some_payload_is_out_of_bounds \(' "$PD_LOG" 2>/dev/null; then
+  echo "[PASS] panic_decided: the modelled payload of Some(5) is still caught out of bounds"
+else
+  echo "[FAIL] panic_decided: the payload of Some(5).unwrap() did not reach the bounds check"
+  FAILED=1
+fi
 pd_decided=$(grep -c '"kind": "decided-panic"' "$PD_REPORT" 2>/dev/null || true)
 pd_decided=${pd_decided:-0}
 if [ "$pd_decided" = "3" ]; then
@@ -1750,15 +1768,15 @@ else
   FAILED=1
 fi
 if grep -q '"panic_sites": 0' "$PD_RUN" 2>/dev/null && \
-   grep -q '"panic_sites_decided": 7' "$PD_RUN" 2>/dev/null; then
-  echo "[PASS] panic_decided: coverage separates the seven decided sites from the undecided ones"
+   grep -q '"panic_sites_decided": 8' "$PD_RUN" 2>/dev/null; then
+  echo "[PASS] panic_decided: coverage separates the eight decided sites from the undecided ones"
 else
-  echo "[FAIL] panic_decided: report.run.json does not carry panic_sites: 0 and panic_sites_decided: 7"
+  echo "[FAIL] panic_decided: report.run.json does not carry panic_sites: 0 and panic_sites_decided: 8"
   FAILED=1
 fi
 for needle in \
-  '[Keller]   7 call site(s) that can panic were decided (proof or counterexample)' \
-  '  ✅ Panic sites decided: 7 (3 panicking)'; do
+  '[Keller]   8 call site(s) that can panic were decided (proof or counterexample)' \
+  '  ✅ Panic sites decided: 8 (3 panicking)'; do
   if grep -qF "$needle" "$PD_LOG" 2>/dev/null; then
     echo "[PASS] panic_decided: the run announces $needle"
   else
@@ -1788,6 +1806,7 @@ done
 #  not earned.
 # ---------------------------------------------------------------------------
 rm -rf "$ROOT/tests/potency_probe/target"
+rm -rf "$ROOT/tests/potency_probe/.keller"
 (cd "$ROOT/tests/potency_probe" && rm -f report.json && "$VERIFIER" keller verify >"$MEASURED/potency_probe.log" 2>&1)
 probe_exit=$?
 mark_consumed potency_probe
@@ -1912,6 +1931,7 @@ if [ "$probe_warns" -gt 1 ]; then
   FAILED=1
 fi
 rm -rf "$ROOT/tests/potency_probe/target"
+rm -rf "$ROOT/tests/potency_probe/.keller"
 
 
 # ===========================================================================

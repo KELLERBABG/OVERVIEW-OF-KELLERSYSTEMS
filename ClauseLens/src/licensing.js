@@ -1,9 +1,16 @@
 "use strict";
 
-import { createHmac, createPublicKey, sign as signData, verify as verifyData } from "node:crypto";
+import { createHmac, createPublicKey, sign as signData, timingSafeEqual, verify as verifyData } from "node:crypto";
 import { LICENSE_TOKEN_PUBLIC_KEY, LICENSE_TOKEN_TTL_SECONDS } from "./licence-token.js";
 
 export { LICENSE_TOKEN_PUBLIC_KEY, LICENSE_TOKEN_TTL_SECONDS };
+
+// Mandatory RDG notice emitted with every analysis result. Kept in the engine so
+// JSON, Markdown, HTML, PDF and SARIF consumers all see the same wording.
+export const RDG_DISCLAIMER =
+  "Diese automatisierte Erstprüfung ersetzt keine Rechtsberatung im Sinne des RDG. " +
+  "Für eine verbindliche rechtliche Bewertung ist eine zugelassene Rechtsanwältin " +
+  "oder ein zugelassener Rechtsanwalt hinzuzuziehen.";
 
 export const TIERS = Object.freeze({
   COMMUNITY: "community",
@@ -63,13 +70,21 @@ export const TIER_ENTITLEMENTS = Object.freeze({
   }),
 });
 
+// 128-bit truncation of HMAC-SHA256. The previous 16 hex chars (64 bit) sat
+// below current guidance (NIST SP 800-107: >= 112 bit for HMAC-SHA256); keys
+// issued before 2026-11-28 must be re-minted after rotating LICENSE_SECRET.
+export const LICENSE_MAC_HEX = 32;
+
 function signPayload(payloadStr, secret) {
-  return createHmac("sha256", secret).update(payloadStr).digest("hex").slice(0, 16);
+  return createHmac("sha256", secret)
+    .update(payloadStr)
+    .digest("hex")
+    .slice(0, LICENSE_MAC_HEX);
 }
 
 /**
  * Splits CL-<TIER>-<PAYLOAD>-<SIG>. The payload is base64url, so it may itself
- * contain "-"; the signature is always the 16 hex chars after the last dash.
+ * contain "-"; the signature is always the 32 hex chars after the last dash.
  */
 export function parseLicenseKey(licenseKey) {
   const trimmed = String(licenseKey || "").trim();
@@ -79,10 +94,12 @@ export function parseLicenseKey(licenseKey) {
   if (firstDash <= 0) return null;
   const tier = rest.slice(0, firstDash);
   const remainder = rest.slice(firstDash + 1);
-  if (remainder.length < 18) return null;
-  const expectedSig = remainder.slice(-16);
-  if (remainder.charAt(remainder.length - 17) !== "-") return null;
-  const payloadB64 = remainder.slice(0, remainder.length - 17);
+  // "-" + 32 hex chars is the shortest legal tail; anything shorter is rejected
+  // rather than silently accepted as a legacy 64-bit signature.
+  if (remainder.length < LICENSE_MAC_HEX + 2) return null;
+  const expectedSig = remainder.slice(-LICENSE_MAC_HEX);
+  if (remainder.charAt(remainder.length - LICENSE_MAC_HEX - 1) !== "-") return null;
+  const payloadB64 = remainder.slice(0, remainder.length - LICENSE_MAC_HEX - 1);
   if (!payloadB64) return null;
   return { tier: tier.toLowerCase(), payloadB64, expectedSig };
 }
@@ -133,7 +150,13 @@ export function verifyLicense(licenseKey, secret) {
 
   const { payloadB64, expectedSig } = parsedKey;
   const actualSig = signPayload(payloadB64, secret);
-  if (actualSig !== expectedSig) return invalid("Lizenzsignatur ungültig oder manipuliert.");
+  // Constant-time compare: a plain `!==` leaks the common prefix length, which is
+  // enough to forge a signature one character at a time over many requests.
+  const actualBuf = Buffer.from(String(actualSig), "utf-8");
+  const expectedBuf = Buffer.from(String(expectedSig), "utf-8");
+  if (actualBuf.length !== expectedBuf.length || !timingSafeEqual(actualBuf, expectedBuf)) {
+    return invalid("Lizenzsignatur ungültig oder manipuliert.");
+  }
 
   try {
     const parsed = JSON.parse(Buffer.from(payloadB64, "base64url").toString("utf-8"));

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 
-const BIN_PATH = resolve("bin", "clauselens.js");
+const BIN_PATH = resolve("test", "helpers", "cli_harness.mjs");
 
 function runMcpSession(messages) {
   return new Promise((resolvePromise, rejectPromise) => {
@@ -166,4 +166,27 @@ Der Anbieter haftet unbeschraenkt fuer Vorsatz und grobe Fahrlaessigkeit sowie b
 
   const text = responses[0].result.content[0].text;
   assert.ok(text.includes("Vertragsvergleich & Risikodelta"));
+});
+
+test("mcp: audit_file refuses paths outside the configured root", async () => {
+  const { mkdtempSync, writeFileSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const dir = mkdtempSync(join(tmpdir(), "clauselens-mcp-outside-"));
+  const outside = join(dir, "secret.txt");
+  writeFileSync(outside, "Der Vertrag verlaengert sich automatisch um 24 Monate.");
+  try {
+    const callMsg = {
+      jsonrpc: "2.0",
+      id: 7,
+      method: "tools/call",
+      params: { name: "audit_file", arguments: { filePath: outside } },
+    };
+    const { responses } = await runMcpSession([callMsg]);
+    assert.equal(responses.length, 1);
+    assert.equal(responses[0].result.isError, true);
+    assert.match(responses[0].result.content[0].text, /außerhalb des freigegebenen Wurzelverzeichnisses/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

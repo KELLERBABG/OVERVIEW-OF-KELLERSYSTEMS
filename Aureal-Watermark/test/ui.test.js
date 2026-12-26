@@ -7,10 +7,14 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (name) => fs.readFileSync(path.join(root, name), "utf8");
 
-test("license records never persist a full key", () => {
+test("license cache keeps the key owner-only and never shows it in status", () => {
+  // The key is retained on purpose: it is the only credential Polar accepts for a
+  // revocation check. That makes file permissions and display masking the guards.
   const source = read("src/license.js");
-  assert.match(source, /delete safeRecord\.key/);
-  assert.match(source, /&& !parsed\.key/);
+  assert.match(source, /mode: 0o600/, "cache is created owner-only");
+  assert.match(source, /chmodSync\(filePath, 0o600\)/, "an existing cache is locked down too");
+  assert.match(source, /displayKey: lic\.displayKey \|\| maskKey\(lic\.key\)/, "status masks the key");
+  assert.doesNotMatch(source, /customer: lic\.key|displayKey: lic\.key/, "raw key is never returned");
 });
 
 test("studio license modal exposes accessible dialog semantics", () => {
@@ -35,15 +39,16 @@ test("landing page keeps claims and navigation regression-safe", () => {
 test("static HTML pages are grouped under site and public routes stay mapped", () => {
   // The canonical page files live under site/; the root index.html is a
   // generated, byte-identical alias that Cloudflare Pages serves for "/".
-  for (const page of ["docs.html", "pricing.html", "studio.html", "verifier.html"]) {
+  for (const page of ["docs.html", "pricing.html", "studio.html"]) {
     assert.equal(fs.existsSync(path.join(root, "site", page)), true, `site/${page} should exist`);
   }
   assert.equal(fs.existsSync(path.join(root, "index.html")), true, "root index.html alias should exist");
 
   const redirects = read("_redirects");
-  for (const page of ["studio", "docs", "pricing", "verifier"]) {
+  for (const page of ["studio", "docs", "pricing"]) {
     assert.match(redirects, new RegExp(`/${page}\\s+/site/${page}/\\s+200`), `/${page} should map to site/${page}/`);
   }
+  assert.match(redirects, /\/verifier\s+\/studio\s+301/);
   assert.match(redirects, /\/legal\/\*\s+https:\/\/kellersystems\.dev\/legal\/\s+301/);
   assert.match(redirects, /\/site\/index\.html\s+\/\s+301/);
   // Legacy site/demo paths redirect (301) to clean routes; they must never be
@@ -70,11 +75,14 @@ test("legal pages link directly to homepage and preserve cross-page links", () =
   for (const page of ["site/docs/index.html", "site/docs.html", "site/pricing/index.html", "site/pricing.html"]) {
     assert.match(read(page), /<a href="\/" class="(?:nav-link|nav-btn)">Homepage<\/a>/, `${page} should link to homepage`);
   }
-  for (const page of ["site/studio.html", "site/verifier.html"]) {
+  for (const page of ["site/studio.html"]) {
     assert.match(read(page), /<a href="\/"[^>]*>[\s\S]{0,150}?Homepage[\s\S]{0,30}?<\/a>/, `${page} should link to homepage`);
   }
   assert.doesNotMatch(read("site/docs.html"), /unbroken evidentiary chain of custody|HMAC-SHA256 digital signature/i);
-  assert.match(read("site/docs.html"), /HMAC is not a digital signature/i);
+  // Schema 2: reports are Ed25519-signed, not HMAC-sealed.
+  assert.match(read("site/docs.html"), /Ed25519 signature over the whole report body/i);
+  assert.match(read("site/docs.html"), /does not establish chain of custody or authorship/i);
+  assert.doesNotMatch(read("site/docs.html"), /HMAC integrity seal|shared-secret integrity seal/i);
   // Legal pages cross-link to the canonical site documents on kellersystems.dev.
   assert.match(read("site/legal/impressum.html"), /href="https:\/\/kellersystems\.dev\/privacy\/"/);
   assert.match(read("site/legal/privacy.html"), /href="https:\/\/kellersystems\.dev\/impressum\/"/);
@@ -82,7 +90,7 @@ test("legal pages link directly to homepage and preserve cross-page links", () =
 });
 
 test("watermark audit UI does not overstate detection as authentication", () => {
-  for (const page of ["site/studio.html", "site/verifier.html"]) {
+  for (const page of ["site/studio.html"]) {
     const source = read(page);
     assert.doesNotMatch(source, /AUTHENTICITY VERIFIED|VERIFIED_AUTHENTIC/);
     assert.match(source, /WATERMARK ID MATCH/);
@@ -92,14 +100,12 @@ test("watermark audit UI does not overstate detection as authentication", () => 
   assert.doesNotMatch(landing, /VERIFIED AUTHENTIC|Target Recipient Verified|Survives 100%|court-ready cryptographic proofs/i);
   assert.doesNotMatch(landing, /cryptographically signed using an air-gapped HMAC|0\.0 dB DELTA.*INAUDIBLE/i);
   assert.match(landing, /not independent proof of authorship/);
-  assert.match(landing, /not a public-key signature/);
+  assert.match(landing, /Reports are signed with Ed25519/);
+  assert.match(landing, /does not independently verify who created the report/);
   assert.match(landing, /does not establish chain of custody/);
   assert.match(landing, /SAMPLE AUDIT REPORT/);
   assert.match(landing, /Illustrative placeholder; not a computed file hash/);
   assert.match(landing, /NOT CRYPTOGRAPHICALLY SIGNED/);
-
-  assert.match(read("site/verifier.html"), /not proof of authorship, ownership/);
-  assert.doesNotMatch(read("site/verifier.html"), /court copyright claims|Download Forensic Audit Certificate/);
 });
 
 test("desktop bundle rewrites site-absolute links for offline file:// use", () => {
@@ -156,7 +162,6 @@ test("generated site alias variants are byte-identical to their canonical source
     ["site/docs.html", ["site/docs/index.html"]],
     ["site/pricing.html", ["site/pricing/index.html"]],
     ["site/studio.html", ["site/studio/index.html"]],
-    ["site/verifier.html", ["site/verifier/index.html"]],
   ];
   for (const [canonical, aliases] of groups) {
     const source = fs.readFileSync(path.join(root, canonical));

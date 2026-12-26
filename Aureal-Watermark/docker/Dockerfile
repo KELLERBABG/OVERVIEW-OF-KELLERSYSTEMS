@@ -17,13 +17,23 @@ COPY docker/ ./docker/
 # Set ownership to unprivileged built-in node user
 RUN chown -R node:node /app
 
+# Batch state lives on a volume so a container restart resumes unfinished jobs.
+# Created before dropping privileges: /data is under the root-owned filesystem root.
+RUN mkdir -p /data/batches /data/batch-input /data/batch-output && chown -R node:node /data
+
 # Switch to unprivileged user (air-gapped container security standard)
 USER node
 
 ENV NODE_ENV=production \
     PORT=8080 \
     HOST=0.0.0.0 \
-    MAX_BODY_SIZE_MB=100
+    MAX_BODY_SIZE_MB=100 \
+    AUREAL_WORKERS=4 \
+    AUREAL_BATCH_DIR=/data/batches \
+    AUREAL_BATCH_INPUT_DIR=/data/batch-input \
+    AUREAL_BATCH_OUTPUT_DIR=/data/batch-output
+
+VOLUME ["/data"]
 
 EXPOSE 8080
 

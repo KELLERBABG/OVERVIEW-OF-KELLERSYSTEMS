@@ -43,10 +43,10 @@ def test_hourly_scheduler_skips_paused_fields():
 def test_hourly_scheduler_timezone_aware():
     """Verify that live dispatch with target_hour=None evaluates fields based on local farm timezone."""
     from zoneinfo import ZoneInfo
-    from datetime import datetime
+    from datetime import datetime, timezone
     from sqlmodel import Session, select
     from src.api.database import engine
-    from src.core.models import FieldModel
+    from src.core.models import FieldModel, SensorModel
 
     with Session(engine) as session:
         # Create a test field whose daily_alert_hour matches current local hour in Europe/Berlin
@@ -62,6 +62,12 @@ def test_hourly_scheduler_timezone_aware():
         session.commit()
         session.refresh(tz_field)
         tz_field_id = tz_field.id
+        # Advice requires a measurement; a block without a probe is intentionally skipped.
+        session.add(SensorModel(
+            deveui='TZSENSOR0001', field_id=tz_field_id,
+            last_moisture_pct=14.0, last_seen=datetime.now(timezone.utc), is_simulated=True
+        ))
+        session.commit()
 
     # Call run_hourly_dispatch without target_hour (production timezone-aware mode)
     dispatched = DailyAdvisoryScheduler.run_hourly_dispatch(target_hour=None, force=True)

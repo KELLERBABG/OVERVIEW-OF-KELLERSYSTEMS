@@ -20,7 +20,8 @@ const HEADER = `// assets/aureal-engine.js — GENERATED FILE, DO NOT EDIT.
 //
 // Written by scripts/build-engine.js from the canonical modules in src/.
 // Run \`node scripts/build-engine.js\` after changing any of:
-//   src/signal.js, src/payload.js, src/resample.js, src/embed.js, src/detect.js
+//   src/signal.js, src/payload.js, src/frame.js, src/resample.js, src/decision.js,
+//   src/embed.js, src/detect.js
 // CI runs \`node scripts/build-engine.js --check\` and fails if this file is stale.
 
 (function (global) {
@@ -60,7 +61,15 @@ function stripModuleSyntax(code) {
 }
 
 /** Keep only the parts of a module the browser bundle needs. */
-const MODULES = ["signal.js", "payload.js", "resample.js", "embed.js", "detect.js"];
+const MODULES = [
+  "signal.js",
+  "payload.js",
+  "frame.js",
+  "resample.js",
+  "decision.js",
+  "embed.js",
+  "detect.js",
+];
 
 const pieces = [];
 // A single shared default key (embed.js and detect.js each declared their own copy).

@@ -591,7 +591,7 @@ pub fn build_callsite_mapping<'tcx>(
         map.insert(format!("arg{i}"), arg.node.clone());
         map.insert(format!("_{}", i + 1), arg.node.clone());
     }
-    if tcx.is_mir_available(callee_def_id) {
+    if crate::verifier::has_mir_body(tcx, callee_def_id) {
         let callee_mir = tcx.optimized_mir(callee_def_id);
         let param_map = build_param_mapping(&callee_mir);
         for (name, local) in param_map {

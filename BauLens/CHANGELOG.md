@@ -1,6 +1,6 @@
 # Änderungsverlauf
 
-Alle wesentlichen Änderungen an BauLens. Die Versionsnummer in `package.json` und im CLI-Kopf
+Alle wesentlichen Änderungen an BauVisier. Die Versionsnummer in `package.json` und im CLI-Kopf
 folgt diesem Verlauf; die Fußzeile des Studios nennt zusätzlich die Engine-Version.
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/),
@@ -9,6 +9,10 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 ---
 
 ## [Unveröffentlicht]
+
+_Nichts ausstehend._
+
+## [0.10.1] — 2026-12-02
 
 ### Hinzugefügt
 
@@ -46,9 +50,14 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
 
 - **Interne Struktur des Inject-Skripts, Verhalten unverändert.** Die Lizenz-Sektion gliedert sich
   in Daten, Schranke, Darstellung und Abläufe: `setLicenseState()` ist der einzige Schreiber von
-  Zustand und Entscheidung, `gated()` der einzige Ort, an dem die Schranke auf eine Funktion
-  angewandt wird (Stapelbefehle und Studio-Aktionen registrieren durch ihn), und beide Drop-Pfade
-  teilen sich `feedPageInput()`. Der Aufbau steht im Kopf der Sektion.
+  Zustand und Entscheidung,   `gated()` der einzige Ort, an dem die Schranke auf eine Funktion angewandt wird (Stapelbefehle
+  und Studio-Aktionen registrieren durch ihn), und beide Drop-Pfade teilen sich `feedPageInput()`.
+  Der Aufbau steht im Kopf der Sektion.
+- **Abstandsflächen in Niedersachsen und Mecklenburg-Vorpommern nach der aktuellen Rechtslage.**
+  Niedersachsen setzt seit dem 01.07.2024 0,4 H an (§ 5 Abs. 2 NBauO); Mecklenburg-Vorpommern
+  verlangt seit dem 12.06.2026 feste Mindestmaße von 3, 4 beziehungsweise 5 m nach Gebäudeklasse
+  (§ 6 Abs. 5 LBauO), die das Profil jetzt je Gebäudeklasse abbildet statt einen Faktor zu
+  skalieren. Die Tarifnamen folgen den Polar-Produkten: Starter, Professional, Team.
 
 ### Behoben
 
@@ -59,8 +68,25 @@ Versionierung nach [Semantic Versioning](https://semver.org/lang/de/).
   Template ab, und weder Seitencode noch Schranke liefen je in der Auslieferung (im Gegenunterschied
   zum Workhorse, der genau eine `</body>` hat). Eingefügt wird jetzt an der letzten `</body>`,
   `test/staging.test.js` pinnt die Skript-Reihenfolge der gestapelten Seiten.
-
-## [0.10.0] — 2026-10-06
+- **Der Release-Installer hat seine Engine nicht gefunden.** `tauri.release.conf.json` bündelte die
+  Ressourcen als Liste; Tauri behält dort den relativen Pfad bei und macht aus jedem `..` ein
+  `_up_`-Verzeichnis, sodass Sidecar und `bauvisier.cjs` unter `_up_/_up_/…` lagen, während
+  `resolve_engine` nur eine Ebene aufwärts sucht. Die Ressourcen sind jetzt als Quelle-Ziel-Paare
+  abgebildet, und `build-desktop-sidecar.mjs` setzt auf POSIX `0755`, damit ein AppImage den
+  Sidecar auch starten kann.
+- **`license-state.json` wuchs bei Professional und Team bis zur Schreibsperre.** `recordRun()`
+  schrieb jeden Projektpfad mit, obwohl diese Tarife weder Projekt- noch Laufgrenze haben; ab
+  4 KiB verweigerte die Hülle jeden weiteren Schreibvorgang („Lizenzstatus ist zu groß“). Der
+  Verbrauch wird nur noch für Tarife mit echter Grenze geführt.
+- **Die Starter-Grenze ließ sich über die Einzeldatei-Ansicht umgehen, und Tarifmerkmale wurden
+  nicht geprüft.** Ein direkt geöffnetes Einzelprojekt zählt jetzt als Lauf seines Projekts;
+  DACH-Matrix und Reparatur-Engine sind an die Tarifangaben in `site.config.json` gebunden
+  (Professional ohne Matrix, Starter ohne beides), Testphase und unbekannte Tarife bleiben offen.
+- **Alle Download-Links führten auf ein privates Repository (HTTP 404).** Die Installationsdateien
+  erscheinen jetzt im öffentlichen Repository `KELLERBABG/baulens-release`; die Beschriftung des
+  Links wird aus der konfigurierten Adresse abgeleitet und kann kein anderes Repository mehr
+  nennen als das verlinkte. Veröffentlicht wird über einen eigenen Token, dessen Fehlen die
+  Veröffentlichung früh und mit klarer Meldung abbricht.## [0.10.0] — 2026-10-06
 
 ### Hinzugefügt
 
@@ -230,7 +256,7 @@ Download-Hub und eine Showcase-Animation.
 
 - **Desktop-Integration & JSON-Line IPC-Protokoll** (`src/ipc.js`, `test/ipc.test.js`). Die Engine stellt ein robustes JSON-Line IPC-Protokoll (`ping`, `describe`, `check`) über `stdin` und `stdout` bereit (`baucheck --rpc`). Ermöglicht nativen Desktop-Shells (Tauri, Rust, Electron), die geprüfte JavaScript-Engine im Hintergrund als Subprozess anzusteuern, ohne eine Zweitimplementierung der Regeln zu benötigen.
 - **Lokale Offline-Schriften.** IBM Plex Sans und IBM Plex Mono wurden direkt unter `assets/fonts/` lokal im Repository hinterlegt und per CSS eingebunden, sodass alle Seiten und das Desktop-Fenster 100 % offline ohne Internetverbindung funktionieren.
-- **Top-Level-Await-Unterstützung im Bundler.** `scripts/bundle.js` wickelt asynchrone Initialisierungen und Top-Level-Await-Aufrufe nun sauber für den CommonJS-Build (`dist/baulens.cjs`) ab.
+- **Top-Level-Await-Unterstützung im Bundler.** `scripts/bundle.js` wickelt asynchrone Initialisierungen und Top-Level-Await-Aufrufe nun sauber für den CommonJS-Build (`dist/bauvisier.cjs`) ab.
 - 11 neue IPC-Tests integriert; die Testsuite umfasst nun 157 Testfälle (`node --test`).
 
 ## [0.8.0] — 2026-10-05
@@ -412,5 +438,6 @@ Download-Hub und eine Showcase-Animation.
 [0.8.0]: https://github.com/KELLERBABG/BauLens/releases/tag/v0.8.0
 [0.8.1]: https://github.com/KELLERBABG/BauLens/releases/tag/v0.8.1
 [0.9.0]: https://github.com/KELLERBABG/BauLens/releases/tag/v0.9.0
-[Unveröffentlicht]: https://github.com/KELLERBABG/BauLens/compare/v0.10.0...HEAD
+[Unveröffentlicht]: https://github.com/KELLERBABG/BauLens/compare/v0.10.1...HEAD
 [0.10.0]: https://github.com/KELLERBABG/BauLens/releases/tag/v0.10.0
+[0.10.1]: https://github.com/KELLERBABG/BauLens/releases/tag/v0.10.1

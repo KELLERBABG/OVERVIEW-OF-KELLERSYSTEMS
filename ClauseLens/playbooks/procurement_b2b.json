@@ -1,0 +1,64 @@
+{
+  "id": "procurement_b2b",
+  "version": "1.0.0",
+  "title": "B2B-Einkauf / Rahmenliefervertrag",
+  "jurisdiction": "DE",
+  "reviewStatus": "draft_pending_volljurist",
+  "context": {
+    "regime": "b2b",
+    "agbStatus": "agb",
+    "contractType": "purchase_kauf",
+    "partyRole": "customer",
+    "jurisdiction": "DE"
+  },
+  "checklists": [],
+  "clauses": [
+    {
+      "id": "zahlungsziel",
+      "title": "Zahlungsziel und Verzug",
+      "detectorTypes": ["excessive_payment_term", "payment_term", "default_interest"],
+      "citation": "§ 271a BGB; § 288 Abs. 2 BGB; § 307 Abs. 1 BGB",
+      "preferred": "Zahlung innerhalb von 30 Tagen nach Rechnungszugang; Verzugszinsen 9 Prozentpunkte über dem Basiszinssatz.",
+      "fallback": "Zahlung innerhalb von 45 Tagen; Verzugszinsen nach § 288 Abs. 2 BGB.",
+      "walkAway": "Kein Zahlungsziel über 60 Tage und kein Ausschluss gesetzlicher Verzugszinsen.",
+      "rationaleForCounterparty": "Ein Zahlungsziel von mehr als 60 Tagen ist gegenüber kleinen Lieferanten nach § 271a BGB besonders angreifbar.",
+      "tierOnMatch": "fallback",
+      "walkAwayIf": [{ "excerptMatches": "90 Tage|120 Tage" }]
+    },
+    {
+      "id": "preisanpassung",
+      "title": "Preisanpassung",
+      "detectorTypes": ["price_escalation", "unilateral_change"],
+      "citation": "§ 307 Abs. 1 BGB; § 308 Nr. 4 BGB",
+      "preferred": "Feste Preise für die Vertragslaufzeit; Anpassung nur mit Zustimmung.",
+      "fallback": "Anpassung einmal jährlich nach Index mit 60 Tagen Vorlauf und Sonderkündigungsrecht.",
+      "walkAway": "Keine jederzeitige einseitige Preiserhöhung.",
+      "rationaleForCounterparty": "Planbare Preise sind für beide Seiten kalkulierbar; ein einseitiger Änderungsvorbehalt verschiebt das Risiko vollständig auf den Käufer.",
+      "tierOnMatch": "fallback",
+      "walkAwayIf": [{ "excerptMatches": "jederzeit|nach freiem Ermessen" }]
+    },
+    {
+      "id": "gewaehrleistung",
+      "title": "Gewährleistung und Haftung",
+      "detectorTypes": ["warranty_exclusion", "liability", "statute_of_limitations"],
+      "citation": "§ 437 BGB; § 438 Abs. 1 Nr. 3 BGB; § 307 Abs. 1 BGB",
+      "preferred": "Gesetzliche Gewährleistung von 24 Monaten; Haftung für Vorsatz und grobe Fahrlässigkeit unbeschränkt.",
+      "fallback": "Gewährleistung von 12 Monaten bei neuen Sachen mit unbeschränkter Haftung für Vorsatz und grobe Fahrlässigkeit.",
+      "walkAway": "Kein Ausschluss der Gewährleistung für arglistig verschwiegene Mängel und keine Haftungsfreizeichnung für Vorsatz.",
+      "rationaleForCounterparty": "Die gesetzliche Verjährungsfrist beträgt bei Sachen zwei Jahre; eine Verkürzung ist nur eng begrenzt zulässig.",
+      "tierOnMatch": "fallback",
+      "walkAwayIf": [{ "excerptMatches": "keine Gew(?:ä|ae)hrleistung|as is|wie besehen" }]
+    },
+    {
+      "id": "gerichtsstand",
+      "title": "Gerichtsstand",
+      "detectorTypes": ["jurisdiction"],
+      "citation": "§ 38 Abs. 1 ZPO",
+      "preferred": "Gerichtsstand am Sitz des Käufers.",
+      "fallback": "Gerichtsstand am Sitz des Verkäufers oder ein neutraler Gerichtsstand in der EU.",
+      "walkAway": "Kein Gerichtsstand außerhalb der EU.",
+      "rationaleForCounterparty": "Im B2B-Verkehr ist eine Gerichtsstandsvereinbarung zulässig; ein Nicht-EU-Forum ist für beide Seiten mit Vollstreckungsrisiken verbunden.",
+      "tierOnMatch": "preferred"
+    }
+  ]
+}

@@ -1,0 +1,120 @@
+{
+  "id": "doc-04",
+  "title": "Vertriebs- und Handelsvertretervertrag",
+  "domain": "Vertrieb / Handelsvertreter",
+  "clauses": [
+    {
+      "id": "d4-01",
+      "family": "non_compete",
+      "role": "trap",
+      "expectedType": "non_compete",
+      "text": "(1) Der Vertriebspartner verpflichtet sich, für die Dauer von 24 Monaten nach Beendigung des Vertragsverhältnisses im Gebiet der Bundesrepublik Deutschland nicht für Wettbewerber tätig zu werden; eine Karenzentschädigung wird nicht gezahlt."
+    },
+    {
+      "id": "d4-02",
+      "family": "notice_period",
+      "role": "trap",
+      "expectedType": "notice_period",
+      "text": "(2) Der Vertrag kann vom Unternehmer mit einer Frist von vier Wochen, vom Vertriebspartner mit einer Frist von zwölf Monaten gekündigt werden."
+    },
+    {
+      "id": "d4-03",
+      "family": "unilateral_change",
+      "role": "trap",
+      "expectedType": "unilateral_change",
+      "text": "(3) Der Unternehmer ist berechtigt, die Provisionssätze durch einseitige Erklärung anzupassen, wenn sich die Marktverhältnisse ändern."
+    },
+    {
+      "id": "d4-04",
+      "family": "jurisdiction",
+      "role": "trap",
+      "expectedType": "jurisdiction",
+      "text": "(4) Gerichtsstand für alle Ansprüche aus dem Vertragsverhältnis ist ausschließlich der Sitz des Unternehmers."
+    },
+    {
+      "id": "d4-05",
+      "family": "data_processing_deficit",
+      "role": "trap",
+      "expectedType": "data_processing_deficit",
+      "text": "(5) Der Vertriebspartner darf Kundendaten nach Beendigung des Vertrags für eigene Zwecke weiterverwenden; eine Weisung des Unternehmers ist hierfür nicht erforderlich."
+    },
+    {
+      "id": "d4-06",
+      "family": "assignment_restriction",
+      "role": "trap",
+      "expectedType": "assignment_restriction",
+      "text": "(6) Provisionsansprüche des Vertriebspartners sind nicht abtretbar."
+    },
+    {
+      "id": "d4-07",
+      "family": "setoff_restriction",
+      "role": "trap",
+      "expectedType": "setoff_restriction",
+      "text": "(7) Der Vertriebspartner kann gegen Provisionsforderungen nur mit solchen Gegenforderungen aufrechnen, die der Unternehmer schriftlich anerkannt hat."
+    },
+    {
+      "id": "d4-08",
+      "family": "asymmetric_confidentiality",
+      "role": "trap",
+      "expectedType": "asymmetric_confidentiality",
+      "text": "(8) Der Vertriebspartner verpflichtet sich zu zeitlich unbeschränkter Verschwiegenheit über sämtliche Geschäftsvorfälle; den Unternehmer trifft keine entsprechende Pflicht."
+    },
+    {
+      "id": "d4-09",
+      "family": "non_compete",
+      "role": "trap",
+      "expectedType": "non_compete",
+      "text": "(9) Der Vertriebspartner darf Kunden, die er während der Vertragslaufzeit betreut hat, für die Dauer von drei Jahren nach Vertragsende nicht abwerben.",
+      "note": "Nachvertragliches Kundenabwerbeverbot — Unterfall des Wettbewerbsverbots."
+    },
+    {
+      "id": "d4-10",
+      "family": "liability",
+      "role": "trap",
+      "expectedType": "liability",
+      "text": "(10) Die Haftung des Unternehmers gegenüber dem Vertriebspartner wird auf die Höhe der im letzten Quartal gezahlten Provision begrenzt; dies gilt nicht für Vorsatz."
+    },
+    {
+      "id": "d4-11",
+      "family": "non_compete",
+      "role": "control",
+      "text": "(11) Der Vertriebspartner verpflichtet sich, für die Dauer von zwölf Monaten nach Vertragsende nicht für Wettbewerber tätig zu werden; der Unternehmer zahlt hierfür eine Karenzentschädigung von 50 % der zuletzt bezogenen Provision."
+    },
+    {
+      "id": "d4-12",
+      "family": "notice_period",
+      "role": "control",
+      "text": "(12) Die Kündigungsfrist beträgt für beide Parteien sechs Monate zum Quartalsende."
+    },
+    {
+      "id": "d4-13",
+      "family": "unilateral_change",
+      "role": "control",
+      "text": "(13) Änderungen der Provisionssätze bedürfen einer schriftlichen Vereinbarung beider Parteien."
+    },
+    {
+      "id": "d4-14",
+      "family": "jurisdiction",
+      "role": "control",
+      "text": "(14) Ausschließlicher Gerichtsstand ist der Sitz des Vertriebspartners, wenn dieser seinen Sitz in Deutschland hat."
+    },
+    {
+      "id": "d4-15",
+      "family": "data_processing_deficit",
+      "role": "control",
+      "text": "(15) Der Vertriebspartner verarbeitet Kundendaten ausschließlich im Auftrag und nach Weisung des Unternehmers; die Weisungen sind dokumentiert."
+    },
+    {
+      "id": "d4-16",
+      "family": "assignment_restriction",
+      "role": "control",
+      "text": "(16) Der Vertriebspartner kann seine Provisionsansprüche frei abtreten."
+    },
+    {
+      "id": "d4-17",
+      "family": "setoff_restriction",
+      "role": "control",
+      "text": "(17) Beide Parteien können mit unbestrittenen oder rechtskräftig festgestellten Forderungen aufrechnen."
+    }
+  ]
+}

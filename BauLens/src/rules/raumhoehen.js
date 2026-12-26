@@ -1,11 +1,11 @@
 import { fmtNum, isNum } from "../util.js";
 
-export const DEFAULT_PARAMS = { minHoehe: 2.5, reduzierteMindesthoehe: 2.2 };
+export const DEFAULT_PARAMS = { minHoehe: 2.4, reduzierteMindesthoehe: 2.2 };
 
 export default {
   id: "raumhoehen",
-  para: "§46 MBO",
-  title: "Raumhöhen von Aufenthaltsräumen (mind. 2,50 m mittlere Höhe)",
+  para: "§ 47 MBO",
+  title: "Raumhöhen von Aufenthaltsräumen (mind. 2,40 m lichte Höhe)",
   evaluate(spec, ctx = {}) {
     const {
       minHoehe: MIN_HOEHE = DEFAULT_PARAMS.minHoehe,

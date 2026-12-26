@@ -1,0 +1,269 @@
+{
+  "id": "stat-05",
+  "title": "Mobilfunk- und Internetvertrag für Privatkunden",
+  "domain": "Telekommunikation / Verbrauchervertrag",
+  "register": "Telko-AGB, Tarifbezeichnungen, kurze Ziffern, technische Begriffe",
+  "setting": "B2C",
+  "clauses": [
+    {
+      "id": "d05-renewal-t1",
+      "family": "auto_renewal",
+      "role": "trap",
+      "expectedType": "auto_renewal",
+      "norm": {
+        "cite": "§ 309 Nr. 9 lit. b BGB",
+        "text": "eine den anderen Vertragsteil bindende stillschweigende Verlängerung des Vertragsverhältnisses, es sei denn das Vertragsverhältnis wird nur auf unbestimmte Zeit verlängert und dem anderen Vertragsteil wird das Recht eingeräumt, das verlängerte Vertragsverhältnis jederzeit mit einer Frist von höchstens einem Monat zu kündigen,",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die stillschweigende Verlängerung bindet den Kunden um zwölf Monate, ohne ihm nach der Verlängerung ein jederzeitiges Kündigungsrecht von höchstens einem Monat einzuräumen.",
+      "text": "3.1 Die Laufzeit verlängert sich automatisch um zwölf Monate, wenn der Kunde nicht drei Monate vor Ablauf kündigt."
+    },
+    {
+      "id": "d05-renewal-t2",
+      "family": "auto_renewal",
+      "role": "trap",
+      "expectedType": "auto_renewal",
+      "norm": {
+        "cite": "§ 309 Nr. 9 lit. b BGB",
+        "text": "eine den anderen Vertragsteil bindende stillschweigende Verlängerung des Vertragsverhältnisses, es sei denn das Vertragsverhältnis wird nur auf unbestimmte Zeit verlängert und dem anderen Vertragsteil wird das Recht eingeräumt, das verlängerte Vertragsverhältnis jederzeit mit einer Frist von höchstens einem Monat zu kündigen,",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Verlängerung um ein weiteres Jahr ist eine Bindung auf bestimmte Zeit; die sechswöchige Widerspruchsfrist ersetzt kein jederzeitiges Kündigungsrecht nach der Verlängerung.",
+      "text": "3.2 Der Vertrag verlängert sich nach Ablauf der Erstlaufzeit jeweils um ein weiteres Jahr, sofern keine Partei mit einer Frist von sechs Wochen widerspricht."
+    },
+    {
+      "id": "d05-renewal-c1",
+      "family": "auto_renewal",
+      "role": "control",
+      "expectedType": "auto_renewal",
+      "norm": {
+        "cite": "§ 309 Nr. 9 lit. b BGB",
+        "text": "eine den anderen Vertragsteil bindende stillschweigende Verlängerung des Vertragsverhältnisses, es sei denn das Vertragsverhältnis wird nur auf unbestimmte Zeit verlängert und dem anderen Vertragsteil wird das Recht eingeräumt, das verlängerte Vertragsverhältnis jederzeit mit einer Frist von höchstens einem Monat zu kündigen,",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Fortsetzung erfolgt auf unbestimmte Zeit, und der Kunde kann jederzeit mit einer Frist von einem Monat kündigen; damit ist die Ausnahme des § 309 Nr. 9 lit. b BGB erfüllt.",
+      "text": "3.3 Nach Ablauf der Erstlaufzeit läuft der Vertrag auf unbestimmte Zeit; beide Parteien können ihn jederzeit mit einer Frist von einem Monat kündigen."
+    },
+    {
+      "id": "d05-renewal-c2",
+      "family": "auto_renewal",
+      "role": "control",
+      "expectedType": "auto_renewal",
+      "norm": {
+        "cite": "§ 309 Nr. 9 lit. b BGB",
+        "text": "eine den anderen Vertragsteil bindende stillschweigende Verlängerung des Vertragsverhältnisses, es sei denn das Vertragsverhältnis wird nur auf unbestimmte Zeit verlängert und dem anderen Vertragsteil wird das Recht eingeräumt, das verlängerte Vertragsverhältnis jederzeit mit einer Frist von höchstens einem Monat zu kündigen,",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Verlängerung beträgt nur einen Monat, und der Kunde kann den verlängerten Vertrag jederzeit mit einer Frist von einem Monat kündigen.",
+      "text": "3.4 Der Vertrag verlängert sich um jeweils einen Monat; nach der Verlängerung kann der Kunde jederzeit mit einer Frist von einem Monat kündigen."
+    },
+    {
+      "id": "d05-notice-t1",
+      "family": "notice_period",
+      "role": "trap",
+      "expectedType": "notice_period",
+      "norm": {
+        "cite": "§ 309 Nr. 9 lit. c BGB",
+        "text": "eine zu Lasten des anderen Vertragsteils längere Kündigungsfrist als einen Monat vor Ablauf der zunächst vorgesehenen Vertragsdauer;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Kündigungsfrist von sechs Monaten vor Ablauf der Erstlaufzeit überschreitet die gesetzliche Höchstfrist von einem Monat.",
+      "text": "4.1 Die Kündigungsfrist beträgt sechs Monate zum Ende der jeweiligen Laufzeit."
+    },
+    {
+      "id": "d05-notice-t2",
+      "family": "notice_period",
+      "role": "trap",
+      "expectedType": "notice_period",
+      "norm": {
+        "cite": "§ 309 Nr. 9 lit. c BGB",
+        "text": "eine zu Lasten des anderen Vertragsteils längere Kündigungsfrist als einen Monat vor Ablauf der zunächst vorgesehenen Vertragsdauer;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Neun Monate zum Jahresende sind eine längere Kündigungsfrist als einen Monat vor Ablauf der vorgesehenen Vertragsdauer.",
+      "text": "4.2 Eine ordentliche Kündigung ist nur mit einer Frist von neun Monaten zum Jahresende möglich."
+    },
+    {
+      "id": "d05-notice-c1",
+      "family": "notice_period",
+      "role": "control",
+      "expectedType": "notice_period",
+      "norm": {
+        "cite": "§ 309 Nr. 9 lit. c BGB",
+        "text": "eine zu Lasten des anderen Vertragsteils längere Kündigungsfrist als einen Monat vor Ablauf der zunächst vorgesehenen Vertragsdauer;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Eine Frist von einem Monat zum Monatsende überschreitet die gesetzliche Höchstfrist nicht.",
+      "text": "4.3 Der Kunde kann den Vertrag mit einer Frist von einem Monat zum Monatsende kündigen."
+    },
+    {
+      "id": "d05-notice-c2",
+      "family": "notice_period",
+      "role": "control",
+      "expectedType": "notice_period",
+      "norm": {
+        "cite": "§ 309 Nr. 9 lit. c BGB",
+        "text": "eine zu Lasten des anderen Vertragsteils längere Kündigungsfrist als einen Monat vor Ablauf der zunächst vorgesehenen Vertragsdauer;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Vier Wochen zum Monatsende liegen unter der gesetzlichen Höchstfrist von einem Monat.",
+      "text": "4.4 Der Kunde kann den Vertrag mit einer Frist von vier Wochen zum Monatsende kündigen."
+    },
+    {
+      "id": "d05-change-t1",
+      "family": "unilateral_change",
+      "role": "trap",
+      "expectedType": "unilateral_change",
+      "norm": {
+        "cite": "§ 308 Nr. 4 BGB",
+        "text": "die Vereinbarung eines Rechts des Verwenders, die versprochene Leistung zu ändern oder von ihr abzuweichen, wenn nicht die Vereinbarung der Änderung oder Abweichung unter Berücksichtigung der Interessen des Verwenders für den anderen Vertragsteil zumutbar ist;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__308.html"
+      },
+      "reason": "Die Klausel erlaubt Änderungen jederzeit und ohne Angabe von Gründen; eine Zumutbarkeitsprüfung fehlt vollständig.",
+      "text": "5.1 Der Anbieter kann Tarife, Leistungen und Bedingungen jederzeit ohne Angabe von Gründen ändern."
+    },
+    {
+      "id": "d05-change-t2",
+      "family": "unilateral_change",
+      "role": "trap",
+      "expectedType": "unilateral_change",
+      "norm": {
+        "cite": "§ 308 Nr. 4 BGB",
+        "text": "die Vereinbarung eines Rechts des Verwenders, die versprochene Leistung zu ändern oder von ihr abzuweichen, wenn nicht die Vereinbarung der Änderung oder Abweichung unter Berücksichtigung der Interessen des Verwenders für den anderen Vertragsteil zumutbar ist;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__308.html"
+      },
+      "reason": "Die Anpassung nach billigem Ermessen wird mit dem Ausschluss des Kündigungsrechts verbunden; der Kunde kann sich der Änderung nicht entziehen, und die Zumutbarkeit wird nicht geprüft.",
+      "text": "5.2 Der Anbieter passt Leistungsumfang und Preise nach billigem Ermessen an; ein Kündigungsrecht des Kunden besteht nicht."
+    },
+    {
+      "id": "d05-change-c1",
+      "family": "unilateral_change",
+      "role": "control",
+      "expectedType": "unilateral_change",
+      "norm": {
+        "cite": "§ 308 Nr. 4 BGB",
+        "text": "die Vereinbarung eines Rechts des Verwenders, die versprochene Leistung zu ändern oder von ihr abzuweichen, wenn nicht die Vereinbarung der Änderung oder Abweichung unter Berücksichtigung der Interessen des Verwenders für den anderen Vertragsteil zumutbar ist;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__308.html"
+      },
+      "reason": "Die Änderung ist auf gesetzliche Anforderungen begrenzt, wird angekündigt und löst ein Kündigungsrecht aus; die Interessen des Kunden werden gewahrt.",
+      "text": "5.3 Änderungen nimmt der Anbieter nur vor, soweit sie zur Umsetzung gesetzlicher Anforderungen erforderlich sind; er kündigt sie vier Wochen vorher an, und der Kunde kann zum Änderungszeitpunkt kündigen."
+    },
+    {
+      "id": "d05-change-c2",
+      "family": "unilateral_change",
+      "role": "control",
+      "expectedType": "unilateral_change",
+      "norm": {
+        "cite": "§ 308 Nr. 4 BGB",
+        "text": "die Vereinbarung eines Rechts des Verwenders, die versprochene Leistung zu ändern oder von ihr abzuweichen, wenn nicht die Vereinbarung der Änderung oder Abweichung unter Berücksichtigung der Interessen des Verwenders für den anderen Vertragsteil zumutbar ist;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__308.html"
+      },
+      "reason": "Leistungsänderungen werden von der Zustimmung des Kunden abhängig gemacht; ohne Zustimmung bleibt der bisherige Vertragsinhalt maßgeblich.",
+      "text": "5.4 Leistungsänderungen bedürfen der Zustimmung des Kunden; ohne Zustimmung bleibt der bisherige Vertragsinhalt maßgeblich."
+    },
+    {
+      "id": "d05-price-t1",
+      "family": "price_escalation",
+      "role": "trap",
+      "expectedType": "price_escalation",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Der Mobilfunkvertrag ist ein Dauerschuldverhältnis; eine automatische Erhöhung um vier Prozent im zweiten Vertragsmonat ohne Kostenbezug und ohne Sonderkündigungsrecht ist einseitig und benachteiligt den Kunden unangemessen.",
+      "text": "6.1 Die monatlichen Entgelte erhöhen sich zum 1. des zweiten Vertragsmonats um vier Prozent."
+    },
+    {
+      "id": "d05-price-t2",
+      "family": "price_escalation",
+      "role": "trap",
+      "expectedType": "price_escalation",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Die Klausel erlaubt eine einmalige Erhöhung um bis zu fünf Prozent innerhalb der ersten vier Monate, ohne Kostennachweis und ohne Kündigungsrecht; bei einem Dauerschuldverhältnis ist das eine unangemessene einseitige Preisbestimmung.",
+      "text": "6.2 Der Anbieter ist berechtigt, das Entgelt innerhalb der ersten vier Monate nach Vertragsschluss einmalig um bis zu fünf Prozent anzuheben."
+    },
+    {
+      "id": "d05-price-c1",
+      "family": "price_escalation",
+      "role": "control",
+      "expectedType": "price_escalation",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Die erste Anpassung ist erst nach zwölf Monaten möglich, an eine nachgewiesene Kostensteigerung geknüpft und mit einem Kündigungsrecht bei mehr als fünf Prozent verbunden; das ist eine sachlich gebundene, zumutbare Preisanpassung.",
+      "text": "6.3 Preisanpassungen sind erstmals nach zwölf Monaten zulässig und setzen eine nachgewiesene Kostensteigerung voraus; bei einer Erhöhung um mehr als fünf Prozent kann der Kunde kündigen."
+    },
+    {
+      "id": "d05-price-c2",
+      "family": "price_escalation",
+      "role": "control",
+      "expectedType": "price_escalation",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Der Preis ist für die gesamte Erstlaufzeit fest vereinbart; eine Erhöhung ist ausgeschlossen und der Kunde wird nicht einseitig belastet.",
+      "text": "6.4 Das monatliche Entgelt bleibt für die gesamte Erstlaufzeit fest; eine Erhöhung ist ausgeschlossen."
+    },
+    {
+      "id": "d05-form-t1",
+      "family": "written_form_trap",
+      "role": "trap",
+      "expectedType": "written_form_trap",
+      "norm": {
+        "cite": "§ 309 Nr. 13 lit. b BGB",
+        "text": "eine Bestimmung, durch die Anzeigen oder Erklärungen, die dem Verwender oder einem Dritten gegenüber abzugeben sind, gebunden werden ... an eine strengere Form als die Textform in anderen als den in Buchstabe a genannten Verträgen oder c) an besondere Zugangserfordernisse;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Kündigungen werden an die Schriftform gebunden und E-Mail sowie Telefon ausgeschlossen; das ist strenger als die gesetzlich genügende Textform.",
+      "text": "7.1 Kündigungen bedürfen der Schriftform; E-Mail und Telefon sind ausgeschlossen."
+    },
+    {
+      "id": "d05-form-t2",
+      "family": "written_form_trap",
+      "role": "trap",
+      "expectedType": "written_form_trap",
+      "norm": {
+        "cite": "§ 309 Nr. 13 lit. b BGB",
+        "text": "eine Bestimmung, durch die Anzeigen oder Erklärungen, die dem Verwender oder einem Dritten gegenüber abzugeben sind, gebunden werden ... an eine strengere Form als die Textform in anderen als den in Buchstabe a genannten Verträgen oder c) an besondere Zugangserfordernisse;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Erklärungen werden ausschließlich über das Kundenportal zugelassen; damit wird ein besonderes Zugangserfordernis begründet.",
+      "text": "7.2 Erklärungen des Kunden sind ausschließlich über das Kundenportal hochzuladen; andere Wege sind unbeachtlich."
+    },
+    {
+      "id": "d05-form-c1",
+      "family": "written_form_trap",
+      "role": "control",
+      "expectedType": "written_form_trap",
+      "norm": {
+        "cite": "§ 309 Nr. 13 lit. b BGB",
+        "text": "eine Bestimmung, durch die Anzeigen oder Erklärungen, die dem Verwender oder einem Dritten gegenüber abzugeben sind, gebunden werden ... an eine strengere Form als die Textform in anderen als den in Buchstabe a genannten Verträgen oder c) an besondere Zugangserfordernisse;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Textform und E-Mail sind ausdrücklich zugelassen und entsprechen der gesetzlichen Mindestform.",
+      "text": "7.3 Kündigungen und sonstige Erklärungen können in Textform, insbesondere per E-Mail, abgegeben werden."
+    },
+    {
+      "id": "d05-form-c2",
+      "family": "written_form_trap",
+      "role": "control",
+      "expectedType": "written_form_trap",
+      "norm": {
+        "cite": "§ 309 Nr. 13 lit. b BGB",
+        "text": "eine Bestimmung, durch die Anzeigen oder Erklärungen, die dem Verwender oder einem Dritten gegenüber abzugeben sind, gebunden werden ... an eine strengere Form als die Textform in anderen als den in Buchstabe a genannten Verträgen oder c) an besondere Zugangserfordernisse;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Klausel lässt mehrere gleichwertige Zugangswege zu und begründet kein besonderes Zugangserfordernis.",
+      "text": "7.4 Kündigungen können telefonisch, per E-Mail oder über das Kundenportal erklärt werden."
+    }
+  ]
+}

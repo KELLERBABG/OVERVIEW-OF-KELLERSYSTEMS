@@ -97,12 +97,12 @@
   </url>
   <url>
     <loc>https://aureal.kellersystems.dev/lexicon/hmac-seal-vs-signature</loc>
-    <lastmod>2026-11-02</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://aureal.kellersystems.dev/lexicon/verify-forensic-report</loc>
-    <lastmod>2026-11-02</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <priority>0.7</priority>
   </url>
   <url>
@@ -174,10 +174,5 @@
     <loc>https://aureal.kellersystems.dev/pricing</loc>
     <lastmod>2026-11-02</lastmod>
     <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://aureal.kellersystems.dev/verifier</loc>
-    <lastmod>2026-11-02</lastmod>
-    <priority>0.7</priority>
   </url>
 </urlset>

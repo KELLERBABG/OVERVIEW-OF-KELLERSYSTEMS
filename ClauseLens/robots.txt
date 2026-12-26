@@ -1,5 +1,10 @@
 User-agent: *
 Allow: /
+# Defensive: internal material paths are never indexable, even if a stray copy
+# tracked in the repository.
+Disallow: /outreach/
+Disallow: /_ci_log/
+Disallow: /_ci_log.zip
 
 Sitemap: https://clause.kellersystems.dev/sitemap.xml
 # LLM & AI agent reference: https://clause.kellersystems.dev/llms.txt

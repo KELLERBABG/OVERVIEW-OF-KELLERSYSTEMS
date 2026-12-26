@@ -14,8 +14,8 @@ function mapSeverityToSarifLevel(sev) {
  * GitHub Code Scanning, GitLab Security, VS Code SARIF viewer and CI pipelines.
  */
 export function generateSarif(result, meta = {}) {
-  const sourceName = meta.sourceName || meta.source || "contract.txt";
-  const findings = Array.isArray(result.findings) ? result.findings : [];
+  const sourceName = String(meta.sourceName || meta.source || "contract.txt").replace(/\\/g, "/");
+  const findings = Array.isArray(result?.findings) ? result.findings : [];
 
   const seenRules = new Map();
   const results = [];
@@ -79,7 +79,7 @@ export function generateSarif(result, meta = {}) {
         tool: {
           driver: {
             name: "ClauseLens",
-            semanticVersion: "1.0.0",
+            semanticVersion: meta.version || "1.0.0",
             informationUri: "https://clauselens.kellersystems.dev",
             rules: Array.from(seenRules.values()),
           },

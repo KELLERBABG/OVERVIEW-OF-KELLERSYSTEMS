@@ -1,0 +1,19 @@
+{
+  "generatedAt": "2026-11-30T05:43:49.069Z",
+  "count": 10000,
+  "workers": 4,
+  "cpus": 12,
+  "node": "v22.23.2",
+  "platform": "win32-x64",
+  "batchId": "37a8f0f4-7a08-433d-80a5-2835545aba38",
+  "doneBeforeKill": 3177,
+  "killedAtMs": 4326,
+  "persistedBeforeRestart": 3100,
+  "statusBeforeRestart": "running",
+  "resumedAtMs": 4857,
+  "outputFiles": 10000,
+  "rssBytes": 158879744,
+  "totalMs": 14174,
+  "itemsPerSecond": 705.52,
+  "completedAt": "2026-11-30T05:44:03.243Z"
+}

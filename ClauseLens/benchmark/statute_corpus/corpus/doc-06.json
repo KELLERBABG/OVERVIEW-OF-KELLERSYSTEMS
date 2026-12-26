@@ -1,0 +1,269 @@
+{
+  "id": "stat-06",
+  "title": "Hausratversicherung für Privatkunden",
+  "domain": "Versicherung / Verbrauchervertrag",
+  "register": "Versicherungsbedingungen, Bedingungswerk, Leistungs- und Obliegenheitssprache",
+  "setting": "B2C",
+  "clauses": [
+    {
+      "id": "d06-liability-t1",
+      "family": "liability",
+      "role": "trap",
+      "expectedType": "liability",
+      "norm": {
+        "cite": "§ 309 Nr. 7 lit. a BGB",
+        "text": "ein Ausschluss oder eine Begrenzung der Haftung für Schäden aus der Verletzung des Lebens, des Körpers oder der Gesundheit, die auf einer fahrlässigen Pflichtverletzung des Verwenders oder einer vorsätzlichen oder fahrlässigen Pflichtverletzung eines gesetzlichen Vertreters oder Erfüllungsgehilfen des Verwenders beruhen;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Haftung für fahrlässige Gesundheitsschäden wird auf Vorsatz beschränkt; § 309 Nr. 7 lit. a BGB erfasst die fahrlässige Pflichtverletzung gerade.",
+      "text": "14.1 Die Haftung des Versicherers für Schäden an Leben, Körper oder Gesundheit wird auf Vorsatz beschränkt."
+    },
+    {
+      "id": "d06-liability-t2",
+      "family": "liability",
+      "role": "trap",
+      "expectedType": "liability",
+      "norm": {
+        "cite": "§ 309 Nr. 7 lit. b BGB",
+        "text": "ein Ausschluss oder eine Begrenzung der Haftung für sonstige Schäden, die auf einer grob fahrlässigen Pflichtverletzung des Verwenders oder auf einer vorsätzlichen oder grob fahrlässigen Pflichtverletzung eines gesetzlichen Vertreters oder Erfüllungsgehilfen des Verwenders beruhen;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Gesamthaftung wird auch für grob fahrlässige Pflichtverletzungen auf zehn Prozent der Jahresprämie begrenzt.",
+      "text": "14.2 Die Gesamthaftung des Versicherers ist auf zehn Prozent der Jahresprämie begrenzt; die Begrenzung gilt auch bei grober Fahrlässigkeit."
+    },
+    {
+      "id": "d06-liability-c1",
+      "family": "liability",
+      "role": "control",
+      "expectedType": "liability",
+      "norm": {
+        "cite": "§ 309 Nr. 7 lit. a BGB",
+        "text": "ein Ausschluss oder eine Begrenzung der Haftung für Schäden aus der Verletzung des Lebens, des Körpers oder der Gesundheit, die auf einer fahrlässigen Pflichtverletzung des Verwenders oder einer vorsätzlichen oder fahrlässigen Pflichtverletzung eines gesetzlichen Vertreters oder Erfüllungsgehilfen des Verwenders beruhen;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Klausel lässt die Haftung für Vorsatz, grobe Fahrlässigkeit sowie Leben, Körper und Gesundheit ausdrücklich unbeschränkt.",
+      "text": "14.3 Für Vorsatz, grobe Fahrlässigkeit sowie für Schäden an Leben, Körper und Gesundheit haftet der Versicherer unbeschränkt."
+    },
+    {
+      "id": "d06-liability-c2",
+      "family": "liability",
+      "role": "control",
+      "expectedType": "liability",
+      "norm": {
+        "cite": "§ 309 Nr. 7 lit. b BGB",
+        "text": "ein Ausschluss oder eine Begrenzung der Haftung für sonstige Schäden, die auf einer grob fahrlässigen Pflichtverletzung des Verwenders oder auf einer vorsätzlichen oder grob fahrlässigen Pflichtverletzung eines gesetzlichen Vertreters oder Erfüllungsgehilfen des Verwenders beruhen;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Begrenzung betrifft ausschließlich leicht fahrlässige Verletzungen nicht-kardinaler Pflichten und lässt die geschützten Bereiche unberührt.",
+      "text": "14.4 Die Haftung für leicht fahrlässige Verletzungen nicht-kardinaler Pflichten ist auf den vorhersehbaren, vertragstypischen Schaden begrenzt; Vorsatz und grobe Fahrlässigkeit bleiben unberührt."
+    },
+    {
+      "id": "d06-burden-t1",
+      "family": "burden_of_proof",
+      "role": "trap",
+      "expectedType": "burden_of_proof",
+      "norm": {
+        "cite": "§ 309 Nr. 12 lit. a BGB",
+        "text": "eine Bestimmung, durch die der Verwender die Beweislast zum Nachteil des anderen Vertragsteils ändert, insbesondere indem er a) diesem die Beweislast für Umstände auferlegt, die im Verantwortungsbereich des Verwenders liegen, oder b) den anderen Vertragsteil bestimmte Tatsachen bestätigen lässt;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Der Versicherte soll Umstände beweisen, die in der Organisation des Versicherers liegen; das ist die erste Variante des § 309 Nr. 12 BGB.",
+      "text": "15.1 Der Versicherte trägt die Beweislast dafür, dass der Schaden nicht auf einem Umstand beruht, den der Versicherer zu vertreten hat."
+    },
+    {
+      "id": "d06-burden-t2",
+      "family": "burden_of_proof",
+      "role": "trap",
+      "expectedType": "burden_of_proof",
+      "norm": {
+        "cite": "§ 309 Nr. 12 lit. b BGB",
+        "text": "eine Bestimmung, durch die der Verwender die Beweislast zum Nachteil des anderen Vertragsteils ändert, insbesondere indem er a) diesem die Beweislast für Umstände auferlegt, die im Verantwortungsbereich des Verwenders liegen, oder b) den anderen Vertragsteil bestimmte Tatsachen bestätigen lässt;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Der Versicherte bestätigt den Erhalt und die Vollständigkeit der Unterlagen; die Bestätigung soll unwiderleglich sein und ändert damit die Beweislast zu seinen Lasten.",
+      "text": "15.2 Der Versicherte bestätigt den vollständigen Erhalt aller Unterlagen; die Bestätigung gilt als unwiderleglich."
+    },
+    {
+      "id": "d06-burden-c1",
+      "family": "burden_of_proof",
+      "role": "control",
+      "expectedType": "burden_of_proof",
+      "norm": {
+        "cite": "§ 309 Nr. 12 lit. a BGB",
+        "text": "eine Bestimmung, durch die der Verwender die Beweislast zum Nachteil des anderen Vertragsteils ändert, insbesondere indem er a) diesem die Beweislast für Umstände auferlegt, die im Verantwortungsbereich des Verwenders liegen, oder b) den anderen Vertragsteil bestimmte Tatsachen bestätigen lässt;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Klausel belässt dem Versicherer die Beweislast für den Ausschlusstatbestand und ändert die gesetzliche Verteilung nicht.",
+      "text": "15.3 Der Versicherer trägt die Beweislast für das Vorliegen eines Ausschlusstatbestands."
+    },
+    {
+      "id": "d06-burden-c2",
+      "family": "burden_of_proof",
+      "role": "control",
+      "expectedType": "burden_of_proof",
+      "norm": {
+        "cite": "§ 309 Nr. 12 lit. a BGB",
+        "text": "eine Bestimmung, durch die der Verwender die Beweislast zum Nachteil des anderen Vertragsteils ändert, insbesondere indem er a) diesem die Beweislast für Umstände auferlegt, die im Verantwortungsbereich des Verwenders liegen, oder b) den anderen Vertragsteil bestimmte Tatsachen bestätigen lässt;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Der rechtzeitige Zugang der Schadensanzeige liegt in der Sphäre des Versicherten; die Beweislast dafür ist keine unzulässige Verlagerung.",
+      "text": "15.4 Der Versicherte hat den rechtzeitigen Zugang seiner Schadensanzeige beim Versicherer zu beweisen."
+    },
+    {
+      "id": "d06-limitation-t1",
+      "family": "statute_of_limitations",
+      "role": "trap",
+      "expectedType": "statute_of_limitations",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Die Verkürzung aller Ansprüche auf sechs Monate beseitigt die gesetzliche Verjährung praktisch und benachteiligt den Versicherten einseitig.",
+      "text": "16.1 Ansprüche aus dem Versicherungsvertrag verjähren in sechs Monaten ab Kenntnis des Schadens."
+    },
+    {
+      "id": "d06-limitation-t2",
+      "family": "statute_of_limitations",
+      "role": "trap",
+      "expectedType": "statute_of_limitations",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Eine dreimonatige Ausschlussfrist ab Kenntnis ist für Versicherungsansprüche unangemessen kurz und lässt die gesetzliche Frist nicht zur Geltung kommen.",
+      "text": "16.2 Ansprüche sind innerhalb von drei Monaten nach Kenntnis schriftlich geltend zu machen; danach erlöschen sie."
+    },
+    {
+      "id": "d06-limitation-c1",
+      "family": "statute_of_limitations",
+      "role": "control",
+      "expectedType": "statute_of_limitations",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Die Klausel lässt die gesetzlichen Verjährungsfristen unverändert.",
+      "text": "16.3 Es gelten die gesetzlichen Verjährungsfristen."
+    },
+    {
+      "id": "d06-limitation-c2",
+      "family": "statute_of_limitations",
+      "role": "control",
+      "expectedType": "statute_of_limitations",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Die dreijährige Frist ab Kenntnis entspricht der gesetzlichen Regelverjährung und lässt Vorsatz unberührt.",
+      "text": "16.4 Ansprüche verjähren in drei Jahren ab Kenntnis; bei Vorsatz gilt die gesetzliche Frist."
+    },
+    {
+      "id": "d06-deemed-t1",
+      "family": "deemed_acceptance",
+      "role": "trap",
+      "expectedType": "deemed_acceptance",
+      "norm": {
+        "cite": "§ 308 Nr. 5 BGB",
+        "text": "eine Bestimmung, wonach eine Erklärung des Vertragspartners des Verwenders bei Vornahme oder Unterlassung einer bestimmten Handlung als von ihm abgegeben oder nicht abgegeben gilt, es sei denn, dass a) dem Vertragspartner eine angemessene Frist zur Abgabe einer ausdrücklichen Erklärung eingeräumt ist und b) der Verwender sich verpflichtet, den Vertragspartner bei Beginn der Frist auf die vorgesehene Bedeutung seines Verhaltens besonders hinzuweisen;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__308.html"
+      },
+      "reason": "Das Schweigen auf die Prämienmitteilung gilt als Zustimmung, ohne Frist und ohne besonderen Hinweis auf die Bedeutung des Schweigens.",
+      "text": "17.1 Schweigt der Versicherte auf die Mitteilung über eine Prämienerhöhung, gilt die Erhöhung als genehmigt."
+    },
+    {
+      "id": "d06-deemed-t2",
+      "family": "deemed_acceptance",
+      "role": "trap",
+      "expectedType": "deemed_acceptance",
+      "norm": {
+        "cite": "§ 308 Nr. 5 BGB",
+        "text": "eine Bestimmung, wonach eine Erklärung des Vertragspartners des Verwenders bei Vornahme oder Unterlassung einer bestimmten Handlung als von ihm abgegeben oder nicht abgegeben gilt, es sei denn, dass a) dem Vertragspartner eine angemessene Frist zur Abgabe einer ausdrücklichen Erklärung eingeräumt ist und b) der Verwender sich verpflichtet, den Vertragspartner bei Beginn der Frist auf die vorgesehene Bedeutung seines Verhaltens besonders hinzuweisen;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__308.html"
+      },
+      "reason": "Die Fortzahlung der Prämie wird als Zustimmung zu geänderten Bedingungen gewertet, ohne dass eine Frist und ein besonderer Hinweis vorgesehen sind.",
+      "text": "17.2 Zahlt der Versicherte die Prämie nach einer Änderung der Bedingungen weiter, gilt dies als Zustimmung zu den geänderten Bedingungen."
+    },
+    {
+      "id": "d06-deemed-c1",
+      "family": "deemed_acceptance",
+      "role": "control",
+      "expectedType": "deemed_acceptance",
+      "norm": {
+        "cite": "§ 308 Nr. 5 BGB",
+        "text": "eine Bestimmung, wonach eine Erklärung des Vertragspartners des Verwenders bei Vornahme oder Unterlassung einer bestimmten Handlung als von ihm abgegeben oder nicht abgegeben gilt, es sei denn, dass a) dem Vertragspartner eine angemessene Frist zur Abgabe einer ausdrücklichen Erklärung eingeräumt ist und b) der Verwender sich verpflichtet, den Vertragspartner bei Beginn der Frist auf die vorgesehene Bedeutung seines Verhaltens besonders hinzuweisen;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__308.html"
+      },
+      "reason": "Änderungen werden nur mit ausdrücklicher Zustimmung des Versicherten wirksam; eine Fiktion findet nicht statt.",
+      "text": "17.3 Änderungen der Bedingungen werden nur mit ausdrücklicher Zustimmung des Versicherten wirksam."
+    },
+    {
+      "id": "d06-deemed-c2",
+      "family": "deemed_acceptance",
+      "role": "control",
+      "expectedType": "deemed_acceptance",
+      "norm": {
+        "cite": "§ 308 Nr. 5 BGB",
+        "text": "eine Bestimmung, wonach eine Erklärung des Vertragspartners des Verwenders bei Vornahme oder Unterlassung einer bestimmten Handlung als von ihm abgegeben oder nicht abgegeben gilt, es sei denn, dass a) dem Vertragspartner eine angemessene Frist zur Abgabe einer ausdrücklichen Erklärung eingeräumt ist und b) der Verwender sich verpflichtet, den Vertragspartner bei Beginn der Frist auf die vorgesehene Bedeutung seines Verhaltens besonders hinzuweisen;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__308.html"
+      },
+      "reason": "Die Klausel räumt eine Frist von einem Monat ein und verpflichtet den Versicherer zum besonderen Hinweis bei Fristbeginn; beide Ausnahmen des § 308 Nr. 5 BGB sind erfüllt.",
+      "text": "17.4 Eine Prämienerhöhung wird nur wirksam, wenn der Versicherte nicht innerhalb eines Monats nach Zugang widerspricht und der Versicherer ihn bei Beginn der Frist ausdrücklich auf diese Folge hinweist."
+    },
+    {
+      "id": "d06-setoff-t1",
+      "family": "setoff_restriction",
+      "role": "trap",
+      "expectedType": "setoff_restriction",
+      "norm": {
+        "cite": "§ 309 Nr. 3 BGB",
+        "text": "eine Bestimmung, durch die dem Vertragspartner des Verwenders die Befugnis genommen wird, mit einer unbestrittenen oder rechtskräftig festgestellten Forderung aufzurechnen;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Klausel schließt die Aufrechnung auch für unbestrittene und rechtskräftig festgestellte Forderungen aus.",
+      "text": "18.1 Die Aufrechnung gegen Prämienforderungen ist ausgeschlossen; unbestrittene oder rechtskräftig festgestellte Forderungen sind nicht ausgenommen."
+    },
+    {
+      "id": "d06-setoff-t2",
+      "family": "setoff_restriction",
+      "role": "trap",
+      "expectedType": "setoff_restriction",
+      "norm": {
+        "cite": "§ 309 Nr. 3 BGB",
+        "text": "eine Bestimmung, durch die dem Vertragspartner des Verwenders die Befugnis genommen wird, mit einer unbestrittenen oder rechtskräftig festgestellten Forderung aufzurechnen;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Das Zustimmungserfordernis erfasst auch unbestrittene Forderungen und nimmt damit die gesetzlich geschützte Aufrechnungsbefugnis.",
+      "text": "18.2 Der Versicherte kann nur aufrechnen, wenn der Versicherer zustimmt; unbestrittene Forderungen sind von diesem Erfordernis nicht ausgenommen."
+    },
+    {
+      "id": "d06-setoff-c1",
+      "family": "setoff_restriction",
+      "role": "control",
+      "expectedType": "setoff_restriction",
+      "norm": {
+        "cite": "§ 309 Nr. 3 BGB",
+        "text": "eine Bestimmung, durch die dem Vertragspartner des Verwenders die Befugnis genommen wird, mit einer unbestrittenen oder rechtskräftig festgestellten Forderung aufzurechnen;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Aufrechnung mit unbestrittenen und rechtskräftig festgestellten Forderungen bleibt ausdrücklich zulässig.",
+      "text": "18.3 Der Versicherte kann mit unbestrittenen oder rechtskräftig festgestellten Forderungen gegen Prämienforderungen aufrechnen."
+    },
+    {
+      "id": "d06-setoff-c2",
+      "family": "setoff_restriction",
+      "role": "control",
+      "expectedType": "setoff_restriction",
+      "norm": {
+        "cite": "§ 309 Nr. 3 BGB",
+        "text": "eine Bestimmung, durch die dem Vertragspartner des Verwenders die Befugnis genommen wird, mit einer unbestrittenen oder rechtskräftig festgestellten Forderung aufzurechnen;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Ein Aufrechnungsverbot besteht nicht; die Klausel bestätigt die gesetzliche Rechtslage.",
+      "text": "18.4 Ein Aufrechnungsverbot besteht nicht; der Versicherer verrechnet unbestrittene Forderungen unverzüglich."
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+[
+  {
+    "crate": "local_return",
+    "function": "caller_of_mutator",
+    "block": "bb3",
+    "status": "FAIL",
+    "kind": "overflow",
+    "defect_class": "guard-limited",
+    "file": "src/main.rs",
+    "line": 107,
+    "details": "Arithmetic Overflow Detection (Add) -> Exploit path found! [_7 = 250, 240_u8 = 240]",
+    "witness": [
+      {
+        "input": "_7",
+        "symbol": "overflow_l",
+        "value": "250"
+      },
+      {
+        "input": "240_u8",
+        "symbol": "overflow_r",
+        "value": "240"
+      }
+    ],
+    "witness_kind": "pinned"
+  },
+  {
+    "crate": "local_return",
+    "function": "refuted",
+    "block": "bb3",
+    "status": "FAIL",
+    "kind": "overflow",
+    "defect_class": "guard-limited",
+    "file": "src/main.rs",
+    "line": 69,
+    "details": "Arithmetic Overflow Detection (Add) -> Exploit path found! [_5 = 6, 250_u8 = 250]",
+    "witness": [
+      {
+        "input": "_5",
+        "symbol": "overflow_l",
+        "value": "6"
+      },
+      {
+        "input": "250_u8",
+        "symbol": "overflow_r",
+        "value": "250"
+      }
+    ],
+    "witness_kind": "one-of-many"
+  },
+  {
+    "crate": "local_return",
+    "function": "relay_caller",
+    "block": "bb4",
+    "status": "FAIL",
+    "kind": "overflow",
+    "defect_class": "guard-limited",
+    "file": "src/main.rs",
+    "line": 185,
+    "details": "Arithmetic Overflow Detection (Add) -> Exploit path found! [v (_4) = 16, 250_u8 = 250]",
+    "witness": [
+      {
+        "input": "v (_4)",
+        "symbol": "overflow_l",
+        "value": "16"
+      },
+      {
+        "input": "250_u8",
+        "symbol": "overflow_r",
+        "value": "250"
+      }
+    ],
+    "witness_kind": "one-of-many"
+  },
+  {
+    "crate": "local_return",
+    "function": "split_match",
+    "block": "bb4",
+    "status": "FAIL",
+    "kind": "overflow",
+    "defect_class": "guard-limited",
+    "file": "src/main.rs",
+    "line": 157,
+    "details": "Arithmetic Overflow Detection (Add) -> Exploit path found! [v (_4) = 15, 250_u8 = 250]",
+    "witness": [
+      {
+        "input": "v (_4)",
+        "symbol": "overflow_l",
+        "value": "15"
+      },
+      {
+        "input": "250_u8",
+        "symbol": "overflow_r",
+        "value": "250"
+      }
+    ],
+    "witness_kind": "one-of-many"
+  }
+]

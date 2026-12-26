@@ -34,19 +34,39 @@ CATALOGUE: Dict[str, Dict[str, str]] = {
             "💡 _{reason}_\n\n"
             "_Reply *STATUS* anytime for live telemetry._"
         ),
+        'advisory.no_data': (
+            "⚠️ *TerraFlux — no current soil data*\n"
+            "📍 *{field}*{scope}\n\n"
+            "{reason}\n\n"
+            "TerraFlux does not issue an irrigation recommendation without a fresh "
+            "probe reading. Check the probe or record a manual reading.\n\n"
+            "_Reply *STATUS* for the last known telemetry._"
+        ),
         'status': (
             "📊 *TerraFlux | FieldSense Live Status: {field}*\n"
-            "🌱 *Current Moisture:* {moisture}% VWC\n"
-            "🌡️ *Soil Temp:* {temp}°C\n"
-            "🔋 *Probe Battery:* {battery}V (Healthy)\n"
-            "📡 *Last Uplink:* {uplink} UTC\n\n"
+            "🌱 *Current Moisture:* {moisture}\n"
+            "🌡️ *Soil Temp:* {temp}\n"
+            "🔋 *Probe Battery:* {battery}\n"
+            "📡 *Last Uplink:* {uplink}\n\n"
             "📌 *Status:* {state}\n\n"
             "Commands: *DONE* | *WATER 12mm* | *DELAY 1D* | *HELP*"
         ),
+        'status.no_sensor': (
+            "📊 *TerraFlux | {field}*\n\n"
+            "⚠️ No soil probe is registered for this block, so there is no live "
+            "moisture reading and no irrigation advice.\n\n"
+            "Add a probe in the dashboard or contact your agronomist."
+        ),
         'confirm': (
-            "✅ *Logged {depth}mm Irrigation for {field}*\n"
+            "✅ *Logged {net}mm net irrigation for {field}*\n"
+            "💧 Gross applied: {gross}mm at {efficiency} efficiency\n"
             "⏱️ Duration: ~{minutes} minutes recorded.\n"
-            "🌱 Soil water reservoir model updated. Good job conserving water!"
+            "🌱 Soil water reservoir model updated."
+        ),
+        'confirm.duplicate': (
+            "✅ *Already recorded:* {depth}mm for {field}{scope} at {time} UTC.\n"
+            "No duplicate entry was added — the soil model already includes this watering.\n"
+            "For a further watering, reply *WATER <mm>*."
         ),
         'delay': (
             "⏱️ *Acknowledged.* Irrigation alert for *{field}* postponed for {days} day(s). "
@@ -62,7 +82,7 @@ CATALOGUE: Dict[str, Dict[str, str]] = {
         ),
         'digest': (
             "📊 *TerraFlux Weekly Summary — {field}*\n"
-            "🌱 Soil moisture now: {moisture}% (threshold {threshold}%)\n"
+            "🌱 Soil moisture now: {moisture} (threshold {threshold})\n"
             "💧 Water applied: {applied}mm net in {irrigations} irrigation(s)\n"
             "☀️ Crop demand (ET₀) over the week: {et0}mm\n"
             "🌧️ Rain over the week: {rain}mm\n"
@@ -71,7 +91,7 @@ CATALOGUE: Dict[str, Dict[str, str]] = {
         'escalation': (
             "🚨 *TerraFlux escalation — {field}*\n"
             "The recommendation of {age} h ago is still unconfirmed: {reason}\n"
-            "🌱 Soil moisture: {moisture}% (threshold {threshold}%)\n"
+            "🌱 Soil moisture: {moisture} (threshold {threshold})\n"
             "👉 *ACTION:* {action}\n"
             "Please check the block or reply *DONE* once the irrigation ran."
         ),
@@ -96,23 +116,35 @@ CATALOGUE: Dict[str, Dict[str, str]] = {
             "📍 *{field}*{scope} ({crop} • {area}ha)\n\n"
             "🌱 *Bodenfeuchte:* {moisture}% (gesundes Niveau)\n"
             "☀️ *ET₀ morgen:* {et0}mm | *Regenprognose:* {rain}mm\n\n"
-            "👉 *AKTION:* *KEIN BESSERN NÖTIG*\n"
+            "👉 *AKTION:* *KEINE BEWÄSSERUNG NÖTIG*\n"
             "💡 _{reason}_\n\n"
             "_Antworte jederzeit mit *STATUS* für aktuelle Messwerte._"
         ),
         'status': (
             "📊 *TerraFlux | FieldSense Live-Status: {field}*\n"
-            "🌱 *Aktuelle Feuchte:* {moisture}% VWC\n"
-            "🌡️ *Bodentemperatur:* {temp}°C\n"
-            "🔋 *Batterie der Sonde:* {battery}V (gut)\n"
-            "📡 *Letztes Uplink:* {uplink} UTC\n\n"
+            "🌱 *Aktuelle Feuchte:* {moisture}\n"
+            "🌡️ *Bodentemperatur:* {temp}\n"
+            "🔋 *Batterie der Sonde:* {battery}\n"
+            "📡 *Letztes Uplink:* {uplink}\n\n"
             "📌 *Status:* {state}\n\n"
             "Befehle: *DONE* | *WATER 12mm* | *DELAY 1D* | *HELP*"
         ),
+        'status.no_sensor': (
+            "📊 *TerraFlux | {field}*\n\n"
+            "⚠️ Für diese Parzelle ist keine Bodensonde registriert. Es gibt daher "
+            "keine aktuelle Messung und keine Bewässerungsempfehlung.\n\n"
+            "Bitte eine Sonde im Dashboard hinzufügen oder den Agronomen kontaktieren."
+        ),
         'confirm': (
-            "✅ *{depth}mm Bewässerung für {field} erfasst*\n"
+            "✅ *{net}mm netto Bewässerung für {field} erfasst*\n"
+            "💧 Brutto ausgebracht: {gross}mm bei {efficiency} Effizienz\n"
             "⏱️ Dauer: ~{minutes} Minuten gebucht.\n"
-            "🌱 Bodenwassermodell aktualisiert. Gut, Wasser zu sparen!"
+            "🌱 Bodenwassermodell aktualisiert."
+        ),
+        'confirm.duplicate': (
+            "✅ *Bereits erfasst:* {depth}mm für {field}{scope} um {time} UTC.\n"
+            "Es wurde kein doppelter Eintrag angelegt — die Bewässerung ist im Bodenmodell enthalten.\n"
+            "Für eine weitere Bewässerung antworte mit *WATER <mm>*."
         ),
         'delay': (
             "⏱️ *Bestätigt.* Bewässerungsempfehlung für *{field}* um {days} Tag(e) "
@@ -128,7 +160,7 @@ CATALOGUE: Dict[str, Dict[str, str]] = {
         ),
         'digest': (
             "📊 *TerraFlux Wochenübersicht — {field}*\n"
-            "🌱 Bodenfeuchte jetzt: {moisture}% (Grenzwert {threshold}%)\n"
+            "🌱 Bodenfeuchte jetzt: {moisture} (Grenzwert {threshold})\n"
             "💧 Ausgebrachtes Wasser: {applied}mm netto in {irrigations} Bewässerung(en)\n"
             "☀️ Kulturbedarf (ET₀) der Woche: {et0}mm\n"
             "🌧️ Regen der Woche: {rain}mm\n"
@@ -137,14 +169,22 @@ CATALOGUE: Dict[str, Dict[str, str]] = {
         'escalation': (
             "🚨 *TerraFlux Eskalation — {field}*\n"
             "Die Empfehlung von vor {age} h ist noch unbestätigt: {reason}\n"
-            "🌱 Bodenfeuchte: {moisture}% (Grenzwert {threshold}%)\n"
+            "🌱 Bodenfeuchte: {moisture} (Grenzwert {threshold})\n"
             "👉 *AKTION:* {action}\n"
             "Bitte die Parzelle prüfen oder mit *DONE* bestätigen, dass die Bewässerung lief."
         ),
         'state.optimal': 'Bodenfeuchte optimal (über {threshold}% Grenzwert)',
         'state.approaching': 'Nähert sich dem RAW-Grenzwert ({threshold}%)',
         'state.stressed': 'Unter dem RAW-Grenzwert ({threshold}%) - Bewässerung nötig',
-        'state.no_data': 'Keine Sensordaten vorhanden'
+        'state.no_data': 'Keine Sensordaten vorhanden',
+        'advisory.no_data': (
+            "⚠️ *TerraFlux — keine aktuellen Bodendaten*\n"
+            "📍 *{field}*{scope}\n\n"
+            "{reason}\n\n"
+            "Ohne frische Sondenmessung gibt TerraFlux keine Bewässerungsempfehlung. "
+            "Bitte die Sonde prüfen oder eine manuelle Messung erfassen.\n\n"
+            "_Antworte mit *STATUS* für die letzte bekannte Messung._"
+        )
     }
 }
 

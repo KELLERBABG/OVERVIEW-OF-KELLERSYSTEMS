@@ -7,9 +7,7 @@
   <meta name="description" content="Bedienungsanleitung für ClauseLens: Web-Studio, CLI-Befehle, REST-API und Lizenzaktivierung. Alle Analysen laufen lokal, ohne Datenübertragung.">
   <meta name="theme-color" content="#f6f3ec">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+  <link href="assets/fonts.css" rel="stylesheet">
   <style>
     :root {
       --paper: #f6f3ec;
@@ -160,7 +158,7 @@
       <main>
         <section id="web">
           <h2><span class="num">01</span>Web-Anwendung</h2>
-          <p>Die Web-Anwendung läuft vollständig im Browser. PDF-, DOCX- und TXT-Dateien werden lokal geparst; die Regelmaschine (47 Detektoren) arbeitet client-seitig. Es gibt keinen Upload an einen Server und kein Konto, das Inhalte speichert.</p>
+          <p>Die Web-Anwendung läuft vollständig im Browser. PDF-, DOCX- und TXT-Dateien werden lokal geparst; die Regelmaschine (51 Detektoren) arbeitet client-seitig. Es gibt keinen Upload an einen Server und kein Konto, das Inhalte speichert.</p>
           <table>
             <tr><th>Oberfläche</th><th>Funktion</th></tr>
             <tr><td><a href="index.html">Startseite</a></td><td>Schnellprüfung einzelner Verträge, Risiko-Score, JSON- und PDF-Export</td></tr>
@@ -299,6 +297,7 @@ curl -X POST http://localhost:3000/api/v1/extract \
         <a href="index.html">Startseite</a> &nbsp;/&nbsp;
         <a href="studio.html">ClauseLens Studio</a> &nbsp;/&nbsp;
         <a href="pricing.html">Preise &amp; Lizenzen</a> &nbsp;/&nbsp;
+        <a href="trust.html">Trust Center</a> &nbsp;/&nbsp;
         <a href="https://kellersystems.dev/impressum/" target="_blank" rel="noopener noreferrer">Impressum</a> &nbsp;/&nbsp;
         <a href="https://kellersystems.dev/privacy/" target="_blank" rel="noopener noreferrer">Datenschutz</a> &nbsp;/&nbsp;
         <a href="https://kellersystems.dev/legal/" target="_blank" rel="noopener noreferrer">EULA &amp; AGB</a>

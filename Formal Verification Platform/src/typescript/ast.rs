@@ -88,6 +88,32 @@ pub enum Stmt {
     Block(Block),
     Import(ImportDecl),
     Export(ExportDecl),
+    /// `declare <declaration>`: the wrapped declaration has no runtime presence. Modelled as a
+    /// wrapper rather than as a flag so every declaration form (`function`, `const`, `class`,
+    /// `module`, `namespace`, `global`) keeps its normal statement shape.
+    Declare {
+        inner: Box<Stmt>,
+        loc: SourceLoc,
+    },
+    /// `declare module "name" { … }`, `declare namespace N { … }`, `declare global { … }`.
+    /// `name` is the module specifier (string form) or the namespace name; `is_global` marks
+    /// the augmentation block whose declarations become global.
+    TsModule {
+        name: Option<String>,
+        is_global: bool,
+        /// `module "specifier"` (a quoted module name) rather than `namespace N`.
+        is_external: bool,
+        stmts: Vec<Stmt>,
+        loc: SourceLoc,
+    },
+    /// CommonJS interop: `export = value`.
+    ExportAssign { expr: Expr, loc: SourceLoc },
+    /// CommonJS interop: `import name = require("specifier")`.
+    ImportEquals {
+        name: String,
+        source: String,
+        loc: SourceLoc,
+    },
     Empty(SourceLoc),
 }
 
@@ -116,6 +142,10 @@ impl Stmt {
             Stmt::Block(b) => b.loc,
             Stmt::Import(i) => i.loc,
             Stmt::Export(e) => e.loc,
+            Stmt::Declare { loc, .. } => *loc,
+            Stmt::TsModule { loc, .. } => *loc,
+            Stmt::ExportAssign { loc, .. } => *loc,
+            Stmt::ImportEquals { loc, .. } => *loc,
             Stmt::Empty(loc) => *loc,
         }
     }
@@ -279,11 +309,43 @@ pub enum MethodKind {
     Setter,
 }
 
+/// A member of an interface body, a class body viewed structurally, or an inline object type.
+/// Only the shapes that matter for typing a call and proving a property exists are kept.
+#[derive(Debug, Clone, PartialEq)]
+pub enum InterfaceMember {
+    /// `(issue: $ZodRawIssue<T>): string | undefined` — the type is callable.
+    Call {
+        params: Vec<Option<TypeAnnotation>>,
+        /// Number of leading parameters that must be supplied.
+        required: usize,
+        /// The last parameter is a rest parameter.
+        variadic: bool,
+        return_ty: Option<TypeAnnotation>,
+    },
+    /// `method(a: T): R` (`is_static` only for class bodies).
+    Method {
+        name: String,
+        params: Vec<Option<TypeAnnotation>>,
+        required: usize,
+        variadic: bool,
+        return_ty: Option<TypeAnnotation>,
+        is_static: bool,
+    },
+    /// `prop: T`; an optional property (`prop?: T`) is stored with `undefined` in its type, so a
+    /// dereference of the property itself stays unproved.
+    Property {
+        name: String,
+        ty: Option<TypeAnnotation>,
+        is_static: bool,
+    },
+}
+
 #[derive(Debug, Clone)]
 pub struct Interface {
     pub name: String,
     pub extends: Vec<TypeAnnotation>,
     pub type_params: Vec<String>,
+    pub members: Vec<InterfaceMember>,
     pub loc: SourceLoc,
 }
 
@@ -325,7 +387,7 @@ pub struct ExportDecl {
     pub loc: SourceLoc,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum TypeAnnotation {
     Basic(String),
     Union(Vec<TypeAnnotation>),
@@ -339,6 +401,8 @@ pub enum TypeAnnotation {
     Tuple(Vec<TypeAnnotation>),
     Literal(String),
     Object,
+    /// Inline object type `{ a: T; m(x: U): R }` with its members kept.
+    TypeLiteral(Vec<InterfaceMember>),
     Any,
     Unknown,
     Void,
@@ -350,7 +414,9 @@ impl TypeAnnotation {
         match self {
             TypeAnnotation::Basic(name) => name == "undefined" || name == "null" || name == "any",
             TypeAnnotation::Union(types) => types.iter().any(|t| t.is_nullable_or_optional()),
-            TypeAnnotation::Any => true,
+            // `any` and `unknown` say nothing about the value, so neither may be read as
+            // definitely non-null.
+            TypeAnnotation::Any | TypeAnnotation::Unknown => true,
             _ => false,
         }
     }
@@ -424,6 +490,8 @@ pub enum Expr {
     },
     New {
         callee: Box<Expr>,
+        /// `new Observable<number>(…)` — the type arguments are part of the constructed type.
+        type_args: Vec<TypeAnnotation>,
         args: Vec<Expr>,
         loc: SourceLoc,
     },

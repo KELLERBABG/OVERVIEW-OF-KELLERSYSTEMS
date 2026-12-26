@@ -1,0 +1,125 @@
+{
+  "id": "b2b_saas_buyer",
+  "version": "1.0.0",
+  "title": "B2B SaaS / Cloud — Einkäuferposition",
+  "jurisdiction": "DE",
+  "reviewStatus": "draft_pending_volljurist",
+  "context": {
+    "regime": "b2b",
+    "agbStatus": "agb",
+    "contractType": "saas",
+    "partyRole": "customer",
+    "jurisdiction": "DE"
+  },
+  "checklists": ["eu_data_act_art25_switching", "dsgvo_art28_avv"],
+  "clauses": [
+    {
+      "id": "liability_cap",
+      "title": "Haftung und Haftungsobergrenze",
+      "detectorTypes": ["liability"],
+      "citation": "§ 307 Abs. 1, Abs. 2 Nr. 1 BGB; § 309 Nr. 7 BGB",
+      "preferred": "Die Haftung für Vorsatz und grobe Fahrlässigkeit sowie für Leben, Körper und Gesundheit ist unbeschränkt. Im Übrigen ist die Haftung auf den vertragstypischen, vorhersehbaren Schaden begrenzt; die Obergrenze beträgt mindestens 100 % der Jahresvergütung.",
+      "fallback": "Die Haftung für Vorsatz und grobe Fahrlässigkeit bleibt unbeschränkt. Für einfache Fahrlässigkeit wird die Haftung auf die Verletzung wesentlicher Vertragspflichten begrenzt und auf die im Vertragsjahr gezahlte Vergütung (mindestens 12 Monatsentgelte) gedeckelt.",
+      "walkAway": "Keine Haftungsfreizeichnung für Vorsatz, grobe Fahrlässigkeit oder Personenschäden; keine Begrenzung unterhalb der Jahresvergütung bei Datenverlust und Vertraulichkeitsverletzungen.",
+      "rationaleForCounterparty": "Eine Haftungsbegrenzung ist auch im B2B-Verkehr zulässig, solange sie wesentliche Vertragspflichten nicht aushöhlt und die gesetzliche Haftung für Vorsatz und grobe Fahrlässigkeit unberührt bleibt.",
+      "tierOnMatch": "fallback",
+      "acceptedCarveOuts": [
+        "Vorsatz|grobe Fahrl(?:ä|ae)ssigkeit|Leben, (?:den )?K(?:ö|oe)rper oder die Gesundheit",
+        "Kardinalpflicht|wesentliche Vertragspflicht|vertragstypischen, vorhersehbaren Schaden"
+      ],
+      "escalateIf": [
+        {
+          "when": { "excerptMatches": "s(?:ä|ae)mtliche Sch(?:ä|ae)den|unbeschr(?:ä|ae)nkt|jegliche Haftung" },
+          "to": "Partner",
+          "reason": "Pauschale Haftungsfreizeichnung ohne gesetzliche Carve-outs."
+        },
+        {
+          "when": { "excerptMatches": "Datenverlust|Vertraulichkeit", "severityAtLeast": "hoch" },
+          "to": "Knowledge Lawyer",
+          "reason": "Haftungsdeckel trifft Datenverlust oder Vertraulichkeitsbruch."
+        }
+      ],
+      "walkAwayIf": [
+        { "excerptMatches": "s(?:ä|ae)mtliche Sch(?:ä|ae)den|jegliche Haftung" }
+      ]
+    },
+    {
+      "id": "auto_renewal",
+      "title": "Laufzeit und automatische Verlängerung",
+      "detectorTypes": ["auto_renewal", "notice_period"],
+      "citation": "§ 307 Abs. 1 BGB; § 309 Nr. 9 lit. b BGB",
+      "preferred": "Der Vertrag läuft zwölf Monate und verlängert sich nur mit ausdrücklicher schriftlicher Zustimmung beider Parteien. Ordentliche Kündigung ist mit drei Monaten zum Laufzeitende möglich.",
+      "fallback": "Automatische Verlängerung um höchstens zwölf Monate bei einer Kündigungsfrist von mindestens drei Monaten; der Kunde erhält eine Erinnerung spätestens 30 Tage vor Fristablauf.",
+      "walkAway": "Keine Verlängerung um mehr als 24 Monate und keine Kündigungsfrist von mehr als drei Monaten zum Laufzeitende.",
+      "rationaleForCounterparty": "Planbare Laufzeiten sind beiderseitig sinnvoll; eine Verlängerung über 24 Monate hinaus bindet den Kunden unverhältnismäßig und ist im AGB-Verkehr angreifbar.",
+      "tierOnMatch": "fallback",
+      "escalateIf": [
+        {
+          "when": { "excerptMatches": "24 Monate|36 Monate|48 Monate" },
+          "to": "Partner",
+          "reason": "Verlängerungslaufzeit oberhalb der Playbook-Grenze."
+        }
+      ],
+      "walkAwayIf": [
+        { "excerptMatches": "36 Monate|48 Monate|60 Monate" }
+      ]
+    },
+    {
+      "id": "data_portability",
+      "title": "Datenexport und Wechsel",
+      "detectorTypes": ["data_lockin", "data_grant"],
+      "citation": "VO (EU) 2023/2854 Art. 23–31; Art. 28 Abs. 3 lit. g DSGVO",
+      "preferred": "Der Kunde kann seine Daten jederzeit vollständig in einem maschinenlesbaren offenen Format exportieren; beim Wechsel unterstützt der Anbieter mindestens 30 Tage kostenfrei und verzichtet auf Ausgangsgebühren.",
+      "fallback": "Export in einem dokumentierten Standardformat innerhalb von 30 Tagen nach Anforderung; eine angemessene, transparent ausgewiesene Ausgangsgebühr ist zulässig.",
+      "walkAway": "Kein Ausschluss des Datenexports und keine Wechselgebühr, die den Wechsel wirtschaftlich unmöglich macht.",
+      "rationaleForCounterparty": "Der EU Data Act verlangt einen effektiven Wechsel; ein vollständiger Ausschluss der Portierung ist mit dem Binnenmarktziel nicht vereinbar.",
+      "tierOnMatch": "fallback",
+      "escalateIf": [
+        {
+          "when": { "excerptMatches": "Ausschluss|nicht (?:berechtigt|m(?:ö|oe)glich)|Eigentum des Anbieters" },
+          "to": "Partner",
+          "reason": "Datenrechte oder Portierung werden faktisch ausgeschlossen."
+        }
+      ],
+      "walkAwayIf": [
+        { "excerptMatches": "S(?:ä|ae)mtliche Daten.{0,40}Eigentum des Anbieters" }
+      ]
+    },
+    {
+      "id": "unilateral_change",
+      "title": "Einseitige Leistungs- und Preisänderung",
+      "detectorTypes": ["unilateral_change", "price_escalation"],
+      "citation": "§ 307 Abs. 1, Abs. 2 Nr. 1 BGB; § 308 Nr. 4 BGB",
+      "preferred": "Änderungen von Leistung und Preis sind nur mit vorheriger schriftlicher Zustimmung des Kunden zulässig.",
+      "fallback": "Änderungen mit mindestens 60 Tagen Vorlauf, transparentem Änderungsgrund und einem Sonderkündigungsrecht des Kunden zum Änderungszeitpunkt.",
+      "walkAway": "Kein Recht zur jederzeitigen einseitigen Änderung von Preis oder Leistungsumfang ohne Zustimmung oder Sonderkündigungsrecht.",
+      "rationaleForCounterparty": "Ein Änderungsvorbehalt ist nur interessengerecht, wenn er an Vorlauf, Transparenz und ein Ausstiegsrecht gekoppelt ist.",
+      "tierOnMatch": "fallback",
+      "walkAwayIf": [
+        { "excerptMatches": "jederzeit|nach freiem Ermessen|ohne Zustimmung" }
+      ]
+    },
+    {
+      "id": "audit_rights",
+      "title": "Audit- und Kontrollrechte",
+      "detectorTypes": ["audit_rights", "service_credit_forfeiture"],
+      "citation": "Art. 28 Abs. 3 lit. h DSGVO; Art. 30 Abs. 3 lit. e DORA",
+      "preferred": "Der Kunde oder ein von ihm beauftragter Prüfer darf die Einhaltung der Vertragspflichten nach Ankündigung während der Geschäftszeiten prüfen; bei regulatorischem Anlass auch ohne Vorlauf.",
+      "fallback": "Einmal jährlich ein Audit nach 30 Tagen Ankündigung, ersatzweise ein aktueller unabhängiger Prüfungsbericht (SOC 2 / ISO 27001).",
+      "walkAway": "Kein vollständiger Ausschluss von Audit- und Nachweisrechten bei Verarbeitung personenbezogener Daten oder kritischer IKT-Leistung.",
+      "rationaleForCounterparty": "Nachweisrechte sind gesetzlich vorgeprägt; ein Ersatz durch Zertifikate ist üblich, ein vollständiger Ausschluss nicht.",
+      "tierOnMatch": "fallback"
+    },
+    {
+      "id": "governing_law",
+      "title": "Anwendbares Recht und Gerichtsstand",
+      "detectorTypes": ["jurisdiction"],
+      "citation": "§ 38 Abs. 1 ZPO; Art. 25 Brüssel Ia-VO",
+      "preferred": "Deutsches Recht; ausschließlicher Gerichtsstand am Sitz des Kunden.",
+      "fallback": "Deutsches Recht; Gerichtsstand am Sitz des Anbieters oder ein neutraler Gerichtsstand in der EU.",
+      "walkAway": "Kein Gerichtsstand außerhalb der EU und keine Rechtswahl, die zwingende Verbraucher- oder Datenschutzstandards umgeht.",
+      "rationaleForCounterparty": "Ein Heimatgerichtsstand des Anbieters ist im B2B-Verkehr üblich; ein Nicht-EU-Forum erhöht für beide Seiten Vollstreckungs- und Kostenrisiken.",
+      "tierOnMatch": "preferred"
+    }
+  ]
+}

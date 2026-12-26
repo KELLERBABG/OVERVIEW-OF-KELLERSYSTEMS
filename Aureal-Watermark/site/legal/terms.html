@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Commercial EULA & Terms of Sale — Aureal Watermark</title>
-<link rel="icon" type="image/svg+xml" href="/assets/icon.svg">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="icon" type="image/png" sizes="256x256" href="/assets/icon.png">
+<link rel="shortcut icon" href="/assets/favicon.ico">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <style>
 /* ============================================================================
    Aureal Watermark — shared base layer
@@ -19,36 +22,38 @@
    ========================================================================= */
 
 :root {
-  /* surfaces — four deliberate steps */
-  --bg: #0a0c11;
-  --surface: #10131b;
-  --surface-2: #161a24;
-  --surface-3: #1c212d;
+  color-scheme: dark;
+
+  /* surfaces — warm olive-charcoal steps */
+  --bg: #1c1d18;
+  --surface: #23241e;
+  --surface-2: #2b2c25;
+  --surface-3: #34352d;
 
   /* hairlines */
-  --border: rgba(255, 255, 255, 0.07);
-  --border-strong: rgba(255, 255, 255, 0.13);
+  --border: rgba(243, 239, 230, 0.11);
+  --border-strong: rgba(243, 239, 230, 0.18);
 
   /* text */
-  --text: #e9edf5;
-  --muted: #8d95a8;
-  --faint: #616a7d;
+  --text: #f3efe6;
+  --muted: #bdb7a9;
+  --faint: #969082;
 
-  /* one accent, reserved for action and focus */
-  --accent: #3b82f6;
-  --accent-hover: #60a5fa;
-  --accent-ink: #0a0c11;
-  --accent-soft: rgba(59, 130, 246, 0.12);
-  --accent-line: rgba(59, 130, 246, 0.38);
+  /* one accent, warm ochre */
+  --accent: #d8a556;
+  --accent-hover: #e4b66d;
+  --accent-ink: #1c1d18;
+  --accent-soft: rgba(216, 165, 86, 0.14);
+  --accent-line: rgba(216, 165, 86, 0.40);
 
   /* a secondary identity hue, used only for licence state */
-  --violet: #a78bfa;
-  --violet-soft: rgba(167, 139, 250, 0.12);
-  --violet-line: rgba(167, 139, 250, 0.34);
+  --violet: #c9826c;
+  --violet-soft: rgba(201, 130, 108, 0.14);
+  --violet-line: rgba(201, 130, 108, 0.36);
 
   /* semantic, never reused for decoration */
-  --success: #34d399;
-  --success-soft: rgba(52, 211, 153, 0.12);
+  --success: #8fb888;
+  --success-soft: rgba(143, 184, 136, 0.14);
   --warn: #fbbf24;
   --warn-soft: rgba(251, 191, 36, 0.12);
   --error: #f87171;
@@ -313,12 +318,12 @@ body { padding: 0; }
     </p>
 
     <h2>2. License Grants by Tier</h2>
+    <p>All amounts are charged in US dollars (USD).</p>
     <ul>
-      <li><strong>Solo Creator License ($249 perpetual):</strong> Grants one named individual or sole-proprietor studio non-exclusive rights to watermark and commercially distribute an unlimited number of personal audio releases and client master files.</li>
-      <li><strong>Label &amp; A&amp;R Desk License ($499 perpetual / seat):</strong> Grants one organizational seat the right to generate uniquely tagged promo copies, maintain recipient manifests, and execute forensic leak audits across commercial artist rosters.</li>
-      <li><strong>B2B Audio Marketplace / SaaS ($2,900+ / yr):</strong> Grants headless backend integration rights to run Aureal Watermark within server export pipelines, user-generated content (UGC) ingestion, and digital distribution networks.</li>
-      <li><strong>Voice AI &amp; Speech Platform (From $4,900 / yr or custom foundation agreement):</strong> Grants custom technical integration services. No regulatory-compliance or C2PA certification is included.</li>
-      <li><strong>Audio Forensics &amp; Legal Lab ($1,499 perpetual):</strong> Grants use of the client-side verification tooling for independent technical review. Detection reports are not court-admissibility certifications and do not establish authorship, ownership, or chain of custody.</li>
+      <li><strong>Creator Studio ($89 / year, or $9 / month):</strong> Grants one named individual or sole-proprietor studio non-exclusive rights to watermark and commercially distribute an unlimited number of personal audio releases and client master files.</li>
+      <li><strong>Promo Leak Suite ($290 / year, or $29 / month):</strong> Grants one organizational seat the right to generate uniquely tagged promo copies, maintain recipient manifests, and execute leak audits across commercial artist rosters. Collusion-resistant fingerprinting is not included.</li>
+      <li><strong>Platform &amp; API (custom, annual):</strong> Grants headless backend integration rights to run Aureal Watermark within server export pipelines, user-generated content (UGC) ingestion, and digital distribution networks. Quoted per deployment.</li>
+      <li><strong>All tiers:</strong> Detection reports are technical records. They are not court-admissibility certifications and do not establish authorship, ownership, or chain of custody. No regulatory-compliance or C2PA certification is included.</li>
     </ul>
 
     <h2>3. Air-Gapped &amp; Zero-DRM Guarantee</h2>
@@ -328,10 +333,10 @@ body { padding: 0; }
 
     <h2>4. Right of Withdrawal (Widerruf) &amp; 14-Day Guarantee</h2>
     <p>
-      Consumers have a statutory right of withdrawal under §§ 355 ff. BGB. For digital content, the statutory withdrawal right expires when the consumer expressly consents to immediate performance and acknowledges the loss of the withdrawal right (§ 356 Abs. 4 BGB); this consent is requested at checkout.
+      Consumers have a statutory right of withdrawal under §§ 355 ff. BGB. For digital content, the statutory withdrawal right expires when the consumer expressly consents to immediate performance and acknowledges the loss of the withdrawal right (§ 356 Abs. 4 BGB); this consent is requested at checkout where a checkout is used, or in the order confirmation when a licence is invoiced directly.
     </p>
     <p>
-      Independent of that statutory rule, the Licensor grants every commercial customer a <strong>14-day money-back guarantee</strong>: if a purchased license does not perform materially in accordance with its description, the Licensee may request a full refund within 14 days of purchase by emailing <a href="mailto:business@kellersystems.dev">business@kellersystems.dev</a> with the license email and order reference. Refunds are issued via the original payment method through the merchant of record (Polar.sh). This guarantee does not create any warranty beyond Section 6.
+      Independent of that statutory rule, the Licensor grants every commercial customer a <strong>14-day money-back guarantee</strong>: if a purchased license does not perform materially in accordance with its description, the Licensee may request a full refund within 14 days of purchase by emailing <a href="mailto:business@kellersystems.dev">business@kellersystems.dev</a> with the license email and order reference. Refunds are issued via the original payment method; where a checkout is used, through the merchant of record (Polar.sh). This guarantee does not create any warranty beyond Section 6.
     </p>
 
     <h2>5. Restrictions &amp; Protection of Intellectual Property</h2>

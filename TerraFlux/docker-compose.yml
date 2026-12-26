@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   terraflux-api:
     build:
@@ -7,20 +5,32 @@ services:
       dockerfile: Dockerfile
     container_name: terraflux-api
     restart: unless-stopped
+    # Loopback only: put a TLS reverse proxy in front and make it send
+    # X-Forwarded-For, then set FORWARDED_ALLOW_IPS / TRUSTED_PROXIES to that address.
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     environment:
       - ENVIRONMENT=production
-      - LOG_LEVEL=INFO
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
       - DATABASE_URL=sqlite:////app/data/fieldsense.db
       # Security-critical values fail closed: the container refuses to start without them.
       - SECRET_KEY=${SECRET_KEY:?SECRET_KEY must be set for production}
+      - ADMIN_EMAIL=${ADMIN_EMAIL:?ADMIN_EMAIL must be set for production}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:?ADMIN_PASSWORD must be set for the first boot}
+      - SEED_DEMO_DATA=false
       - CORS_ORIGINS=${CORS_ORIGINS:-[]}
       - TTN_WEBHOOK_SECRET=${TTN_WEBHOOK_SECRET:?TTN_WEBHOOK_SECRET must be set for production}
       - TELEGRAM_WEBHOOK_SECRET=${TELEGRAM_WEBHOOK_SECRET:?TELEGRAM_WEBHOOK_SECRET must be set for production}
       - ENFORCE_WEBHOOK_AUTH=true
+      - ALLOW_UNVERIFIED_WEBHOOKS=false
+      - PUBLIC_BASE_URL=${PUBLIC_BASE_URL:?PUBLIC_BASE_URL must be the public https origin}
+      - FORWARDED_ALLOW_IPS=${FORWARDED_ALLOW_IPS:-127.0.0.1}
+      - TRUSTED_PROXIES=${TRUSTED_PROXIES:-["127.0.0.1"]}
+      - META_APP_SECRET=${META_APP_SECRET:-}
+      - WEB_CONCURRENCY=1
       # Messaging channels
       - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_BOT_USERNAME=${TELEGRAM_BOT_USERNAME:-TerraFluxBot}
       - TWILIO_ACCOUNT_SID=${TWILIO_ACCOUNT_SID:-}
       - TWILIO_AUTH_TOKEN=${TWILIO_AUTH_TOKEN:-}
       - TWILIO_WHATSAPP_FROM=${TWILIO_WHATSAPP_FROM:-whatsapp:+14155238886}
@@ -29,6 +39,9 @@ services:
       - OPEN_METEO_API_KEY=${OPEN_METEO_API_KEY:-}
       - WEATHER_CACHE_TTL_SECONDS=${WEATHER_CACHE_TTL_SECONDS:-14400}
       - AUTO_SCHEDULER_ENABLED=${AUTO_SCHEDULER_ENABLED:-true}
+      - SIMULATOR_ENABLED=${SIMULATOR_ENABLED:-false}
+      - MAX_READING_AGE_HOURS=${MAX_READING_AGE_HOURS:-36}
+      - INVITE_TOKEN_TTL_HOURS=${INVITE_TOKEN_TTL_HOURS:-72}
     volumes:
       - terraflux_data:/app/data
 

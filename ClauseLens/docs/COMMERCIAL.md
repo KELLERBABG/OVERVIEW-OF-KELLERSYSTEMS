@@ -1,48 +1,125 @@
 # ClauseLens — Commercial Strategy & Go-To-Market
 
-**Version:** 1.0  
-**Target Market:** DACH Region (Germany, Austria, Switzerland) B2B Legal-Tech
+**Stand:** 2026-11-28 · **Version:** 2.0 (M6: Boutique → Großkanzlei) · **Markt:** DACH, B2B Legal-Tech
 
 ---
 
-## 1. Commercial Positioning
+## 1. Positionierung
 
-ClauseLens occupies a unique niche in the legal-tech landscape: **The Local, Zero-Dependency, Deterministic Risk Guard for SMBs and Commercial Teams.**
+ClauseLens ist **der lokale, deterministische Risiko-Prüfer für deutsche Verträge und AGB** —
+kein Cloud-LLM, keine Dokumentenübertragung, nachvollziehbare Befunde mit Normzitat.
 
-Unlike enterprise CLM (Contract Lifecycle Management) suites (Ironclad, Agiloft) that cost €30,000+/year and require 6-month rollouts, and unlike probabilistic AI chat wrappers that hallucinate or transmit client data across the Atlantic, ClauseLens delivers **instant, private, predictable risk auditing in seconds**.
+Gegenüber Enterprise-CLM (Ironclad, Agiloft: €30k+/Jahr, 6-Monats-Rollout) liefert ClauseLens
+sofort nutzbare Ergebnisse. Gegenüber LLM-Chat-Wrappern liefert es Reproduzierbarkeit: gleicher
+Text, gleiche Konfiguration, gleicher Befund — und keinen Datenabfluss.
 
-### Target Buyer Personas
-1. **The Pragmatic SMB Managing Director (Geschäftsführer/in):** Signs 10–50 supplier/customer contracts a year. Cannot afford €400 attorney reviews for every standard NDA or SaaS terms, but cannot risk being trapped in a 24-month auto-renewal or broad liability waiver.
-2. **The Tech Agency / Freelance Consultant:** Frequently receives aggressive client master services agreements (MSAs) featuring unlimited liability, non-compete traps, and total IP rights surrender.
-3. **The Corporate Procurement Buyer (Einkauf):** Audits hundreds of incoming supplier terms and conditions; needs a fast batch triage tool to identify contract red flags before negotiation.
-4. **Legal Tech Integrators & Law Firms:** Embeds ClauseLens via REST API or CLI into client portals for automated pre-screening before lawyer review.
+**Der Verkaufskeks ist nicht „AI", sondern Haftung und Nachweis:** § 203 StGB / § 43e BRAO
+verbieten den Umgang mit Mandatsdaten in nicht verpflichteten Cloud-Diensten. Wer lokal prüft,
+muss keine Drittlandübermittlung rechtfertigen.
 
----
+## 2. Käuferpersonas und Kaufauslöser
 
-## 2. Monetization Streams
+| Persona | Kaufauslöser | Entscheider | Zyklus |
+|---|---|---|---|
+| **Geschäftsführung KMU** (10–50 Verträge/Jahr) | „Wir haben eine Verlängerung verpasst" | GF | Tage |
+| **Freelancer / Agentur** | aggressives Kunden-MSA im Postfach | Inhaber | Stunden |
+| **Einkauf / Procurement** | 200 Lieferanten-AGB vor dem Rollout | Einkaufsleitung | Wochen |
+| **Boutique-Kanzlei IT-/Wirtschaftsrecht** (5–15 Berufsträger) | Margendruck bei Standardprüfungen; Haftungsrisiko bei Massen-AGB | Partner | Wochen–Monate |
+| **Großkanzlei Legal Innovation / Knowledge Management** | Effizienzprogramm, „Legal Tech"-Mandat des Vorstands | Head of Legal Tech / KM | 6–12 Monate |
+| **DAX-Rechtsabteilung** | Lieferantenvertrags-Volumen, DORA/NIS2-Nachweispflichten | General Counsel / Legal Ops | 6–12 Monate |
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                   ClauseLens Revenue Model                  │
-├──────────────────────────────┬──────────────────────────────┤
-│ 1. Professional (Solo)       │ €49 / mo (netto)             │
-│    Freelancer & Gründer      │ €490 / year                  │
-├──────────────────────────────┼──────────────────────────────┤
-│ 2. Team & Kanzlei (5 Seats)  │ €149 / mo (netto)            │
-│    Kanzleien & KMU-Teams     │ €1.490 / year                │
-├──────────────────────────────┼──────────────────────────────┤
-│ 3. Enterprise On-Premise     │ Auf Anfrage (netto)          │
-│    Air-Gapped, Docker, API   │ Individuelle Vereinbarung    │
-├──────────────────────────────┼──────────────────────────────┤
-│ 4. Custom Rule & Policy Pack │ €1.450 Einrichtungsgebühr    │
-│    Maßgeschneiderte Profile  │ für Konzerneinkauf           │
-└──────────────────────────────┴──────────────────────────────┘
-```
+**Nicht-Zielgruppen:** Verbraucher, Kanzleien ohne IT-/Vertragsrechtsbezug, Märkte außerhalb
+DACH/EU-Rechtsrahmens (AT/CH nur mit Anpassung der Normbasis), Kunden, die eine Rechtsberatung
+suchen (RDG-Grenze).
 
----
+## 3. Erlösmodell (M6)
 
-## 3. Go-To-Market Channels
+Die verbindliche Paketierung steht in [`PRICING.md`](PRICING.md). Kurzfassung:
 
-1. **Product-Led Growth (PLG) via Local CLI:** Developers, IT leads, and legal ops install ClauseLens via npm or run the free version locally. They immediately experience the speed and clarity, driving upgrade conversion to Professional/Enterprise for batch and HTML exports.
-2. **Channel Partnerships with Freelance Platforms & Co-Working Hubs:** Bundling ClauseLens Professional with freelancer networks (e.g., Freelancermap, Malt, Uplink) as a contract negotiation safety net.
-3. **Content Marketing on German Legal Traps:** Educational whitepapers and breakdowns of notorious BGB § 307 BGH rulings (e.g. invalid 2-year auto-renewals in business AGBs) driving inbound organic traffic to the landing page.
+| Paket | Preis | Kernversprechen |
+|---|---|---|
+| Solo / KMU | €79/M oder €790/J | Prüfen statt hoffen, ohne Cloud |
+| Boutique Kanzlei | €490–€1.490/M | Kanzlei-Workflow mit Batch, Playbooks, Docker |
+| Großkanzlei / Corporate | €25k–€100k+/J | Air-Gap, Nachweise, DMS, SLA |
+| Zusatz | Custom Playbook €1.450–€6.000, Schulung €450 | Einstieg in Enterprise |
+
+## 4. GTM-Sequenz (M6, zweistufig)
+
+### Stage 1 — Boutique-Piloten (ab M3, Wochen 10–14)
+
+**Ziel:** 3–5 deutsche Boutiquen (10–40 Berufsträger, IT-/Vertragsrecht) als Design Partner;
+2 namentliche Case Studies mit Zeitersparnis und Trefferquote.
+
+**Vorgehen:**
+1. **Warm Intros zuerst.** Über bestehende Kontakte, Berufsverbände, Alumni-Netzwerke, DAJV/DSRI.
+2. **Veranstaltungen:** Legal Revolution, Beck Legal Tech, Liquid Legal Institute — Teilnahme und
+   Gespräche statt Kaltakquise.
+3. **Pilotangebot:** 30 Tage, echtes (anonymisiertes) Vertragspaket der Kanzlei, begleitet.
+   Gegenleistung: strukturiertes Feedback + Referenzfreigabe bei Erfolg.
+4. **Erfolgsmessung je Pilot:** geprüfte Dokumente, gefundene Klauseln, Zeit pro Prüfung,
+   Anteil bestätigter Befunde (False-Positive-Rate im Praxiseinsatz).
+
+**Abbruchkriterien:** Kanzlei verlangt Cloud/DMS-Anbindung vor Vertragsabschluss (→ M5),
+Kanzlei erwartet Rechtsberatung (RDG), Kanzlei arbeitet überwiegend englischsprachig
+(→ EN-Parität erforderlich, M4).
+
+### Stage 2 — Großkanzlei & Corporate (ab M5/M6, Monate 5–6)
+
+**Ziel:** Einstieg in 2–3 Top-25-Großkanzleien / DAX-Rechtsabteilungen, ACV €25k+.
+
+**Adressat:** **Head of Legal Tech / Legal Innovation / Knowledge Management** — nicht der
+Managing Partner, nicht der CISO als Erstkontakt. Der CISO kommt nach der Fachdemo.
+
+**Demo-Assets in dieser Reihenfolge:**
+1. Live-Demo in Microsoft Word (Add-in) am eigenen MSA der Kanzlei — nur ab M5 verfügbar.
+2. Verifizierter Blind-Benchmark (100 Verträge, DE+EN) mit offengelegter Methodik.
+3. Trust-Pack aus [`../trust/README.md`](../trust/README.md): § 43e-Vereinbarung, TOMs,
+   Zero-Egress-Attestation, AI-Act-Memo.
+4. Pen-Test-Attest + ISO-27001-Nachweis (M6-Gate; ohne diese kein Procurement-Termin).
+5. References aus Stage 1 (Boutique-Kanzleien sind für Großkanzleien glaubwürdiger als KMU).
+
+**Kommerzielles Modell:** Jahresvertrag mit Onboarding-Gebühr, Staffelung nach Standorten;
+Pilot 90 Tage gegen Gebühr (kein Gratis-Pilot bei dieser Größe).
+
+## 5. Disziplinregeln der Ansprache (nach dem Outreach-Vorfall)
+
+1. **Jede Adresse wird vor dem Versand manuell geprüft** — Rolle, Kanzlei, Rechtsgebiet.
+   Keine Rollenverwechslung (Kanzlei ≠ Systemhaus), keine Platzhalter, keine Doppelungen.
+2. **Ein Ansprechpartner, ein Argument, ein Satz zur Rechtsgrundlage.** Keine Massenmail mit
+   personalisiertem Vornamen.
+3. **Absenderidentität konsistent** mit Impressum (Name, Anschrift, Rechtsform).
+4. **Keine personenbezogenen Daten** von Ansprechpartnern in Repositories oder Tracking-URLs.
+5. **Kein Follow-up ohne Reaktion** nach zwei Versuchen.
+6. Vor jedem Versand: Abgleich gegen die interne Sperrliste und die DSGVO-Grundlage
+   (Art. 6 Abs. 1 lit. f, § 7 UWG bei B2B-E-Mail).
+
+## 6. Kanäle
+
+1. **Produktgeführt (Solo):** CLI/Studio, organische Suche auf Klausel-/BGB-Fragen, Rechner-Seiten
+   (`tools/*.html`), Klausel-Lexikon (`klauseln/`).
+2. **Fachöffentlichkeit:** Beiträge zu BGH-Entscheidungen (III ZR 59/24 dynamische Verweise,
+   III ZR 8/25 Laufzeitbeginn), Data-Act-/DORA-Praxis.
+3. **Partner:** Legal-Tech-Beratungen, Freelancer-Plattformen (Bundling Solo-Paket),
+   Steuerberater-/WP-Netzwerke als Zulieferer von Vertragsprüfungen.
+4. **Direkt (Boutique/Großkanzlei):** Warm Intros, Veranstaltungen, Referenzkette — siehe § 4.
+
+## 7. Kennzahlen
+
+| Kennzahl | Ziel M6 |
+|---|---|
+| Pilotkanzleien (Stage 1) | 3–5 abgeschlossen, 2 Case Studies |
+| Aktivierte Lizenzen | 40 zahlende Solo/KMU |
+| Boutique-Verträge | 4–6 |
+| Enterprise-Pipeline | 3 qualifizierte Gespräche, 1 LOI |
+| Zeit bis erste Prüfung (neuer Nutzer) | < 10 Minuten |
+| Bestätigte Befundquote im Praxisbetrieb | ≥ 90 % (Rückmeldung der Piloten) |
+
+## 8. Risiken
+
+| Risiko | Wirkung | Gegenmaßnahme |
+|---|---|---|
+| Recall-Lücke im Blindtest wird vom Kunden entdeckt | Vertrauensverlust | offene Kommunikation der Benchmark-Zahlen, keine „freigegeben"-Sprache |
+| Feature-Versprechen ohne Code (Word-Add-in, Offline-Lizenz) | UWG/§ 5, Kündigung | Statusspalten in `PRICING.md`, Verkauf erst nach M3/M5 |
+| Pen-Test/ISO fehlen beim Procurement-Termin | Deal platzt spät | M6-Gates vor Stage 2, nicht während |
+| Ein-Personen-Anbieter ohne GmbH | Procurement-Ablehnung | M6-Gründung vor Enterprise-Pitch |
+| Supportlast durch Solo-Kunden | Fokusverlust | Self-Service-Doku, Support nur per E-Mail |

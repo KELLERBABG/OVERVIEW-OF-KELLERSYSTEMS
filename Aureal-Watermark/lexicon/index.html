@@ -6,7 +6,7 @@
   <title>Audio Watermarking Lexicon · Aureal Watermark</title>
   <meta name="description" content="How Aureal embeds, survives and reports audio identifiers — with the limits stated.">
   <meta name="robots" content="index,follow">
-  <meta name="theme-color" content="#08040d">
+  <meta name="theme-color" content="#1c1d18">
   <link rel="canonical" href="https://aureal.kellersystems.dev/lexicon/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Audio Watermarking Lexicon · Aureal Watermark">
@@ -17,20 +17,20 @@
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <style>
 :root {
-  --bg: #08040d;
-  --surface: #12091f;
-  --surface-raised: #1a0f2b;
-  --border: #301a52;
-  --border-bright: #4b2a78;
-  --text: #f0f6fc;
-  --soft: #d8d2e6;
-  --muted: #a8a2b8;
-  --dim: #7c7490;
-  --purple: #8b5cf6;
-  --cyan: #38bdf8;
-  --emerald: #10b981;
-  --rose: #f43f5e;
-  --amber: #f59e0b;
+  --bg: #1c1d18;
+  --surface: #23241e;
+  --surface-raised: #2b2c25;
+  --border: rgba(243, 239, 230, 0.11);
+  --border-bright: rgba(243, 239, 230, 0.22);
+  --text: #f3efe6;
+  --soft: #e2ddd2;
+  --muted: #bdb7a9;
+  --dim: #969082;
+  --purple: #d8a556;
+  --cyan: #d8a556;
+  --emerald: #8fb888;
+  --rose: #c9826c;
+  --amber: #d8a556;
   --font: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
@@ -40,7 +40,7 @@ body {
   margin: 0;
   min-height: 100vh;
   background:
-    radial-gradient(ellipse at 50% -10%, rgba(139, 92, 246, 0.22), transparent 55%),
+    radial-gradient(ellipse at 50% -10%, rgba(216, 165, 86, 0.08), transparent 55%),
     var(--bg);
   color: var(--text);
   font-family: var(--font);
@@ -208,7 +208,7 @@ footer.site { border-top: 1px solid var(--border); padding: 28px 0 40px; color: 
 .entry h2 a { color: var(--text); text-decoration: none; }
 .entry h2 a:hover { color: var(--cyan); }
 .entry p { margin: 8px 0 0; color: var(--muted); font-size: 0.9rem; }
-.badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(139, 92, 246, 0.14); color: #c4b5fd; font-family: var(--mono); font-size: 0.66rem; vertical-align: middle; text-transform: uppercase; letter-spacing: 0.06em; }
+.badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(216, 165, 86, 0.12); color: var(--amber); font-family: var(--mono); font-size: 0.66rem; vertical-align: middle; text-transform: uppercase; letter-spacing: 0.06em; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 :focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
 @media (max-width: 720px) {
@@ -234,7 +234,6 @@ footer.site { border-top: 1px solid var(--border); padding: 28px 0 40px; color: 
       <a href="/studio">Studio</a>
       <a href="/docs">Docs</a>
       <a href="/pricing">Pricing</a>
-      <a href="/verifier">Verifier</a>
       <a href="/lexicon/">Lexicon</a>
       <a class="nav-cta" href="/studio">Open Studio →</a>
     </nav>
@@ -319,7 +318,7 @@ footer.site { border-top: 1px solid var(--border); padding: 28px 0 40px; color: 
         <h2><a href="/lexicon/stereo-downmix">Stereo to mono downmix</a><span class="badge">Robustness</span></h2>
         <p>Aureal embeds in the mid component, so an in-phase mono downmix adds about 3 dB. Out-of-phase content and widening can still reduce or cancel it.</p>
       </li>
-      <li class="entry" data-entry data-category="Robustness" data-search="clipping and limiting robustness +12 db hard-clip fixture; one heavy limiter fixture; embed limiter ≤0.995 hard clipping at +12 db passed a local fixture, as did one heavy limiter. both are nonlinear; test the final master at its release loudness.">
+      <li class="entry" data-entry data-category="Robustness" data-search="clipping and limiting robustness +12 db hard-clip fixture; one heavy limiter fixture; no global limiter (the embedder reports peakout) hard clipping at +12 db passed a local fixture, as did one heavy limiter. both are nonlinear; test the final master at its release loudness.">
         <h2><a href="/lexicon/clipping-and-limiting">Clipping and limiting</a><span class="badge">Robustness</span></h2>
         <p>Hard clipping at +12 dB passed a local fixture, as did one heavy limiter. Both are nonlinear; test the final master at its release loudness.</p>
       </li>
@@ -331,17 +330,17 @@ footer.site { border-top: 1px solid var(--border); padding: 28px 0 40px; color: 
         <h2><a href="/lexicon/8khz-telephony">8 kHz telephony</a><span class="badge">Robustness</span></h2>
         <p>At 8 kHz the standard carriers do not fit under Nyquist, so Aureal uses a ~2–4 kHz fallback. It is a known weak case; test before relying on it.</p>
       </li>
-      <li class="entry" data-entry data-category="Robustness" data-search="short excerpts robustness ~1 s repeated frame; circular folding; 49/93 offsets at 1.8 s a frame is about one second. sub-1 s excerpts never decoded; at 1.0–1.8 s recovery was partial and depended on the start offset in the named fixture.">
+      <li class="entry" data-entry data-category="Robustness" data-search="short excerpts robustness ~1 s repeated frame; circular folding; 42/93 offsets at 1.8 s a frame is about one second. sub-1 s excerpts never decoded; at 1.0–1.8 s recovery was partial and depended on the start offset in the named fixture.">
         <h2><a href="/lexicon/short-excerpts">Short excerpts</a><span class="badge">Robustness</span></h2>
         <p>A frame is about one second. Sub-1 s excerpts never decoded; at 1.0–1.8 s recovery was partial and depended on the start offset in the named fixture.</p>
       </li>
-      <li class="entry" data-entry data-category="Forensics" data-search="hmac seal vs. signature forensics hmac-sha256 over sorted-keys json; shared secret; public default no. aureal seals reports with hmac-sha256, a shared-secret mac. it detects tampering and shows key possession, not identity, authorship or time.">
+      <li class="entry" data-entry data-category="Forensics" data-search="hmac seal vs. signature forensics ed25519 over sorted-keys json; public key embedded in the report; pinning via verify-report --public-key aureal signs reports with ed25519, a public-key signature; anyone can verify with no secret. it proves which key signed, not authorship or time.">
         <h2><a href="/lexicon/hmac-seal-vs-signature">HMAC seal vs. signature</a><span class="badge">Forensics</span></h2>
-        <p>No. Aureal seals reports with HMAC-SHA256, a shared-secret MAC. It detects tampering and shows key possession, not identity, authorship or time.</p>
+        <p>Aureal signs reports with Ed25519, a public-key signature; anyone can verify with no secret. It proves which key signed, not authorship or time.</p>
       </li>
-      <li class="entry" data-entry data-category="Forensics" data-search="verify a forensic report forensics verify-report cli; hmac-sha256; exit 0/1 run verify-report with the same shared secret. exit 0 means the body is unchanged; exit 1 means modified or wrong key. it does not prove authorship.">
+      <li class="entry" data-entry data-category="Forensics" data-search="verify a forensic report forensics verify-report cli; ed25519; exit 0/1 run verify-report with the public key, or pin it with --public-key. exit 0 means the signature is valid; it does not prove authorship.">
         <h2><a href="/lexicon/verify-forensic-report">Verify a forensic report</a><span class="badge">Forensics</span></h2>
-        <p>Run verify-report with the same shared secret. Exit 0 means the body is unchanged; exit 1 means modified or wrong key. It does not prove authorship.</p>
+        <p>Run verify-report with the public key, or pin it with --public-key. Exit 0 means the signature is valid; it does not prove authorship.</p>
       </li>
       <li class="entry" data-entry data-category="Forensics" data-search="sha-256 and sha-512 forensics sha-256 and sha-512 over raw file bytes; full digests in json they fingerprint the scanned file&#39;s bytes. a match shows the file is unchanged; it does not establish authorship, ownership or creation time.">
         <h2><a href="/lexicon/sha-256-sha-512">SHA-256 and SHA-512</a><span class="badge">Forensics</span></h2>
@@ -351,13 +350,13 @@ footer.site { border-top: 1px solid var(--border); padding: 28px 0 40px; color: 
         <h2><a href="/lexicon/watermark-match-not-authorship">A match is not authorship</a><span class="badge">Forensics</span></h2>
         <p>No. A match shows the audio carries a CRC-valid ID tied to a key and a distribution record. It does not establish who made, owns or leaked it.</p>
       </li>
-      <li class="entry" data-entry data-category="Forensics" data-search="ber and confidence forensics 48-bit codeword; ber in verify mode; confidence = clamp((z − 3) / 27); crc-16 ber is the share of the 48 codeword bits that differ from the expected id; confidence is a normalized z-score. blind-mode ber is always 0 by design.">
+      <li class="entry" data-entry data-category="Forensics" data-search="ber and confidence forensics 80-bit frame; ber in verify mode; confidence = clamp((z − 3) / 27); crc-16 ber is the share of the 80 frame bits that differ from the expected id; confidence is a normalized score. blind mode reports no ber.">
         <h2><a href="/lexicon/ber-and-confidence">BER and confidence</a><span class="badge">Forensics</span></h2>
-        <p>BER is the share of the 48 codeword bits that differ from the expected ID; confidence is a normalized z-score. Blind-mode BER is always 0 by design.</p>
+        <p>BER is the share of the 80 frame bits that differ from the expected ID; confidence is a normalized score. Blind mode reports no BER.</p>
       </li>
-      <li class="entry" data-entry data-category="Forensics" data-search="blind vs. verify mode forensics payloadid omitted = blind; supplied = verify; crc-16 gates both blind detection recovers any crc-valid id under the key; verify checks an expected id and reports a real ber. use verify when you have the manifest.">
+      <li class="entry" data-entry data-category="Forensics" data-search="blind vs. verify mode forensics payloadid omitted = blind; supplied = verify; crc-16 gates both blind intake is gated on a calibrated null; short or weak marks may return none. verify checks an expected id and reports a real ber.">
         <h2><a href="/lexicon/blind-vs-verify-mode">Blind vs. verify mode</a><span class="badge">Forensics</span></h2>
-        <p>Blind detection recovers any CRC-valid ID under the key; verify checks an expected ID and reports a real BER. Use verify when you have the manifest.</p>
+        <p>Blind intake is gated on a calibrated null; short or weak marks may return none. Verify checks an expected ID and reports a real BER.</p>
       </li>
       <li class="entry" data-entry data-category="Workflow" data-search="batch distribution workflow batch_distribute.js; aureal-recipients/1 manifest; per-copy sha-256 embed one id per recipient and keep a private recipients.json with the key and sha-256 per file. never publish it; averaging still defeats recovery.">
         <h2><a href="/lexicon/batch-distribution">Batch distribution</a><span class="badge">Workflow</span></h2>
@@ -395,6 +394,7 @@ footer.site { border-top: 1px solid var(--border); padding: 28px 0 40px; color: 
       <li>Detection depends on source audio, codec and processing.</li>
       <li>Sub-1 s excerpts never decode; ~1.8 s crops recover about half the time in local fixtures.</li>
       <li>8 kHz and broadband-noise hosts are weak.</li>
+      <li>10-master codec matrix: MP3 128 7/10, AAC 96 4/10; other tested MP3/AAC/Opus/Vorbis rows 9/10.</li>
       <li>Collusion/averaging defeats recovery; no collusion-resistant fingerprinting is implemented.</li>
       <li>A match is not authorship, ownership, creation time or chain of custody.</li>
       <li>The product detects its own watermark; it is not AI detection or deepfake detection.</li>
@@ -415,13 +415,12 @@ footer.site { border-top: 1px solid var(--border); padding: 28px 0 40px; color: 
       <a href="/studio">Studio</a>
       <a href="/pricing">Pricing</a>
       <a href="/docs">Docs</a>
-      <a href="/verifier">Verifier</a>
       <a href="/lexicon/">Lexicon</a>
-      <a href="https://kellersystems.dev/legal/" target="_blank" rel="noopener noreferrer">Terms</a>
-      <a href="https://kellersystems.dev/privacy/" target="_blank" rel="noopener noreferrer">Privacy</a>
+      <a href="/legal/terms">Terms</a>
+      <a href="/legal/privacy">Privacy</a>
       <a href="https://kellersystems.dev/impressum/" target="_blank" rel="noopener noreferrer">Imprint</a>
     </div>
-    <p class="disclaimer">A watermark match is not proof of authorship or ownership. Detection depends on source audio, codec and processing. © 2026 Keller Systems.</p>
+    <p class="disclaimer">A watermark match is not proof of authorship or ownership. Detection depends on source audio, codec and processing. © 2026 Aureal Watermark Software Development.</p>
   </div>
 </footer>
 

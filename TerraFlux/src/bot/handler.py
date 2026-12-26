@@ -1,21 +1,53 @@
 """Two-Way WhatsApp Webhook Command Handler & Dispatcher."""
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from typing import Dict, Any, Tuple, Optional
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
-from ..core.models import FieldModel, SensorModel, IrrigationEventModel, AdvisoryAlertModel
+
+from ..core.models import (
+    FieldModel,
+    SensorModel,
+    IrrigationEventModel,
+    AdvisoryAlertModel,
+    AuditLogModel,
+    ProcessedUpdateModel,
+)
+from ..core.advisor import select_primary_sensor, usable_moisture
+from ..core.time_utils import as_utc, hours_between
 from ..core.water_balance import WaterBalanceEngine
 from ..core.logger import logger
 from .formatter import WhatsAppFormatter
-from .i18n import normalize_language, translate
+from .i18n import normalize_language, to_telegram_html, translate
+
+# A confirmation that repeats within this window is answered instead of logged, so a
+# double-tapped Telegram button cannot book the same watering twice.
+IRRIGATION_DEDUP_WINDOW_HOURS = 12.0
+
+
+def _phone_variants(value: str) -> set:
+    """Compare phone numbers across Meta (digits) and stored E.164 (+49...) formats."""
+    text = str(value or '').strip()
+    digits = re.sub(r'\D', '', text)
+    return {candidate for candidate in (text, digits, f'+{digits}', f'00{digits}') if candidate}
+
+
+def _mask(value: Optional[str]) -> str:
+    """Mask a bearer credential for logs and audit detail."""
+    if not value:
+        return 'none'
+    text = str(value)
+    return '***' + text[-4:] if len(text) > 4 else '***'
+
 
 def _describe_soil_status(field: FieldModel, sensor: Optional[SensorModel]) -> str:
     """Human readable soil status based on the FAO-56 threshold for this field."""
     lang = normalize_language(getattr(field, 'language', 'en') or 'en')
-    if not sensor:
+    moisture = usable_moisture(sensor)
+    if moisture is None:
         return translate('state.no_data', lang)
     status = WaterBalanceEngine.analyze_soil_status(
-        current_moisture_pct=sensor.last_moisture_pct,
+        current_moisture_pct=moisture,
         crop_key=field.crop_key,
         growth_stage=field.growth_stage,
         soil_key=field.soil_key
@@ -23,9 +55,10 @@ def _describe_soil_status(field: FieldModel, sensor: Optional[SensorModel]) -> s
     threshold = f"{status.threshold_moisture_pct:.1f}"
     if status.is_stressed:
         return translate('state.stressed', lang, threshold=threshold)
-    if status.current_moisture_pct <= status.threshold_moisture_pct + 1.5:
+    if moisture <= status.threshold_moisture_pct + 1.5:
         return translate('state.approaching', lang, threshold=threshold)
     return translate('state.optimal', lang, threshold=threshold)
+
 
 def _parse_action(raw: str) -> Tuple[str, Optional[int], Optional[str]]:
     """Split an inbound command into action, optional field id and optional zone.
@@ -45,88 +78,238 @@ def _parse_action(raw: str) -> Tuple[str, Optional[int], Optional[str]]:
     return action, field_id, zone
 
 
+def _recent_duplicate_confirmation(
+    session: Session,
+    field_id: int,
+    zone: Optional[str] = None
+) -> Optional[Tuple[float, str, Optional[str]]]:
+    """Find a confirmation that a new DONE within the dedup window would duplicate.
+
+    Returns ``(depth_mm, when_utc, zone)`` of the already recorded watering, or
+    ``None`` when the block was not confirmed recently. Two anchors count as a
+    duplicate: an advisory that was already accepted (or auto-logged), and a
+    confirmation event written by the chat handler.
+    """
+    now = datetime.now(timezone.utc)
+
+    alert_stmt = select(AdvisoryAlertModel).where(AdvisoryAlertModel.field_id == field_id)
+    if zone:
+        alert_stmt = alert_stmt.where(AdvisoryAlertModel.zone == zone)
+    latest_alert = session.exec(
+        alert_stmt.order_by(AdvisoryAlertModel.timestamp.desc())
+    ).first()
+    if (
+        latest_alert is not None
+        and latest_alert.status in ('ACCEPTED', 'AUTO_LOGGED')
+        and latest_alert.recommended_depth_mm > 0
+        and hours_between(now, latest_alert.timestamp) <= IRRIGATION_DEDUP_WINDOW_HOURS
+    ):
+        return (
+            latest_alert.recommended_depth_mm,
+            as_utc(latest_alert.timestamp).strftime('%Y-%m-%d %H:%M'),
+            latest_alert.zone
+        )
+
+    event_stmt = select(IrrigationEventModel).where(
+        IrrigationEventModel.field_id == field_id,
+        IrrigationEventModel.source.in_(('whatsapp_reply', 'whatsapp_custom_command'))
+    )
+    if zone:
+        event_stmt = event_stmt.where(IrrigationEventModel.zone == zone)
+    latest_event = session.exec(
+        event_stmt.order_by(IrrigationEventModel.timestamp.desc())
+    ).first()
+    if latest_event is not None and hours_between(now, latest_event.timestamp) <= IRRIGATION_DEDUP_WINDOW_HOURS:
+        return (
+            latest_event.depth_applied_mm,
+            as_utc(latest_event.timestamp).strftime('%Y-%m-%d %H:%M'),
+            latest_event.zone
+        )
+    return None
+
+
+def _claim_telegram_update(session: Session, update: Dict[str, Any]) -> bool:
+    """Record an inbound update id; False when it was already processed.
+
+    Telegram retries a webhook it considers failed, so idempotency is required for
+    commands that write (DONE, WATER, DELAY).
+    """
+    key = update.get('update_id')
+    if key is None and isinstance(update.get('callback_query'), dict):
+        key = update['callback_query'].get('id')
+    if key is None:
+        return True
+    key_text = str(key)
+    existing = session.exec(
+        select(ProcessedUpdateModel).where(
+            ProcessedUpdateModel.channel == 'telegram',
+            ProcessedUpdateModel.update_key == key_text,
+        )
+    ).first()
+    if existing:
+        return False
+    session.add(ProcessedUpdateModel(channel='telegram', update_key=key_text))
+    try:
+        session.commit()
+        return True
+    except IntegrityError:
+        session.rollback()
+        return False
+
+
 class WhatsAppCommandHandler:
     """Parses incoming WhatsApp replies from growers and executes actions."""
+
+    @classmethod
+    def _start_onboarding(
+        cls,
+        session: Session,
+        from_number: str,
+        token: str,
+        confirm_rebind: bool = False
+    ) -> str:
+        """Bind a Telegram chat to a block through a single-use invite token.
+
+        A token that is already linked to a different chat requires an explicit
+        ``confirm`` suffix; the previous device is notified. The token is cleared
+        afterwards, so a leaked onboarding link is worthless after use.
+        """
+        target_field = session.exec(select(FieldModel).where(FieldModel.invite_token == token)).first()
+        if not target_field:
+            return (
+                "⚠️ *Invalid or expired invite code.*\n"
+                "Ask your administrator for a fresh invite link from the TerraFlux dashboard."
+            )
+        if not target_field.invite_token_is_valid():
+            return (
+                "⚠️ *This invite link has expired or was already used.*\n"
+                "Ask your administrator to generate a new one in the TerraFlux dashboard."
+            )
+
+        previous_chat = target_field.farmer_chat_id
+        replacing = bool(previous_chat and str(previous_chat) != str(from_number))
+        if replacing and not confirm_rebind:
+            return (
+                f"🔐 *This invite is already linked to another device for {target_field.name}.*\n\n"
+                f"If you want to move the advisory channel to this Telegram account, reply:\n"
+                f"`/start {token} confirm`\n\n"
+                "The previous device will be notified and will stop receiving advisories."
+            )
+
+        if replacing:
+            # Best effort: tell the old device before it silently stops receiving advice.
+            try:
+                from .telegram_client import TelegramBotClient
+                TelegramBotClient().send_message(
+                    previous_chat,
+                    to_telegram_html(
+                        f"⚠️ *TerraFlux advisory channel moved*\n"
+                        f"'{target_field.name}' is now linked to another Telegram account. "
+                        f"This device will no longer receive its advisories."
+                    )
+                )
+            except Exception as exc:
+                logger.warning(f"[ONBOARDING] Could not notify the previous chat: {exc}")
+
+        target_field.farmer_chat_id = str(from_number)
+        target_field.invite_token_used_at = datetime.now(timezone.utc)
+        target_field.invite_token = None
+        target_field.invite_token_expires_at = None
+        session.add(target_field)
+        session.add(AuditLogModel(
+            action='invite_token_rebind' if replacing else 'invite_token_bind',
+            actor=str(from_number),
+            field_id=target_field.id,
+            detail=(f"token {_mask(token)}; replaced {_mask(previous_chat)}" if replacing
+                    else f"token {_mask(token)}")
+        ))
+        session.commit()
+        session.refresh(target_field)
+        logger.info(
+            f"[TELEGRAM ONBOARDING] chat {_mask(from_number)} linked to field "
+            f"'{target_field.name}' (id={target_field.id}); token {_mask(token)} consumed"
+        )
+        return (
+            f"🎉 *Welcome to TerraFlux!*\n\n"
+            f"Your Telegram account has been linked to *{target_field.name}* ({target_field.location_name}).\n\n"
+            f"🌿 *Crop:* {target_field.crop_key.capitalize()} ({target_field.growth_stage})\n"
+            f"📍 *Area:* {target_field.area_ha} ha\n"
+            f"💧 *Target Emitters:* {target_field.drip_emitter_lph} L/h @ {target_field.drip_emitter_spacing_m}m\n\n"
+            f"You will automatically receive daily irrigation advisories here.\n"
+            f"Type *STATUS* to check live soil moisture, or *HELP* for command options."
+        )
 
     @classmethod
     def handle_incoming_message(
         cls,
         session: Session,
         from_number: str,
-        message_body: str
+        message_body: str,
+        preset_field: Optional[FieldModel] = None,
     ) -> str:
-        """Processes inbound message and returns text reply."""
-        from datetime import timedelta
+        """Processes inbound message and returns text reply.
+
+        ``preset_field`` is used by the authenticated dashboard simulator: the block
+        comes from the selected field rather than from a phone number/chat id lookup,
+        so a new block with no chat id is still usable and can never act on another
+        tenant's block.
+        """
         clean_text = message_body.strip().upper()
         action, payload_field_id, payload_zone = _parse_action(message_body)
-        
+
         # Check for Telegram /start onboarding and deep-link token
         if clean_text.startswith("/START") or clean_text.startswith("START"):
             start_parts = message_body.strip().split()
             token = start_parts[1].strip() if len(start_parts) > 1 else None
+            confirm_rebind = len(start_parts) > 2 and start_parts[2].strip().lower() == 'confirm'
 
             if token:
-                target_field = session.exec(select(FieldModel).where(FieldModel.invite_token == token)).first()
-                if target_field:
-                    target_field.farmer_chat_id = str(from_number)
-                    session.add(target_field)
-                    session.commit()
-                    session.refresh(target_field)
-                    logger.info(f"[TELEGRAM ONBOARDING] Successfully linked chat_id {from_number} to field '{target_field.name}' (id={target_field.id}) via token '{token}'")
-                    return (
-                        f"🎉 *Welcome to TerraFlux!*\n\n"
-                        f"Your Telegram account has been linked to *{target_field.name}* ({target_field.location_name}).\n\n"
-                        f"🌿 *Crop:* {target_field.crop_key.capitalize()} ({target_field.growth_stage})\n"
-                        f"📍 *Area:* {target_field.area_ha} ha\n"
-                        f"💧 *Target Emitters:* {target_field.drip_emitter_lph} L/h @ {target_field.drip_emitter_spacing_m}m\n\n"
-                        f"You will automatically receive daily irrigation advisories and alerts here.\n"
-                        f"Type *STATUS* to check live soil moisture, or *HELP* for command options."
-                    )
-                else:
-                    return (
-                        f"⚠️ *Invalid Invite Code:* No farm field was found matching code '{token}'.\n"
-                        f"Please check your Telegram invite link or consult the TerraFlux dashboard."
-                    )
-            else:
-                # /start without token: check if already linked
-                existing = session.exec(
-                    select(FieldModel).where(
-                        (FieldModel.farmer_chat_id == str(from_number)) | (FieldModel.farmer_phone == str(from_number))
-                    )
-                ).first()
-                if existing:
-                    return (
-                        f"👋 *Welcome back, {existing.farmer_name}!* You are connected to *{existing.name}*.\n\n"
-                        f"Type *STATUS* for current sensor readings, *DONE* to confirm irrigation, or *HELP* for command options."
-                    )
-                else:
-                    return (
-                        "🌱 *Welcome to TerraFlux (FieldSense Engine)!*\n\n"
-                        "To link your Telegram account to your farm, please open the private invite link from your dashboard or send:\n"
-                        "`/start <your_invite_token>`"
-                    )
+                return cls._start_onboarding(session, from_number, token, confirm_rebind)
 
-        # Look up all fields matching this farmer's phone number or Telegram chat_id
-        statement = select(FieldModel).where(
-            (FieldModel.farmer_phone == str(from_number)) | (FieldModel.farmer_chat_id == str(from_number))
-        )
-        matching_fields = session.exec(statement).all()
-        
+            # /start without token: check if already linked
+            existing = session.exec(
+                select(FieldModel).where(
+                    (FieldModel.farmer_chat_id == str(from_number))
+                    | (FieldModel.farmer_phone.in_(_phone_variants(from_number)))
+                )
+            ).first()
+            if existing:
+                return (
+                    f"👋 *Welcome back, {existing.farmer_name}!* You are connected to *{existing.name}*.\n\n"
+                    f"Type *STATUS* for current sensor readings, *DONE* to confirm irrigation, or *HELP* for command options."
+                )
+            return (
+                "🌱 *Welcome to TerraFlux (FieldSense Engine)!*\n\n"
+                "To link your Telegram account to your farm, please open the private invite link from your dashboard or send:\n"
+                "`/start <your_invite_token>`"
+            )
+
+        if preset_field is not None:
+            # Authenticated simulator: the caller already proved ownership of this block.
+            matching_fields = [preset_field]
+        else:
+            # Look up all fields matching this farmer's phone number or Telegram chat_id
+            statement = select(FieldModel).where(
+                (FieldModel.farmer_phone.in_(_phone_variants(from_number)))
+                | (FieldModel.farmer_chat_id == str(from_number))
+            )
+            matching_fields = session.exec(statement).all()
+
         if not matching_fields:
-            logger.warning(f"[SECURITY] Message from unregistered number / user: {from_number}")
+            logger.warning(f"[SECURITY] Message from unregistered number / user: {_mask(from_number)}")
             return (
                 f"⚠️ *Unregistered Number:* The phone number / chat ID {from_number} is not associated with any active TerraFlux farm.\n"
                 "Please contact your agricultural manager or register this phone in your account."
             )
 
         # Select target field: an inline button names the block explicitly, otherwise
-        # fall back to a name keyword or the block with the most recent pending alert.
+        # fall back to the block with the most recent pending alert.
         field = matching_fields[0]
         if payload_field_id is not None:
             scoped = next((f for f in matching_fields if f.id == payload_field_id), None)
             if scoped is None:
                 logger.warning(
-                    f"[SECURITY] Sender {from_number} tried to act on field {payload_field_id} "
+                    f"[SECURITY] Sender {_mask(from_number)} tried to act on field {payload_field_id} "
                     f"which does not belong to them"
                 )
                 return (
@@ -136,13 +319,11 @@ class WhatsAppCommandHandler:
             field = scoped
         else:
             for f in matching_fields:
-                # check if field name or keyword in text
                 first_word = f.name.split()[0].upper()
                 if first_word in clean_text:
                     field = f
                     break
             else:
-                # Look for pending alert
                 field_ids = [f.id for f in matching_fields]
                 pending_alert = session.exec(
                     select(AdvisoryAlertModel)
@@ -161,7 +342,7 @@ class WhatsAppCommandHandler:
         if payload_zone:
             sensor = next((s for s in zone_sensors if (s.zone or '').upper() == payload_zone), None)
         if sensor is None and zone_sensors:
-            sensor = zone_sensors[0]
+            sensor = select_primary_sensor(zone_sensors)
 
         # 1. Handle HELP
         if "HELP" in action or "INFO" in action:
@@ -172,15 +353,16 @@ class WhatsAppCommandHandler:
             if len(matching_fields) > 1 and "ALL" in action:
                 lines = [f"📊 *TerraFlux Status Summary ({len(matching_fields)} Fields)*"]
                 for f in matching_fields:
-                    s = session.exec(select(SensorModel).where(SensorModel.field_id == f.id)).first()
-                    m = f"{s.last_moisture_pct:.1f}%" if s else "N/A"
-                    lines.append(f"• *{f.name}:* {m} VWC")
+                    s = select_primary_sensor(
+                        session.exec(select(SensorModel).where(SensorModel.field_id == f.id)).all()
+                    )
+                    reading = usable_moisture(s)
+                    moisture = f"{reading:.1f}%" if reading is not None else "no data"
+                    lines.append(f"• *{f.name}:* {moisture} VWC")
                 return "\n".join(lines)
 
             status_text = _describe_soil_status(field, sensor)
-            if sensor:
-                return WhatsAppFormatter.format_status_reply(field, sensor, status_text)
-            return f"Field {field.name}: active, but no sensor attached yet."
+            return WhatsAppFormatter.format_status_reply(field, sensor, status_text)
 
         # Helper to compute physical VWC increase from a NET depth that reached the root zone.
         # The efficiency factor is NOT applied here: the depth is already the net water
@@ -188,67 +370,80 @@ class WhatsAppCommandHandler:
         def calculate_added_vwc(net_depth_mm: float) -> float:
             crop_params = WaterBalanceEngine.get_crop_params(field.crop_key)
             zr = float(crop_params.get("root_depth_m", 1.0))
-            # 1 mm over Zr meters: (1 / (1000 * Zr)) * 100 % VWC
             return net_depth_mm * (100.0 / (1000.0 * max(0.2, zr)))
 
         # 3. Handle DONE / YES / OK
+        # A daily advisory is confirmed at most once: only a PENDING recommendation
+        # can be consumed, and a repeat inside the dedup window is answered instead
+        # of logged, so a double-tapped button cannot book the same watering twice.
+        # Additional waterings use the explicit WATER command.
         if action in ("DONE", "YES", "OK", "IRRIGATED", "FINISHED", "FERTIG"):
-            alert = session.exec(
+            lang = normalize_language(getattr(field, 'language', 'en'))
+            alert_stmt = (
                 select(AdvisoryAlertModel)
                 .where(AdvisoryAlertModel.field_id == field.id)
-                .order_by(AdvisoryAlertModel.timestamp.desc())
-            ).first()
-            # When the button named a zone, prefer the advisory for that zone.
+                .where(AdvisoryAlertModel.status == 'PENDING')
+                .where(AdvisoryAlertModel.recommended_depth_mm > 0)
+            )
             if payload_zone:
-                zone_alert = session.exec(
-                    select(AdvisoryAlertModel)
-                    .where(AdvisoryAlertModel.field_id == field.id)
-                    .where(AdvisoryAlertModel.zone == payload_zone)
-                    .order_by(AdvisoryAlertModel.timestamp.desc())
-                ).first()
-                if zone_alert:
-                    alert = zone_alert
+                alert_stmt = alert_stmt.where(AdvisoryAlertModel.zone == payload_zone)
+            alert = session.exec(
+                alert_stmt.order_by(AdvisoryAlertModel.timestamp.desc())
+            ).first()
 
-            # The advisory stores the NET root-zone depth; the gross volume the grower
-            # had to run is derived from it and kept in the audit notes.
-            # A confirmation without a pending irrigation advisory (for example the
-            # grower watered by hand) falls back to a documented default depth instead
-            # of logging a meaningless 0 mm event.
-            use_advisory = bool(alert and alert.recommended_depth_mm and alert.recommended_depth_mm > 0)
-            if use_advisory:
+            if alert is not None:
                 net_depth = alert.recommended_depth_mm
                 duration = alert.recommended_duration_min
+                event_zone = payload_zone or alert.zone
+                gross_depth = (alert.recommended_gross_mm
+                               if alert.recommended_gross_mm and alert.recommended_gross_mm > 0
+                               else WaterBalanceEngine.calculate_gross_depth_mm(net_depth, field.irrigation_efficiency))
                 basis = 'confirmed against advisory'
             else:
+                duplicate = _recent_duplicate_confirmation(session, field.id, payload_zone)
+                if duplicate is not None:
+                    prev_depth, prev_time, prev_zone = duplicate
+                    logger.info(
+                        f"[DUPLICATE CONFIRMATION] Field: {field.name} | "
+                        f"previous {prev_depth}mm at {prev_time} UTC - no new event logged"
+                    )
+                    return WhatsAppFormatter.format_duplicate_reply(
+                        field.name, prev_depth, prev_time, zone=prev_zone, language=lang
+                    )
+                # A confirmation without a pending irrigation advisory (for example
+                # the grower watered by hand) falls back to a documented default
+                # depth instead of logging a meaningless 0 mm event.
                 net_depth = 10.0
                 duration = WaterBalanceEngine.calculate_irrigation_duration_min(
                     net_depth, field.application_rate_mm_h
                 )
+                event_zone = payload_zone
+                gross_depth = WaterBalanceEngine.calculate_gross_depth_mm(
+                    net_depth_mm=net_depth,
+                    irrigation_efficiency=field.irrigation_efficiency
+                )
                 basis = 'confirmed without a pending advisory - default depth applied'
-            gross_depth = WaterBalanceEngine.calculate_gross_depth_mm(
-                net_depth_mm=net_depth,
-                irrigation_efficiency=field.irrigation_efficiency
-            )
 
             event = IrrigationEventModel(
                 field_id=field.id,
                 timestamp=datetime.now(timezone.utc),
                 depth_applied_mm=net_depth,
                 duration_minutes=duration,
-                zone=payload_zone,
+                zone=event_zone,
                 source="whatsapp_reply",
                 notes=(f"Confirmed by grower via chat | net {net_depth:.1f}mm, "
                        f"gross {gross_depth:.1f}mm at {field.irrigation_efficiency:.0%} efficiency | {basis}")
             )
             session.add(event)
 
-            if alert:
+            if alert is not None:
                 alert.status = "ACCEPTED"
                 session.add(alert)
 
-            # Only update sensor reading directly if it is a simulated probe
-            # Real hardware probes will report true soil moisture via LoRaWAN uplink
-            if sensor and sensor.is_simulated:
+            # Only update sensor state for a simulated probe that actually carries a
+            # reading. Real probes report their own soil moisture; a chat message is
+            # not a measurement.
+            if sensor and sensor.is_simulated and sensor.last_moisture_pct is not None:
                 soil_params = WaterBalanceEngine.get_soil_params(field.soil_key)
                 fc = float(soil_params.get("field_capacity_pct", 22.0))
                 sensor.last_moisture_pct = min(fc, sensor.last_moisture_pct + calculate_added_vwc(net_depth))
@@ -258,14 +453,13 @@ class WhatsAppCommandHandler:
             logger.info(f"[IRRIGATION LOGGED] Field: {field.name} | Net Depth: {net_depth}mm via chat")
             return WhatsAppFormatter.format_confirmation_reply(
                 field.name, net_depth, duration,
-                language=normalize_language(getattr(field, 'language', 'en'))
+                gross_depth_mm=gross_depth,
+                efficiency=field.irrigation_efficiency,
+                language=lang
             )
 
         # 4. Handle DELAY / SNOOZE / PAUSE
         # NOTE: this branch is intentionally evaluated BEFORE the WATER command.
-        # The old WATER regex accepted an optional keyword and matched bare digits,
-        # so "DELAY 1D" / "PAUSE 3D" were misread as a 1mm / 3mm irrigation event
-        # and the field was never actually paused.
         if re.search(r'\b(DELAY|PAUSE|SNOOZE|SPÄTER)\b', action):
             days_match = re.search(r'(\d+)\s*(?:D|DAY|DAYS|TAGE)?', action)
             pause_days = int(days_match.group(1)) if days_match else 1
@@ -274,7 +468,6 @@ class WhatsAppCommandHandler:
             field.paused_until = datetime.now(timezone.utc) + timedelta(days=pause_days)
             session.add(field)
 
-            # Update latest alert to SNOOZED if pending
             alert = session.exec(
                 select(AdvisoryAlertModel)
                 .where(AdvisoryAlertModel.field_id == field.id)
@@ -324,7 +517,7 @@ class WhatsAppCommandHandler:
                 )
                 session.add(event)
 
-                if sensor and sensor.is_simulated:
+                if sensor and sensor.is_simulated and sensor.last_moisture_pct is not None:
                     soil_params = WaterBalanceEngine.get_soil_params(field.soil_key)
                     fc = float(soil_params.get("field_capacity_pct", 22.0))
                     sensor.last_moisture_pct = min(fc, sensor.last_moisture_pct + calculate_added_vwc(net_depth))
@@ -334,6 +527,8 @@ class WhatsAppCommandHandler:
                 logger.info(f"[CUSTOM WATER LOGGED] Field: {field.name} | Gross: {gross_depth}mm | Net: {net_depth:.1f}mm")
                 return WhatsAppFormatter.format_confirmation_reply(
                     field.name, net_depth, duration,
+                    gross_depth_mm=gross_depth,
+                    efficiency=field.irrigation_efficiency,
                     language=normalize_language(getattr(field, 'language', 'en'))
                 )
 
@@ -349,6 +544,11 @@ class WhatsAppCommandHandler:
         from .telegram_client import TelegramBotClient
         telegram_client = TelegramBotClient()
 
+        # Telegram retries updates it did not see acknowledged. A repeated update id is
+        # ignored, so WATER/DONE/DELAY cannot be applied twice.
+        if not _claim_telegram_update(session, update):
+            return {'status': 'ignored', 'reason': 'duplicate_update'}
+
         # 1. Handle Inline Keyboard Button Click
         if "callback_query" in update:
             cb = update["callback_query"]
@@ -356,12 +556,13 @@ class WhatsAppCommandHandler:
             chat_id = str(cb.get("message", {}).get("chat", {}).get("id"))
             action = cb.get("data", "")
 
-            # Acknowledge callback query
             if cb_id:
                 telegram_client.answer_callback_query(cb_id, text=f"Recorded: {action}")
 
             reply_text = cls.handle_incoming_message(session, chat_id, action)
-            dispatch_result = telegram_client.send_message(chat_id, reply_text)
+            # Replies are markdown in the catalogue; Telegram is sent HTML so that a
+            # field name containing '&' or '<' cannot make the API reject the message.
+            dispatch_result = telegram_client.send_message(chat_id, to_telegram_html(reply_text))
             return {
                 "status": "ok",
                 "type": "callback_query",
@@ -377,7 +578,7 @@ class WhatsAppCommandHandler:
             text = msg.get("text", "")
 
             reply_text = cls.handle_incoming_message(session, chat_id, text)
-            dispatch_result = telegram_client.send_message(chat_id, reply_text)
+            dispatch_result = telegram_client.send_message(chat_id, to_telegram_html(reply_text))
             return {
                 "status": "ok",
                 "type": "message",

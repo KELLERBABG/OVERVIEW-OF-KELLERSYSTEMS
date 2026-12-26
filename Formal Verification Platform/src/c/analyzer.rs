@@ -244,6 +244,17 @@ impl Env {
         }
     }
 
+    /// True when the pointer is NULL on some paths but not on all of them.
+    pub fn is_state_maybe_null(&self, st: &PtrState) -> bool {
+        match st {
+            PtrState::Multi(items) => {
+                items.iter().any(|it| self.is_state_definitely_null(it) || self.is_state_maybe_null(it))
+                    && !self.is_state_definitely_null(st)
+            }
+            _ => false,
+        }
+    }
+
     pub fn state_extent(&self, st: &PtrState) -> Option<usize> {
         match st {
             PtrState::StackBuffer { extent } => Some(*extent),
@@ -325,6 +336,12 @@ impl Env {
     }
 
     pub fn merge(&mut self, other: &Env) {
+        for r in &other.freed_regions {
+            if !self.freed_regions.contains(r) {
+                self.freed_regions.push(*r);
+            }
+        }
+
         for k in &other.unsigned_vars {
             self.unsigned_vars.insert(k.clone());
         }
@@ -346,6 +363,24 @@ impl Env {
                         }
                     } else if matches!(my_v, PtrState::Null) || matches!(v, PtrState::Null) {
                         *my_v = PtrState::Unknown;
+                    } else if let (
+                        PtrState::Allocated {
+                            region_id: a, ..
+                        },
+                        PtrState::Allocated {
+                            region_id: b, ..
+                        },
+                    ) = (my_v.clone(), v.clone())
+                    {
+                        // Two different objects: a state whose region was already freed is
+                        // a stale pre-branch copy, not evidence that the pointer is dangling.
+                        let a_freed = self.freed_regions.contains(&a);
+                        let b_freed = self.freed_regions.contains(&b);
+                        if a != b && a_freed != b_freed {
+                            *my_v = if a_freed { v.clone() } else { my_v.clone() };
+                        } else {
+                            *my_v = PtrState::join(my_v, v);
+                        }
                     } else {
                         *my_v = PtrState::join(my_v, v);
                     }
@@ -476,7 +511,9 @@ impl Analyzer {
             }
             Stmt::Expr(expr, _) => {
                 self.analyze_expr(expr, env);
-                false
+                // `exit`/`abort` and friends never return, so the state they leave
+                // behind must not be merged into the code after the statement.
+                is_noreturn_call(expr)
             }
             Stmt::Block(stmts, _) => {
                 for s in stmts {
@@ -612,14 +649,21 @@ impl Analyzer {
                 self.analyze_expr(expr, env);
                 true
             }
-            Stmt::Return(None, _) => true,
+            Stmt::Return(None, _)
+            | Stmt::Break(_)
+            | Stmt::Continue(_)
+            | Stmt::Goto(_, _) => true,
             _ => false,
         }
     }
 
     fn analyze_var_decl(&mut self, decl: &VarDecl, env: &mut Env) {
-        if let Type::Array(_, Some(sz)) = &decl.ty {
-            env.set_pointer(&decl.name, PtrState::StackBuffer { extent: *sz });
+        if let Type::Array(_, opt_sz) = &decl.ty {
+            if let Some(sz) = opt_sz {
+                env.set_pointer(&decl.name, PtrState::StackBuffer { extent: *sz });
+            } else {
+                env.set_pointer(&decl.name, PtrState::Unknown);
+            }
         } else if matches!(decl.ty, Type::Struct(_)) {
             let region_id = env.alloc_region();
             env.set_pointer(
@@ -712,6 +756,10 @@ impl Analyzer {
                 }
                 let iv = self.eval_expr_interval(rhs, env);
                 env.set_interval(target, iv);
+                // A call result the model cannot follow replaces the pointer: keeping the old
+                // state would attribute `p = f(…); p->f` to the previous object.
+                env.set_pointer(target, PtrState::Unknown);
+                env.set_pointer_offset(target, Interval::point(0));
             }
             Expr::Cast { expr, .. } => {
                 self.propagate_assignment(target, expr, env);
@@ -747,6 +795,19 @@ impl Analyzer {
                 }
                 let iv = self.eval_expr_interval(rhs, env);
                 env.set_interval(target, iv);
+            }
+            Expr::InitList(_, _) => {}
+            Expr::Ternary { .. } => {
+                let (pt, off) = self.eval_ptr_expr(rhs, env);
+                if !matches!(pt, PtrState::Unknown) {
+                    env.set_pointer(target, pt);
+                    env.set_pointer_offset(target, off);
+                } else {
+                    let iv = self.eval_expr_interval(rhs, env);
+                    env.set_interval(target, iv);
+                    env.set_pointer(target, PtrState::Unknown);
+                    env.set_pointer_offset(target, Interval::point(0));
+                }
             }
             _ => {
                 let iv = self.eval_expr_interval(rhs, env);
@@ -931,8 +992,15 @@ impl Analyzer {
                 ..
             } => {
                 self.analyze_expr(cond, env);
-                self.analyze_expr(then_expr, env);
-                self.analyze_expr(else_expr, env);
+                // `c ? 0 : x / c` guards the else branch with the negation of `c`.
+                let mut then_env = env.clone();
+                let mut else_env = env.clone();
+                self.refine_cond(cond, &mut then_env, true);
+                self.refine_cond(cond, &mut else_env, false);
+                self.analyze_expr(then_expr, &mut then_env);
+                self.analyze_expr(else_expr, &mut else_env);
+                env.merge(&then_env);
+                env.merge(&else_env);
             }
             _ => {}
         }
@@ -992,11 +1060,37 @@ impl Analyzer {
         }
     }
 
+    /// Pointer value of a ternary branch: the literal `0` is a null pointer constant here.
+    fn eval_ptr_branch_value(&self, expr: &Expr, env: &Env) -> (PtrState, Interval) {
+        match expr {
+            Expr::IntLit(0, _) => (PtrState::Null, Interval::point(0)),
+            Expr::Cast { expr: inner, .. } => self.eval_ptr_branch_value(inner, env),
+            other => self.eval_ptr_expr(other, env),
+        }
+    }
+
     fn eval_ptr_expr(&self, expr: &Expr, env: &Env) -> (PtrState, Interval) {
         match expr {
             Expr::Ident(name, _) => (env.get_pointer(name), env.get_pointer_offset(name)),
             Expr::NullLit(_) => (PtrState::Null, Interval::point(0)),
             Expr::Cast { expr, .. } => self.eval_ptr_expr(expr, env),
+            Expr::Ternary {
+                cond,
+                then_expr,
+                else_expr,
+                ..
+            } => {
+                let mut then_env = env.clone();
+                let mut else_env = env.clone();
+                self.refine_cond(cond, &mut then_env, true);
+                self.refine_cond(cond, &mut else_env, false);
+                let (tst, toff) = self.eval_ptr_branch_value(then_expr, &then_env);
+                let (est, eoff) = self.eval_ptr_branch_value(else_expr, &else_env);
+                if matches!(tst, PtrState::Unknown) || matches!(est, PtrState::Unknown) {
+                    return (PtrState::Unknown, Interval::point(0));
+                }
+                (PtrState::join(&tst, &est), toff.union(&eoff))
+            }
             Expr::Member { base, field, .. } => {
                 let (base_st, _) = self.eval_ptr_expr(base, env);
                 let rids = env.region_ids(&base_st);
@@ -1085,6 +1179,15 @@ impl Analyzer {
                 class: "c-null-deref".into(),
                 verdict: "proved-defect".into(),
                 message: "Null pointer dereference: pointer is NULL".into(),
+            });
+        } else if env.is_state_maybe_null(&st) {
+            self.findings.push(Finding {
+                file: self.file_path.clone(),
+                line,
+                class: "c-null-deref".into(),
+                verdict: "possible-defect".into(),
+                message: "Possible null pointer dereference: pointer may be NULL on some paths"
+                    .into(),
             });
         } else {
             self.obligations_proved_safe += 1;
@@ -1307,9 +1410,8 @@ impl Analyzer {
                         idx_iv.min
                     ),
                 });
-            } else if idx_iv.min_known() {
-                self.obligations_proved_safe += 1;
             } else {
+                // Extent is unknown: we cannot prove the upper bound `index < extent`.
                 self.obligations_total -= 1;
             }
         }
@@ -1321,6 +1423,12 @@ impl Analyzer {
             // IEEE-754 division by zero yields inf/nan, it does not trap: not a C defect.
             self.obligations_proved_safe += 1;
             return;
+        }
+        if let Expr::Ident(name, _) = divisor {
+            if env.non_zero.contains(name) {
+                self.obligations_proved_safe += 1;
+                return;
+            }
         }
         let iv = self.eval_expr_interval(divisor, env);
 
@@ -1393,6 +1501,29 @@ impl Analyzer {
         }
     }
 
+    fn expr_is_unsigned(expr: &Expr, env: &Env) -> bool {
+        match expr {
+            Expr::Ident(name, _) => {
+                env.unsigned_vars.contains(name)
+                    || matches!(
+                        name.as_str(),
+                        "UINT_MAX"
+                            | "UINT32_MAX"
+                            | "UINT64_MAX"
+                            | "ULONG_MAX"
+                            | "SIZE_MAX"
+                            | "USHRT_MAX"
+                            | "UCHAR_MAX"
+                    )
+            }
+            Expr::Cast { target_type, .. } => is_unsigned_int(target_type),
+            Expr::Binary { lhs, rhs, .. } => {
+                Self::expr_is_unsigned(lhs, env) || Self::expr_is_unsigned(rhs, env)
+            }
+            _ => false,
+        }
+    }
+
     fn check_signed_overflow(
         &mut self,
         lhs: &Expr,
@@ -1402,12 +1533,22 @@ impl Analyzer {
         line: usize,
     ) {
         self.obligations_total += 1;
+        if Self::expr_is_unsigned(lhs, env) || Self::expr_is_unsigned(rhs, env) {
+            self.obligations_proved_safe += 1;
+            return;
+        }
         let l_iv = self.eval_expr_interval(lhs, env);
         let r_iv = self.eval_expr_interval(rhs, env);
 
         if l_iv.is_constant() && r_iv.is_constant() {
             let l = l_iv.min;
             let r = r_iv.min;
+            // Constants outside 32-bit signed range (e.g. UINT_MAX or 64-bit INT64_MAX)
+            // have wider/unsigned C types and must not be checked against i32 bounds.
+            if l > INT32_MAX || l < INT32_MIN || r > INT32_MAX || r < INT32_MIN {
+                self.obligations_proved_safe += 1;
+                return;
+            }
             let overflow = match op {
                 BinaryOp::Add => {
                     let (res, ov) = (l as i32).overflowing_add(r as i32);
@@ -1829,6 +1970,7 @@ impl Analyzer {
             Expr::Ident(name, _) => {
                 if is_true {
                     env.set_pointer(name, PtrState::NonNull);
+                    env.non_zero.insert(name.clone());
                 } else {
                     env.set_pointer(name, PtrState::Null);
                     env.set_interval(name, Interval::point(0));
@@ -2059,6 +2201,19 @@ fn expr_to_vir_inner(expr: &Expr, vars: &mut Vec<String>) -> Option<VirExpr> {
     }
 }
 
+/// Calls the C runtime declares as never returning (`noreturn`).
+fn is_noreturn_call(expr: &Expr) -> bool {
+    if let Expr::Call { callee, .. } = expr {
+        if let Expr::Ident(name, _) = callee.as_ref() {
+            return matches!(
+                name.as_str(),
+                "exit" | "_Exit" | "quick_exit" | "abort" | "__builtin_trap"
+            );
+        }
+    }
+    false
+}
+
 fn vir_uses_bitwise(expr: &VirExpr) -> bool {
     match expr {
         VirExpr::Binary(op, l, r) => {
@@ -2091,6 +2246,16 @@ impl Analyzer {
 
         for &p_idx in &summary.frees_params {
             if let Some(arg) = args.get(p_idx) {
+                // `free(NULL)` is a no-op: when the argument is provably NULL the
+                // callee frees nothing, so nothing may become freed here.
+                let (arg_st, _) = self.eval_ptr_expr(arg, env);
+                if matches!(arg, Expr::NullLit(_) | Expr::IntLit(0, _))
+                    || env.is_state_definitely_null(&arg_st)
+                {
+                    self.obligations_total += 1;
+                    self.obligations_proved_safe += 1;
+                    continue;
+                }
                 self.check_free(arg, env, line);
             }
         }

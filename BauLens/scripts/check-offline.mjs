@@ -17,7 +17,7 @@
  * is the regression that matters, namely a font quietly going missing again.
  */
 import { readFileSync, existsSync, statSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { join, dirname, resolve } from "node:path";
 
 const PAGES = (() => {
   /* Every page in the repository, not just the three hand-maintained ones: the
@@ -111,7 +111,7 @@ function covered(cp, ranges) {
 }
 
 const UI_SAMPLE = [
-  "BauLens Prüfbericht", "Grundstücksfläche", "Gebäudehöhe", "Straße",
+  "BauVisier Prüfbericht", "Grundstücksfläche", "Gebäudehöhe", "Straße",
   "Abstandsflächen", "Vollgeschosse", "Rettungswege", "Gründach",
   "Barrierefreiheit", "Schallschutz", "Bebauungsplan", "Änderungsverlauf",
   "§2 MBO", "§19 BauNVO", "149 €", "1.499 $", "38°–45°", "„Muster“",
@@ -160,6 +160,25 @@ for (const page of PAGES) {
 
   if (/fonts\.(googleapis|gstatic)\.com/.test(html)) {
     problem(`${page} still names a Google Fonts host`);
+  }
+
+  /* Resolve each url() from the page's own directory. Resolving relative to
+     assets/fonts (as this check used to) hid the regression where every page
+     pointed at a woff2 beside itself instead of in assets/fonts.
+
+     desktop/workhorse.html is the template for desktop/app/index.html: its urls
+     deliberately resolve in the staged tree, not next to the source file. The
+     staged page is in PAGES and is checked there. */
+  const isTemplate = page.split(/[\\/]/).join("/") === "desktop/workhorse.html";
+  for (const [, fontUrl] of isTemplate ? [] : html.matchAll(/url\("([^"]+\.woff2)"\)/g)) {
+    if (/^https?:/.test(fontUrl)) {
+      problem(`${page} loads a font over the network: ${fontUrl}`);
+      continue;
+    }
+    const resolved = resolve(dirname(page), fontUrl);
+    if (!existsSync(resolved)) {
+      problem(`${page} references ${fontUrl}, which does not exist (resolved ${resolved})`);
+    }
   }
 
   const resources = [...html.matchAll(RESOURCE_ATTR)]

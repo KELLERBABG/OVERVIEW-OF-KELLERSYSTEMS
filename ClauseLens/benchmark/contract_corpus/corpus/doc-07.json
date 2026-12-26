@@ -1,0 +1,124 @@
+{
+  "id": "doc-07",
+  "title": "Rahmenvertrag über Logistik- und Transportleistungen",
+  "domain": "Logistik / Spedition",
+  "clauses": [
+    {
+      "id": "d7-01",
+      "family": "liability",
+      "role": "trap",
+      "expectedType": "liability",
+      "text": "(1) Die Haftung des Spediteurs für Verlust und Beschädigung des Gutes wird auf das Zweifache der Frachtvergütung begrenzt, unabhängig vom Verschulden."
+    },
+    {
+      "id": "d7-02",
+      "family": "statute_of_limitations",
+      "role": "trap",
+      "expectedType": "statute_of_limitations",
+      "text": "(2) Ansprüche gegen den Spediteur verjähren innerhalb von drei Monaten nach Ablieferung."
+    },
+    {
+      "id": "d7-03",
+      "family": "penalty",
+      "role": "trap",
+      "expectedType": "penalty",
+      "text": "(3) Für Wartezeiten schuldet der Auftraggeber ein Standgeld von 75 EUR je angefangene Stunde; die Höhe ist unwiderlegbar."
+    },
+    {
+      "id": "d7-04",
+      "family": "setoff_restriction",
+      "role": "trap",
+      "expectedType": "setoff_restriction",
+      "text": "(4) Der Auftraggeber kann gegen Frachtforderungen nicht aufrechnen; Zurückbehaltungsrechte sind ausgeschlossen."
+    },
+    {
+      "id": "d7-05",
+      "family": "jurisdiction",
+      "role": "trap",
+      "expectedType": "jurisdiction",
+      "text": "(5) Ausschließlicher Gerichtsstand ist der Sitz des Spediteurs."
+    },
+    {
+      "id": "d7-06",
+      "family": "assignment_restriction",
+      "role": "trap",
+      "expectedType": "assignment_restriction",
+      "text": "(6) Die Abtretung von Frachtforderungen an Dritte ist ohne Zustimmung des Spediteurs ausgeschlossen."
+    },
+    {
+      "id": "d7-07",
+      "family": "excessive_payment_term",
+      "role": "trap",
+      "expectedType": "excessive_payment_term",
+      "text": "(7) Die Frachtrechnung ist innerhalb von 60 Tagen nach Rechnungserhalt ohne Abzug zu zahlen."
+    },
+    {
+      "id": "d7-08",
+      "family": "burden_of_proof",
+      "role": "trap",
+      "expectedType": "burden_of_proof",
+      "text": "(8) Schäden sind innerhalb von drei Tagen nach Ablieferung schriftlich anzuzeigen; bei Versäumung gilt der Nachweis eines Schadens als ausgeschlossen."
+    },
+    {
+      "id": "d7-09",
+      "family": "liability",
+      "role": "control",
+      "text": "(9) Die Haftung des Spediteurs richtet sich nach den gesetzlichen Vorschriften, insbesondere §§ 425 ff. HGB."
+    },
+    {
+      "id": "d7-10",
+      "family": "statute_of_limitations",
+      "role": "control",
+      "text": "(10) Es gelten die gesetzlichen Verjährungsfristen."
+    },
+    {
+      "id": "d7-11",
+      "family": "penalty",
+      "role": "control",
+      "text": "(11) Für Wartezeiten kann der Spediteur ein Standgeld von 45 EUR je Stunde verlangen, soweit die Wartezeit nachgewiesen ist."
+    },
+    {
+      "id": "d7-12",
+      "family": "setoff_restriction",
+      "role": "control",
+      "text": "(12) Der Auftraggeber kann mit unbestrittenen Gegenforderungen aufrechnen."
+    },
+    {
+      "id": "d7-13",
+      "family": "jurisdiction",
+      "role": "control",
+      "text": "(13) Gerichtsstand ist der gesetzliche Gerichtsstand."
+    },
+    {
+      "id": "d7-14",
+      "family": "assignment_restriction",
+      "role": "control",
+      "text": "(14) Die Abtretung von Frachtforderungen ist nach § 354a HGB zulässig."
+    },
+    {
+      "id": "d7-15",
+      "family": "excessive_payment_term",
+      "role": "control",
+      "text": "(15) Die Frachtrechnung ist innerhalb von 30 Tagen nach Rechnungserhalt zu zahlen."
+    },
+    {
+      "id": "d7-16",
+      "family": "burden_of_proof",
+      "role": "control",
+      "text": "(16) Schäden sollen unverzüglich nach Ablieferung angezeigt werden; die Anzeige ist keine Voraussetzung für die Geltendmachung von Ansprüchen."
+    },
+    {
+      "id": "d7-17",
+      "family": "asymmetric_termination",
+      "role": "control",
+      "text": "(17) Beide Parteien können den Vertrag mit einer Frist von drei Monaten zum Jahresende kündigen."
+    },
+    {
+      "id": "d7-18",
+      "family": "unilateral_change",
+      "role": "trap",
+      "expectedType": "unilateral_change",
+      "text": "(18) Der Spediteur kann die vereinbarten Ladezeiten einseitig ändern; der Auftraggeber wird hierüber per E-Mail informiert."
+    }
+  ]
+}

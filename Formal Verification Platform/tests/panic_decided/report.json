@@ -31,5 +31,29 @@
     "file": "src/main.rs",
     "line": 14,
     "details": "Decided panic site: the call to `std::result::Result::<u8, u8>::unwrap_err` is reached with `Ok`, the variant it cannot return, so it panics whenever this site is reached."
+  },
+  {
+    "crate": "panic_decided",
+    "function": "known_some_payload_is_out_of_bounds",
+    "block": "bb1",
+    "status": "FAIL",
+    "kind": "bounds",
+    "defect_class": "unguarded",
+    "file": "src/main.rs",
+    "line": 38,
+    "details": "Slice Boundary Analysis -> Exploit path found! [idx (_2) = 5, 4_usize = 4]",
+    "witness": [
+      {
+        "input": "idx (_2)",
+        "symbol": "idx",
+        "value": "5"
+      },
+      {
+        "input": "4_usize",
+        "symbol": "len",
+        "value": "4"
+      }
+    ],
+    "witness_kind": "pinned"
   }
 ]

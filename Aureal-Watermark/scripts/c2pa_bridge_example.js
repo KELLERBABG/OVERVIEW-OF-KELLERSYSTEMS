@@ -48,11 +48,11 @@ function createC2paManifest(payloadId, audioMetadata) {
 
   const manifest = {
     "@context": "https://c2pa.org/specifications/v2.0/",
-    claim_generator: "Aureal-Watermark-C2PA-Bridge/0.2.7",
+    claim_generator: "Aureal-Watermark-C2PA-Bridge/0.2.8",
     claim_generator_info: [
       {
         name: "Aureal Watermark C2PA Persistence Bridge",
-        version: "0.2.7",
+        version: "0.2.8",
         website: "https://aureal.kellersystems.dev"
       }
     ],
@@ -85,8 +85,8 @@ function createC2paManifest(payloadId, audioMetadata) {
           generation_details: {
             model_name: "Aureal-Voice-Foundation-XL",
             model_version: "2026.09",
-            prompt: "Demonstration of EU AI Act Art. 50 compliant acoustic watermarking",
-            regulatory_compliance: "EU AI Act Article 50 (Machine-Readable Synthetic Audio)"
+            prompt: "Demonstration of machine-readable tagging; not a compliance determination",
+            regulatory_compliance: "machine-readable tagging demonstration; not a compliance determination"
           }
         }
       },
@@ -272,7 +272,9 @@ async function main() {
   console.log(`      Detected Watermark : ${detection.detected ? "YES" : "NO"}`);
   console.log(`      Recovered Pointer  : #${detection.recoveredPayloadId}`);
   console.log(`      Forensic Confidence: ${(detection.confidence * 100).toFixed(1)}%`);
-  console.log(`      Bit Error Rate (BER): ${(detection.ber * 100).toFixed(2)}%`);
+  console.log(
+    `      Bit Error Rate (BER): ${detection.ber === null ? "n/a (blind mode)" : `${(detection.ber * 100).toFixed(2)}%`}`
+  );
   console.log(`      Signal SQNR (Eb/N0): ${detection.ebN0Db.toFixed(2)} dB`);
 
   if (!detection.detected || detection.recoveredPayloadId !== payloadId) {

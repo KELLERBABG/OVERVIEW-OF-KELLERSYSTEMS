@@ -2,7 +2,7 @@
 
 import { readFileSync } from "node:fs";
 import { pdfToText, PdfError } from "./pdfextract.js";
-import { docxToText, DocxError } from "./docxextract.js";
+import { docxToDocument, DocxError } from "./docxextract.js";
 
 const UTF8_BOM = [0xef, 0xbb, 0xbf];
 
@@ -162,10 +162,50 @@ function dehyphenate(str) {
 const COMPOUND_PREFIX =
   /(Haftungs|Vertrags|Gerichts|Schrift|Mängel|Zugangs|Zurück|Beweis|Aufrechnungs|Konventional|Gewährleistungs|Kündigungs|Zahlungs|Widerrufs|Freistellungs|Schadens|Nutzungs|Vertraulichkeits|Leistungs|Vergütungs|Provisions|Abtretungs|Auftrags|Eigentums|Verjährungs|Verzugs|Zustimmungs|Genehmigungs|Benachrichtigungs|Informations|Auswahl|Erfüllungs|Anwendungs|Sicherheits|Verteidigungs|Schieds|Mandats|Projekt|Daten)/g;
 
+// Only rejoined when the tail is a known compound noun. The previous greedy rule
+// glued ordinary prose into nonsense ("Vertrags bedürfen" -> "Vertragsbedürfen",
+// "Daten verarbeitet" -> "Datenverarbeitet"), which corrupted the very text it was
+// supposed to repair. A miss now means "leave the words alone", never corruption.
+const COMPOUND_TAILS = new Set([
+  "strafe", "strafen", "strafzusage", "strafordnung", "beschränkung", "beschraenkung",
+  "begrenzung", "haftung", "haftungen", "freistellung", "freistellungen", "klausel", "klauseln",
+  "partner", "partnerin", "pflicht", "pflichten", "recht", "rechte", "rechten", "dauer", "ende",
+  "beginn", "verlängerung", "verlaengerung", "kündigung", "kuendigung", "frist", "fristen",
+  "verhältnis", "verhaeltnis", "verhältnisses", "unterlagen", "gegenstand", "grundlage",
+  "bedingungen", "bedingung", "anspruch", "ansprüche", "ansprueche", "ansprüchen",
+  "bestimmungen", "bestimmung", "vereinbarung", "vereinbarungen", "ordnung", "schutz",
+  "sicherheit", "verschlüsselung", "verschluesselung", "erfüllung", "erfuellung", "vergütung",
+  "verguetung", "zahlung", "zahlungen", "zinsen", "schaden", "schäden", "schaeden", "ersatz",
+  "ausschluss", "ausschlüsse", "übertragung", "uebertragung", "abtretung", "eintritt",
+  "übernahme", "uebernahme", "prüfung", "pruefung", "prüfungen", "freigabe", "annahme",
+  "mängel", "maengel", "mängelhaftung", "gewährleistung", "gewaehrleistung", "verjährung",
+  "verjaehrung", "ausübung", "ausuebung", "auslegung", "änderung", "aenderung", "änderungen",
+  "anpassung", "beendigung", "auflösung", "aufloesung", "rücktritt", "ruecktritt", "widerruf",
+  "zustimmung", "genehmigung", "benachrichtigung", "information", "erklärung", "erklaerung",
+  "erklärungen", "mitteilung", "mitteilungen", "kommunikation", "dokumentation", "dokumente",
+  "anlagen", "anhang", "verweis", "verweise", "sprache", "fassung", "version", "umgebung",
+  "schnittstelle", "zugang", "zugriff", "nutzung", "nutzungsrechte", "lizenz", "lizenzbedingungen",
+  "software", "system", "systeme", "projekt", "projekts", "daten", "datenschutz",
+  "datensicherheit", "speicherung", "verarbeitung", "analyse", "auswertung", "bericht",
+  "berichte", "nachweis", "protokoll", "protokolle", "revision", "revisionen", "abrechnung",
+  "rechnung", "rechnungen", "preis", "preise", "kosten", "aufwand", "budget", "volumen",
+  "summe", "betrag", "höhe", "hoehe", "grenze", "grenzen", "obergrenze", "deckelung",
+  "pauschale", "pauschalen", "entschädigung", "entschaedigung", "abfindung", "bonus",
+  "provision", "provisionen", "gebühr", "gebuehr", "gebühren", "entgelt", "lohn", "gehalt",
+  "urlaub", "arbeitszeit", "überstunden", "ueberstunden", "krankheit", "laufzeit",
+  "mindestlaufzeit", "erwerb", "kauf", "verkauf", "lieferung", "lieferungen", "leistung",
+  "leistungen", "abnahmen", "prüfzeit", "pruefzeit", "meilenstein", "meilensteine", "dienste",
+  "dienstleistung", "dienstleistungen", "support", "wartung", "betrieb", "störung", "stoerung",
+  "störungen", "ausfall", "ausfälle", "ausfaelle", "wiederherstellung", "sicherung", "backup",
+  "backups", "migration", "integration", "implementierung", "einführung", "einfuehrung",
+  "schulung", "schulungen", "zeitraum", "zeiträume", "zeitraeume", "option", "optionen",
+]);
+
 function repairCompoundSplits(str) {
   return str.replace(
     new RegExp(COMPOUND_PREFIX.source + "\\s+([a-z\\u00e4\\u00f6\\u00fc\\u00df][a-z\\u00e4\\u00f6\\u00fc\\u00df-]{2,})", "g"),
-    (m, prefix, tail) => (JOIN_STOPWORDS.has(tail) ? m : prefix + tail)
+    (m, prefix, tail) =>
+      JOIN_STOPWORDS.has(tail) || !COMPOUND_TAILS.has(tail) ? m : prefix + tail
   );
 }
 
@@ -193,10 +233,14 @@ export function normalizeText(str) {
   s = s.normalize("NFC");
   s = s.replace(/[\u00a0\u202f\u2007\u3000]/g, " "); // Geschützte Leerzeichen normalisieren
   // OCR-Verwechslungen: "Wi1mington" (1 statt l), "l2 Prozent" (l statt 1), "forrn".
-  s = s.replace(/(?<=[A-Za-z\u00c4\u00d6\u00dc\u00e4\u00f6\u00fc\u00df])1(?=[A-Za-z\u00c4\u00d6\u00dc\u00e4\u00f6\u00fc\u00df])/g, "l");
+  // Only inside words of lowercase letters: an alphanumeric identifier such as
+  // "B2B1a" or "ISO27001a" must never be rewritten.
+  s = s.replace(/(?<=[a-z\u00e4\u00f6\u00fc\u00df])1(?=[a-z\u00e4\u00f6\u00fc\u00df])/g, "l");
   s = s.replace(/(?<![A-Za-z\u00c4\u00d6\u00dc\u00e4\u00f6\u00fc\u00df0-9])l(?=\d{1,3}\b)/g, "1");
   s = s.replace(/forrn\b/gi, "form");
-  s = s.replace(/\[\d+\]/g, " "); // Fußnotenmarker ("gilt[1]") neutralisieren
+  // Fußnotenmarker ("gilt[1]") neutralisieren, aber nur direkt hinter einem Wort:
+  // eigenständige Zitate wie "[2024]" bleiben erhalten.
+  s = s.replace(/(?<=[A-Za-z\u00c4\u00d6\u00dc\u00e4\u00f6\u00fc\u00df])\[\d{1,3}\]/g, "");
   s = joinSpacedLetters(s);
   s = applyTransliterations(s);
   s = dehyphenate(s);
@@ -257,7 +301,8 @@ export function extractTextFromBuffer(buf, formatHint = "auto", filename = "") {
   }
   if (format === "docx") {
     try {
-      return { text: docxToText(buf), format };
+      const extracted = docxToDocument(buf);
+      return { text: extracted.text, format, annotations: extracted.comments || [] };
     } catch (err) {
       if (err instanceof DocxError) throw err;
       throw new DocxError(`DOCX konnte nicht gelesen werden: ${err.message}`);
@@ -301,6 +346,16 @@ const ABBREVIATIONS = [
   "z.b.", "z. b.", "d.h.", "d. h.", "u.a.", "u. a.", "usw.", "nr.", "abs.", "vgl.", "ggf.",
   "evtl.", "bzw.", "inkl.", "zzgl.", "bspw.", "insb.", "sog.", "ua.", "art.", "s.", "lit.",
   "ziff.", "gem.", "f.", "ff.", "i.v.m.", "i. v. m.", "e.g.", "i.e.",
+  // Handelsrechtliche Firmenbestandteile: "Müller GmbH & Co. KG haftet nicht."
+  // ist ein Satz, nicht zwei.
+  "co.", "e.k.", "e.v.", "gmbh.", "ag.", "kg.", "ohg.", "gbr.",
+  // Akademische und prozessuale Abkürzungen
+  "dr.", "prof.", "az.", "urt.", "beschl.", "rn.", "rdnr.", "m.w.n.",
+  "o.g.", "u.u.", "v.a.", "i.h.v.", "i.s.d.", "i.s.v.", "i.ü.",
+  "mio.", "mrd.", "ca.", "max.", "min.", "bsp.", "chr.", "sog.",
+  // Gesetzes- und Gerichtskürzel, die im Fließtext mit Punkt enden können
+  "stgb.", "hgb.", "bgb.", "zpo.", "inso.", "gmbhg.", "aktg.", "uwg.",
+  "bgh.", "olg.", "bag.", "eugh.", "bfh.", "bverfg.",
 ];
 
 function endsWithAbbreviation(slice) {
@@ -329,6 +384,21 @@ const ONLY_CLAUSE_NUMBER_RE =
 
 const CLAUSE_START_RE =
   /^(?:\u00a7\s*\d+|\(\d+\)|\d+\.(?:\d+\.)*(?=\s)|[IVX]+\.(?=\s))/;
+
+// List markers that introduce enumerated clauses: "a)", "(1)", "1.", "-", "•", "lit. a)".
+const LIST_ITEM_RE = /^(?:[a-z]\)|\(\d{1,2}\)|\d{1,2}\)|\d{1,2}\.\s|[-\u2013\u2014\u2022*]\s|lit\.\s)/i;
+
+/**
+ * True when the next non-whitespace text is an enumeration marker. A colon or
+ * semicolon in front of one belongs to a chapeau/list structure, not to a
+ * sentence boundary: splitting there detached "Die Haftung ist ausgeschlossen
+ * für:" from its items and made every item an incomplete proposition.
+ */
+function listItemFollows(text, from) {
+  let k = from;
+  while (k < text.length && /\s/.test(text[k])) k++;
+  return LIST_ITEM_RE.test(text.slice(k, k + 12));
+}
 
 /**
  * Satzsegmentierung v0.2:
@@ -366,7 +436,13 @@ export function segmentSentences(text) {
           /^(?:januar|februar|m(?:ä|ae)rz|april|mai|juni|juli|august|september|oktober|november|dezember)\b/i.test(
             text.slice(j, j + 40).trimStart()
           );
-        if (!dateLike && !endsWithAbbreviation(soFar) && !ONLY_CLAUSE_NUMBER_RE.test(soFar.trim())) {
+        const insideEnumeration = (ch === ":" || ch === ";") && listItemFollows(text, j);
+        if (
+          !dateLike &&
+          !insideEnumeration &&
+          !endsWithAbbreviation(soFar) &&
+          !ONLY_CLAUSE_NUMBER_RE.test(soFar.trim())
+        ) {
           push(j);
           i = j;
           while (i < text.length && /\s/.test(text[i])) i++;
@@ -380,6 +456,17 @@ export function segmentSentences(text) {
     if (ch === "\n") {
       let next = i + 1;
       while (next < text.length && /[ \t\r]/.test(text[next])) next++;
+      // Leerzeile = Absatzgrenze. In AGB ist jeder Absatz eine Klausel; ein Satz
+      // darf nicht über die Leerzeile laufen, sonst wandert ein Befund auf die
+      // Nachbarklausel (falsche Zeilenspanne).
+      if (next < text.length && text[next] === "\n") {
+        let after = next + 1;
+        while (after < text.length && /\s/.test(text[after])) after++;
+        push(i);
+        start = after;
+        i = after - 1;
+        continue;
+      }
       const rest = text.slice(next, Math.min(next + 40, text.length));
       if (
         next < text.length &&

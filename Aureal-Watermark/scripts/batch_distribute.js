@@ -19,6 +19,9 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { readWavFile, writeWavFile } from "../src/wav.js";
 import { embedWatermark } from "../src/embed.js";
+import { appendLedgerEntry } from "../src/ledger.js";
+import { loadOrCreateInstallationKey } from "../src/signing.js";
+import { ENGINE_VERSION } from "../src/report.js";
 
 function printHelp() {
   console.log(`
@@ -35,6 +38,7 @@ Options:
   --band <band>         Carrier band: dual, high, mid (default: dual)
   --key <str>           Watermark secret key (default: built-in default)
   --strength <float>    Watermark strength 0.01 - 1.0 (default: 0.5)
+  --ledger <path>       Signed embedding ledger (default: <out-dir>/aureal-ledger.jsonl)
 
 Examples:
   node scripts/batch_distribute.js master.wav --recipients "DJ Snake, Annie Mac, Zane Lowe"
@@ -48,6 +52,14 @@ function sanitizeFilename(name) {
 
 function sha256Buffer(buf) {
   return crypto.createHash("sha256").update(buf).digest("hex");
+}
+
+/**
+ * Stable, non-reversible fingerprint of the watermark key. Recorded in the manifest so an
+ * auditor can prove they were handed the right key without the manifest ever holding it.
+ */
+function keyFingerprint(key) {
+  return crypto.createHmac("sha256", String(key)).update("aureal-key-id-v1").digest("hex").slice(0, 16);
 }
 
 async function main() {
@@ -163,16 +175,23 @@ async function main() {
     generatedAt: new Date().toISOString(),
     band,
     strength,
-    // The watermark key is required to re-derive the spreading sequence when a leak is
-    // audited. This manifest is the distributor's PRIVATE mapping file: anyone who holds
-    // it can embed a matching ID, so treat it like the promos themselves.
-    key: key ?? null,
+    // Never store the watermark key here. It is a signing secret: anyone who holds it can
+    // forge a matching ID. Only a fingerprint is recorded, so an auditor can confirm the
+    // key they were given is the right one before trusting a verdict.
+    keyId: key ? keyFingerprint(key) : null,
     keyDefault: key ? false : true,
     startId,
     recipients: []
   };
 
   console.log(`Generating individually tagged audio copies:\n`);
+
+  // The ledger is the record of custody: one signed, hash-chained entry per copy.
+  // It replaces the manifest as the authoritative embed record; recipients.json stays
+  // as the convenient ID -> name lookup for audit_leak.js.
+  const signingKey = loadOrCreateInstallationKey();
+  const ledgerPath = flags.ledger ? path.resolve(String(flags.ledger)) : path.join(outDir, "aureal-ledger.jsonl");
+  let ledgerEntries = 0;
 
   const usedFilenames = new Set();
   for (let i = 0; i < recipientNames.length; i++) {
@@ -203,7 +222,11 @@ async function main() {
     await writeWavFile(outFilePath, watermarked, {
       sampleRate: wav.sampleRate,
       channels: wav.channels,
-      bitDepth: sourceBitDepth
+      bitDepth: sourceBitDepth,
+      // Byte-identical to the old output when no reduction happens; TPDF only
+      // when the batch is deliberately written at a lower depth than the master.
+      dither: "auto",
+      sourceBits: wav.bitsPerSample
     });
 
     const fileBuf = fs.readFileSync(outFilePath);
@@ -216,8 +239,28 @@ async function main() {
       sha256: hash,
     });
 
+    appendLedgerEntry(
+      ledgerPath,
+      {
+        file: { name: outFilename, sha256: hash, bytes: fileBuf.length },
+        payloadId,
+        recipient: name,
+        engine: ENGINE_VERSION,
+      },
+      signingKey
+    );
+    ledgerEntries++;
+
     console.log(`DONE -> ${outFilename}`);
   }
+
+  manifest.ledger = {
+    file: path.basename(ledgerPath),
+    entries: ledgerEntries,
+    algorithm: "Ed25519",
+    keyId: signingKey.keyId,
+    note: "Signed, hash-chained embed record. Verify with: auralwatermark ledger-verify <file>",
+  };
 
   // Write mapping manifest
   const manifestPath = path.join(outDir, "recipients.json");
@@ -227,10 +270,11 @@ async function main() {
   console.log(`BATCH DISTRIBUTION COMPLETE!`);
   console.log(`======================================================`);
   console.log(`Manifest created: ${manifestPath}`);
+  console.log(`Ledger created:   ${ledgerPath} (${ledgerEntries} signed entries, key ${signingKey.keyId})`);
   console.log(`\nIf a copy leaks online, identify the source with:`);
   console.log(`  node scripts/audit_leak.js leaked_audio.wav --manifest ${manifestPath}\n`);
-  console.log(`NOTE: this manifest maps IDs to recipients and records the watermark key.`);
-  console.log(`Keep it private — treating it as public gives away the whole distribution.`);
+  console.log(`NOTE: this manifest maps IDs to recipients and records only a key fingerprint.`);
+  console.log(`Keep the key itself separately and pass it to audit_leak.js with --key.`);
   console.log(`NOTE: an attacker who averages copies from several recipients can defeat`);
   console.log(`single-ID recovery; collusion resistance is not implemented.\n`);
 }

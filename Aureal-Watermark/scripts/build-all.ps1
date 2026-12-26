@@ -6,7 +6,6 @@ function Assert-LastExit([string]$step) {
 }
 
 $pkgVersion = (Get-Content "package.json" -Raw | ConvertFrom-Json).version
-$zipName = "aureal-watermark-v$pkgVersion-universal.zip"
 
 $nodeExe = (node -p "process.execPath" | Out-String).Trim()
 Assert-LastExit "Resolving node executable"
@@ -47,23 +46,12 @@ Write-Host "7. Verifying aureal-watermark.exe..."
 & .\dist\aureal-watermark.exe --help
 Assert-LastExit "Executable smoke test"
 
-Write-Host "8. Building universal zip bundle..."
-$zipPath = "dist/$zipName"
-if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
+Write-Host "8. Refreshing the published archive in downloads/..."
+# downloads/<zip> and its .sha256 are the single published artifact: the site serves
+# those bytes and the release uploads them, so the archive is generated once (by
+# scripts/release-archive.js) instead of being zipped separately by each build path.
+node scripts/release-archive.js
+Assert-LastExit "Release archive"
 
-$tempZipDir = Join-Path $env:TEMP "aureal-watermark-v$pkgVersion-universal"
-if (Test-Path $tempZipDir) { Remove-Item $tempZipDir -Recurse -Force }
-New-Item -ItemType Directory -Path $tempZipDir | Out-Null
-
-Copy-Item "dist/aureal-watermark.cjs" -Destination (Join-Path $tempZipDir "aureal-watermark.cjs")
-Copy-Item "site" -Destination (Join-Path $tempZipDir "site") -Recurse
-Copy-Item "_redirects" -Destination (Join-Path $tempZipDir "_redirects")
-Copy-Item "README.md" -Destination (Join-Path $tempZipDir "README.md")
-Copy-Item "LICENSE.md" -Destination (Join-Path $tempZipDir "LICENSE.md")
-Copy-Item "assets" -Destination (Join-Path $tempZipDir "assets") -Recurse
-
-Compress-Archive -Path "$tempZipDir\*" -DestinationPath $zipPath -Force
-Remove-Item $tempZipDir -Recurse -Force
-
-Write-Host "Build complete! Artifacts in dist/:"
+Write-Host "Build complete! Artifacts in dist/ and downloads/:"
 Get-ChildItem dist/

@@ -68,12 +68,13 @@ def test_ttn_webhook_authentication(client):
     finally:
         settings.TTN_WEBHOOK_SECRET = original_secret
 
-def test_twilio_hmac_signature_validation():
+def test_twilio_hmac_signature_validation(monkeypatch):
     """Verify cryptographic HMAC-SHA1 calculation for Twilio requests."""
-    settings.TWILIO_AUTH_TOKEN = '12345authsecret'
+    monkeypatch.setattr(settings, 'TWILIO_AUTH_TOKEN', '12345authsecret')
     url = 'https://api.fieldsense.ag/api/v1/whatsapp/webhook'
     params = {'Body': 'DONE', 'From': '+4915123456789'}
-    
+
     # Intentionally invalid signature
-    is_valid = TwilioWhatsAppClient.validate_signature(url, params, 'invalid_signature')
-    assert is_valid is False
+    assert TwilioWhatsAppClient.validate_signature(url, params, 'invalid_signature') is False
+    # A configured token makes a missing signature invalid too
+    assert TwilioWhatsAppClient.validate_signature(url, params, None) is False

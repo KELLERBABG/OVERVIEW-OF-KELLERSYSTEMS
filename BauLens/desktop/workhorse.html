@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BauLens Workhorse &mdash; Multi-Projekt-Workspace</title>
+  <title>BauVisier Workhorse &mdash; Multi-Projekt-Workspace</title>
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
   <style>
 /* Self-hosted IBM Plex; see assets/fonts/OFL.txt.
@@ -152,7 +152,7 @@
 }
 
     /* =====================================================================
-       BauLens design tokens — shared with index.html, studio.html and
+       BauVisier design tokens — shared with index.html, studio.html and
        docs.html. One neutral surface ramp, one reserved accent.
        ===================================================================== */
     :root {
@@ -228,7 +228,7 @@
     /* ---------- Shell: header, three columns, status bar ---------- */
     #workhorse {
       display: grid;
-      grid-template-rows: 46px minmax(0, 1fr) 26px;
+      grid-template-rows: 46px 26px minmax(0, 1fr) 26px;
       height: 100vh;
       min-width: 0;
     }
@@ -473,6 +473,35 @@
     .wh-export { display: grid; gap: 0.35rem; }
     .wh-export .wh-btn { justify-content: center; }
 
+    /* Menüleiste: die benannten Aktionen, die vorher nur als Fließtext-Hinweis
+       ("Datei → Ordner öffnen …") im leeren Explorer standen. */
+    .wh-menubar {
+      display: flex; align-items: center; gap: 0.1rem; padding: 0 0.5rem;
+      background: var(--ink-900); border-bottom: 1px solid var(--line);
+      font-family: var(--font-mono); font-size: 0.64rem; overflow-x: auto;
+    }
+    .wh-menubar button {
+      background: none; border: 0; color: var(--fg-muted); padding: 0.1rem 0.45rem;
+      border-radius: var(--r-sm); cursor: pointer; font: inherit; white-space: nowrap;
+    }
+    .wh-menubar button:hover { background: var(--ink-700); color: var(--fg); }
+    .wh-menubar button:disabled { opacity: 0.45; cursor: default; }
+    .wh-menu-sep { width: 1px; height: 12px; background: var(--line-strong); margin: 0 0.3rem; }
+
+    /* Projektangaben: was ein DXF/IFC nicht enthält (Höhe, Geschosse, Fläche). */
+    .wh-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; }
+    .wh-meta label {
+      display: flex; flex-direction: column; gap: 0.1rem; font-family: var(--font-mono);
+      font-size: 0.58rem; color: var(--fg-dim);
+    }
+    .wh-meta input {
+      width: 100%; box-sizing: border-box; background: var(--ink-900); color: var(--fg);
+      border: 1px solid var(--line-strong); border-radius: var(--r-sm);
+      padding: 0.2rem 0.35rem; font-family: var(--font-mono); font-size: 0.7rem;
+    }
+    .wh-meta input:focus-visible { outline: none; border-color: var(--accent); }
+    .wh-meta-actions { grid-column: 1 / -1; display: flex; gap: 0.35rem; }
+
     /* ---------- Architect extensions: Rechtsrahmen, Filter, Repairs, Drawer, Palette ---------- */
     .wh-select {
       font-family: var(--font-mono); font-size: 0.66rem; color: var(--fg);
@@ -647,7 +676,7 @@
   <header class="wh-header">
     <div class="wh-brand">
       <img src="assets/icon.svg" alt="" width="18" height="18">
-      <span class="wh-brand-name">BauLens</span>
+      <span class="wh-brand-name">BauVisier</span>
       <span class="wh-brand-sub">Workhorse</span>
     </div>
 
@@ -747,6 +776,15 @@
     </div>
   </header>
 
+  <nav class="wh-menubar no-print" aria-label="Menüleiste">
+    <button type="button" id="whMenuOpen">Datei · Projektordner öffnen</button>
+    <button type="button" id="whMenuCheck">Prüfen · aktive Datei</button>
+    <button type="button" id="whMenuCheckAll">Prüfen · alle Projekte</button>
+    <span class="wh-menu-sep" aria-hidden="true"></span>
+    <button type="button" id="whMenuPdf">Export · DIN-A4-PDF</button>
+    <button type="button" id="whMenuPlans">Export · alle Lagepläne</button>
+  </nav>
+
   <main class="wh-main">
     <!-- ============ Left: project explorer ============ -->
     <aside class="wh-col wh-sidebar" aria-label="Projekt-Explorer">
@@ -757,7 +795,7 @@
       <div class="wh-col-body" id="whProjectList">
         <div class="wh-empty">
           Noch kein Ordner geöffnet.<br>
-          <span class="mono" style="font-size:0.7rem;">Datei &rarr; Ordner öffnen …</span>
+          <span class="mono" style="font-size:0.7rem;">Menüleiste: Datei · Projektordner öffnen</span>
         </div>
       </div>
       <div class="wh-col-foot">
@@ -891,6 +929,20 @@
           <div class="wh-trace" id="whTraceBox"></div>
         </div>
 
+        <div class="wh-subhead"><span>Projektangaben</span><span class="mono">ergänzt DXF / IFC</span></div>
+        <div class="wh-meta" id="whMetaBox">
+          <label>Gebäudehöhe (m)<input id="whMetaHeight" type="number" min="0" step="0.1" inputmode="decimal" placeholder="aus Plan"></label>
+          <label>Vollgeschosse<input id="whMetaStoreys" type="number" min="0" step="1" placeholder="aus Plan"></label>
+          <label>Wohneinheiten<input id="whMetaUnits" type="number" min="0" step="1" placeholder="aus Plan"></label>
+          <label>Grundstück (m²)<input id="whMetaPlot" type="number" min="0" step="1" placeholder="aus Plan"></label>
+          <label>GRZ<input id="whMetaGrz" type="number" min="0" max="1" step="0.01" placeholder="aus Plan"></label>
+          <label>GFZ<input id="whMetaGfz" type="number" min="0" step="0.01" placeholder="aus Plan"></label>
+          <div class="wh-meta-actions">
+            <button type="button" class="wh-btn wh-btn--tiny" id="whMetaApply" title="Die eingetragenen Werte gelten für die nächste Prüfung und überschreiben nur, was im Plan steht.">Übernehmen</button>
+            <button type="button" class="wh-btn wh-btn--tiny" id="whMetaClear">Zurücksetzen</button>
+          </div>
+        </div>
+
         <div class="wh-subhead"><span>Ausgabe</span><span class="mono" id="whExportHint">PDF &middot; Lageplan SVG/DXF &middot; Dossier &middot; XBau &middot; BCF</span></div>
         <div class="wh-export">
           <button type="button" class="wh-btn" id="whExportPdf" disabled title="Schreibt das DIN-A4-Dossier als PDF-Datei in einen Ordner Ihrer Wahl – ohne Druckdialog.">
@@ -975,7 +1027,7 @@
 
 <script>
 /**
- * BauLens Workhorse — the desktop multi-project workspace.
+ * BauVisier Workhorse — the desktop multi-project workspace.
  *
  * Two responsibilities, deliberately separated:
  *
@@ -1036,6 +1088,7 @@
     baseResult: null,     /* original check before What-If simulation */
     simulating: false,
     land: "",
+    overrides: null,      /* Projektangaben, die der Plan nicht enthält */
     stadt: "",
     filterStatus: "all",
     filterQuery: ""
@@ -1127,7 +1180,7 @@
     if (count) count.textContent = total === 1 ? "1 Projekt" : total + " Projekte";
 
     if (!total) {
-      list.innerHTML = '<div class="wh-empty">Noch kein Ordner geöffnet.<br><span class="mono" style="font-size:0.7rem;">Datei &rarr; Ordner öffnen …</span></div>';
+      list.innerHTML = '<div class="wh-empty">Noch kein Ordner geöffnet.<br><span class="mono" style="font-size:0.7rem;">Menüleiste: Datei · Projektordner öffnen</span></div>';
       return;
     }
 
@@ -1872,6 +1925,55 @@
     };
   }
 
+  /* Projektangaben, die ein Lageplan nicht enthält. Die Werte gehen als
+     Overrides an die Engine und überschreiben nur, was im Plan steht - ein
+     leeres Feld löscht keine Angabe aus der Datei. */
+  var META_FIELDS = [
+    { id: "whMetaHeight", path: ["gebaeude", "hoehe_m"] },
+    { id: "whMetaStoreys", path: ["gebaeude", "geschosse_ueber_grund"] },
+    { id: "whMetaUnits", path: ["gebaeude", "wohnungen_anzahl"] },
+    { id: "whMetaPlot", path: ["grundstueck", "flaeche_m2"] },
+    { id: "whMetaGrz", path: ["gebaeude", "grz_ist"] },
+    { id: "whMetaGfz", path: ["gebaeude", "gfz_ist"] }
+  ];
+
+  function readProjectMeta() {
+    var out = {};
+    META_FIELDS.forEach(function (field) {
+      var input = $(field.id);
+      if (!input) return;
+      var raw = String(input.value || "").trim().replace(",", ".");
+      if (!raw) return;
+      var number = Number(raw);
+      if (!isFinite(number) || number < 0) return;
+      var branch = out[field.path[0]] || (out[field.path[0]] = {});
+      branch[field.path[1]] = number;
+    });
+    return out;
+  }
+
+  function applyProjectMeta() {
+    var meta = readProjectMeta();
+    var count = 0;
+    Object.keys(meta).forEach(function (key) { count += Object.keys(meta[key]).length; });
+    state.overrides = count ? meta : null;
+    toast(
+      count
+        ? count + " Projektangabe(n) übernommen – sie gelten für die nächste Prüfung."
+        : "Keine Angaben eingetragen; die Prüfung nutzt nur, was im Plan steht."
+    );
+    if (!demo && state.activeFile) requestCheck([state.activeFile]);
+  }
+
+  function clearProjectMeta() {
+    META_FIELDS.forEach(function (field) {
+      var input = $(field.id);
+      if (input) input.value = "";
+    });
+    state.overrides = null;
+    toast("Projektangaben zurückgesetzt.");
+  }
+
   function requestOpenFolder() {
     if (demo) {
       toast("Demo-Modus: In der Desktop-App öffnet dies den nativen Ordnerdialog.");
@@ -1891,7 +1993,12 @@
       return;
     }
     document.dispatchEvent(new CustomEvent("workhorse:check", {
-      detail: { files: files, land: state.land || null, stadt: state.stadt || null }
+      detail: {
+        files: files,
+        land: state.land || null,
+        stadt: state.stadt || null,
+        overrides: state.overrides || null
+      }
     }));
   }
 
@@ -2643,6 +2750,31 @@
   function bindUi() {
     var open = $("whOpenFolder");
     if (open) open.addEventListener("click", requestOpenFolder);
+
+    /* Menüleiste: benannte Einträge, die die vorhandenen Schaltflächen
+       auslösen - ein zweiter Codepfad für dieselbe Aktion wäre ein zweiter
+       Ort, an dem sie kaputtgehen kann. */
+    var menu = {
+      whMenuOpen: "whOpenFolder",
+      whMenuCheck: "whCheckProject",
+      whMenuCheckAll: "whCheckAll",
+      whMenuPdf: "whExportPdf",
+      whMenuPlans: "whExportPlans"
+    };
+    Object.keys(menu).forEach(function (id) {
+      var entry = $(id);
+      if (!entry) return;
+      entry.addEventListener("click", function () {
+        var target = $(menu[id]);
+        if (target && !target.disabled) target.click();
+        else toast("Dafür fehlt noch eine Datei oder ein Projektordner.");
+      });
+    });
+
+    var applyMeta = $("whMetaApply");
+    if (applyMeta) applyMeta.addEventListener("click", applyProjectMeta);
+    var clearMeta = $("whMetaClear");
+    if (clearMeta) clearMeta.addEventListener("click", clearProjectMeta);
 
     var checkProject = $("whCheckProject");
     if (checkProject) {

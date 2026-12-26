@@ -2,15 +2,37 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { createAurealServer } from "../docker/server.js";
 import { synthesizeSpeechLike } from "../src/synth.js";
 import { parseWav, writeWav } from "../src/wav.js";
+import { createLogger } from "../src/service/log.js";
+
+// M6: the service requires a tenant token on every non-public route.
+const TENANTS = [
+  { id: "test", token: "test-token-0123456789", routes: ["embed", "detect", "batch", "metrics"] },
+];
+const AUTH = { Authorization: "Bearer test-token-0123456789" };
 
 let server;
 let baseUrl;
+let tempDir;
+
+function api(path, init = {}) {
+  return fetch(`${baseUrl}${path}`, { ...init, headers: { ...AUTH, ...(init.headers || {}) } });
+}
 
 before(async () => {
-  server = createAurealServer();
+  tempDir = mkdtempSync(join(tmpdir(), "aureal-server-test-"));
+  server = createAurealServer({
+    tenants: TENANTS,
+    logger: createLogger({ sink: () => {} }),
+    batchDir: join(tempDir, "batches"),
+    batchInputDir: join(tempDir, "input"),
+  });
   await new Promise((resolve) => {
     // Listen on dynamic port 0
     server.listen(0, "127.0.0.1", () => {
@@ -25,10 +47,13 @@ after(async () => {
   if (server) {
     await new Promise((resolve) => server.close(resolve));
   }
+  try {
+    rmSync(tempDir, { recursive: true, force: true });
+  } catch {}
 });
 
 test("GET /v1/health returns ok status and engine health", async () => {
-  const res = await fetch(`${baseUrl}/v1/health`);
+  const res = await api(`/v1/health`);
   assert.equal(res.status, 200);
   const data = await res.json();
   assert.equal(data.status, "ok");
@@ -38,7 +63,7 @@ test("GET /v1/health returns ok status and engine health", async () => {
 });
 
 test("GET / returns service directory info", async () => {
-  const res = await fetch(`${baseUrl}/`);
+  const res = await api(`/`);
   assert.equal(res.status, 200);
   const data = await res.json();
   assert.ok(data.endpoints["POST /v1/embed"]);
@@ -50,7 +75,7 @@ test("POST /v1/embed and POST /v1/detect with raw binary WAV stream", async () =
   const cleanWav = writeWav(pcm, { sampleRate: 44100, channels: 1, bitDepth: 16 });
 
   // 1. Embed via binary stream
-  const embedRes = await fetch(`${baseUrl}/v1/embed?id=334455&strength=0.6&band=dual`, {
+  const embedRes = await api(`/v1/embed?id=334455&strength=0.6&band=dual`, {
     method: "POST",
     headers: { "Content-Type": "audio/wav" },
     body: cleanWav
@@ -64,7 +89,7 @@ test("POST /v1/embed and POST /v1/detect with raw binary WAV stream", async () =
   assert.ok(watermarkedBytes.length > 0);
 
   // 2. Detect via binary stream
-  const detectRes = await fetch(`${baseUrl}/v1/detect?id=334455`, {
+  const detectRes = await api(`/v1/detect?id=334455`, {
     method: "POST",
     headers: { "Content-Type": "audio/wav" },
     body: watermarkedBytes
@@ -84,7 +109,7 @@ test("POST /v1/embed and POST /v1/detect with JSON Base64 payload and forensic r
   const cleanWav = writeWav(pcm, { sampleRate: 44100, channels: 1, bitDepth: 16 });
 
   // 1. Embed via JSON
-  const embedRes = await fetch(`${baseUrl}/v1/embed`, {
+  const embedRes = await api(`/v1/embed`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -104,7 +129,7 @@ test("POST /v1/embed and POST /v1/detect with JSON Base64 payload and forensic r
   assert.ok(embedData.audioBase64.length > 0);
 
   // 2. Detect via JSON with report: true
-  const detectRes = await fetch(`${baseUrl}/v1/detect`, {
+  const detectRes = await api(`/v1/detect`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -119,22 +144,27 @@ test("POST /v1/embed and POST /v1/detect with JSON Base64 payload and forensic r
   assert.equal(detectData.detected, true);
   assert.equal(detectData.recoveredPayloadId, 987654);
 
-  // Verify forensic report inclusion. The seal covers the whole report body and is
-  // verified with the same shared secret, so check it actually validates.
+  // Verify forensic report inclusion. The report is Ed25519-signed and carries its own
+  // public key, so a third party can check it with no secret and no prior contact.
   assert.ok(detectData.forensicReport);
   assert.equal(detectData.forensicReport.verification.status, "WATERMARK_DETECTED");
   assert.ok(detectData.forensicReport.targetFile.hashes.sha256.length === 64);
-  assert.ok(detectData.forensicReport.signature.seal.length === 64);
+  assert.equal(detectData.forensicReport.signature.algorithm, "Ed25519");
+  assert.match(detectData.forensicReport.signature.seal, /^[A-Za-z0-9_-]{86}$/);
   assert.equal(detectData.forensicReport.signature.canonicalization, "sorted-keys-json-v1");
-  const { verifyForensicReport } = await import("../src/index.js");
-  assert.equal(verifyForensicReport(detectData.forensicReport, { secret: "microservice-secret" }).valid, true);
-  assert.equal(verifyForensicReport(detectData.forensicReport, { secret: "wrong" }).valid, false);
+  const { verifyForensicReport, generateSigningKey } = await import("../src/index.js");
+  assert.equal(verifyForensicReport(detectData.forensicReport).valid, true);
+  assert.equal(
+    verifyForensicReport(detectData.forensicReport, { publicKey: generateSigningKey().publicKey }).valid,
+    false,
+    "a different key must not verify the report"
+  );
   assert.match(detectData.forensicReport.interpretation.note, /not proof of authorship/);
   assert.ok(detectData.forensicCertificateText.includes("AUREAL WATERMARK — DETECTION AUDIT REPORT"));
 });
 
 test("POST /v1/embed rejects requests without valid payload ID", async () => {
-  const res = await fetch(`${baseUrl}/v1/embed`, {
+  const res = await api(`/v1/embed`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ audioBase64: "dummy" })
@@ -146,17 +176,18 @@ test("POST /v1/embed rejects requests without valid payload ID", async () => {
 });
 
 test("Unknown endpoint returns 404 Not Found", async () => {
-  const res = await fetch(`${baseUrl}/v1/nonexistent`);
+  const res = await api(`/v1/nonexistent`);
   assert.equal(res.status, 404);
   const data = await res.json();
   assert.match(data.error, /Endpoint not found/);
 });
 
-test("CORS preflight answers OPTIONS with permissive headers", async () => {
-  const res = await fetch(`${baseUrl}/v1/embed`, { method: "OPTIONS" });
+test("CORS preflight answers 204 and never emits a wildcard origin", async () => {
+  const res = await api(`/v1/embed`, { method: "OPTIONS" });
   assert.equal(res.status, 204);
-  assert.equal(res.headers.get("access-control-allow-origin"), "*");
-  assert.match(res.headers.get("access-control-allow-methods"), /POST/);
+  // No AUREAL_CORS_ORIGINS is configured in this test, so no browser origin is allowed
+  // and no Access-Control-Allow-Origin is emitted. A wildcard would be a regression.
+  assert.equal(res.headers.get("access-control-allow-origin"), null);
   await res.arrayBuffer();
 });
 
@@ -164,7 +195,7 @@ test("binary embed preserves 24-bit PCM word depth", async () => {
   const pcm = synthesizeSpeechLike({ seconds: 3, sampleRate: 44100, channels: 2 });
   const wav24 = writeWav(pcm, { sampleRate: 44100, channels: 2, bitDepth: 24 });
 
-  const embedRes = await fetch(`${baseUrl}/v1/embed?id=246810&band=dual`, {
+  const embedRes = await api(`/v1/embed?id=246810&band=dual`, {
     method: "POST",
     headers: { "Content-Type": "audio/wav" },
     body: wav24
@@ -175,7 +206,7 @@ test("binary embed preserves 24-bit PCM word depth", async () => {
   assert.equal(parsed.bitsPerSample, 24, "embed output should keep 24-bit depth");
   assert.equal(parsed.channels, 2);
 
-  const detectRes = await fetch(`${baseUrl}/v1/detect?id=246810`, {
+  const detectRes = await api(`/v1/detect?id=246810`, {
     method: "POST",
     headers: { "Content-Type": "audio/wav" },
     body: out
@@ -190,7 +221,7 @@ test("header-based parameters work for embed and detect", async () => {
   const pcm = synthesizeSpeechLike({ seconds: 3, sampleRate: 44100, channels: 1 });
   const cleanWav = writeWav(pcm, { sampleRate: 44100, channels: 1, bitDepth: 16 });
 
-  const embedRes = await fetch(`${baseUrl}/v1/embed`, {
+  const embedRes = await api(`/v1/embed`, {
     method: "POST",
     headers: {
       "Content-Type": "audio/wav",
@@ -204,7 +235,7 @@ test("header-based parameters work for embed and detect", async () => {
   assert.equal(embedRes.status, 200);
   assert.equal(embedRes.headers.get("x-aureal-payload-id"), "777777");
 
-  const detectRes = await fetch(`${baseUrl}/v1/detect`, {
+  const detectRes = await api(`/v1/detect`, {
     method: "POST",
     headers: {
       "Content-Type": "audio/wav",
@@ -223,7 +254,7 @@ test("custom numeric band 'lowHz:highHz' is accepted", async () => {
   const pcm = synthesizeSpeechLike({ seconds: 3, sampleRate: 44100, channels: 1 });
   const cleanWav = writeWav(pcm, { sampleRate: 44100, channels: 1, bitDepth: 16 });
 
-  const embedRes = await fetch(`${baseUrl}/v1/embed?id=13579&band=17000:19500&format=wav`, {
+  const embedRes = await api(`/v1/embed?id=13579&band=17000:19500&format=wav`, {
     method: "POST",
     headers: { "Content-Type": "audio/wav" },
     body: cleanWav
@@ -231,7 +262,7 @@ test("custom numeric band 'lowHz:highHz' is accepted", async () => {
   assert.equal(embedRes.status, 200);
   assert.equal(embedRes.headers.get("x-aureal-band"), "17000:19500");
 
-  const detectRes = await fetch(`${baseUrl}/v1/detect?id=13579&band=17000:19500`, {
+  const detectRes = await api(`/v1/detect?id=13579&band=17000:19500`, {
     method: "POST",
     headers: { "Content-Type": "audio/wav" },
     body: Buffer.from(await embedRes.arrayBuffer())
@@ -242,7 +273,7 @@ test("custom numeric band 'lowHz:highHz' is accepted", async () => {
 });
 
 test("malformed JSON body is a 400, not a 500", async () => {
-  const res = await fetch(`${baseUrl}/v1/embed`, {
+  const res = await api(`/v1/embed`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: "{not json"
@@ -255,7 +286,7 @@ test("malformed JSON body is a 400, not a 500", async () => {
 test("unsupported output format is rejected with 400", async () => {
   const pcm = synthesizeSpeechLike({ seconds: 3, sampleRate: 44100, channels: 1 });
   const cleanWav = writeWav(pcm, { sampleRate: 44100, channels: 1, bitDepth: 16 });
-  const res = await fetch(`${baseUrl}/v1/embed?id=123&format=exe`, {
+  const res = await api(`/v1/embed?id=123&format=exe`, {
     method: "POST",
     headers: { "Content-Type": "audio/wav" },
     body: cleanWav
@@ -266,7 +297,7 @@ test("unsupported output format is rejected with 400", async () => {
 });
 
 test("detect rejects a malformed expected id", async () => {
-  const res = await fetch(`${baseUrl}/v1/detect?id=notanumber`, {
+  const res = await api(`/v1/detect?id=notanumber`, {
     method: "POST",
     headers: { "Content-Type": "audio/wav" },
     body: Buffer.alloc(64)
@@ -279,13 +310,13 @@ test("detect rejects a malformed expected id", async () => {
 test("detect with report=true and an expected id reports WATERMARK_ID_MATCH", async () => {
   const pcm = synthesizeSpeechLike({ seconds: 3, sampleRate: 44100, channels: 1 });
   const cleanWav = writeWav(pcm, { sampleRate: 44100, channels: 1, bitDepth: 16 });
-  const embedRes = await fetch(`${baseUrl}/v1/embed?id=424242`, {
+  const embedRes = await api(`/v1/embed?id=424242`, {
     method: "POST",
     headers: { "Content-Type": "audio/wav" },
     body: cleanWav
   });
   const marked = Buffer.from(await embedRes.arrayBuffer());
-  const detectRes = await fetch(`${baseUrl}/v1/detect?id=424242&report=true`, {
+  const detectRes = await api(`/v1/detect?id=424242&report=true`, {
     method: "POST",
     headers: { "Content-Type": "audio/wav" },
     body: marked

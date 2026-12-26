@@ -47,7 +47,7 @@ function planInputs(name, extra = {}) {
     ...spec,
     ...extra,
   };
-  return { spec, runResult, projectData, hash: computeReportHash(projectData, runResult.verdict) };
+  return { spec, runResult, projectData, hash: computeReportHash(projectData, runResult.verdict, runResult.results) };
 }
 
 const options = { datum: "02.10.2026" };
@@ -283,7 +283,7 @@ test("plan export: the SVG and the DXF carry the drawing of the PDF page, to the
 });
 
 test("plan export: writes files and refuses to invent a directory", async (t) => {
-  const dir = mkdtempSync(join(tmpdir(), "baulens-plan-"));
+  const dir = mkdtempSync(join(tmpdir(), "bauvisier-plan-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const { runResult, projectData, hash } = planInputs("good_spec.json");
 

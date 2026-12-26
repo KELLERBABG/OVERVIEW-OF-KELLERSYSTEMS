@@ -1,5 +1,5 @@
 /**
- * BauLens - plan-file ingestion for the engine.
+ * BauVisier - plan-file ingestion for the engine.
  *
  * studio.html maps an uploaded drawing onto form fields inside the browser. The
  * desktop workhorse instead checks whole folders, so that mapping has to live in
@@ -113,23 +113,32 @@ export function ingestFile(filePath, text) {
     case "dxf": {
       const parsed = parseDxf(text);
       if (parsed.error) throw ingestError("dxf_parse", `${name}: ${parsed.error}`);
-      spec = {
-        grundstueck: {
-          flaeche_m2: parsed.plotAreaM2,
-          grenzabstaende: { ...parsed.setbacks },
-        },
-        gebaeude: {
-          grz_ist: parsed.calculatedGrz,
-          nutzflaeche_m2: parsed.footprintAreaM2,
-        },
-      };
-      source = "DXF-Lageplan";
-      notes.push(
-        `${parsed.polylinesCount} Polylinie(n) aus ${parsed.layers.length} Layer(n), Flurstücksfläche ${parsed.plotAreaM2} m², überbaute Fläche ${parsed.footprintAreaM2} m².`
+
+      /* Nur eintragen, was gemessen wurde. Ein `null` im Spec verletzt das
+         Schema, und ein Ersatzwert wäre eine erfundene Messung. */
+      const grundstueck = {};
+      if (parsed.plotAreaM2 !== null) grundstueck.flaeche_m2 = parsed.plotAreaM2;
+      const grenzabstaende = Object.fromEntries(
+        Object.entries(parsed.setbacks || {}).filter(([, value]) => value !== null)
       );
-      if (!parsed.detectedEntities.buildingFound) {
-        notes.push("Kein eigener Gebäudeumriss gefunden - GRZ und Grenzabstände sind aus der Gesamtgeometrie abgeleitet, nicht gemessen.");
-      }
+      if (Object.keys(grenzabstaende).length > 0) grundstueck.grenzabstaende = grenzabstaende;
+
+      const gebaeude = {};
+      if (parsed.calculatedGrz !== null) gebaeude.grz_ist = parsed.calculatedGrz;
+      if (parsed.footprintAreaM2 !== null) gebaeude.nutzflaeche_m2 = parsed.footprintAreaM2;
+
+      spec = {};
+      if (Object.keys(grundstueck).length > 0) spec.grundstueck = grundstueck;
+      if (Object.keys(gebaeude).length > 0) spec.gebaeude = gebaeude;
+
+      source = "DXF-Lageplan";
+      const measured = [
+        `${parsed.polylinesCount} Polylinie(n) aus ${parsed.layers.length} Layer(n)`,
+        parsed.plotAreaM2 !== null ? `Flurstücksfläche ${parsed.plotAreaM2} m²` : "Flurstücksfläche nicht bestimmbar",
+        parsed.footprintAreaM2 !== null ? `überbaute Fläche ${parsed.footprintAreaM2} m²` : "überbaute Fläche nicht bestimmbar",
+      ];
+      notes.push(`${measured.join(", ")}.`);
+      for (const warning of parsed.warnings || []) notes.push(warning);
       notes.push("Gebäudehöhe und Geschossigkeit stehen nicht im Lageplan und müssen ergänzt werden.");
       break;
     }
@@ -137,27 +146,33 @@ export function ingestFile(filePath, text) {
     case "ifc": {
       const parsed = parseIfc(text);
       if (parsed.error) throw ingestError("ifc_parse", `${name}: ${parsed.error}`);
-      spec = {
-        projekt: parsed.projectName,
-        bundesland: parsed.bundesland,
-        gebaeude: {
-          hoehe_m: parsed.heightM,
-          geschosse_ueber_grund: parsed.storeys,
-          wohnungen_anzahl: parsed.wohnungen,
-          nutzflaeche_m2: parsed.grossFloorAreaBGF,
-          gfz_ist: parsed.estimatedGfz,
-          stellplaetze_ist: parsed.parkingSpaces,
-        },
-      };
+
+      /* Was das Modell nicht hergibt, bleibt draußen - und wird benannt. */
+      const gebaeude = {};
+      if (parsed.heightM !== null) gebaeude.hoehe_m = parsed.heightM;
+      if (parsed.storeys !== null) gebaeude.geschosse_ueber_grund = parsed.storeys;
+      if (parsed.wohnungen !== null) gebaeude.wohnungen_anzahl = parsed.wohnungen;
+      if (parsed.grossFloorAreaBGF !== null) gebaeude.nutzflaeche_m2 = parsed.grossFloorAreaBGF;
+      if (parsed.parkingSpaces !== null) gebaeude.stellplaetze_ist = parsed.parkingSpaces;
+
+      spec = { projekt: parsed.projectName };
+      if (parsed.bundesland !== null) spec.bundesland = parsed.bundesland;
+      if (Object.keys(gebaeude).length > 0) spec.gebaeude = gebaeude;
+
       source = "IFC-BIM-Modell";
       notes.push(
-        `${parsed.storeys} Geschoss(e), ${parsed.spacesCount} IFCSPACE, Höhe ${parsed.heightM} m, BGF ${parsed.grossFloorAreaBGF} m².`
+        [
+          parsed.storeys !== null ? `${parsed.storeys} Geschoss(e)` : "Geschosszahl nicht angegeben",
+          `${parsed.spacesCount} IFCSPACE`,
+          parsed.heightM !== null ? `Höhe ${parsed.heightM} m` : "Höhe nicht angegeben",
+          parsed.grossFloorAreaBGF !== null ? `BGF ${parsed.grossFloorAreaBGF} m²` : "BGF nicht angegeben",
+        ].join(", ") + "."
       );
-      notes.push(
-        `Bundesland aus der Modelladresse abgeleitet: ${parsed.bundesland}. Ohne Adresse im Modell ist das eine Annahme - mit --land beziehungsweise laut Profilauswahl überschreibbar.`
-      );
-      if (!parsed.spacesCount) {
-        notes.push("Kein IFCSPACE im Modell: die Wohnungszahl ist geschätzt.");
+      for (const warning of parsed.warnings || []) notes.push(warning);
+      if (parsed.bundesland !== null) {
+        notes.push(
+          `Bundesland aus der Modelladresse abgeleitet: ${parsed.bundesland}. Mit --land beziehungsweise laut Profilauswahl überschreibbar.`
+        );
       }
       break;
     }

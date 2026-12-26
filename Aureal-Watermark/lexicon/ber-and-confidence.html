@@ -4,33 +4,33 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BER and confidence · Aureal Watermark Lexicon</title>
-  <meta name="description" content="BER is the share of the 48 codeword bits that differ from the expected ID; confidence is a normalized z-score. Blind-mode BER is always 0 by design.">
+  <meta name="description" content="BER is the share of the 80 frame bits that differ from the expected ID; confidence is a normalized score. Blind mode reports no BER.">
   <meta name="robots" content="index,follow">
-  <meta name="theme-color" content="#08040d">
+  <meta name="theme-color" content="#1c1d18">
   <link rel="canonical" href="https://aureal.kellersystems.dev/lexicon/ber-and-confidence">
   <meta property="og:type" content="article">
   <meta property="og:title" content="BER and confidence · Aureal Watermark Lexicon">
-  <meta property="og:description" content="BER is the share of the 48 codeword bits that differ from the expected ID; confidence is a normalized z-score. Blind-mode BER is always 0 by design.">
+  <meta property="og:description" content="BER is the share of the 80 frame bits that differ from the expected ID; confidence is a normalized score. Blind mode reports no BER.">
   <meta property="og:url" content="https://aureal.kellersystems.dev/lexicon/ber-and-confidence">
   <meta property="og:image" content="https://aureal.kellersystems.dev/assets/icon.png">
   <meta name="twitter:card" content="summary">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <style>
 :root {
-  --bg: #08040d;
-  --surface: #12091f;
-  --surface-raised: #1a0f2b;
-  --border: #301a52;
-  --border-bright: #4b2a78;
-  --text: #f0f6fc;
-  --soft: #d8d2e6;
-  --muted: #a8a2b8;
-  --dim: #7c7490;
-  --purple: #8b5cf6;
-  --cyan: #38bdf8;
-  --emerald: #10b981;
-  --rose: #f43f5e;
-  --amber: #f59e0b;
+  --bg: #1c1d18;
+  --surface: #23241e;
+  --surface-raised: #2b2c25;
+  --border: rgba(243, 239, 230, 0.11);
+  --border-bright: rgba(243, 239, 230, 0.22);
+  --text: #f3efe6;
+  --soft: #e2ddd2;
+  --muted: #bdb7a9;
+  --dim: #969082;
+  --purple: #d8a556;
+  --cyan: #d8a556;
+  --emerald: #8fb888;
+  --rose: #c9826c;
+  --amber: #d8a556;
   --font: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
@@ -40,7 +40,7 @@ body {
   margin: 0;
   min-height: 100vh;
   background:
-    radial-gradient(ellipse at 50% -10%, rgba(139, 92, 246, 0.22), transparent 55%),
+    radial-gradient(ellipse at 50% -10%, rgba(216, 165, 86, 0.08), transparent 55%),
     var(--bg);
   color: var(--text);
   font-family: var(--font);
@@ -208,7 +208,7 @@ footer.site { border-top: 1px solid var(--border); padding: 28px 0 40px; color: 
 .entry h2 a { color: var(--text); text-decoration: none; }
 .entry h2 a:hover { color: var(--cyan); }
 .entry p { margin: 8px 0 0; color: var(--muted); font-size: 0.9rem; }
-.badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(139, 92, 246, 0.14); color: #c4b5fd; font-family: var(--mono); font-size: 0.66rem; vertical-align: middle; text-transform: uppercase; letter-spacing: 0.06em; }
+.badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(216, 165, 86, 0.12); color: var(--amber); font-family: var(--mono); font-size: 0.66rem; vertical-align: middle; text-transform: uppercase; letter-spacing: 0.06em; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 :focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
 @media (max-width: 720px) {
@@ -220,8 +220,8 @@ footer.site { border-top: 1px solid var(--border); padding: 28px 0 40px; color: 
   .cta-box { padding: 22px 18px; }
 }
 </style>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"What do BER and confidence mean in a detection result?","description":"BER is the share of the 48 codeword bits that differ from the expected ID; confidence is a normalized z-score. Blind-mode BER is always 0 by design.","dateModified":"2026-11-02","author":{"@type":"Organization","name":"Keller Systems"},"publisher":{"@type":"Organization","name":"Keller Systems"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://aureal.kellersystems.dev/lexicon/ber-and-confidence"}}</script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Why is BER 0 in blind mode?","acceptedAnswer":{"@type":"Answer","text":"Without an expected ID, the hard decisions are compared against themselves, so no bits differ. Use confidence, CRC validity and z instead; BER becomes meaningful in verify mode when you supply the expected ID."}},{"@type":"Question","name":"What confidence is good enough?","acceptedAnswer":{"@type":"Answer","text":"Detection needs at least 0.5, or 0.35 when the CRC passes. A marginal pass is still a pass, but record the margin (confidence, z, reps) so a later reviewer can see how close it was."}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"What do BER and confidence mean in a detection result?","description":"BER is the share of the 80 frame bits that differ from the expected ID; confidence is a normalized score. Blind mode reports no BER.","dateModified":"2026-11-02","author":{"@type":"Organization","name":"Keller Systems"},"publisher":{"@type":"Organization","name":"Keller Systems"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://aureal.kellersystems.dev/lexicon/ber-and-confidence"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Why is BER missing in blind mode?","acceptedAnswer":{"@type":"Answer","text":"Without an expected ID there is no codeword to compare bit decisions with, so the detector reports ber as null rather than a 0 that would read like a perfect match. Use confidence, CRC validity and the decision instead; BER is reported in verify mode when you supply the expected ID."}},{"@type":"Question","name":"What confidence is good enough?","acceptedAnswer":{"@type":"Answer","text":"Verify mode needs 0.35 once the CRC passes. Blind mode needs its score above the calibrated threshold; the report carries the p-value and the interval. A marginal pass is still a pass, but record the margin so a later reviewer can see how close it was."}}]}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://aureal.kellersystems.dev/"},{"@type":"ListItem","position":2,"name":"Audio Watermarking Lexicon","item":"https://aureal.kellersystems.dev/lexicon/"},{"@type":"ListItem","position":3,"name":"BER and confidence","item":"https://aureal.kellersystems.dev/lexicon/ber-and-confidence"}]}</script>
 </head>
 <body>
@@ -236,7 +236,6 @@ footer.site { border-top: 1px solid var(--border); padding: 28px 0 40px; color: 
       <a href="/studio">Studio</a>
       <a href="/docs">Docs</a>
       <a href="/pricing">Pricing</a>
-      <a href="/verifier">Verifier</a>
       <a href="/lexicon/">Lexicon</a>
       <a class="nav-cta" href="/studio">Open Studio →</a>
     </nav>
@@ -253,19 +252,19 @@ footer.site { border-top: 1px solid var(--border); padding: 28px 0 40px; color: 
   <article>
     <span class="eyebrow">Forensics</span>
     <h1>What do BER and confidence mean in a detection result?</h1>
-    <p class="lead">BER is the fraction of the 48 codeword bits that differ from the expected codeword in verify mode. Confidence is a normalized matched-filter score, not a probability. In blind mode BER is always 0 because the hard decisions are compared with themselves; use confidence, CRC validity and the z-score there.</p>
+    <p class="lead">BER is the fraction of the 80 frame bits that differ from the expected codeword in verify mode. Confidence is a normalized score, not a probability. Blind mode has no expected codeword, so it reports no BER at all (ber: null); use the decision, CRC validity and confidence there.</p>
     <div class="meta">
-      <span><strong>Technical basis:</strong> 48-bit codeword; BER in verify mode; confidence = clamp((z − 3) / 27); CRC-16</span>
+      <span><strong>Technical basis:</strong> 80-bit frame; BER in verify mode; confidence = clamp((z − 3) / 27); CRC-16</span>
       <span><strong>Reviewed:</strong> 2026-11-02</span>
     </div>
 
     <h2>How Aureal handles it</h2>
-    <p>The detector correlates the audio with the key-derived reference codeword and forms a z-score from the aligned soft symbols. Confidence normalises that score to 0–1; it is a summary of signal evidence, not a probability that a person or owner is correct. A result counts as detected only when the CRC matches, the expected ID matches in verify mode, the confidence clears the threshold (0.5 normally, 0.35 with a passing CRC) and the recovered amplitude is positive. BER compares the hard bit decisions with the reference codeword, so it is meaningful only when an expected ID exists. The CRC-16 catches most errors but is not a cryptographic integrity check.</p>
+    <p>The detector correlates the audio with the key-derived reference codeword and forms soft symbols. Verify mode scores them against the expected codeword and keeps the documented 0.35 confidence line. Blind mode has no expected codeword to score against, so it uses a null model: the soft vector is centred on its median, scaled by the MAD, the extreme 10% of each tail is trimmed, and the result is compared with the measured null from the unmarked corpus. A result counts as detected only when the CRC matches, the expected ID matches in verify mode, and the score clears the calibrated threshold. BER compares the hard bit decisions with the reference codeword, so it is meaningful only when an expected ID exists. The CRC-16 catches most errors but is not a cryptographic integrity check.</p>
 
     <h2>Common failure mode</h2>
     <div class="card trap">
       <blockquote>“A confidence of 100% means the match is certain, and a BER of 0 proves the copy is perfect.”</blockquote>
-      <p><strong>Why it fails:</strong> Confidence is a capped normalisation of a correlation score, not a probability of authorship. In blind mode BER is 0 by construction, so it says nothing about quality. A CRC-valid codeword shows a consistent signal, not a perfect copy or a truthful claim about the file.</p>
+      <p><strong>Why it fails:</strong> Confidence is a capped normalisation of a score, not a probability of authorship. Blind mode reports no BER, so there is no quality signal to read from it. A CRC-valid codeword shows a consistent signal, not a perfect copy or a truthful claim about the file.</p>
     </div>
 
     <h2>Verified example</h2>
@@ -283,7 +282,7 @@ A valid CRC plus the expected ID is the match. Report BER as signal quality, not
     <h2>Scope and limits</h2>
     <div class="card limits">
       <ul class="limits">
-        <li>Blind-mode BER is always 0; it is not a quality metric there.</li>
+        <li>Blind mode reports no BER at all; verify mode is where BER becomes meaningful.</li>
         <li>Confidence is a normalized z-score, not a probability.</li>
         <li>CRC-16 detects many errors but is not cryptographic.</li>
         <li>A passing threshold is a signal result, not an authorship finding.</li>
@@ -291,8 +290,8 @@ A valid CRC plus the expected ID is the match. Report BER as signal quality, not
     </div>
 
     <h2>Frequently asked questions</h2>
-    <details><summary>Why is BER 0 in blind mode?</summary><p>Without an expected ID, the hard decisions are compared against themselves, so no bits differ. Use confidence, CRC validity and z instead; BER becomes meaningful in verify mode when you supply the expected ID.</p></details>
-    <details><summary>What confidence is good enough?</summary><p>Detection needs at least 0.5, or 0.35 when the CRC passes. A marginal pass is still a pass, but record the margin (confidence, z, reps) so a later reviewer can see how close it was.</p></details>
+    <details><summary>Why is BER missing in blind mode?</summary><p>Without an expected ID there is no codeword to compare bit decisions with, so the detector reports ber as null rather than a 0 that would read like a perfect match. Use confidence, CRC validity and the decision instead; BER is reported in verify mode when you supply the expected ID.</p></details>
+    <details><summary>What confidence is good enough?</summary><p>Verify mode needs 0.35 once the CRC passes. Blind mode needs its score above the calibrated threshold; the report carries the p-value and the interval. A marginal pass is still a pass, but record the margin so a later reviewer can see how close it was.</p></details>
 
     <section aria-labelledby="related">
       <h2 id="related">Related topics</h2>
@@ -317,13 +316,12 @@ A valid CRC plus the expected ID is the match. Report BER as signal quality, not
       <a href="/studio">Studio</a>
       <a href="/pricing">Pricing</a>
       <a href="/docs">Docs</a>
-      <a href="/verifier">Verifier</a>
       <a href="/lexicon/">Lexicon</a>
-      <a href="https://kellersystems.dev/legal/" target="_blank" rel="noopener noreferrer">Terms</a>
-      <a href="https://kellersystems.dev/privacy/" target="_blank" rel="noopener noreferrer">Privacy</a>
+      <a href="/legal/terms">Terms</a>
+      <a href="/legal/privacy">Privacy</a>
       <a href="https://kellersystems.dev/impressum/" target="_blank" rel="noopener noreferrer">Imprint</a>
     </div>
-    <p class="disclaimer">A watermark match is not proof of authorship or ownership. Detection depends on source audio, codec and processing. © 2026 Keller Systems.</p>
+    <p class="disclaimer">A watermark match is not proof of authorship or ownership. Detection depends on source audio, codec and processing. © 2026 Aureal Watermark Software Development.</p>
   </div>
 </footer>
 

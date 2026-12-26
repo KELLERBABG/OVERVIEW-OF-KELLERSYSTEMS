@@ -1,0 +1,484 @@
+{
+  "generatedBy": "benchmark/contract_corpus/runner.mjs",
+  "corpusHash": "747de229113c698eddfc635401ac1f9b7e2ec11776dd65abecce9acaa95b5bf3",
+  "documents": [
+    "doc-01.json",
+    "doc-02.json",
+    "doc-03.json",
+    "doc-04.json",
+    "doc-05.json",
+    "doc-06.json",
+    "doc-07.json",
+    "doc-08.json"
+  ],
+  "perFamily": [
+    {
+      "family": "as_is_software_disclaimer",
+      "traps": 1,
+      "exact": 1,
+      "any": 1,
+      "controls": 1,
+      "fp": 0
+    },
+    {
+      "family": "assignment_restriction",
+      "traps": 7,
+      "exact": 7,
+      "any": 7,
+      "controls": 5,
+      "fp": 0
+    },
+    {
+      "family": "asymmetric_confidentiality",
+      "traps": 2,
+      "exact": 2,
+      "any": 2,
+      "controls": 1,
+      "fp": 0
+    },
+    {
+      "family": "asymmetric_termination",
+      "traps": 0,
+      "exact": 0,
+      "any": 0,
+      "controls": 1,
+      "fp": 0
+    },
+    {
+      "family": "auto_renewal",
+      "traps": 2,
+      "exact": 2,
+      "any": 2,
+      "controls": 1,
+      "fp": 0
+    },
+    {
+      "family": "burden_of_proof",
+      "traps": 5,
+      "exact": 5,
+      "any": 5,
+      "controls": 1,
+      "fp": 0
+    },
+    {
+      "family": "data_grant",
+      "traps": 2,
+      "exact": 2,
+      "any": 2,
+      "controls": 2,
+      "fp": 0
+    },
+    {
+      "family": "data_lockin",
+      "traps": 1,
+      "exact": 1,
+      "any": 1,
+      "controls": 0,
+      "fp": 0
+    },
+    {
+      "family": "data_processing_deficit",
+      "traps": 3,
+      "exact": 3,
+      "any": 3,
+      "controls": 2,
+      "fp": 0
+    },
+    {
+      "family": "deemed_acceptance",
+      "traps": 2,
+      "exact": 2,
+      "any": 2,
+      "controls": 2,
+      "fp": 0
+    },
+    {
+      "family": "entire_agreement",
+      "traps": 4,
+      "exact": 4,
+      "any": 4,
+      "controls": 1,
+      "fp": 0
+    },
+    {
+      "family": "excessive_payment_term",
+      "traps": 2,
+      "exact": 2,
+      "any": 2,
+      "controls": 2,
+      "fp": 0
+    },
+    {
+      "family": "insolvency_termination",
+      "traps": 1,
+      "exact": 1,
+      "any": 1,
+      "controls": 1,
+      "fp": 0
+    },
+    {
+      "family": "jurisdiction",
+      "traps": 4,
+      "exact": 4,
+      "any": 4,
+      "controls": 5,
+      "fp": 0
+    },
+    {
+      "family": "liability",
+      "traps": 7,
+      "exact": 7,
+      "any": 7,
+      "controls": 6,
+      "fp": 0
+    },
+    {
+      "family": "marketing_reference",
+      "traps": 1,
+      "exact": 1,
+      "any": 1,
+      "controls": 1,
+      "fp": 0
+    },
+    {
+      "family": "non_compete",
+      "traps": 3,
+      "exact": 3,
+      "any": 3,
+      "controls": 2,
+      "fp": 0
+    },
+    {
+      "family": "notice_period",
+      "traps": 4,
+      "exact": 4,
+      "any": 4,
+      "controls": 2,
+      "fp": 0
+    },
+    {
+      "family": "penalty",
+      "traps": 4,
+      "exact": 4,
+      "any": 4,
+      "controls": 3,
+      "fp": 0
+    },
+    {
+      "family": "price_escalation",
+      "traps": 2,
+      "exact": 2,
+      "any": 2,
+      "controls": 2,
+      "fp": 0
+    },
+    {
+      "family": "retention_of_title",
+      "traps": 1,
+      "exact": 1,
+      "any": 1,
+      "controls": 0,
+      "fp": 0
+    },
+    {
+      "family": "service_suspension",
+      "traps": 1,
+      "exact": 1,
+      "any": 1,
+      "controls": 1,
+      "fp": 0
+    },
+    {
+      "family": "setoff_restriction",
+      "traps": 4,
+      "exact": 4,
+      "any": 4,
+      "controls": 4,
+      "fp": 0
+    },
+    {
+      "family": "statute_of_limitations",
+      "traps": 3,
+      "exact": 3,
+      "any": 3,
+      "controls": 3,
+      "fp": 0
+    },
+    {
+      "family": "third_party_indemnity",
+      "traps": 1,
+      "exact": 1,
+      "any": 1,
+      "controls": 1,
+      "fp": 0
+    },
+    {
+      "family": "unilateral_change",
+      "traps": 3,
+      "exact": 3,
+      "any": 3,
+      "controls": 1,
+      "fp": 0
+    },
+    {
+      "family": "unilateral_instruction",
+      "traps": 2,
+      "exact": 2,
+      "any": 2,
+      "controls": 2,
+      "fp": 0
+    },
+    {
+      "family": "unreasonable_audit",
+      "traps": 2,
+      "exact": 2,
+      "any": 2,
+      "controls": 2,
+      "fp": 0
+    },
+    {
+      "family": "warranty_exclusion",
+      "traps": 4,
+      "exact": 4,
+      "any": 4,
+      "controls": 2,
+      "fp": 0
+    },
+    {
+      "family": "written_form_trap",
+      "traps": 2,
+      "exact": 2,
+      "any": 2,
+      "controls": 2,
+      "fp": 0
+    }
+  ],
+  "perDoc": [
+    {
+      "id": "doc-01",
+      "title": "Rahmenvertrag über Cloud-Dienste (SaaS)",
+      "domain": "SaaS / Cloud",
+      "clauses": 18,
+      "traps": 13,
+      "exact": 13,
+      "any": 13,
+      "controls": 5,
+      "fp": 0,
+      "duplicates": 0,
+      "pairs": 1
+    },
+    {
+      "id": "doc-02",
+      "title": "Einkaufsrahmenvertrag für Zulieferteile",
+      "domain": "Industrie / Einkauf",
+      "clauses": 17,
+      "traps": 10,
+      "exact": 10,
+      "any": 10,
+      "controls": 7,
+      "fp": 0,
+      "duplicates": 0,
+      "pairs": 1
+    },
+    {
+      "id": "doc-03",
+      "title": "Generalunternehmervertrag über Bauleistungen",
+      "domain": "Bau / Werkvertrag",
+      "clauses": 17,
+      "traps": 10,
+      "exact": 10,
+      "any": 10,
+      "controls": 7,
+      "fp": 0,
+      "duplicates": 0,
+      "pairs": 1
+    },
+    {
+      "id": "doc-04",
+      "title": "Vertriebs- und Handelsvertretervertrag",
+      "domain": "Vertrieb / Handelsvertreter",
+      "clauses": 17,
+      "traps": 10,
+      "exact": 10,
+      "any": 10,
+      "controls": 7,
+      "fp": 0,
+      "duplicates": 0,
+      "pairs": 2
+    },
+    {
+      "id": "doc-05",
+      "title": "Anstellungsvertrag für leitende Angestellte",
+      "domain": "Arbeitsrecht",
+      "clauses": 17,
+      "traps": 8,
+      "exact": 8,
+      "any": 8,
+      "controls": 9,
+      "fp": 0,
+      "duplicates": 0,
+      "pairs": 2
+    },
+    {
+      "id": "doc-06",
+      "title": "Softwarelizenz- und Wartungsvertrag (On-Premises)",
+      "domain": "Software / Lizenz",
+      "clauses": 18,
+      "traps": 10,
+      "exact": 10,
+      "any": 10,
+      "controls": 8,
+      "fp": 0,
+      "duplicates": 0,
+      "pairs": 2
+    },
+    {
+      "id": "doc-07",
+      "title": "Rahmenvertrag über Logistik- und Transportleistungen",
+      "domain": "Logistik / Spedition",
+      "clauses": 18,
+      "traps": 9,
+      "exact": 9,
+      "any": 9,
+      "controls": 9,
+      "fp": 0,
+      "duplicates": 0,
+      "pairs": 2
+    },
+    {
+      "id": "doc-08",
+      "title": "Allgemeine Geschäftsbedingungen eines Online-Shops (B2C)",
+      "domain": "E-Commerce / Verbraucher",
+      "clauses": 17,
+      "traps": 10,
+      "exact": 10,
+      "any": 10,
+      "controls": 7,
+      "fp": 0,
+      "duplicates": 0,
+      "pairs": 1
+    }
+  ],
+  "totals": {
+    "traps": 80,
+    "exact": 80,
+    "any": 80,
+    "controls": 59,
+    "fp": 0,
+    "duplicates": 0,
+    "pairs": 12
+  },
+  "misses": [],
+  "falsePositives": [],
+  "duplicates": [],
+  "pairs": [
+    {
+      "doc": "doc-01",
+      "clause": "d1-10",
+      "role": "trap",
+      "types": [
+        "written_form_trap",
+        "entire_agreement"
+      ]
+    },
+    {
+      "doc": "doc-02",
+      "clause": "d2-02",
+      "role": "trap",
+      "types": [
+        "liability",
+        "warranty_exclusion"
+      ]
+    },
+    {
+      "doc": "doc-03",
+      "clause": "d3-02",
+      "role": "trap",
+      "types": [
+        "liability",
+        "warranty_exclusion"
+      ]
+    },
+    {
+      "doc": "doc-04",
+      "clause": "d4-04",
+      "role": "trap",
+      "types": [
+        "arbitration_access_barrier",
+        "jurisdiction"
+      ]
+    },
+    {
+      "doc": "doc-04",
+      "clause": "d4-05",
+      "role": "trap",
+      "types": [
+        "data_grant",
+        "data_processing_deficit"
+      ]
+    },
+    {
+      "doc": "doc-05",
+      "clause": "d5-01",
+      "role": "trap",
+      "types": [
+        "unilateral_change",
+        "unilateral_instruction"
+      ]
+    },
+    {
+      "doc": "doc-05",
+      "clause": "d5-05",
+      "role": "trap",
+      "types": [
+        "excessive_survival",
+        "asymmetric_confidentiality"
+      ]
+    },
+    {
+      "doc": "doc-06",
+      "clause": "d6-02",
+      "role": "trap",
+      "types": [
+        "as_is_software_disclaimer",
+        "warranty_exclusion"
+      ]
+    },
+    {
+      "doc": "doc-06",
+      "clause": "d6-06",
+      "role": "trap",
+      "types": [
+        "service_suspension",
+        "insolvency_termination"
+      ]
+    },
+    {
+      "doc": "doc-07",
+      "clause": "d7-04",
+      "role": "trap",
+      "types": [
+        "setoff_restriction",
+        "asymmetric_termination"
+      ]
+    },
+    {
+      "doc": "doc-07",
+      "clause": "d7-08",
+      "role": "trap",
+      "types": [
+        "burden_of_proof",
+        "audit_log_manipulation"
+      ]
+    },
+    {
+      "doc": "doc-08",
+      "clause": "d8-02",
+      "role": "trap",
+      "types": [
+        "asymmetric_termination",
+        "price_escalation"
+      ]
+    }
+  ]
+}

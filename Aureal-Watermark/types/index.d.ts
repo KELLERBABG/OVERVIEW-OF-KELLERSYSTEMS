@@ -237,17 +237,20 @@ export interface DetectionDetails {
 export interface DetectionResult {
   /** Whether a CRC-valid watermark matching the key (and ID, in verify mode) was detected. */
   detected: boolean;
-  /** Confidence score normalised to 0.0–1.0 from the z-score; detection needs >= 0.5 (0.35 with a passing CRC). */
+  /**
+   * Confidence normalised to 0.0–1.0 from the z-score. Verify mode accepts at 0.35;
+   * blind mode gates on the z itself against the calibrated null (see `decision`).
+   */
   confidence: number;
   /**
    * Bit Error Rate between the hard symbol decisions and the reference codeword,
    * in 0.0–1.0.
    *
-   * Only meaningful in verify mode (when `payloadId` was supplied). In blind
-   * mode the hard decisions are compared against themselves, so `ber` is always
-   * 0 regardless of detection quality — use `confidence`, `crcOk` and `z` there.
+   * Only meaningful in verify mode (when `payloadId` was supplied). Blind mode
+   * has no expected codeword, so it reports `null` rather than a 0 that reads
+   * like a perfect match — use `decision`, `crcOk` and `confidence` there.
    */
-  ber: number;
+  ber: number | null;
   /** Energy-per-bit to noise power spectral density ratio in decibels. */
   ebN0Db: number;
   /** Signal to quantization-noise ratio (Eb/N0 scaled by repetitions) in decibels. */
@@ -256,6 +259,8 @@ export interface DetectionResult {
   recoveredPayloadId: number | null;
   /** Whether the recovered codeword's CRC-16 matched. */
   crcOk: boolean;
+  /** The decision that produced `detected`, re-checkable with `evaluateDecision`. */
+  decision: DetectionDecision;
   /** Number of complete watermark frames that were folded together. */
   reps: number;
   /** `mu`: mean aligned watermark amplitude recovered from the audio. */
@@ -280,16 +285,22 @@ export interface DetectionResult {
 export type LicenseTier = "commercial_pro" | "community_noncommercial";
 
 /**
- * Record persisted in `~/.aureal/license.json` (the raw license key itself is
- * stripped before writing). Extra fields are preserved verbatim.
+ * Record persisted in `~/.aureal/license.json`. It keeps the key (and activation
+ * id) because a cached licence can only be checked for revocation with them;
+ * the file is written with mode 0600 where the platform supports it (Windows
+ * does not apply that mode). Extra fields are preserved verbatim.
  */
 export interface LocalLicenseRecord {
+  key?: string;
   displayKey?: string;
   status?: string;
   customerEmail?: string | null;
   customerName?: string | null;
   benefitId?: string | null;
+  activationId?: string | null;
+  licenseKeyId?: string | null;
   activatedAt?: string;
+  lastCheckedAt?: string;
   expiresAt?: string | null;
   deviceLabel?: string;
   organizationId?: string;
@@ -316,12 +327,25 @@ export interface PolarValidationResult {
   /** Raw Polar customer-portal response body when valid. */
   data?: Record<string, unknown>;
   error?: string;
+  /** HTTP status from Polar, 0 for a network failure. */
+  httpStatus?: number;
+  /** True when Polar answered about this key (so a rejection can clear the cache). */
+  definitive?: boolean;
 }
 
 export interface PolarActivationResult {
   success: boolean;
   /** License record that was cached locally when the activation succeeded. */
   license?: LocalLicenseRecord;
+  error?: string;
+  httpStatus?: number;
+}
+
+export interface LicenseRefreshResult {
+  /** `valid` | `revoked` | `unavailable` | `unverifiable` | `fresh` | `none`. */
+  status: string;
+  /** Cached or refreshed record, or null when there is none or it was revoked. */
+  record?: LocalLicenseRecord | null;
   error?: string;
 }
 
@@ -483,6 +507,63 @@ export function unpackCodeword(symbols: ArrayLike<number>): {
 export function isValidPayloadId(id: unknown): id is number;
 
 /* ====================================================================== *
+ * Frame v2 (see docs/FRAME-V2.md)
+ * ====================================================================== */
+
+/** Frame layout version written by this engine. */
+export const FRAME_VERSION: 2;
+
+/** Symbols per v2 frame: 8 version + 16 keyId + 8 namespace + 32 payload + 16 CRC. */
+export const FRAME_V2_BITS: 80;
+
+/** Symbols per legacy v1 frame, still decoded but never emitted. */
+export const LEGACY_V1_BITS: 48;
+
+/** Normative field layout, in transmit order. */
+export const FRAME_V2_LAYOUT: ReadonlyArray<Readonly<{
+  name: "version" | "keyId" | "namespace" | "payloadId" | "crc";
+  offset: number;
+  bits: number;
+}>>;
+
+/** Strips the internal `|side` suffix from an operator key. */
+export function baseKey(key: string): string;
+
+/** 16-bit validator for an operator key (CRC-16, not a security boundary). */
+export function keyId16(key: string): number;
+
+export interface FrameV2Options {
+  payloadId: number;
+  key: string;
+  namespace?: number;
+}
+
+/** Packs the frame fields into its 10 bytes (see FRAME-V2.md §2.1). */
+export function frameV2Bytes(opts: FrameV2Options): Uint8Array;
+
+/** Hex of the 10 frame bytes. */
+export function frameV2Hex(opts: FrameV2Options): string;
+
+/** Packs the frame into 80 ±1 symbols, MSB first. */
+export function packFrameV2(opts: FrameV2Options): Int8Array;
+
+/** Recovers the fields from 80 hard symbols. */
+export function unpackFrameV2(symbols: ArrayLike<number>): {
+  version: number;
+  keyId: number;
+  namespace: number;
+  id: number;
+  payloadId: number;
+  crcOk: boolean;
+};
+
+/** The detector's acceptance gate for a decoded v2 frame. */
+export function isAcceptedFrameV2(
+  frame: { crcOk: boolean; version: number; keyId: number },
+  key: string
+): boolean;
+
+/* ====================================================================== *
  * Engine constants
  * ====================================================================== */
 
@@ -502,8 +583,10 @@ export const POLAR_ORGANIZATION_ID: string;
 /**
  * Validates a commercial Polar.sh license key without activating a new machine seat.
  * Only the key string is sent to Polar; no audio data leaves the machine.
+ *
+ * @param options.activationId Activation id to bind the check to one machine seat.
  */
-export function validatePolarKey(key: string): Promise<PolarValidationResult>;
+export function validatePolarKey(key: string, options?: { activationId?: string | null }): Promise<PolarValidationResult>;
 
 /**
  * Activates a commercial Polar.sh license key and caches credentials locally.
@@ -519,9 +602,9 @@ export function activatePolarKey(key: string, label?: string): Promise<PolarActi
 export function loadLocalLicense(): LocalLicenseRecord | null;
 
 /**
- * Saves a license record to the local offline cache.
- * The raw `key` field is stripped before the record is written, and write
- * failures only emit a warning — nothing is thrown and nothing is returned.
+ * Saves a license record to the local offline cache, including the key that a
+ * later revalidation needs. The file is written with mode 0600 where supported,
+ * and write failures only emit a warning — nothing is thrown and nothing is returned.
  */
 export function saveLocalLicense(record: LocalLicenseRecord): void;
 
@@ -531,6 +614,15 @@ export function saveLocalLicense(record: LocalLicenseRecord): void;
  * @returns true when the file is gone, false when deletion failed.
  */
 export function clearLocalLicense(): boolean;
+
+/** How long a cached licence is trusted before it is checked with Polar again (7 days). */
+export const LICENSE_CHECK_TTL_MS: number;
+
+/**
+ * Re-checks a cached licence with Polar once it is older than the TTL. A revoked,
+ * disabled, expired or refunded key clears the cache; a network failure keeps it.
+ */
+export function refreshLocalLicense(options?: { maxAgeMs?: number; force?: boolean }): Promise<LicenseRefreshResult>;
 
 /**
  * Checks if the current machine has an active cached commercial license.
@@ -564,11 +656,14 @@ export interface ForensicReportOptions {
   filePath?: string;
   /** Expected payload ID to compare against the recovered ID. Default: null. */
   expectedPayloadId?: number | null;
+  /** Optional recipient name recorded in `subject`. Default: null. */
+  recipient?: string | null;
   /**
-   * Shared secret used for the HMAC-SHA256 seal. Default: a public, deterministic
-   * key, so production users should supply and protect their own secret.
+   * Ed25519 key used to sign the report. Default: this installation's key
+   * (`~/.aureal/keys/installation.json`, created on first use). There is no
+   * shared-secret fallback.
    */
-  secret?: string;
+  signingKey?: SigningKey;
 }
 
 /** Verdict recorded in `ForensicReport.verification.status`. */
@@ -608,7 +703,8 @@ export interface ForensicReport {
     /** null when no `expectedPayloadId` was supplied or nothing was detected. */
     payloadMatch: boolean | null;
     confidence: number;
-    ber: number;
+    /** null in blind mode: there is no expected codeword to compare against. */
+    ber: number | null;
     crcOk: boolean;
   };
   forensicMetrics: {
@@ -624,11 +720,13 @@ export interface ForensicReport {
     note: string;
     methodology: string;
   };
-  /** Shared-secret HMAC-SHA256 seal over the whole report body (not a public-key signature). */
+  /** Ed25519 signature over the whole report body. */
   signature: {
     algorithm: string;
     canonicalization: string;
     covers: string;
+    keyId: string;
+    publicKey: string;
     seal: string;
   };
 }
@@ -648,7 +746,7 @@ export const ENGINE_NAME: string;
 export const ENGINE_VERSION: string;
 
 /**
- * Generates a detection audit report with file hashes and a shared-key HMAC seal.
+ * Generates a detection audit report with file hashes and an Ed25519 signature.
  * The report does not establish authorship, identity, or chain of custody.
  *
  * @throws Error When `detectionResult` is missing.
@@ -656,8 +754,8 @@ export const ENGINE_VERSION: string;
 export function generateForensicReport(options: ForensicReportOptions): ForensicReport;
 
 /**
- * Verifies the HMAC seal of a report produced by `generateForensicReport`.
- * Malformed input (missing seal, unknown canonicalisation, tampered body) is
+ * Verifies the Ed25519 signature of a report produced by `generateForensicReport`.
+ * Malformed input (missing signature, unknown canonicalisation, tampered body) is
  * reported as `{ valid: false, reason }` rather than thrown; only a report with
  * circular references can make the canonicalisation step throw.
  *
@@ -666,7 +764,7 @@ export function generateForensicReport(options: ForensicReportOptions): Forensic
  */
 export function verifyForensicReport(
   report: ForensicReport | Record<string, unknown> | null | undefined,
-  opts?: { secret?: string }
+  opts?: { publicKey?: string; keyId?: string }
 ): ForensicVerificationResult;
 
 /**
@@ -766,3 +864,199 @@ export function accuseCoalition(
   recipients: TardosRecipient[],
   biases: ArrayLike<number>
 ): AccusationReport;
+
+/* ------------------------------------------------------------------ *
+ * Ed25519 evidence signing and the append-only embedding ledger (schema 2)
+ * ------------------------------------------------------------------ */
+
+/** A signing keypair. The private half never leaves the machine. */
+export interface SigningKey {
+  algorithm: "Ed25519";
+  /** First 16 hex characters of SHA-256 over the public key DER. */
+  keyId: string;
+  /** SPKI DER, base64. Public and safe to publish. */
+  publicKey: string;
+  /** PKCS8 DER, base64. SECRET: keep it out of reports, manifests and VCS. */
+  privateKey: string;
+  createdAt?: string;
+}
+
+/** A shareable public-key pin file (`keygen --public`). */
+export interface PublicKeyPin {
+  algorithm?: "Ed25519";
+  keyId: string;
+  publicKey: string;
+  createdAt?: string;
+}
+
+/** Signature algorithm used by every report and ledger entry. */
+export const SIGNING_ALGORITHM: "Ed25519";
+
+/** Creates a fresh Ed25519 keypair (does not write it to disk). */
+export function generateSigningKey(): SigningKey;
+
+/** Writes a keypair as JSON with owner-only permissions where the OS allows it. */
+export function saveSigningKey(key: SigningKey, path: string): string;
+
+/** Reads and validates a keypair file (its keyId must match its public key). */
+export function loadSigningKey(path: string): SigningKey;
+
+/** Reads a public-key pin file. */
+export function loadPublicKey(path: string): PublicKeyPin;
+
+/**
+ * The documented default key model: load this installation's Ed25519 key,
+ * creating `~/.aureal/keys/installation.json` on first use. Honours
+ * AUREAL_SIGNING_KEY_FILE and AUREAL_KEY_DIR.
+ */
+export function loadOrCreateInstallationKey(): SigningKey;
+
+/** Directory holding this installation's keys. */
+export function keyDirectory(): string;
+
+/** First 16 hex characters of SHA-256 over a base64 public key. */
+export function keyIdFor(publicKeyBase64: string): string;
+
+/** Signs a UTF-8 string. Returns base64url. */
+export function signBytes(data: string, privateKeyBase64: string): string;
+
+/** Verifies a base64url signature over a UTF-8 string. */
+export function verifyBytes(data: string, signatureBase64Url: string, publicKeyBase64: string): boolean;
+
+/** One signed, hash-chained record of an embedding operation. */
+export interface LedgerEntry {
+  seq: number;
+  at: string;
+  engine: string | null;
+  algorithm: "Ed25519";
+  keyId: string;
+  publicKey: string;
+  recipient: string | null;
+  payloadId: number;
+  file: { name: string; sha256: string; bytes: number };
+  prev: string | null;
+  sig: string;
+}
+
+/** Appends one signed entry, chaining it to the previous line. */
+export function appendLedgerEntry(
+  path: string,
+  record: {
+    file: { name: string; sha256: string; bytes: number };
+    payloadId: number;
+    recipient?: string | null;
+    engine?: string;
+    at?: string;
+  },
+  key?: SigningKey
+): LedgerEntry;
+
+/** Verifies the chain and every signature, optionally pinned to one key. */
+export function verifyLedger(
+  path: string,
+  opts?: { publicKey?: string; keyId?: string }
+): { valid: boolean; entries: number; reason: string; brokenAt?: number };
+
+/** Reads a ledger into parsed entries plus the raw lines (needed for the chain). */
+export function readLedger(path: string): { lines: string[]; entries: LedgerEntry[] };
+
+/** SHA-256 of one raw ledger line. */
+export function ledgerEntryHash(line: string): string;
+
+/** Canonical JSON of a ledger entry body (everything except `sig`). */
+export function canonicalEntryBody(entry: LedgerEntry | Record<string, unknown>): string;
+
+/* ====================================================================== *
+ * Detection decision
+ * ====================================================================== */
+
+/**
+ * The detection verdict as data, so a report can be re-checked without re-running
+ * the detector: `accepted = crcOk && idMatches && score >= threshold`.
+ *
+ * `statistic` is the matched-filter z in both modes. Verify mode's null is the
+ * standard normal; blind mode's null is measured on unmarked audio
+ * (docs/evidence/FALSE-ACCEPT.md) and `pValue`/`alpha` come from a Gumbel fit to it.
+ */
+export interface DetectionDecision {
+  mode: DetectionMode;
+  statistic: "z";
+  score: number;
+  /** 95% interval on `score` (±1.96 statistic units). */
+  scoreCi95: [number, number];
+  threshold: number;
+  /** One-sided tail probability of `score` under the mode's null. */
+  pValue: number;
+  /** Tail probability at `threshold`; the acceptance level. */
+  alpha: number;
+  crcOk: boolean;
+  idMatches: boolean;
+  accepted: boolean;
+  bits: number;
+  bandsTried: number;
+  frameVersion: number;
+}
+
+/** One-sided standard-normal survival function, Φ̄(z). */
+export function normalSurvival(z: number): number;
+
+/** Re-derives `accepted` from the reported fields. */
+export function evaluateDecision(decision: DetectionDecision): boolean;
+
+/** Builds the reportable decision, including the interval, p-value and alpha. */
+export function makeDecision(input: {
+  mode: DetectionMode;
+  statistic: "z";
+  score: number;
+  threshold: number;
+  scoreCi95: [number, number];
+  pValue: number;
+  alpha: number;
+  crcOk: boolean;
+  idMatches: boolean;
+  extra?: Record<string, unknown>;
+}): DetectionDecision;
+
+/* ====================================================================== *
+ * RFC 3161 Timestamp Authority (TSA)
+ * ====================================================================== */
+
+export const TSA_PRESETS: Readonly<{ digicert: string; freetsa: string }>;
+
+export interface TsaAttachment {
+  authority: string;
+  genTime: string;
+  imprintSha256: string;
+  token: string;
+}
+
+export interface ParsedTimeStampToken {
+  policy: string;
+  messageImprintHex: string;
+  genTime: string;
+  tokenBase64: string;
+}
+
+export function resolveTsaUrl(value?: string | null): string | null;
+export function buildTimeStampReq(
+  sha256Digest: Uint8Array | string,
+  opts?: { nonce?: Uint8Array | null; certReq?: boolean }
+): Uint8Array;
+export function parseTimeStampToken(token: Uint8Array | string): ParsedTimeStampToken;
+export function parseTimeStampResp(respBytes: Uint8Array): ParsedTimeStampToken;
+export function verifyTimeStampToken(
+  tokenBase64: string,
+  expectedSha256Hex: string
+): { valid: boolean; genTime?: string; messageImprintHex?: string; reason: string };
+export function requestTsaTimestamp(
+  dataOrHash: string,
+  opts: { tsa: string; timeoutMs?: number; fetchImpl?: typeof fetch }
+): Promise<TsaAttachment>;
+export function generateTimestampedForensicReport(
+  options: ForensicReportOptions & {
+    tsaAuthority?: string | null;
+    tsa?: string | null;
+    tsaTimeoutMs?: number;
+    tsaFetch?: typeof fetch;
+  }
+): Promise<ForensicReport>;

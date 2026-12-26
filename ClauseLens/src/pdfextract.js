@@ -1,8 +1,36 @@
 "use strict";
 
 import { inflateSync } from "node:zlib";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { ocrPdf, looksGarbled } from "./ocr.js";
 
 export class PdfError extends Error {}
+
+const PDFJS_HELPER = fileURLToPath(new URL("./pdfjs_extract.mjs", import.meta.url));
+
+/**
+ * Real PDF decoding through PDF.js (pinned in package.json). The helper is
+ * isolated because PDF.js is async and browser-shaped; callers keep the
+ * synchronous extractTextFromBuffer contract. A malformed hand-written PDF
+ * falls back to the defensive stream parser below, while valid/image-only
+ * documents get an explicit diagnosis.
+ */
+function extractWithPdfJs(buf) {
+  const child = spawnSync(process.execPath, [PDFJS_HELPER], {
+    input: buf,
+    encoding: "utf8",
+    maxBuffer: 128 * 1024 * 1024,
+    timeout: 60_000,
+    windowsHide: true,
+  });
+  if (child.error || child.status !== 0 || !child.stdout) return null;
+  try {
+    return JSON.parse(child.stdout);
+  } catch {
+    return null;
+  }
+}
 
 function findStreamChunks(buf) {
   const chunks = [];
@@ -23,12 +51,17 @@ function findStreamChunks(buf) {
   return chunks;
 }
 
+// A PDF stream is allowed to be a few megabytes, never gigabytes. Without a cap
+// a crafted FlateDecode stream expands without bound and takes the process down
+// (an OOM kill, not a catchable error).
+const MAX_INFLATED_BYTES = 64 * 1024 * 1024;
+
 function inflateData(data) {
   try {
-    return inflateSync(data);
+    return inflateSync(data, { maxOutputLength: MAX_INFLATED_BYTES });
   } catch {
     try {
-      return inflateSync(data.subarray(0, data.length - 1));
+      return inflateSync(data.subarray(0, data.length - 1), { maxOutputLength: MAX_INFLATED_BYTES });
     } catch {
       return null;
     }
@@ -259,6 +292,30 @@ export function pdfToText(buf) {
     throw new PdfError("PDF ist passwortgesch\u00fctzt (verschl\u00fcsselt) und kann nicht gelesen werden.");
   }
 
+  // Production path: PDF.js handles /ToUnicode CMaps, object streams, font
+  // encodings and page ordering. The legacy path is only a fallback for
+  // malformed synthetic files that PDF.js correctly rejects.
+  const pdfjs = extractWithPdfJs(buf);
+  if (pdfjs) {
+    if (pdfjs.ok && pdfjs.text) {
+      if (looksGarbled(pdfjs.text)) {
+        const ocr = ocrPdf(buf);
+        if (ocr) return ocr;
+      }
+      return pdfjs.text;
+    }
+    if (pdfjs.ok && !pdfjs.text) {
+      const ocr = ocrPdf(buf);
+      if (ocr) return ocr;
+      throw new PdfError(
+        "PDF enthält nur Rasterbilder/Scans (Bildseiten) und keine durchsuchbare Textebene. OCR-Texterkennung ist für gescannte PDFs erforderlich."
+      );
+    }
+    if (/password/i.test(pdfjs.name || "") || /password/i.test(pdfjs.message || "")) {
+      throw new PdfError("PDF ist passwortgesch\u00fctzt (verschl\u00fcsselt) und kann nicht gelesen werden.");
+    }
+  }
+
   const parts = [];
   let foundImageOnly = false;
   let totalStreams = 0;
@@ -297,6 +354,8 @@ export function pdfToText(buf) {
 
   const text = parts.join("\n\n").trim();
   if (text.length === 0) {
+    const ocr = ocrPdf(buf);
+    if (ocr) return ocr;
     if (foundImageOnly) {
       throw new PdfError(
         "PDF enthält nur Rasterbilder/Scans (Bildseiten) und keine durchsuchbare Textebene. OCR-Texterkennung ist für gescannte PDFs erforderlich."
@@ -305,6 +364,10 @@ export function pdfToText(buf) {
     throw new PdfError(
       "Kein Text im PDF gefunden. Vermutlich ein Scan/Foto-PDF (nur Bilder) oder exotische Font-Kodierung – OCR wird noch nicht unterst\u00fctzt."
     );
+  }
+  if (looksGarbled(text)) {
+    const ocr = ocrPdf(buf);
+    if (ocr) return ocr;
   }
   return text;
 }

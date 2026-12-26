@@ -13,11 +13,16 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
 const node = JSON.stringify(process.execPath);
 
+// Every CLI invocation goes through the harness, which injects a Pro licence
+// in-process. The production CLI has no environment-variable bypass left.
+const harness = path.join(root, "test", "helpers", "cli_harness.mjs");
+const cli = `"${harness}"`;
+
 function exec(cmd, opts = {}) {
   return execSync(cmd, {
     cwd: root,
     encoding: "utf8",
-    env: { ...process.env, CLAUSELENS_TEST_ACCOUNT: "1", ...opts.env },
+    env: { ...process.env, ...opts.env },
     ...opts,
   });
 }
@@ -28,7 +33,7 @@ test("CLI smoke test: analyze fixture, writes JSON + Markdown report, exit code 
     const fixture = path.join(root, "test", "fixtures", "sample_agb.txt");
     const outJson = path.join(tmp, "out.json");
     const outMd = path.join(tmp, "out.md");
-    const cmd = `${node} bin/clauselens.js analyze "${fixture}" --json "${outJson}" --report "${outMd}"`;
+    const cmd = `${node} ${cli} analyze "${fixture}" --json "${outJson}" --report "${outMd}"`;
     const stdout = exec(cmd);
 
     assert.match(stdout, /Risiko-Score/);
@@ -55,13 +60,14 @@ test("CLI smoke test: analyze fixture, writes JSON + Markdown report, exit code 
 });
 
 test("CLI fails with nonzero exit code for bad usage and missing files", () => {
+  // Usage errors need no licence, so this exercises the real entry point.
   const run = (args) => {
     try {
       execSync(`${node} bin/clauselens.js ${args}`, {
         cwd: root,
         encoding: "utf8",
         stdio: "pipe",
-        env: { ...process.env, CLAUSELENS_TEST_ACCOUNT: "1" },
+        env: { ...process.env },
       });
       return 0;
     } catch (err) {
@@ -78,10 +84,10 @@ test("CLI fails with nonzero exit code for bad usage and missing files", () => {
 });
 
 test("CLI supports --version and -v flags", () => {
-  const v1 = exec(`${node} bin/clauselens.js --version`);
+  const v1 = exec(`${node} ${cli} --version`);
   assert.equal(v1.trim(), "ClauseLens v1.0.0");
 
-  const v2 = exec(`${node} bin/clauselens.js -v`);
+  const v2 = exec(`${node} ${cli} -v`);
   assert.equal(v2.trim(), "ClauseLens v1.0.0");
 });
 
@@ -90,7 +96,7 @@ test("CLI exports SARIF report via --sarif flag", () => {
   try {
     const fixture = path.join(root, "test", "fixtures", "sample_agb.txt");
     const outSarif = path.join(tmp, "audit.sarif");
-    const cmd = `${node} bin/clauselens.js analyze "${fixture}" --sarif "${outSarif}"`;
+    const cmd = `${node} ${cli} analyze "${fixture}" --sarif "${outSarif}"`;
     exec(cmd);
 
     assert.ok(existsSync(outSarif));
@@ -107,26 +113,27 @@ test("CLI exports PDF report via --pdf flag", () => {
   try {
     const fixture = path.join(root, "test", "fixtures", "sample_agb.txt");
     const outPdf = path.join(tmp, "audit.pdf");
-    const cmd = `${node} bin/clauselens.js analyze "${fixture}" --pdf "${outPdf}"`;
+    const cmd = `${node} ${cli} analyze "${fixture}" --pdf "${outPdf}"`;
     exec(cmd);
 
     assert.ok(existsSync(outPdf));
     const buf = readFileSync(outPdf);
-    assert.ok(buf.toString("utf8").startsWith("%PDF-1.4"));
+    assert.ok(buf.toString("utf8").startsWith("%PDF-1.7"));
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
 });
 
-test("CLI blocks execution without active account when test guard is off", () => {
+test("CLI blocks execution without active account when unlicensed", () => {
   const fixture = path.join(root, "test", "fixtures", "sample_agb.txt");
   const home = mkdtempSync(path.join(tmpdir(), "clauselens-nohome-"));
   try {
+    // The real entry point on a machine with no stored session: no harness.
     execSync(`${node} bin/clauselens.js analyze "${fixture}"`, {
       cwd: root,
       encoding: "utf8",
       stdio: "pipe",
-      env: { ...process.env, HOME: home, USERPROFILE: home, CLAUSELENS_TEST_ACCOUNT: "0" },
+      env: { ...process.env, HOME: home, USERPROFILE: home },
     });
     assert.fail("Should have thrown account required error");
   } catch (err) {
@@ -162,22 +169,21 @@ test("CLI account commands: login, whoami, and logout lifecycle", async () => {
       ...process.env,
       HOME: home,
       USERPROFILE: home,
-      CLAUSELENS_TEST_ACCOUNT: "0",
       CLAUSELENS_AUTH_SERVER: authServer,
     },
   };
   try {
     // 1. Activate a seat against the licence server
-    const login = exec(`${node} bin/clauselens.js login --email test.user@firma.de --key CL-PRO-test`, env);
+    const login = exec(`${node} ${cli} login --email test.user@firma.de --key CL-PRO-test`, env);
     assert.match(login, /Seat erfolgreich aktiviert/);
 
     // 2. Whoami should show active account
-    const whoami = exec(`${node} bin/clauselens.js whoami`, env);
+    const whoami = exec(`${node} ${cli} whoami`, env);
     assert.ok(whoami.includes("test.user@firma.de"));
     assert.ok(whoami.includes("PRO"));
 
     // 3. Logout should clear seat
-    const logout = exec(`${node} bin/clauselens.js logout`, env);
+    const logout = exec(`${node} ${cli} logout`, env);
     assert.match(logout, /abgemeldet/);
   } finally {
     mock.kill();
@@ -187,7 +193,7 @@ test("CLI account commands: login, whoami, and logout lifecycle", async () => {
 
 test("CLI no longer mints licence keys locally", () => {
   const home = mkdtempSync(path.join(tmpdir(), "clauselens-mint-"));
-  const env = { ...process.env, HOME: home, USERPROFILE: home, CLAUSELENS_TEST_ACCOUNT: "1" };
+  const env = { ...process.env, HOME: home, USERPROFILE: home };
   const run = (args) => {
     try {
       execSync(`${node} bin/clauselens.js ${args}`, { cwd: root, encoding: "utf8", stdio: "pipe", env });
@@ -202,4 +208,25 @@ test("CLI no longer mints licence keys locally", () => {
   } finally {
     rmSync(home, { recursive: true, force: true });
   }
+});
+
+test("CLI --fail-on turns findings into exit code 1 (CI gate)", () => {
+  const fixture = path.join(root, "test", "fixtures", "sample_agb.txt");
+  const clean = path.join(root, "test", "fixtures", "clean_contract.txt");
+  const status = (file, extra) => {
+    try {
+      execSync(`${node} ${cli} analyze "${file}" ${extra}`, {
+        cwd: root,
+        encoding: "utf8",
+        stdio: "pipe",
+        env: { ...process.env },
+      });
+      return 0;
+    } catch (err) {
+      return err.status;
+    }
+  };
+  assert.equal(status(fixture, "--fail-on hoch"), 1, "high-risk fixture must fail the gate");
+  assert.equal(status(fixture, "--fail-on mittel"), 1, "medium gate must also fail");
+  assert.equal(status(clean, "--fail-on hoch"), 0, "clean fixture must pass the gate");
 });

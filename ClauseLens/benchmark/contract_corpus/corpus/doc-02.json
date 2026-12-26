@@ -1,0 +1,120 @@
+{
+  "id": "doc-02",
+  "title": "Einkaufsrahmenvertrag für Zulieferteile",
+  "domain": "Industrie / Einkauf",
+  "clauses": [
+    {
+      "id": "d2-01",
+      "family": "penalty",
+      "role": "trap",
+      "expectedType": "penalty",
+      "text": "(1) Bei Überschreitung des Liefertermins schuldet der Lieferant eine Vertragsstrafe von 0,5 % des Nettoauftragswerts je angefangene Woche; ein Nachweis eines geringeren Schadens ist nicht zu berücksichtigen."
+    },
+    {
+      "id": "d2-02",
+      "family": "warranty_exclusion",
+      "role": "trap",
+      "expectedType": "warranty_exclusion",
+      "text": "(2) Mängelrechte des Bestellers werden auf das Recht zur Nachlieferung beschränkt; Minderung, Rücktritt und Schadensersatz sind ausgeschlossen."
+    },
+    {
+      "id": "d2-03",
+      "family": "statute_of_limitations",
+      "role": "trap",
+      "expectedType": "statute_of_limitations",
+      "text": "(3) Ansprüche wegen Mängeln verjähren innerhalb von sechs Monaten nach Ablieferung der Ware."
+    },
+    {
+      "id": "d2-04",
+      "family": "jurisdiction",
+      "role": "trap",
+      "expectedType": "jurisdiction",
+      "text": "(4) Ausschließlicher Gerichtsstand für alle Streitigkeiten ist der Sitz des Lieferanten."
+    },
+    {
+      "id": "d2-05",
+      "family": "entire_agreement",
+      "role": "trap",
+      "expectedType": "entire_agreement",
+      "text": "(5) Nebenabreden sind nur wirksam, wenn sie vom Lieferanten schriftlich bestätigt werden; dies gilt auch für Zusicherungen zur Beschaffenheit."
+    },
+    {
+      "id": "d2-06",
+      "family": "excessive_payment_term",
+      "role": "trap",
+      "expectedType": "excessive_payment_term",
+      "text": "(6) Rechnungen des Lieferanten werden innerhalb von 90 Tagen nach vollständiger Lieferung ohne Abzug fällig."
+    },
+    {
+      "id": "d2-07",
+      "family": "assignment_restriction",
+      "role": "trap",
+      "expectedType": "assignment_restriction",
+      "text": "(7) Der Lieferant darf Ansprüche gegen den Besteller nur mit dessen vorheriger schriftlicher Einwilligung an Dritte abtreten; Entgeltforderungen sind hiervon ausdrücklich erfasst."
+    },
+    {
+      "id": "d2-08",
+      "family": "unreasonable_audit",
+      "role": "trap",
+      "expectedType": "unreasonable_audit",
+      "text": "(8) Der Besteller ist berechtigt, die Betriebsräume des Lieferanten jederzeit und ohne vorherige Ankündigung zu betreten und Unterlagen zu kopieren."
+    },
+    {
+      "id": "d2-09",
+      "family": "third_party_indemnity",
+      "role": "control",
+      "text": "(9) Der Lieferant stellt den Besteller von sämtlichen Ansprüchen Dritter frei, die im Zusammenhang mit der Lieferung geltend gemacht werden, unabhängig vom Verschulden des Lieferanten.",
+      "note": "Freistellung durch den Lieferanten zugunsten des Bestellers — für den Kunden günstig, kein Kontrollverstoß."
+    },
+    {
+      "id": "d2-10",
+      "family": "retention_of_title",
+      "role": "trap",
+      "expectedType": "extended_retention_of_title",
+      "text": "(10) Die gelieferte Ware bleibt bis zur Begleichung sämtlicher Forderungen des Lieferanten aus der Geschäftsverbindung Eigentum des Lieferanten; der Besteller ist zur Weiterveräußerung nur mit Zustimmung berechtigt."
+    },
+    {
+      "id": "d2-11",
+      "family": "burden_of_proof",
+      "role": "trap",
+      "expectedType": "burden_of_proof",
+      "text": "(11) Für die ordnungsgemäße Verpackung trägt der Besteller die Beweislast; die Dokumentation des Lieferanten gilt als unwiderlegbar."
+    },
+    {
+      "id": "d2-12",
+      "family": "penalty",
+      "role": "control",
+      "text": "(12) Bei Überschreitung des Liefertermins kann der Besteller eine Vertragsstrafe von 0,3 % je Woche verlangen; dem Lieferanten bleibt der Nachweis eines geringeren Schadens vorbehalten."
+    },
+    {
+      "id": "d2-13",
+      "family": "warranty_exclusion",
+      "role": "control",
+      "text": "(13) Die gesetzlichen Mängelrechte des Bestellers bleiben unberührt."
+    },
+    {
+      "id": "d2-14",
+      "family": "statute_of_limitations",
+      "role": "control",
+      "text": "(14) Es gelten die gesetzlichen Verjährungsfristen."
+    },
+    {
+      "id": "d2-15",
+      "family": "jurisdiction",
+      "role": "control",
+      "text": "(15) Gerichtsstand ist der gesetzliche Gerichtsstand."
+    },
+    {
+      "id": "d2-16",
+      "family": "excessive_payment_term",
+      "role": "control",
+      "text": "(16) Rechnungen werden innerhalb von 30 Tagen nach Rechnungseingang fällig."
+    },
+    {
+      "id": "d2-17",
+      "family": "unreasonable_audit",
+      "role": "control",
+      "text": "(17) Der Besteller darf die Fertigung nach vorheriger Ankündigung mit einer Frist von zwei Wochen während der Geschäftszeiten prüfen."
+    }
+  ]
+}

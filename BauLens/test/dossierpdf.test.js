@@ -110,7 +110,7 @@ function dossierInputs(name, extra = {}) {
     spec,
     runResult,
     projectData,
-    hash: computeReportHash(projectData, runResult.verdict),
+    hash: computeReportHash(projectData, runResult.verdict, runResult.results),
   };
 }
 
@@ -215,7 +215,7 @@ test("dossier pdf: the site plan is its own landscape sheet with Massketten, Nor
     "Grundfläche 280 m² · GRZ 0,35 × 800 m²",
     "Abstand gewahrt",
     "Abstand unterschritten",
-    "Vergleichswert 3,5 m (§6 MBO / LBO)",
+    "Vergleichswert 3,0 m (§ 6 Abs. 5 MBO: mind. 3 m)",
     "Schriftfeld",
     "Blatt 2 – Lageplan (Abstandsflächen)",
     "1:250 · Maße in Metern",
@@ -431,7 +431,7 @@ test("dossier pdf: the same input produces the same bytes, and the date comes fr
 });
 
 test("dossier pdf: writeDossierPdf writes the file it promises and refuses a missing directory", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "baulens-pdf-"));
+  const dir = mkdtempSync(join(tmpdir(), "bauvisier-pdf-"));
   try {
     const { runResult, projectData, hash } = dossierInputs("good_spec.json");
     const target = join(dir, "Befund.pdf");
@@ -505,7 +505,7 @@ test("dossier pdf: every page carries its footer and stays inside the sheet", ()
    project, so only a genuinely missing binary skips the test -- any other
    failure of the reader is a failure of the file. */
 test("dossier pdf: an external reader sees the title and the seal", async (t) => {
-  const dir = mkdtempSync(join(tmpdir(), "baulens-pdftotext-"));
+  const dir = mkdtempSync(join(tmpdir(), "bauvisier-pdftotext-"));
   try {
     const { runResult, projectData, hash } = dossierInputs("bad_spec.json");
     const target = join(dir, "Befund.pdf");
@@ -546,14 +546,17 @@ test("dossier pdf: a geprüfter Abstand is drawn green, an unterschrittener red"
     return plan.ops.filter((op) => op.layer === "ABSTANDSFLAECHE").map((op) => op.color);
   };
 
-  /* good_spec: 5,0/4,0/4,0/4,0 m gegen den Vergleichswert 3,5 m - alles gewahrt. */
+  /* good_spec: 5,0/4,0/4,0/4,0 m gegen das Mindestmaß 3,0 m - alles gewahrt. */
   assert.deepEqual([...new Set(inkFor("good_spec.json"))], ["#047857"], "ein gewahrter Abstand ist grün");
 
-  /* bad_spec: Norden 3,0 m und Süden 2,5 m, beide unter 3,5 m; Osten und Westen
-     sind nicht angegeben und fallen auf den Standardwert 4,0 m zurück. */
+  /* bad_spec: Norden 3,0 m (genau auf dem Mindestmaß, also gewahrt) und Süden
+     2,5 m; Osten und Westen sind nicht angegeben. Eine fehlende Angabe wird
+     gedämpft gezeichnet, nicht rot: der Befund hat dort keinen Mangel
+     festgestellt. */
   const bad = inkFor("bad_spec.json");
-  assert.equal(bad.filter((color) => color === "#dc2626").length, 2, "die unterschrittenen Seiten sind rot");
-  assert.equal(bad.filter((color) => color === "#047857").length, 2, "die übrigen bleiben grün");
+  assert.equal(bad.filter((color) => color === "#dc2626").length, 1, "die unterschrittene Seite ist rot");
+  assert.equal(bad.filter((color) => color === "#047857").length, 1, "das Mindestmaß ist gewahrt");
+  assert.equal(bad.filter((color) => color === "#64748b").length, 2, "fehlende Angaben bleiben neutral");
 
   /* Und dieselbe Farbe trägt die Maßzahl der Seite, sonst widerspräche die
      Beschriftung der Linie darunter. */
@@ -561,7 +564,8 @@ test("dossier pdf: a geprüfter Abstand is drawn green, an unterschrittener red"
   const plan = buildPlanSheet(projectData, runResult, { datum: "02.10.2026" });
   const masszahlen = plan.ops.filter((op) => op.layer === "MASSZAHL" && (op.text === "3,00" || op.text === "2,50"));
   assert.equal(masszahlen.length, 4, "Norden und Süden stehen in beiden Ketten");
-  assert.deepEqual([...new Set(masszahlen.map((op) => op.color))], ["#dc2626"]);
+  /* 3,00 m liegt genau auf dem Mindestmaß und ist damit gewahrt, 2,50 m nicht. */
+  assert.deepEqual([...new Set(masszahlen.map((op) => op.color))].sort(), ["#047857", "#dc2626"]);
 });
 
 test("dossier pdf: the drawing sheet is exported from the recording the PDF page replays", () => {

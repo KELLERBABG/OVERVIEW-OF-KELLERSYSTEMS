@@ -1,0 +1,125 @@
+{
+  "id": "doc-06",
+  "title": "Softwarelizenz- und Wartungsvertrag (On-Premises)",
+  "domain": "Software / Lizenz",
+  "clauses": [
+    {
+      "id": "d6-01",
+      "family": "liability",
+      "role": "trap",
+      "expectedType": "liability",
+      "text": "(1) Die Gesamthaftung des Lizenzgebers ist auf die im letzten Jahr gezahlte Lizenzgebühr begrenzt; die Begrenzung erfasst auch vorsätzliches Handeln und Schäden an Leben und Gesundheit."
+    },
+    {
+      "id": "d6-02",
+      "family": "as_is_software_disclaimer",
+      "role": "trap",
+      "expectedType": "as_is_software_disclaimer",
+      "text": "(2) Die Software wird \"wie besehen\" bereitgestellt; eine Gewährleistung für Fehlerfreiheit oder Eignung für einen bestimmten Zweck wird nicht übernommen."
+    },
+    {
+      "id": "d6-03",
+      "family": "unreasonable_audit",
+      "role": "trap",
+      "expectedType": "unreasonable_audit",
+      "text": "(3) Der Lizenzgeber darf die Nutzung jederzeit ohne Ankündigung und ohne Zustimmung des Lizenznehmers durch Zugriff auf dessen Systeme prüfen."
+    },
+    {
+      "id": "d6-04",
+      "family": "data_grant",
+      "role": "trap",
+      "expectedType": "data_grant",
+      "text": "(4) Der Lizenznehmer räumt dem Lizenzgeber das Recht ein, sämtliche Nutzungsdaten einschließlich personenbezogener Daten für Produktentwicklung und Marketing zu verwenden."
+    },
+    {
+      "id": "d6-05",
+      "family": "service_suspension",
+      "role": "trap",
+      "expectedType": "service_suspension",
+      "text": "(5) Der Lizenzgeber ist berechtigt, den Zugang zur Software nach Ablauf der Wartungsperiode ohne Vorankündigung zu sperren, auch wenn die Lizenz selbst fortbesteht."
+    },
+    {
+      "id": "d6-06",
+      "family": "insolvency_termination",
+      "role": "trap",
+      "expectedType": "insolvency_termination",
+      "text": "(6) Der Vertrag endet automatisch mit der Stellung eines Insolvenzantrags über das Vermögen des Lizenznehmers; bereits gezahlte Entgelte werden nicht erstattet."
+    },
+    {
+      "id": "d6-07",
+      "family": "assignment_restriction",
+      "role": "trap",
+      "expectedType": "assignment_restriction",
+      "text": "(7) Die Übertragung der Lizenz auf Dritte ist ohne Zustimmung des Lizenzgebers unwirksam, auch im Rahmen einer Umstrukturierung."
+    },
+    {
+      "id": "d6-08",
+      "family": "entire_agreement",
+      "role": "trap",
+      "expectedType": "entire_agreement",
+      "text": "(8) Mündliche Erklärungen der Vertriebspartner sind rechtlich unverbindlich; der Lizenznehmer kann sich auf sie nicht berufen."
+    },
+    {
+      "id": "d6-09",
+      "family": "warranty_exclusion",
+      "role": "trap",
+      "expectedType": "warranty_exclusion",
+      "text": "(9) Die Haftung für Mängel der Software wird ausgeschlossen; lediglich die Erstattung des Kaufpreises nach Wahl des Lizenzgebers bleibt möglich."
+    },
+    {
+      "id": "d6-10",
+      "family": "liability",
+      "role": "control",
+      "text": "(10) Die Haftung für Vorsatz, grobe Fahrlässigkeit sowie für Schäden aus der Verletzung von Leben, Körper oder Gesundheit ist unbeschränkt."
+    },
+    {
+      "id": "d6-11",
+      "family": "as_is_software_disclaimer",
+      "role": "control",
+      "text": "(11) Der Lizenzgeber gewährleistet, dass die Software im Wesentlichen der Leistungsbeschreibung entspricht; die gesetzlichen Mängelrechte bleiben unberührt."
+    },
+    {
+      "id": "d6-12",
+      "family": "unreasonable_audit",
+      "role": "control",
+      "text": "(12) Der Lizenzgeber darf die Nutzung nach vorheriger Ankündigung mit einer Frist von 14 Tagen während der Geschäftszeiten prüfen; die Prüfung erfolgt ohne Zugriff auf personenbezogene Daten."
+    },
+    {
+      "id": "d6-13",
+      "family": "data_grant",
+      "role": "control",
+      "text": "(13) Der Lizenzgeber erhält ausschließlich anonymisierte, aggregierte Nutzungsstatistiken; Rückschlüsse auf Personen sind ausgeschlossen."
+    },
+    {
+      "id": "d6-14",
+      "family": "service_suspension",
+      "role": "control",
+      "text": "(14) Der Lizenzgeber kann den Zugang nur sperren, wenn der Lizenznehmer mit der Zahlung der Lizenzgebühr trotz Mahnung in Verzug ist."
+    },
+    {
+      "id": "d6-15",
+      "family": "insolvency_termination",
+      "role": "control",
+      "text": "(15) Bei Insolvenz einer Partei gelten die gesetzlichen Regelungen, insbesondere § 103 InsO."
+    },
+    {
+      "id": "d6-16",
+      "family": "assignment_restriction",
+      "role": "control",
+      "text": "(16) Die Übertragung der Lizenz ist mit Zustimmung des Lizenzgebers zulässig; die Zustimmung darf nicht unbillig verweigert werden."
+    },
+    {
+      "id": "d6-17",
+      "family": "entire_agreement",
+      "role": "control",
+      "text": "(17) Dieser Vertrag enthält die vollständige Vereinbarung; Änderungen bedürfen der Schriftform beider Parteien."
+    },
+    {
+      "id": "d6-18",
+      "family": "data_lockin",
+      "role": "trap",
+      "expectedType": "data_lockin",
+      "text": "(18) Der Lizenznehmer speichert sämtliche Daten ausschließlich im Format des Lizenzgebers; ein Export ist nur nach kostenpflichtiger Freigabe durch den Lizenzgeber möglich."
+    }
+  ]
+}

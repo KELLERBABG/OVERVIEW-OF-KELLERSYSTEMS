@@ -20,15 +20,32 @@ ENVIRONMENT=production
 LOG_LEVEL=INFO
 DATABASE_URL=sqlite:////app/data/fieldsense.db # or postgresql://user:pass@postgres:5432/fieldsense
 SECRET_KEY=generate-a-strong-random-64-character-hex-secret
+PUBLIC_BASE_URL=https://api.fieldsense.ag
+
+# Bootstrap administrator (both required on the first production boot; minimum 12 chars)
+ADMIN_EMAIL=admin@fieldsense.ag
+ADMIN_PASSWORD=use-a-password-manager-generated-secret
+SEED_DEMO_DATA=false
+# The dashboard message simulator is a demo tool; keep it off in production.
+SIMULATOR_ENABLED=false
 
 # Security & CORS
 CORS_ORIGINS=["https://fieldsense.ag"]
 TTN_WEBHOOK_SECRET=your-ttn-preshared-secret-token-here
 TELEGRAM_WEBHOOK_SECRET=your-telegram-secret-token-here
 ENFORCE_WEBHOOK_AUTH=true
+ALLOW_UNVERIFIED_WEBHOOKS=false
+# Address of the TLS reverse proxy whose X-Forwarded-For is trusted. Set both:
+# uvicorn uses FORWARDED_ALLOW_IPS, the rate limiter uses TRUSTED_PROXIES.
+FORWARDED_ALLOW_IPS=127.0.0.1
+TRUSTED_PROXIES=["127.0.0.1"]
+
+# Optional Meta Cloud API inbound webhook (HMAC-SHA256 of the raw body)
+META_APP_SECRET=
 
 # Telegram Bot (primary advisory channel)
 TELEGRAM_BOT_TOKEN=123456789:ABCdefGHIjklMNOpqrSTUvwxYZ
+TELEGRAM_BOT_USERNAME=your_bot_username
 
 # Twilio WhatsApp Credentials (fallback channel)
 TWILIO_ACCOUNT_SID=ACXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
@@ -51,8 +68,11 @@ WEBHOOK_RATE_LIMIT_PER_MINUTE=600
 ```
 
 > **Fail-closed in production.** With `ENVIRONMENT=production` the service refuses to
-> start with the default `SECRET_KEY`, and the TTN / Twilio / Telegram webhooks reject
-> unauthenticated calls (HTTP 503 while their secret is missing).
+> start with the default `SECRET_KEY`, without `ADMIN_PASSWORD`/`ADMIN_EMAIL`, without
+> `TTN_WEBHOOK_SECRET`, with `ALLOW_UNVERIFIED_WEBHOOKS` enabled, or without at least one
+> configured delivery channel (Telegram or Twilio). There is no default administrator
+> password: the bootstrap password is used only when the account is first created,
+> and the account is flagged to change it.
 
 ---
 
@@ -85,7 +105,8 @@ alembic upgrade head
 git clone https://github.com/your-org/fieldsense-irrigation.git
 cd fieldsense-irrigation
 
-# 2. Configure .env (SECRET_KEY, TTN_WEBHOOK_SECRET and TELEGRAM_WEBHOOK_SECRET are required)
+# 2. Configure .env (SECRET_KEY, ADMIN_PASSWORD, PUBLIC_BASE_URL, TTN_WEBHOOK_SECRET
+#    and TELEGRAM_WEBHOOK_SECRET are required)
 cp .env.example .env
 nano .env
 
@@ -131,8 +152,10 @@ Run `alembic upgrade head` as a release command before starting the server.
 4. Save integration. When your LoRa probe transmits, TTN will forward the telemetry payload securely to FieldSense.
 
 > A probe that uplinks before it is registered is auto-registered **without a field**.
-> Bind it afterwards with `POST /api/v1/sensors/{id}/bind` (or `PATCH /api/v1/sensors/{id}`
-> with a `field_id`), and assign an irrigation `zone` so the block map stays correct.
+> Bind it afterwards as an administrator with `POST /api/v1/sensors/{id}/bind` (or
+> `PATCH /api/v1/sensors/{id}` with a `field_id`), and assign an irrigation `zone` so the
+> block map stays correct. Ordinary growers cannot claim an orphan: DevEUIs are public
+> over the air, so that would let one farm take another farm's probe.
 
 ---
 
@@ -155,8 +178,11 @@ Run `alembic upgrade head` as a release command before starting the server.
    ```
 
 4. In the dashboard, copy the **Telegram /start invite link** of a block and send it to
-   the grower. The first `/start <invite_token>` binds the grower's chat id to that
-   block; every advisory is then delivered with inline buttons
+   the grower. Invite tokens are 256-bit, single use and expire after
+   `INVITE_TOKEN_TTL_HOURS` (default 72 h); generate a fresh one from the dashboard when
+   needed. If the block is already bound to another chat, the first `/start <token>`
+   asks for `/start <token> confirm` before moving the channel and notifying the old
+   device. Every advisory is then delivered with inline buttons
    (`Confirm`, `Delay 24h`, `Live Status`).
 
 ---
@@ -168,6 +194,15 @@ Run `alembic upgrade head` as a release command before starting the server.
    - **WHEN A MESSAGE COMES IN**: Set URL to `https://<your-domain>/api/v1/whatsapp/webhook`
    - **HTTP METHOD**: `POST`
 3. Save settings. Incoming messages from growers (`DONE`, `STATUS`, `WATER 15mm`) will now be processed automatically by the FieldSense bot.
+
+### Meta Cloud API (optional inbound path)
+
+If you receive WhatsApp messages through Meta directly instead of Twilio, point the Meta
+webhook at the same `/api/v1/whatsapp/webhook` URL, subscribe to the `messages` field and
+set `META_APP_SECRET`. Meta sends `X-Hub-Signature-256` (HMAC-SHA256 over the raw body);
+the webhook verifies it and rejects unsigned payloads. Meta status callbacks are
+acknowledged without being treated as grower commands. Outbound delivery still uses
+Twilio (or Telegram); there is no Graph API sender.
 
 ---
 
@@ -181,7 +216,8 @@ curl -fsS https://<your-domain>/readyz
 # 2. Sign in and read the fields
 TOKEN=$(curl -fsS -X POST https://<your-domain>/api/v1/auth/login \
         -H 'Content-Type: application/json' \
-        -d '{"email":"admin@terraflux.ag","password":"<password>"}' | python -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
+        -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}" \
+        | python -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
 curl -fsS https://<your-domain>/api/v1/fields -H "Authorization: Bearer $TOKEN"
 
 # 3. Dispatch an advisory and check the delivery audit trail

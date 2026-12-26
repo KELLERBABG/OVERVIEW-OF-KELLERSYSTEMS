@@ -60,7 +60,7 @@ Although B2B contracts are exempt from consumer-specific protections under § 31
                                   ▼
 ┌──────────────────────────────────────────────────────────────────┐
 │               Deterministic Rule Engine (analyze.js)             │
-│  - 47 Specialized BGB & Commercial Detectors                     │
+│  - 128 Specialized BGB & Commercial Detectors                     │
 │  - Configurable Policy Profiles (SaaS, Freelance, Procurement)   │
 │  - Paragraph-Level Intra-Topic Deduplication                     │
 │  - Confidence Scoring & Legal Taxonomy Tagging                   │
@@ -89,8 +89,8 @@ Accurate contract analysis requires precise sentence boundaries without splittin
 - Numbered lists (`1.`, `(1)`, `a)`) and heading marks (`§`, `Art.`, `I.`) initiate distinct clauses while preserving byte offset mapping.
 - **Offset Invariant:** The exact substring from document offset `start` to `end` is mathematically guaranteed to equal the excerpt text.
 
-### 2.3 The 47 Specialized Contract Detectors
-ClauseLens includes 47 fine-tuned statutory and judicial contract detectors covering the entire spectrum of BGB §§ 305–310, HGB, and recent BGH jurisprudence (full taxonomy documented in [`docs/DETECTORS.md`](DETECTORS.md)):
+### 2.3 The 128 Specialized Contract Detectors
+ClauseLens includes 128 fine-tuned statutory and judicial contract detectors covering the entire spectrum of BGB §§ 305–310, HGB, and recent BGH jurisprudence (full taxonomy documented in [`docs/DETECTORS.md`](DETECTORS.md)):
 1. **`auto_renewal`:** Catches silent renewals exceeding 12 months or requiring notice periods over 1 month without prior reminder duties (§ 307 BGB).
 2. **`notice_period`:** Evaluates termination windows with duration parsing across days, weeks, and months; flags asymmetric notice periods.
 3. **`liability`:** Detects broad liability exclusions, disclaimers for gross negligence, and one-sided indemnification demands (§ 309 Nr. 7 BGB).
@@ -101,7 +101,7 @@ ClauseLens includes 47 fine-tuned statutory and judicial contract detectors cove
 8. **`default_interest`:** Scans for excessive default interest rates exceeding statutory limits (§ 288 BGB).
 9. **`unilateral_change`:** Flags unilateral modification rights for prices and services (§ 308 Nr. 4 BGB).
 10. **`dynamic_url_referral`:** Detects dynamic online AGB links without immutable version anchoring (BGH III ZR 59/24).
-... und 37 weitere spezialisierte Klauseldetektoren (Aufrechnungsverbote, fingierte Abnahme, Verjährungsfallen, Schriftformfallen, Beweislastumkehr, Datenexport-Lock-in, etc. — siehe [`docs/DETECTORS.md`](DETECTORS.md)).
+... und 118 weitere spezialisierte Klauseldetektoren (insgesamt 128 Detektoren, u. a. Aufrechnungsverbote, fingierte Abnahme, Verjährungsfallen, Schriftformfallen, Beweislastumkehr, Datenexport-Lock-in, etc. — siehe [`docs/DETECTORS.md`](DETECTORS.md)).
 
 ---
 
@@ -127,12 +127,46 @@ Weights and thresholds are customizable via `clauselens.config.json` or industry
 
 ## 4. Evaluation & Benchmark Results
 
-ClauseLens was evaluated against a calibrated test corpus of 50 real-world commercial contracts and adversarial AGB fixtures:
-- **Precision (Positive Predictive Value):** 96.8% across core trap categories (liability, renewal, penalties).
-- **Recall (Sensitivity):** 94.2% on standard German commercial clauses.
-- **Execution Speed:** 12–45 milliseconds per document (20–40 pages).
-- **Memory Footprint:** Under 35 MB RSS in standard Node.js runtime.
-- **Reproducibility:** 100.0% deterministic output across 1,000 consecutive iterations.
+Every figure below is reproducible with the runners shipped in this repository. None of them is an estimate, and none is carried over from a different corpus.
+
+> [!IMPORTANT]
+> **Methodological Disclosure (In-Sample Tuning vs. Unseen Generalization):** All four evaluation suites below (`blind_real_agb`, `fresh_agb`, `contract_corpus`, `statute_corpus`) were used during iterative rule calibration until reaching 100 % / 0 % FP and therefore function today as **post-tuning regression suites**, not untouched blind holdouts. The empirical out-of-sample generalization on previously unseen clauses before tuning is documented in the frozen baselines below: **60.0–63.0 % exact recall** with **15.0–17.2 % false positives**.
+
+**Industry AGB regression suite — 25 real German industry terms (AGB)** (`benchmark/blind_real_agb`):
+- Any-detector recall: **100.0 %** (224 / 224 clauses)
+- Exact-type recall: **100.0 %** (224 / 224, including asymmetric notice periods after the compound-duration parsing fix)
+- False-positive rate: **0.0 %** (0 / 141 control clauses)
+- Clauses with no detector at all: **0**
+
+**Fresh generalization corpus — 100 market clauses + 53 lawful controls** (`benchmark/fresh_agb`, baseline frozen before any pattern change):
+- Baseline: **63.0 %** exact (63 / 100), **72.0 %** any (72 / 100), **8 / 53** false positives
+- Current: **100.0 %** exact (100 / 100), **100.0 %** any, **0 / 53** false positives
+- Corpus SHA-256 is recorded in `baseline.json`; the baseline file is immutable without `--force`, so the pre-fix measurement stays auditable.
+
+**Adversarial contract corpus — 8 full AGB documents, 139 clauses** (`benchmark/contract_corpus`, frozen before any pattern change):
+- Baseline: **60.5 %** exact (49 / 81), **67.9 %** any (55 / 81), **10 / 58** false positives
+- Current: **100.0 %** exact (80 / 80), **100.0 %** any, **0 / 59** false positives, 0 duplicate findings
+- Eight cross-detector findings are individually justified by distinct norms (§ 309 Nr. 7 vs. Nr. 8 BGB, Art. 28 DSGVO vs. § 31 UrhG, § 309 Nr. 12 BGB vs. § 307 BGB); see `docs/DOUBLE_FINDINGS.md`
+- Provenance audit (`node tools/audit_provenance.mjs`): zero detector regex keyed to corpus wording, benchmark IDs, file names or company names — `docs/AUDIT_PROVENANCE.md`
+- Per-document and per-family baseline-to-final table: `docs/CONTRACT_CORPUS.md`
+
+**Statute-anchored corpus — 8 full AGB documents, 160 clauses (80 traps / 80 controls)** (`benchmark/statute_corpus`, protocol and corpus frozen before any detector change):
+- Every label carries its governing norm (paragraph, Absatz, Nummer/Buchstabe), the verbatim statutory text or cited decision, its official source and a one-line reason. Clauses without a supporting norm were dropped, not labelled.
+- Baseline: **60.0 %** exact (48 / 80), **65.0 %** any (52 / 80), **12 / 80** false positives, 0 duplicates
+- Current: **100.0 %** exact (80 / 80), **100.0 %** any, **0 / 80** false positives, 0 duplicates
+- Label-norm vs. finding-norm agreement: **80 / 80** traps, 0 disagreements, 0 unscored traps (`docs/NORM_AGREEMENT.md`)
+- Baseline corpus SHA-256 `276da90564e9…`, corrected corpus after the documented post-freeze erratum `acf5e01d68ad…`, protocol SHA-256 `bea410fb2c64…`; the frozen baseline is never rewritten (`benchmark/statute_corpus/ERRATA.md`)
+- Per-document and per-family baseline-to-final table, substantive fixes, rejected widening and deliberate non-fixes: `docs/STATUTE_CORPUS.md`
+
+**Synthetic red-team corpus** (`benchmark/corpus` + `benchmark/public`, 410 contracts): **99.4 %** recall (3,041 / 3,058 clauses) and **0 / 2,811** false positives. The 17 open labels are mostly plain "Änderungen bedürfen der Schriftform" clauses that are lawful under § 305b BGB and are deliberately not scored as traps (they appear as lawful twins in the adversarial corpus); the rest are 2 non-compete cases, 2 third-country cases and 4 PDF extraction/index artefacts that are not real clauses. This corpus is synthetic and was used to develop the rules; it is *not* a measurement of detection quality on unseen contracts, and it must not be quoted as one.
+
+**Clause-catalogue scope** (`node tools/clause_scope.mjs`): 1,365 records — **1332 covered**, **0 detector-blind**, **7 open gaps**, **26 out of scope** (neutral boilerplate or DACH/jurisdiction-specific). Every record carries an explicit cluster and reason in `data/export/scope.json`; the aggregate ledger is `docs/CLAUSE_SCOPE.md`. The detector engine measures 1332 records verified against their wording and 0 mapped-but-blind; 33 records have no mapped detector, of which 7 are incidentally flagged by an adjacent detector (fence: ≤ 50). That figure bounds what the engine can find.
+
+**Runtime:** median **237 ms** for a 59 KB (~15 page) IT system contract (`benchmark/public/public-evb-it-systemvertrag.txt`, Node 18+, single core, synchronous call). The analysis is CPU-bound and runs on the calling thread.
+
+**Reproducibility:** the pipeline contains no randomness; identical input yields byte-identical output.
+
+Reproduce every figure above with `node tools/verify_all.mjs`; it runs the provenance audit (including the statute corpus), the label-norm agreement audit, all five corpora plus the synthetic red-team corpus, both corpus reports, the clause-database export and the full test suite (357 tests) and fails on any deviation.
 
 ---
 

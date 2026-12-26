@@ -564,6 +564,15 @@ impl<'a> Lexer<'a> {
     pub fn tokenize(&mut self) -> Vec<Token> {
         let mut tokens = Vec::new();
 
+        // Skip optional `#!` hashbang line at file start (e.g. `#!/usr/bin/env node`).
+        if self.pos == 0 && self.peek() == Some(b'#') && self.peek_at(1) == Some(b'!') {
+            while let Some(b) = self.advance() {
+                if b == b'\n' {
+                    break;
+                }
+            }
+        }
+
         loop {
             self.has_newline_before = false;
             self.skip_whitespace_and_comments();
@@ -923,11 +932,20 @@ impl<'a> Lexer<'a> {
 pub struct Parser {
     tokens: Vec<Token>,
     pos: usize,
+    /// Nesting depth of the type annotation currently being parsed. Declaration files nest
+    /// object types arbitrarily deep, so the descent is bounded.
+    type_depth: usize,
 }
+
+const MAX_TYPE_DEPTH: usize = 48;
 
 impl Parser {
     pub fn new(tokens: Vec<Token>) -> Self {
-        Self { tokens, pos: 0 }
+        Self {
+            tokens,
+            pos: 0,
+            type_depth: 0,
+        }
     }
 
     fn peek(&self) -> &Tok {
@@ -1044,6 +1062,41 @@ impl Parser {
             Tok::Asserts => Ok("asserts".to_string()),
             Tok::From => Ok("from".to_string()),
             Tok::Of => Ok("of".to_string()),
+            Tok::Function => Ok("function".to_string()),
+            Tok::Return => Ok("return".to_string()),
+            Tok::If => Ok("if".to_string()),
+            Tok::Else => Ok("else".to_string()),
+            Tok::While => Ok("while".to_string()),
+            Tok::For => Ok("for".to_string()),
+            Tok::Do => Ok("do".to_string()),
+            Tok::Switch => Ok("switch".to_string()),
+            Tok::Case => Ok("case".to_string()),
+            Tok::Default => Ok("default".to_string()),
+            Tok::Break => Ok("break".to_string()),
+            Tok::Continue => Ok("continue".to_string()),
+            Tok::Let => Ok("let".to_string()),
+            Tok::Const => Ok("const".to_string()),
+            Tok::Var => Ok("var".to_string()),
+            Tok::Class => Ok("class".to_string()),
+            Tok::Extends => Ok("extends".to_string()),
+            Tok::New => Ok("new".to_string()),
+            Tok::This => Ok("this".to_string()),
+            Tok::Super => Ok("super".to_string()),
+            Tok::Typeof => Ok("typeof".to_string()),
+            Tok::Instanceof => Ok("instanceof".to_string()),
+            Tok::In => Ok("in".to_string()),
+            Tok::Try => Ok("try".to_string()),
+            Tok::Catch => Ok("catch".to_string()),
+            Tok::Finally => Ok("finally".to_string()),
+            Tok::Throw => Ok("throw".to_string()),
+            Tok::Yield => Ok("yield".to_string()),
+            Tok::Await => Ok("await".to_string()),
+            Tok::Async => Ok("async".to_string()),
+            Tok::Import => Ok("import".to_string()),
+            Tok::Export => Ok("export".to_string()),
+            Tok::Delete => Ok("delete".to_string()),
+            Tok::Void => Ok("void".to_string()),
+            Tok::Debugger => Ok("debugger".to_string()),
             other => Err(format!("expected identifier, found {:?} at {}", other, tok.loc)),
         }
     }
@@ -1104,7 +1157,8 @@ impl Parser {
                 | Tok::For
                 | Tok::Return
                 | Tok::Import
-                | Tok::Export => return,
+                | Tok::Export
+                | Tok::Declare => return,
                 _ => {
                     self.advance();
                 }
@@ -1125,6 +1179,16 @@ impl Parser {
         // Check for import
         if self.eat(Tok::Import) {
             return self.parse_import_stmt(loc);
+        }
+
+        // `declare function|const|let|var|class|module|namespace|global|interface|type|enum`
+        if self.eat(Tok::Declare) {
+            let inner = self.parse_declare_inner(loc)?;
+            self.eat_semicolon();
+            return Ok(Stmt::Declare {
+                inner: Box::new(inner),
+                loc,
+            });
         }
 
         match self.peek() {
@@ -1239,6 +1303,102 @@ impl Parser {
 
     fn is_type_alias_ahead(&self) -> bool {
         self.peek() == &Tok::Type && matches!(self.peek_at(1), Tok::Ident(_))
+    }
+
+    /// The declaration that follows `declare`. Ambient declarations keep their ordinary
+    /// statement shape: a body-less function, a variable without initializer, a class whose
+    /// methods have no bodies.
+    fn parse_declare_inner(&mut self, loc: SourceLoc) -> Result<Stmt, String> {
+        match self.peek() {
+            Tok::Function => self.parse_function_decl(false),
+            Tok::Async if self.peek_at(1) == &Tok::Function => {
+                self.advance();
+                self.parse_function_decl(true)
+            }
+            Tok::Const | Tok::Let | Tok::Var => {
+                let kind = match self.peek() {
+                    Tok::Const => VarKind::Const,
+                    Tok::Let => VarKind::Let,
+                    _ => VarKind::Var,
+                };
+                self.advance();
+                // `declare const enum E { … }`
+                if kind == VarKind::Const && self.check(&Tok::Enum) {
+                    return self.parse_enum_decl();
+                }
+                let decls = self.parse_var_decls()?;
+                Ok(Stmt::VarDecl { kind, decls, loc })
+            }
+            Tok::Class => self.parse_class_decl(false),
+            Tok::Abstract if self.peek_at(1) == &Tok::Class => {
+                self.advance();
+                self.parse_class_decl(true)
+            }
+            Tok::Interface => self.parse_interface_decl(),
+            Tok::Type if self.is_type_alias_ahead() => self.parse_type_alias_decl(),
+            Tok::Enum => self.parse_enum_decl(),
+            Tok::Ident(name) if matches!(name.as_str(), "module" | "namespace" | "global") => {
+                self.parse_ts_module(loc)
+            }
+            Tok::Import => {
+                self.advance();
+                self.parse_import_stmt(loc)
+            }
+            _ => Err(format!(
+                "unsupported `declare` form at {}",
+                self.loc()
+            )),
+        }
+    }
+
+    /// `module "spec" { … }`, `namespace A.B { … }`, `global { … }`.
+    fn parse_ts_module(&mut self, loc: SourceLoc) -> Result<Stmt, String> {
+        let keyword = self.expect_ident_or_keyword()?;
+        let is_global = keyword == "global";
+        let mut name = None;
+        let mut is_external = false;
+        if !is_global {
+            if matches!(self.peek(), Tok::Str(_)) {
+                if let Tok::Str(text) = self.advance().kind {
+                    name = Some(text);
+                    is_external = true;
+                }
+            } else if self.is_ident_or_keyword() {
+                let mut full = self.expect_ident_or_keyword()?;
+                while self.eat(Tok::Dot) {
+                    if let Ok(part) = self.expect_ident_or_keyword() {
+                        full.push('.');
+                        full.push_str(&part);
+                    }
+                }
+                name = Some(full);
+            }
+        }
+        if !self.eat(Tok::LBrace) {
+            self.eat_semicolon();
+            return Ok(Stmt::TsModule {
+                name,
+                is_global,
+                is_external,
+                stmts: Vec::new(),
+                loc,
+            });
+        }
+        let mut stmts = Vec::new();
+        while !self.check(&Tok::RBrace) && !self.check(&Tok::Eof) {
+            match self.parse_stmt() {
+                Ok(stmt) => stmts.push(stmt),
+                Err(_) => self.synchronize(),
+            }
+        }
+        self.eat(Tok::RBrace);
+        Ok(Stmt::TsModule {
+            name,
+            is_global,
+            is_external,
+            stmts,
+            loc,
+        })
     }
 
     pub fn parse_block(&mut self) -> Result<Block, String> {
@@ -1440,12 +1600,15 @@ impl Parser {
             while depth > 0 && !self.check(&Tok::Eof) {
                 if self.check(&Tok::Lt) {
                     depth += 1;
-                } else if self.check(&Tok::Gt) {
-                    depth -= 1;
-                    if depth == 0 {
-                        self.advance();
+                } else if self.at_gt() {
+                    if !self.take_gt() {
                         break;
                     }
+                    depth -= 1;
+                    if depth == 0 {
+                        break;
+                    }
+                    continue;
                 }
                 if depth == 1 && self.is_ident_or_keyword() {
                     if let Ok(name) = self.expect_ident_or_keyword() {
@@ -1636,25 +1799,312 @@ impl Parser {
             Vec::new()
         };
 
-        // Skip interface body: { ... }
-        if self.eat(Tok::LBrace) {
-            let mut depth = 1;
-            while depth > 0 && !self.check(&Tok::Eof) {
-                if self.check(&Tok::LBrace) {
-                    depth += 1;
-                } else if self.check(&Tok::RBrace) {
-                    depth -= 1;
-                }
-                self.advance();
-            }
-        }
+        let members = if self.check(&Tok::LBrace) {
+            self.parse_braced_type_members()
+        } else {
+            Vec::new()
+        };
 
         Ok(Stmt::InterfaceDecl(Interface {
             name,
             extends,
             type_params,
+            members,
             loc,
         }))
+    }
+
+    /// Parse a `{ … }` member block and leave the cursor just after its closing brace.
+    ///
+    /// The member scan is best-effort: the token range is replayed once for the members and
+    /// then skipped balanced, so an unmodelled member can never swallow what follows the body.
+    fn parse_braced_type_members(&mut self) -> Vec<InterfaceMember> {
+        let body_start = self.pos;
+        self.advance(); // `{`
+        let members = self.parse_interface_members().unwrap_or_default();
+        self.pos = body_start;
+        let mut depth = 0usize;
+        while !self.check(&Tok::Eof) {
+            match self.peek() {
+                Tok::LBrace => depth += 1,
+                Tok::RBrace => {
+                    depth -= 1;
+                    if depth == 0 {
+                        self.advance();
+                        break;
+                    }
+                }
+                _ => {}
+            }
+            self.advance();
+        }
+        members
+    }
+
+    /// Members of an interface body or an inline object type. Tolerant: anything that is not a
+    /// call signature, a method signature or a property is skipped, so annotation-heavy
+    /// declaration files still parse.
+    fn parse_interface_members(&mut self) -> Result<Vec<InterfaceMember>, String> {
+        let mut members = Vec::new();
+        while !self.check(&Tok::RBrace) && !self.check(&Tok::Eof) {
+            if self.eat(Tok::Semicolon) || self.eat(Tok::Comma) {
+                continue;
+            }
+            let start = self.pos;
+            if self.parse_interface_member(&mut members).is_err() {
+                // Resynchronise on the next member separator and keep what was already parsed.
+                self.pos = start;
+                self.advance();
+                while !self.check(&Tok::RBrace)
+                    && !self.check(&Tok::Eof)
+                    && !self.check(&Tok::Semicolon)
+                    && !self.check(&Tok::Comma)
+                    && !self.peek_tok().has_newline_before
+                {
+                    self.advance();
+                }
+            }
+        }
+        Ok(members)
+    }
+
+    fn parse_interface_member(
+        &mut self,
+        members: &mut Vec<InterfaceMember>,
+    ) -> Result<(), String> {
+        let mut is_static = false;
+        loop {
+            match self.peek() {
+                Tok::Readonly | Tok::Public | Tok::Private | Tok::Protected => {
+                    self.advance();
+                }
+                Tok::Static => {
+                    is_static = true;
+                    self.advance();
+                }
+                _ => break,
+            }
+        }
+        if self.eat(Tok::LBracket) {
+            // Index signature `[key: string]: T`: nothing it declares is typed by name.
+            self.skip_past(Tok::RBracket);
+            if self.eat(Tok::Colon) {
+                let _ = self.parse_type_annotation();
+            }
+            return Ok(());
+        }
+        // `new (args): T` construct signature: recorded as a call, which is what it is for the
+        // only question asked here — how its arguments are typed.
+        if self.eat(Tok::New) {
+            return self.parse_signature_tail(members, true);
+        }
+        if self.eat(Tok::Lt) {
+            // Generic call signature `<T>(a: T): R`.
+            self.skip_to_angle_close();
+            return self.parse_signature_tail(members, true);
+        }
+        if self.check(&Tok::LParen) {
+            return self.parse_signature_tail(members, true);
+        }
+        if (self.check(&Tok::Get) || self.check(&Tok::Set))
+            && !matches!(
+                self.peek_at(1),
+                Tok::LParen | Tok::Colon | Tok::Question | Tok::Lt | Tok::Comma | Tok::Semicolon
+            )
+        {
+            self.advance();
+        }
+        let name = match self.peek().clone() {
+            Tok::Str(text) => {
+                self.advance();
+                text
+            }
+            Tok::Int(value, _) => {
+                self.advance();
+                value.to_string()
+            }
+            _ if self.is_ident_or_keyword() => self.expect_ident_or_keyword()?,
+            _ => return Err("expected a member name".to_string()),
+        };
+        let optional = self.eat(Tok::Question);
+        if self.check(&Tok::Lt) {
+            self.advance();
+            self.skip_to_angle_close();
+        }
+        if self.check(&Tok::LParen) {
+            if optional {
+                // `method?()` may be absent at the call site: its callable type is nullable.
+                let (params, required, variadic, ret) = self.parse_signature_params()?;
+                members.push(InterfaceMember::Property {
+                    name,
+                    ty: Some(TypeAnnotation::Union(vec![
+                        TypeAnnotation::Function {
+                            params: params.into_iter().flatten().collect(),
+                            return_ty: Box::new(ret.unwrap_or(TypeAnnotation::Void)),
+                        },
+                        TypeAnnotation::Basic("undefined".to_string()),
+                    ])),
+                    is_static,
+                });
+                let _ = (required, variadic);
+                return Ok(());
+            }
+            let (params, required, variadic, return_ty) = self.parse_signature_params()?;
+            members.push(InterfaceMember::Method {
+                name,
+                params,
+                required,
+                variadic,
+                return_ty,
+                is_static,
+            });
+            return Ok(());
+        }
+        let ty = if self.eat(Tok::Colon) {
+            Some(self.parse_type_annotation()?)
+        } else {
+            None
+        };
+        let ty = if optional {
+            match ty {
+                Some(ty) => Some(TypeAnnotation::Union(vec![
+                    ty,
+                    TypeAnnotation::Basic("undefined".to_string()),
+                ])),
+                None => Some(TypeAnnotation::Basic("undefined".to_string())),
+            }
+        } else {
+            ty
+        };
+        members.push(InterfaceMember::Property {
+            name,
+            ty,
+            is_static,
+        });
+        Ok(())
+    }
+
+    /// The `(params): R` tail of a call or method signature; `(` is at the cursor.
+    fn parse_signature_tail(
+        &mut self,
+        members: &mut Vec<InterfaceMember>,
+        as_call: bool,
+    ) -> Result<(), String> {
+        let (params, required, variadic, return_ty) = self.parse_signature_params()?;
+        if as_call {
+            members.push(InterfaceMember::Call {
+                params,
+                required,
+                variadic,
+                return_ty,
+            });
+        }
+        Ok(())
+    }
+
+    /// Parameter types of a signature. A parameter marked optional (or a rest parameter) keeps
+    /// `None`, because it may be `undefined` — or absent — at the call.
+    fn parse_signature_params(
+        &mut self,
+    ) -> Result<
+        (
+            Vec<Option<TypeAnnotation>>,
+            usize,
+            bool,
+            Option<TypeAnnotation>,
+        ),
+        String,
+    > {
+        self.expect(Tok::LParen)?;
+        let mut params = Vec::new();
+        let mut required = 0usize;
+        let mut variadic = false;
+        let mut seen_optional = false;
+        while !self.check(&Tok::RParen) && !self.check(&Tok::Eof) {
+            let is_rest = self.eat(Tok::Ellipsis);
+            if matches!(self.peek(), Tok::LBrace | Tok::LBracket) {
+                self.skip_balanced_group();
+            } else {
+                let _ = self.expect_ident_or_keyword();
+            }
+            let optional = self.eat(Tok::Question);
+            let ty = if self.eat(Tok::Colon) {
+                Some(self.parse_type_annotation()?)
+            } else {
+                None
+            };
+            if self.eat(Tok::Assign) {
+                let _ = self.parse_assign_expr();
+            }
+            if is_rest {
+                variadic = true;
+            }
+            if optional || is_rest {
+                seen_optional = true;
+            } else if !seen_optional {
+                required += 1;
+            }
+            params.push(if optional || is_rest { None } else { ty });
+            if !self.eat(Tok::Comma) {
+                break;
+            }
+        }
+        self.expect(Tok::RParen)?;
+        let return_ty = if self.eat(Tok::Colon) {
+            Some(self.parse_type_annotation()?)
+        } else {
+            None
+        };
+        Ok((params, required, variadic, return_ty))
+    }
+
+    fn skip_angle_bracket_run(&mut self) {
+        if !self.eat(Tok::Lt) {
+            return;
+        }
+        self.skip_to_angle_close();
+    }
+
+    fn skip_to_angle_close(&mut self) {
+        let mut depth = 1usize;
+        while depth > 0 && !self.check(&Tok::Eof) {
+            match self.peek() {
+                Tok::Lt => depth += 1,
+                Tok::Gt => depth -= 1,
+                _ => {}
+            }
+            self.advance();
+        }
+    }
+
+    fn skip_past(&mut self, end: Tok) {
+        while !self.check(&end) && !self.check(&Tok::Eof) {
+            self.advance();
+        }
+        self.eat(end);
+    }
+
+    fn skip_balanced_group(&mut self) {
+        let (open, close) = match self.peek() {
+            Tok::LBrace => (Tok::LBrace, Tok::RBrace),
+            Tok::LBracket => (Tok::LBracket, Tok::RBracket),
+            Tok::LParen => (Tok::LParen, Tok::RParen),
+            _ => return,
+        };
+        let mut depth = 0usize;
+        while !self.check(&Tok::Eof) {
+            let tok = self.peek().clone();
+            if tok == open {
+                depth += 1;
+            } else if tok == close {
+                depth -= 1;
+                if depth == 0 {
+                    self.advance();
+                    return;
+                }
+            }
+            self.advance();
+        }
     }
 
     fn parse_type_alias_decl(&mut self) -> Result<Stmt, String> {
@@ -1703,6 +2153,26 @@ impl Parser {
     fn parse_import_stmt(&mut self, loc: SourceLoc) -> Result<Stmt, String> {
         let is_type_only = self.eat(Tok::Type);
         let mut specifiers = Vec::new();
+
+        // `import x = require("specifier")` — the CommonJS interop form a hand-written or
+        // generated `.d.ts` uses to export a namespace object.
+        if self.is_ident_or_keyword() && self.peek_at(1) == &Tok::Assign {
+            let name = self.expect_ident_or_keyword()?;
+            self.advance(); // `=`
+            if self.is_ident_or_keyword() {
+                let _ = self.expect_ident_or_keyword(); // `require`
+            }
+            let mut source = String::new();
+            if self.eat(Tok::LParen) {
+                if let Tok::Str(text) = self.peek().clone() {
+                    self.advance();
+                    source = text;
+                }
+                self.eat(Tok::RParen);
+            }
+            self.eat_semicolon();
+            return Ok(Stmt::ImportEquals { name, source, loc });
+        }
 
         if self.check(&Tok::Str("".into())) {
             // import 'path'
@@ -1777,6 +2247,13 @@ impl Parser {
 
     fn parse_export_stmt(&mut self, loc: SourceLoc) -> Result<Stmt, String> {
         let is_default = self.eat(Tok::Default);
+
+        // `export = value` — the CommonJS export form.
+        if self.eat(Tok::Assign) {
+            let expr = self.parse_assign_expr()?;
+            self.eat_semicolon();
+            return Ok(Stmt::ExportAssign { expr, loc });
+        }
 
         if is_default {
             let expr = self.parse_assign_expr()?;
@@ -2131,6 +2608,18 @@ impl Parser {
     // ─── Type Annotations ────────────────────────────────────────────────────
 
     fn parse_type_annotation(&mut self) -> Result<TypeAnnotation, String> {
+        if self.type_depth >= MAX_TYPE_DEPTH {
+            // Too deep to model. The members above this point keep what they already have; the
+            // annotation itself is opaque, which is the sound answer for an unmodelled type.
+            return Ok(TypeAnnotation::Object);
+        }
+        self.type_depth += 1;
+        let parsed = self.parse_type_annotation_inner();
+        self.type_depth -= 1;
+        parsed
+    }
+
+    fn parse_type_annotation_inner(&mut self) -> Result<TypeAnnotation, String> {
         let mut types = Vec::new();
         loop {
             let ty = self.parse_single_type()?;
@@ -2152,30 +2641,19 @@ impl Parser {
     }
 
     fn parse_single_type(&mut self) -> Result<TypeAnnotation, String> {
-        let mut base = if self.eat(Tok::LParen) {
-            // Could be function type (a: T) => R or parenthesized type (T | U)
-            if self.check(&Tok::RParen) || self.peek_at(1) == &Tok::Colon {
-                // Function type parameter list
-                let mut params = Vec::new();
-                while !self.check(&Tok::RParen) && !self.check(&Tok::Eof) {
-                    let _ = self.expect_ident_or_keyword();
-                    let _ = self.eat(Tok::Question);
-                    if self.eat(Tok::Colon) {
-                        params.push(self.parse_type_annotation()?);
-                    }
-                    if !self.eat(Tok::Comma) {
-                        break;
-                    }
-                }
+        let mut base = if self.check(&Tok::LParen) {
+            let open = self.pos;
+            let is_arrow = self.paren_is_arrow_type(open);
+            self.advance();
+            // Function type `(a: T, b?: U) => R`, or a parenthesized type `(T | U)`.
+            if is_arrow {
+                let params = self.parse_function_type_params()?;
                 self.expect(Tok::RParen)?;
-                if self.eat(Tok::Arrow) {
-                    let ret = self.parse_type_annotation()?;
-                    TypeAnnotation::Function {
-                        params,
-                        return_ty: Box::new(ret),
-                    }
-                } else {
-                    TypeAnnotation::Tuple(params)
+                self.expect(Tok::Arrow)?;
+                let ret = self.parse_type_annotation()?;
+                TypeAnnotation::Function {
+                    params,
+                    return_ty: Box::new(ret),
                 }
             } else {
                 let inner = self.parse_type_annotation()?;
@@ -2201,18 +2679,29 @@ impl Parser {
             }
             self.expect(Tok::RBracket)?;
             TypeAnnotation::Tuple(elems)
-        } else if self.eat(Tok::LBrace) {
-            // Object type { ... }
-            let mut depth = 1;
-            while depth > 0 && !self.check(&Tok::Eof) {
-                if self.check(&Tok::LBrace) {
-                    depth += 1;
-                } else if self.check(&Tok::RBrace) {
-                    depth -= 1;
-                }
-                self.advance();
-            }
-            TypeAnnotation::Object
+        } else if self.check(&Tok::LBrace) {
+            // Object type `{ a: T; m(x: U): R }`; the members are what a member access or a
+            // callback argument is typed from.
+            TypeAnnotation::TypeLiteral(self.parse_braced_type_members())
+        } else if self.eat(Tok::Void) {
+            TypeAnnotation::Void
+        } else if self.check(&Tok::Null) || self.check(&Tok::Undefined) || self.check(&Tok::This) {
+            // `null`, `undefined` and `this` are keyword tokens, not identifiers: without these
+            // arms the generic identifier path consumes the keyword, fails, and the fallback then
+            // eats one more token — truncating `(x: void)` / `: void {` and losing the whole
+            // parameter list of a function that annotates a keyword type.
+            let name = match self.advance().kind {
+                Tok::Null => "null",
+                Tok::Undefined => "undefined",
+                _ => "this",
+            };
+            TypeAnnotation::Basic(name.to_string())
+        } else if self.eat(Tok::Typeof) {
+            // `typeof value` in type position: the operand names a value, not a type.
+            let _ = self.expect_ident_or_keyword();
+            TypeAnnotation::Basic("typeof".to_string())
+        } else if self.eat(Tok::True) || self.eat(Tok::False) {
+            TypeAnnotation::Basic("boolean".to_string())
         } else if let Ok(name) = self.expect_ident_or_keyword() {
             match name.as_str() {
                 "any" => TypeAnnotation::Any,
@@ -2240,7 +2729,7 @@ impl Parser {
             self.advance();
             TypeAnnotation::Literal(s)
         } else {
-            self.advance();
+            // `expect_ident_or_keyword` already consumed the offending token.
             TypeAnnotation::Basic("unknown".to_string())
         };
 
@@ -2253,16 +2742,110 @@ impl Parser {
         Ok(base)
     }
 
+    /// True when the parenthesis at `open` closes just before a `=>` — i.e. it opens a
+    /// function-type parameter list rather than a parenthesized type.
+    fn paren_is_arrow_type(&self, open: usize) -> bool {
+        let mut depth = 0usize;
+        let mut offset = 0usize;
+        while let Some(tok) = self.tokens.get(open + offset) {
+            match tok.kind {
+                Tok::LParen => depth += 1,
+                Tok::RParen => {
+                    depth -= 1;
+                    if depth == 0 {
+                        return matches!(
+                            self.tokens.get(open + offset + 1).map(|t| &t.kind),
+                            Some(Tok::Arrow)
+                        );
+                    }
+                }
+                Tok::Eof => return false,
+                _ => {}
+            }
+            offset += 1;
+        }
+        false
+    }
+
+    /// Parameter types of a function type. An optional or rest parameter is stored as
+    /// `T | undefined`: it is not guaranteed to be supplied.
+    /// Whether the cursor sits on a `>` that can close a type-argument list. The lexer folds a run
+    /// of `>` into one shift token because expression context needs it (`a >> b`), while a type
+    /// closes one list per `>`: `Map<K, List<V>>`.
+    fn at_gt(&self) -> bool {
+        matches!(self.peek(), Tok::Gt | Tok::GtGt | Tok::GtGtGt)
+    }
+
+    /// Consume a single `>` in type context. A folded shift token is split, so the remaining `>`
+    /// characters stay available to close the enclosing lists.
+    fn take_gt(&mut self) -> bool {
+        match self.peek() {
+            Tok::Gt => {
+                self.advance();
+                true
+            }
+            Tok::GtGt => {
+                self.tokens[self.pos].kind = Tok::Gt;
+                true
+            }
+            Tok::GtGtGt => {
+                self.tokens[self.pos].kind = Tok::GtGt;
+                true
+            }
+            _ => false,
+        }
+    }
+
+    fn parse_function_type_params(&mut self) -> Result<Vec<TypeAnnotation>, String> {
+        let mut params = Vec::new();
+        while !self.check(&Tok::RParen) && !self.check(&Tok::Eof) {
+            while matches!(
+                self.peek(),
+                Tok::Public | Tok::Private | Tok::Protected | Tok::Readonly
+            ) {
+                self.advance();
+            }
+            let is_rest = self.eat(Tok::Ellipsis);
+            if matches!(self.peek(), Tok::LBrace | Tok::LBracket) {
+                self.skip_balanced_group();
+            } else {
+                let _ = self.expect_ident_or_keyword();
+            }
+            let optional = self.eat(Tok::Question);
+            let ty = if self.eat(Tok::Colon) {
+                Some(self.parse_type_annotation()?)
+            } else {
+                None
+            };
+            if let Some(ty) = ty {
+                if optional || is_rest {
+                    params.push(TypeAnnotation::Union(vec![
+                        ty,
+                        TypeAnnotation::Basic("undefined".to_string()),
+                    ]));
+                } else {
+                    params.push(ty);
+                }
+            }
+            if !self.eat(Tok::Comma) {
+                break;
+            }
+        }
+        Ok(params)
+    }
+
     fn parse_type_args(&mut self) -> Result<Vec<TypeAnnotation>, String> {
         self.expect(Tok::Lt)?;
         let mut args = Vec::new();
-        while !self.check(&Tok::Gt) && !self.check(&Tok::Eof) {
+        while !self.at_gt() && !self.check(&Tok::Eof) {
             args.push(self.parse_type_annotation()?);
             if !self.eat(Tok::Comma) {
                 break;
             }
         }
-        self.expect(Tok::Gt)?;
+        if !self.take_gt() {
+            return Err("expected `>` to close a type argument list".to_string());
+        }
         Ok(args)
     }
 
@@ -2747,6 +3330,14 @@ impl Parser {
         let mut expr = if self.eat(Tok::New) {
             let loc = self.loc();
             let callee = self.parse_primary_expr()?;
+            // `new Promise<void>((resolve) => ...)`: the type-argument list belongs to the
+            // constructor, not to the surrounding expression, and it parameterises the
+            // constructed type (`Observable<number>`).
+            let type_args = if self.check(&Tok::Lt) && self.is_generic_call_ahead() {
+                self.parse_type_args_tolerant()
+            } else {
+                Vec::new()
+            };
             let args = if self.check(&Tok::LParen) {
                 self.parse_args()?
             } else {
@@ -2754,6 +3345,7 @@ impl Parser {
             };
             Expr::New {
                 callee: Box::new(callee),
+                type_args,
                 args,
                 loc,
             }
@@ -2835,6 +3427,15 @@ impl Parser {
                         loc,
                     };
                 }
+                Tok::TemplateNoSubst(_) | Tok::TemplateHead(_) => {
+                    let tmpl = self.parse_primary_expr()?;
+                    expr = Expr::Call {
+                        callee: Box::new(expr),
+                        args: vec![tmpl],
+                        optional: false,
+                        loc,
+                    };
+                }
                 _ => break,
             }
         }
@@ -2842,17 +3443,61 @@ impl Parser {
         Ok(expr)
     }
 
+    /// Parse a type-argument list, falling back to skipping it when a type argument is outside
+    /// what this frontend models. Either way the cursor ends after the matching `>`.
+    fn parse_type_args_tolerant(&mut self) -> Vec<TypeAnnotation> {
+        let start = self.pos;
+        if let Ok(args) = self.parse_type_args() {
+            return args;
+        }
+        self.pos = start;
+        let _ = self.skip_type_arg_list();
+        Vec::new()
+    }
+
+    /// Consume the type-argument list at the cursor, ending after its matching `>`.
+    /// `is_generic_call_ahead` has already established that such a `>` exists.
+    fn skip_type_arg_list(&mut self) -> bool {
+        let mut depth = 0usize;
+        let mut offset = 0usize;
+        while let Some(tok) = self.tokens.get(self.pos + offset) {
+            match tok.kind {
+                Tok::Lt => depth += 1,
+                Tok::Gt | Tok::GtGt | Tok::GtGtGt => {
+                    let closes = match tok.kind {
+                        Tok::GtGt => 2,
+                        Tok::GtGtGt => 3,
+                        _ => 1,
+                    };
+                    depth = depth.saturating_sub(closes);
+                    if depth == 0 {
+                        self.pos += offset + 1;
+                        return true;
+                    }
+                }
+                _ => {}
+            }
+            offset += 1;
+        }
+        false
+    }
+
     fn is_generic_call_ahead(&self) -> bool {
         if self.peek() != &Tok::Lt {
             return false;
         }
-        let mut depth = 0;
+        let mut depth = 0usize;
         let mut offset = 0;
         while let Some(tok) = self.tokens.get(self.pos + offset) {
             match tok.kind {
                 Tok::Lt => depth += 1,
-                Tok::Gt => {
-                    depth -= 1;
+                Tok::Gt | Tok::GtGt | Tok::GtGtGt => {
+                    let closes = match tok.kind {
+                        Tok::GtGt => 2,
+                        Tok::GtGtGt => 3,
+                        _ => 1,
+                    };
+                    depth = depth.saturating_sub(closes);
                     if depth == 0 {
                         // Check if followed by LParen
                         return self.tokens.get(self.pos + offset + 1).map(|t| &t.kind)
@@ -3256,10 +3901,231 @@ impl Parser {
     }
 }
 
+#[derive(Default)]
+struct JsDocBlock {
+    params: Vec<(String, TypeAnnotation)>,
+    var_type: Option<TypeAnnotation>,
+}
+
+fn parse_jsdoc_type(raw: &str) -> Option<TypeAnnotation> {
+    let mut s = raw.trim();
+    if s.is_empty() {
+        return None;
+    }
+    // Closure / TS JSDoc optional/nullable syntax: `?T`, `T=`, `...T`
+    let mut nullable = false;
+    if let Some(rest) = s.strip_prefix('?') {
+        nullable = true;
+        s = rest.trim();
+    }
+    if let Some(rest) = s.strip_suffix('=') {
+        nullable = true;
+        s = rest.trim();
+    }
+    if let Some(rest) = s.strip_prefix("...") {
+        s = rest.trim();
+    }
+    if s.is_empty() || s == "*" || s == "any" || s == "unknown" {
+        return None;
+    }
+    // Check union parts for null / undefined
+    let parts: Vec<&str> = s.split('|').map(|p| p.trim()).filter(|p| !p.is_empty()).collect();
+    if parts.iter().any(|p| matches!(*p, "null" | "undefined" | "void" | "any" | "unknown")) {
+        nullable = true;
+    }
+    let non_null_parts: Vec<&str> = parts
+        .iter()
+        .copied()
+        .filter(|p| !matches!(*p, "null" | "undefined" | "void"))
+        .collect();
+    let base = if non_null_parts.len() == 1 {
+        let p = non_null_parts[0];
+        if p == "Function" || p.starts_with("function(") || p.contains("=>") {
+            TypeAnnotation::Function {
+                params: Vec::new(),
+                return_ty: Box::new(TypeAnnotation::Basic("any".to_string())),
+            }
+        } else if p.ends_with("[]") || p.starts_with("Array<") {
+            TypeAnnotation::Array(Box::new(TypeAnnotation::Basic("any".to_string())))
+        } else if let Some(idx) = p.rfind('.') {
+            // e.g. `import('fastify').FastifyReply` -> `FastifyReply`
+            let tail = p[idx + 1..].trim();
+            TypeAnnotation::Basic(if tail.is_empty() { "object" } else { tail }.to_string())
+        } else {
+            TypeAnnotation::Basic(p.to_string())
+        }
+    } else if non_null_parts.is_empty() {
+        return None;
+    } else {
+        TypeAnnotation::Basic("object".to_string())
+    };
+    if nullable {
+        Some(TypeAnnotation::Union(vec![
+            base,
+            TypeAnnotation::Basic("null".to_string()),
+        ]))
+    } else {
+        Some(base)
+    }
+}
+
+fn extract_braced_type(line: &str) -> Option<(&str, &str)> {
+    let start = line.find('{')?;
+    let rest = &line[start + 1..];
+    let mut depth = 1usize;
+    for (idx, ch) in rest.char_indices() {
+        match ch {
+            '{' => depth += 1,
+            '}' => {
+                depth -= 1;
+                if depth == 0 {
+                    return Some((&rest[..idx], rest[idx + 1..].trim()));
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+fn extract_jsdoc_map(source: &str) -> std::collections::HashMap<usize, JsDocBlock> {
+    let mut map = std::collections::HashMap::new();
+    let lines: Vec<&str> = source.lines().collect();
+    let mut i = 0usize;
+    while i < lines.len() {
+        let trimmed = lines[i].trim_start();
+        if let Some(after_open) = trimmed.strip_prefix("/**") {
+            let mut block_lines = Vec::new();
+            if let Some(before_close) = after_open.strip_suffix("*/") {
+                block_lines.push(before_close);
+                i += 1;
+            } else {
+                block_lines.push(after_open);
+                i += 1;
+                while i < lines.len() {
+                    let cur = lines[i];
+                    if let Some(pos) = cur.find("*/") {
+                        block_lines.push(&cur[..pos]);
+                        i += 1;
+                        break;
+                    }
+                    block_lines.push(cur);
+                    i += 1;
+                }
+            }
+            let mut doc = JsDocBlock::default();
+            for raw_line in block_lines {
+                let clean = raw_line.trim().trim_start_matches('*').trim();
+                if let Some(rest) = clean.strip_prefix("@param") {
+                    if let Some((ty_str, after)) = extract_braced_type(rest) {
+                        if let Some(ty) = parse_jsdoc_type(ty_str) {
+                            let name_tok = after
+                                .split_whitespace()
+                                .next()
+                                .unwrap_or("")
+                                .trim_matches(|c| c == '[' || c == ']');
+                            let name = name_tok.split('=').next().unwrap_or("").trim();
+                            if !name.is_empty() && !name_tok.starts_with('[') {
+                                doc.params.push((name.to_string(), ty));
+                            }
+                        }
+                    }
+                } else if let Some(rest) = clean.strip_prefix("@type") {
+                    if let Some((ty_str, _)) = extract_braced_type(rest) {
+                        doc.var_type = parse_jsdoc_type(ty_str);
+                    }
+                }
+            }
+            if !doc.params.is_empty() || doc.var_type.is_some() {
+                while i < lines.len() {
+                    let next = lines[i].trim();
+                    if !next.is_empty() && !next.starts_with("//") {
+                        map.insert(i + 1, doc);
+                        break;
+                    }
+                    i += 1;
+                }
+            }
+        } else {
+            i += 1;
+        }
+    }
+    map
+}
+
+fn apply_jsdoc_to_params(params: &mut [Param], doc: &JsDocBlock) {
+    for param in params {
+        if param.ty.is_some() || param.is_optional || param.default_value.is_some() {
+            continue;
+        }
+        if let BindingPattern::Ident(ref pname) = param.pattern {
+            if let Some((_, ty)) = doc.params.iter().find(|(n, _)| n == pname) {
+                param.ty = Some(ty.clone());
+            }
+        }
+    }
+}
+
+fn apply_jsdoc_to_stmt(stmt: &mut Stmt, map: &std::collections::HashMap<usize, JsDocBlock>) {
+    match stmt {
+        Stmt::FunctionDecl(f) => {
+            if let Some(doc) = map.get(&f.loc.line) {
+                apply_jsdoc_to_params(&mut f.params, doc);
+            }
+        }
+        Stmt::VarDecl { decls, loc, .. } => {
+            if let Some(doc) = map.get(&loc.line) {
+                for d in decls {
+                    if d.ty.is_none() {
+                        if let Some(ref ty) = doc.var_type {
+                            d.ty = Some(ty.clone());
+                        }
+                    }
+                    if let Some(ref mut init) = d.init {
+                        match init {
+                            Expr::FunctionExpr(f) => apply_jsdoc_to_params(&mut f.params, doc),
+                            Expr::ArrowFunction { params, .. } => {
+                                apply_jsdoc_to_params(params, doc)
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+            }
+        }
+        Stmt::ClassDecl(c) => {
+            for member in &mut c.members {
+                match member {
+                    ClassMember::Method { loc, params, .. }
+                    | ClassMember::Constructor { loc, params, .. } => {
+                        if let Some(doc) = map.get(&loc.line) {
+                            apply_jsdoc_to_params(params, doc);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        Stmt::Export(exp) => {
+            if let Some(ref mut decl) = exp.decl {
+                apply_jsdoc_to_stmt(decl, map);
+            }
+        }
+        _ => {}
+    }
+}
+
 /// Convenience entry point to parse a TypeScript / JavaScript source string.
 pub fn parse(source: &str, path: &str) -> Result<SourceFile, String> {
     let mut lexer = Lexer::new(source);
     let tokens = lexer.tokenize();
     let mut parser = Parser::new(tokens);
-    Ok(parser.parse_source_file(path))
+    let mut file = parser.parse_source_file(path);
+    let jsdoc_map = extract_jsdoc_map(source);
+    if !jsdoc_map.is_empty() {
+        for stmt in &mut file.statements {
+            apply_jsdoc_to_stmt(stmt, &jsdoc_map);
+        }
+    }
+    Ok(file)
 }

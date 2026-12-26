@@ -11,10 +11,9 @@ export default {
     const thresholdM = ctx.params?.thresholdM ?? DEFAULT_BRANDWAND_DIST_M;
 
     if (typeof grenz !== "object" || grenz === null || Array.isArray(grenz) || Object.keys(grenz).length === 0) {
-      return [{
-        status: "warn",
-        message: "Keine Grenzabstände angegeben – Prüfung des Brandwand-Erfordernisses nicht möglich.",
-      }];
+      /* Ohne Grenzangaben gibt es keinen Anlass für eine Warnung: die
+         Abstandsflächenprüfung meldet die fehlenden Daten bereits selbst. */
+      return [];
     }
 
     const closeBoundaries = [];

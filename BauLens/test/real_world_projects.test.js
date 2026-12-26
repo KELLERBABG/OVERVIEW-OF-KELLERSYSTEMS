@@ -25,13 +25,13 @@ test('Real-World Project: Munich Residential MFH (BayBO 2026)', () => {
   // 2. Engine evaluation under Bavaria (BayBO 2026)
   const evalRes = runChecks(spec, { land: 'BY' });
   assert.equal(evalRes.counts.fail, 0);
-  assert.equal(evalRes.verdict, VERDICT.AUFLAGEN); // Grenzbebauung reminder
+  assert.equal(evalRes.verdict, VERDICT.BESTANDEN);
 
-  // Check GK 3 (height 8.4m > 7m)
+  // GK 4: Höhe 8,4 m liegt über 7 m und bis 13 m (§ 2 Abs. 3 MBO)
   const gkResult = evalRes.results.find(r => r.id === 'gebaeudeklasse');
   assert.ok(gkResult);
   assert.equal(gkResult.findings[0].status, 'ok');
-  assert.ok(gkResult.findings[0].message.includes('Gebäudeklasse 3'));
+  assert.ok(gkResult.findings[0].message.includes('Gebäudeklasse 4'));
   assert.ok(gkResult.para.includes('BayBO'));
 
   // Check GRZ (0.31 <= 0.35)
@@ -56,21 +56,19 @@ test('Real-World Project: Stuttgart Hillside EFH (LBO BW) Setback Challenge', ()
   const schemaRes = validateBuildingSpec(spec);
   assert.equal(schemaRes.valid, true);
 
-  // In Baden-Württemberg, LBO BW requires minimum setback of 5.0m
-  // North side is only 3.8m -> MUST FAIL
+  // LBO BW: 0,4 H = 2,88 m, mindestens 2,5 m -> 3,8 m an der Nordseite besteht.
   const evalRes = runChecks(spec, { land: 'BW' });
-  assert.equal(evalRes.verdict, VERDICT.NICHT_BESTANDEN);
-  assert.ok(evalRes.counts.fail >= 1);
-
   const setbackResult = evalRes.results.find(r => r.id === 'abstandsflaeche');
   assert.ok(setbackResult);
-  const failFinding = setbackResult.findings.find(f => f.status === 'fail');
-  assert.ok(failFinding);
-  assert.ok(setbackResult.para.includes('LBO BW'));
-  assert.ok(failFinding.message.includes('Nordseite'));
-  assert.ok(failFinding.message.includes('mindestens 5 m'));
+  assert.equal(setbackResult.para, '§ 5 Abs. 7 LBO BW');
+  assert.ok(setbackResult.findings.every(f => f.status === 'ok'));
 
-  // If evaluated under MBO (which requires min 3.0m and 0.5 H = 3.6m), 3.8m PASSES!
+  /* Das Haus ist 7,2 m hoch und damit GK 4; der fehlende Treppenraum ist der
+     Grund für das negative Urteil, nicht der Grenzabstand. */
+  assert.equal(evalRes.verdict, VERDICT.NICHT_BESTANDEN);
+  const rettung = evalRes.results.find(r => r.id === 'rettungswege');
+  assert.ok(rettung.findings.some(f => f.status === 'fail'));
+
   const mboEval = runChecks(spec, { land: 'MBO' });
   const mboSetback = mboEval.results.find(r => r.id === 'abstandsflaeche');
   assert.ok(mboSetback.findings.every(f => f.status === 'ok'));

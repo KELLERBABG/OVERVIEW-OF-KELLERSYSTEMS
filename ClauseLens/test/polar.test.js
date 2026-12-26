@@ -4,7 +4,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   LICENSE_SERVER,
-  LICENSE_SERVER_FALLBACK,
   activateLicenseSeat,
   describeDevice,
   deviceLabel,
@@ -54,15 +53,17 @@ test("polar: an empty key or missing machine id is rejected locally", async () =
   assert.equal(calls.length, 0);
 });
 
-test("polar: a 403 from the custom domain falls back to workers.dev", async () => {
-  const token = sign(claims());
-  const { fn, calls } = workerFetch((call) =>
-    call.url.startsWith(LICENSE_SERVER_FALLBACK) ? granted(token) : { status: 403, data: null },
-  );
+test("polar: a 403 is surfaced as blocked and never retried on another host", async () => {
+  // Regression guard for the retired *.workers.dev fallback: the licence client
+  // must talk to exactly one origin, so a bot-filter 403 fails loudly instead of
+  // silently adding a second egress endpoint.
+  const { fn, calls } = workerFetch(() => ({ status: 403, data: null }));
   const result = await activateLicenseSeat("CLA-PRO-abc", MACHINE, { fetch: fn, publicKey: publicPem });
-  assert.equal(result.ok, true);
-  assert.equal(calls.length, 2);
-  assert.equal(calls[1].url, LICENSE_SERVER_FALLBACK + "/api/v1/seats/verify");
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "blocked");
+  assert.equal(result.message, polarStatusMessage("blocked"));
+  assert.equal(calls.length, 1, "only the configured licence origin may be contacted");
+  assert.equal(calls[0].url, LICENSE_SERVER + "/api/v1/seats/verify");
 });
 
 test("polar: an error response is surfaced and a full seat pool is explained", async () => {

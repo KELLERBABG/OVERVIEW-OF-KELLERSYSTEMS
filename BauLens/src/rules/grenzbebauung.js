@@ -1,38 +1,42 @@
 import { isNum } from "../util.js";
 
+/**
+ * Grenzbebauung (Bauen an der Grundstücksgrenze).
+ *
+ * Die frühere Fassung erzeugte auf jedem Projekt zwei dauerhafte Warnungen und
+ * machte damit in Bayern und Berlin den Befund "bestanden" unmöglich. Diese
+ * Fassung prüft nur, was sie tatsächlich aus den Eingaben ableiten kann: ob eine
+ * Außenwand auf der Grenze steht (Abstand 0) und ob eine privilegierte
+ * Grenzgarage vorliegt. Ohne Grenzangaben äußert sie sich nicht.
+ */
+const GRENZE_TOLERANZ_M = 0.05;
+
 export default {
   id: "grenzbebauung",
-  para: "§22 BayBO / §6 ff. BauO Bln",
+  para: "Art. 6 Abs. 7 BayBO / § 6 ff. BauO Bln",
   title: "Grenzbebauung (Bauen an der Grundstücksgrenze)",
-  evaluate(spec, ctx = {}) {
-    const landCode = ctx.land ?? "MBO";
+  evaluate(spec) {
     const grenz = spec?.grundstueck?.grenzabstaende;
-    const findings = [];
+    if (typeof grenz !== "object" || grenz === null || Array.isArray(grenz)) return [];
 
-    const hatAbstände =
-      typeof grenz === "object" && grenz !== null && !Array.isArray(grenz) &&
-      Object.values(grenz).some((v) => isNum(v));
+    const aufDerGrenze = Object.entries(grenz).filter(
+      ([, dist]) => isNum(dist) && Math.abs(dist) <= GRENZE_TOLERANZ_M
+    );
+    if (aufDerGrenze.length === 0) return [];
 
-    if (hatAbstände) {
-      findings.push({
+    const garage = spec?.gebaeude?.grenzgarage;
+    const seiten = aufDerGrenze.map(([seite]) => seite).join(", ");
+
+    if (garage?.vorhanden === true) {
+      return [{
         status: "warn",
-        message:
-          `Grenzabstände angegeben – im Profil (${landCode}) regelt jedoch das Grenzbebauungsrecht, ob und unter welchen Voraussetzungen an die Grenze gebaut werden darf (Grenzwand, Bebauungsplan bzw. Innenbereich). Bitte planrechtlich bestätigen lassen.`,
-      });
-    } else {
-      findings.push({
-        status: "warn",
-        message:
-          `Keine Grenzabstände angegeben. In ${landCode} entscheidet das Grenzbebauungsregime über das Anreifen an die Nachbargrenze; ohne Angabe ist keine Aussage möglich – Planrecht (Bebauungsplan/§34 BauGB) prüfen.`,
-      });
+        message: `Bebauung auf der Grundstücksgrenze (${seiten}) mit deklarierter Grenzgarage. Die Privilegierung nach § 6 Abs. 8 MBO / Art. 6 Abs. 7 BayBO / § 6 Abs. 8 BauO NRW ist an Wandhöhe (max. 3 m), Grenzlänge (max. 9 m) und Gesamtlänge (max. 15 m) gebunden – im Planrecht bestätigen lassen.`,
+      }];
     }
 
-    findings.push({
+    return [{
       status: "warn",
-      message:
-        "Hinweis: Die Grenzbebauung wird hier nur informativ dargestellt; eine rechtssichere Prüfung erfordert den aktuellen Gesetzestext und den Planfall.",
-    });
-
-    return findings;
+      message: `Außenwand auf der Grundstücksgrenze (${seiten}) ohne deklarierte Grenzgarage. Ob an die Grenze gebaut werden darf, ergibt sich aus Bebauungsplan, Innenbereichslage und Grenzwand-Anforderungen; das ist hier nur ein Hinweis, keine Prüfung.`,
+    }];
   },
 };

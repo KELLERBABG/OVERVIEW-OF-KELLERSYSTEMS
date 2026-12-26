@@ -1,10 +1,10 @@
 {
-  "name": "baulens",
-  "version": "0.10.0",
+  "name": "bauvisier",
+  "version": "0.10.1",
   "description": "Deterministische DACH-Bauordnungs-Vorpruefung (MBO, 16 Landesbauordnungen, OIB, IVHB & kommunale Satzungen) mit BIM/CAD-Ingestion, B-Plan-Abgleich, XBau-Antrag, BCF-Export und DIN-A4-Pruefdossier. Vorpruefung, keine Rechtsberatung.",
   "type": "module",
   "bin": {
-    "baulens": "bin/baucheck.js",
+    "bauvisier": "bin/baucheck.js",
     "baucheck": "bin/baucheck.js"
   },
   "scripts": {
@@ -24,7 +24,8 @@
     "site:build": "node scripts/build-site.mjs",
     "site:check": "node scripts/check-links.mjs",
     "prices:check": "node scripts/check-prices.mjs && node scripts/check-offline.mjs",
-    "build": "node scripts/build-docs.mjs && node scripts/build-site.mjs && node scripts/verify-docs.mjs && node scripts/check-links.mjs && node scripts/check-prices.mjs && node scripts/check-offline.mjs",
+    "build": "node scripts/build-docs.mjs && node scripts/build-site.mjs && node scripts/verify-docs.mjs && node scripts/check-links.mjs && node scripts/check-prices.mjs && node scripts/check-offline.mjs && node scripts/build-public.mjs",
+    "site:public": "node scripts/build-public.mjs",
     "desktop:assets": "node scripts/build-desktop-assets.mjs",
     "desktop:sidecar": "node scripts/build-desktop-sidecar.mjs",
     "desktop:build": "node scripts/build-desktop-assets.mjs && node scripts/build-desktop-sidecar.mjs",
@@ -61,8 +62,8 @@
     "checkout/",
     "site.config.json",
     "README.md",
-    "CHANGELOG.md",
-    "LICENSE.md"
+    "CHANGELOG.md"
   ],
-  "license": "MIT"
+  "private": true,
+  "license": "UNLICENSED"
 }

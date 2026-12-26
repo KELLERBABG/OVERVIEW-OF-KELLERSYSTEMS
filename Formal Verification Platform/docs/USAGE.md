@@ -72,6 +72,8 @@ keller reproduce <OBLIGATION.smt2> [--out <DIR>]
 | `--profile <NAME>` | The named gate contract: `advisory` (the default — gates only on a counterexample) or `strict` (also fails on unsupported checks and undecided verdicts, i.e. `--deny-warn --strict-coverage`). Flags given after a profile still win, so a profile is a starting point rather than a mode. What each profile promises is stated once, in [RELEASE.md](RELEASE.md#gate-profiles-and-exit-codes). |
 | `--strict-coverage` | Fail on WARNs and assertions without a verdict. Coverage/undecided WARNs remain fatal even if listed in a baseline. This covers encountered MIR assertions, not every possible panic or unmodelled operation. |
 | `--deny-warn` | Treat an undecided (`WARN`) verdict as a failure, so a build cannot pass without a definite answer for every assertion. |
+| `--assume-trait-contracts` | Decide the null/alignment checks of a pointer that a method of an `unsafe trait` returns (nalgebra's `RawStorage::ptr`, `RawStorageMut::ptr_mut`) from that trait's documented contract instead of from provenance. **An assumption, not a proof**: every use is counted in `coverage_summary.assumed`, named by trait in `assumed_kinds`, printed on the coverage line and marked `[ASSUMED]` with `kind = pointer-provenance-assumed` in the evidence. Off by default; a broken `unsafe impl` would make those passes false. See [Assuming a trait contract](#assuming-a-trait-contract-assume-trait-contracts). |
+| `--deny-assumptions` | Fail the gate (exit `1`) when any assertion was decided by such an assumed contract, so a project that adopted the flag to read its own gaps can keep it out of CI. |
 | `--only <PATTERN>` | Report **and gate** only findings whose `crate::function` contains `PATTERN` (case-insensitive). Findings outside the filter are neither reported nor gated, and the summary prints `scope: partial`, so a narrowed run cannot be read as a statement about the whole crate. |
 | `--max-findings <COUNT>` | List at most `COUNT` findings — on the console, in SARIF and in the `--json` summary. It is a listing cap and nothing else: the gate still judges every finding, so it can make a large first run readable but can never pass a counterexample. `0` is refused. |
 | `--solver-timeout <MS>` | Per-obligation solver budget. A budget that runs out makes Z3 answer `unknown`, which is reported as `WARN`. The default is **30000 ms**, so no default run can hang on a pathological obligation; the value in force and whether it came from the flag or the default are recorded in `report.run.json` under `settings`. `--solver-timeout 0` is how a caller asks for **no** limit. |
@@ -419,6 +421,51 @@ if a finding is listed in a baseline. It does not prove absence of uninstrumente
 validate the analyzer's MIR-to-SMT translation; see [the model and support boundaries](RELEASE.md).
 `--profile strict` is the name for this flag plus `--deny-warn`, and it is what a release or security
 gate should write rather than the two flags separately: `keller verify --profile strict`.
+
+## Assuming a trait contract
+
+A generic linear-algebra crate turns on `S: RawStorage<T, R, C>`:
+
+```rust
+impl<T: Scalar, S> Deref for Matrix<T, U1, U2, S> where S: RawStorage<T, U1, U2> + IsContiguous {
+    fn deref(&self) -> &XY<T> {
+        unsafe { &*(self.data.ptr() as *const XY<T>) }
+    }
+}
+```
+
+The `&*` casts are guarded by rustc's null and alignment assertions, and from the generic MIR alone
+they are *undecidable*: `ptr()` is a method of a type parameter, so its result is an unknown address,
+and `align_of(S)` is not `align_of(XY<T>)`. On nalgebra that is 474 of 1,965 obligations, and taking
+`ptr`'s contract at its word moves that crate from 70.2% to 94.4% and the 10-crate suite from
+87.97% to 94.90% with the same 6,957-obligation basis.
+
+`--assume-trait-contracts` closes it by reading the invariant the implementor of an **`unsafe trait`**
+signs up for: `ptr()` is documented to return a pointer to a contiguous, `T`-aligned buffer, which is
+exactly what the cast asserts. What the run then reports is not a proof, and it does not claim one:
+
+```text
+[Keller] Coverage: 1854 of 1965 encountered assertion(s) decided (94.4%)
+[Keller]   474 of the decided assertion(s) rest on an assumed `unsafe trait` contract, not a proof
+           [`unsafe trait base::storage::RawStorageMut`, `unsafe trait base::storage::RawStorage`]
+           — `--deny-assumptions` fails the gate on these
+[Keller]   1093 were proved unconditionally
+```
+
+Every use is also in `coverage_summary.assumed` / `assumed_kinds` and in the run evidence with
+`kind = pointer-provenance-assumed`, `defect_class = assumed-contract`. Pair it with
+`--deny-assumptions` in CI: the flag opens a gap, that one closes the verdict on it.
+
+```bash
+keller verify --assume-trait-contracts                     # measure what the contracts would decide
+keller verify --assume-trait-contracts --deny-assumptions   # exit 1: 474 were assumed, not proved
+```
+
+The reading is only as good as the implementors: a `unsafe impl RawStorage` that returns a null or
+misaligned pointer makes every pass above false, and this analysis cannot check an impl it does not
+read. That is why the flag is off by default, and why the number it moves is reported apart from
+`proved`. The sound alternative is to check each concrete instantiation instead of the generic body,
+which is the other route described in the [handoff notes](../HANDOFF.md).
 
 ## Requiring a definite answer (`--deny-warn`)
 

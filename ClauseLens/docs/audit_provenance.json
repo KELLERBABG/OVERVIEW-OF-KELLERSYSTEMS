@@ -1,0 +1,35 @@
+{
+  "generatedAt": "2026-11-28",
+  "thresholds": {
+    "minShingle": 5,
+    "maxShingle": 8
+  },
+  "corpora": {
+    "contract": 139,
+    "holdout": 237,
+    "blind": 634,
+    "statute": 160,
+    "tunedFresh": 153
+  },
+  "violations": [],
+  "identifierViolations": [],
+  "companyViolations": [],
+  "tunedOverlaps": [
+    {
+      "rule": "written_form_trap",
+      "kind": "pattern",
+      "words": 6,
+      "overlap": "schriftform kann seinerseits nur schriftlich abbedungen",
+      "clauseId": "wft-01"
+    },
+    {
+      "rule": "entire_agreement",
+      "kind": "pattern",
+      "words": 5,
+      "overlap": "dieser vertrag enthält alle vereinbarungen",
+      "clauseId": "ent-02"
+    }
+  ],
+  "decisive": 0,
+  "pass": true
+}

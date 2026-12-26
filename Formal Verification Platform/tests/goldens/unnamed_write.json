@@ -3,10 +3,24 @@
     "crate": "unnamed_write",
     "function": "ref_write",
     "block": "bb3",
-    "status": "WARN",
+    "status": "FAIL",
     "kind": "overflow",
+    "defect_class": "guard-limited",
     "file": "src/main.rs",
     "line": 28,
-    "details": "Arithmetic Overflow Detection (Add) -> Undecided: `(*_7)` is written through a projection this analysis cannot name, so what that storage held is not modelled"
+    "details": "Arithmetic Overflow Detection (Add) -> Exploit path found! [_8 = 250, 240_u8 = 240]",
+    "witness": [
+      {
+        "input": "_8",
+        "symbol": "overflow_l",
+        "value": "250"
+      },
+      {
+        "input": "240_u8",
+        "symbol": "overflow_r",
+        "value": "240"
+      }
+    ],
+    "witness_kind": "pinned"
   }
 ]

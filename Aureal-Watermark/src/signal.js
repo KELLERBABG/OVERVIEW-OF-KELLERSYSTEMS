@@ -167,13 +167,17 @@ export function bandList(spec, sampleRate) {
 }
 
 export function deriveGeometry(sampleRate, perChannelSamples, opts = {}) {
+  const bits = opts.bits ?? BITS_PER_CODEWORD;
   const frameSeconds = opts.frameSeconds ?? 1.0;
-  let slotLen = Math.max(1, Math.round((frameSeconds * sampleRate) / BITS_PER_CODEWORD));
-  const maxSlot = Math.floor(perChannelSamples / BITS_PER_CODEWORD);
+  let slotLen = Math.max(1, Math.round((frameSeconds * sampleRate) / bits));
+  const maxSlot = Math.floor(perChannelSamples / bits);
   if (slotLen > maxSlot) slotLen = maxSlot;
-  let chipLen = Math.max(4, Math.floor(slotLen / CHIPS_PER_SLOT));
+  // A chip must hold a usable fraction of the carrier cycle. At 8 kHz the 80-symbol
+  // frame would shrink to 4 samples/chip at ~3 kHz, which is not a carrier any more.
+  // The legacy v1 geometry keeps its old floor (4) so old files still decode.
+  let chipLen = Math.max(opts.minChipLen ?? 4, Math.floor(slotLen / CHIPS_PER_SLOT));
   slotLen = chipLen * CHIPS_PER_SLOT;
-  const frameLen = slotLen * BITS_PER_CODEWORD;
+  const frameLen = slotLen * bits;
   const reps = Math.floor(perChannelSamples / frameLen);
   if (reps < 1) {
     throw new RangeError(
@@ -182,11 +186,12 @@ export function deriveGeometry(sampleRate, perChannelSamples, opts = {}) {
       ).toFixed(2)}s), got ${perChannelSamples}`
     );
   }
-  return { slotLen, chipLen, frameLen, reps, bits: BITS_PER_CODEWORD };
+  return { slotLen, chipLen, frameLen, reps, bits };
 }
 
 export function buildTemplate({ key, sampleRate, geometry, band }) {
   const { slotLen, chipLen, frameLen } = geometry;
+  const bits = geometry.bits ?? BITS_PER_CODEWORD;
   const { centerHz } = resolveBand(band, sampleRate);
   const carrier = new Float64Array(chipLen);
   const win = hannWindow(chipLen);
@@ -194,8 +199,8 @@ export function buildTemplate({ key, sampleRate, geometry, band }) {
   for (let i = 0; i < chipLen; i++) carrier[i] = win[i] * Math.sin(w0 * i);
 
   const template = new Float64Array(frameLen);
-  const slotNorms = new Float64Array(BITS_PER_CODEWORD);
-  for (let b = 0; b < BITS_PER_CODEWORD; b++) {
+  const slotNorms = new Float64Array(bits);
+  for (let b = 0; b < bits; b++) {
     const sym = makeSymbolStream(key, "bit" + b);
     let norm = 0;
     const base = b * slotLen;

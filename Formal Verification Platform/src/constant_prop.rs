@@ -29,6 +29,10 @@ pub fn eval_operand<'tcx>(
             None
         }
         Operand::Constant(c) => {
+            use rustc_middle::ty::TypeVisitableExt;
+            if c.const_.has_param() || c.const_.has_escaping_bound_vars() {
+                return None;
+            }
             let param_env = rustc_middle::ty::ParamEnv::empty();
             let typing_env = TypingEnv::new(param_env, TypingMode::PostAnalysis);
             let ty = c.const_.ty();
@@ -120,9 +124,13 @@ fn eval_rvalue<'tcx>(
 
 /// Exact decimal integer literal, including the unsigned half above i128::MAX.
 pub fn integer_literal<'tcx>(operand: &Operand<'tcx>, tcx: TyCtxt<'tcx>) -> Option<String> {
+    use rustc_middle::ty::TypeVisitableExt;
     let Operand::Constant(c) = operand else {
         return None;
     };
+    if c.const_.has_param() || c.const_.has_escaping_bound_vars() {
+        return None;
+    }
     let ty = c.const_.ty();
     if !matches!(ty.kind(), TyKind::Int(_) | TyKind::Uint(_)) {
         return None;
@@ -150,10 +158,16 @@ pub fn integer_literal<'tcx>(operand: &Operand<'tcx>, tcx: TyCtxt<'tcx>) -> Opti
 /// transform spells "resumed after completion", and a condition the compiler has
 /// already decided must not be handed to the solver as an unconstrained one (S6).
 pub fn const_bool<'tcx>(operand: &Operand<'tcx>, tcx: TyCtxt<'tcx>) -> Option<bool> {
+    use rustc_middle::ty::TypeVisitableExt;
     let Operand::Constant(c) = operand else {
         return None;
     };
     if !c.const_.ty().is_bool() {
+        return None;
+    }
+    if matches!(c.const_, rustc_middle::mir::Const::Unevaluated(..))
+        && (c.const_.has_param() || c.const_.has_escaping_bound_vars())
+    {
         return None;
     }
     let env = TypingEnv::new(

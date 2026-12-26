@@ -4,7 +4,7 @@ const MAX_MITTLERE_GESCHOSSHOEHE = 3.5;
 
 export default {
   id: "vollgeschosse",
-  para: "§16 BauNVO",
+  para: "§ 2 Abs. 6 MBO i.V.m. § 20 Abs. 1 BauNVO",
   title: "Plausibilität: mittlere Geschosshöhe vs. Gebäudehöhe (Konsistenz)",
   evaluate(spec) {
     const h = spec?.gebaeude?.hoehe_m;
@@ -20,7 +20,7 @@ export default {
     if (mittel > MAX_MITTLERE_GESCHOSSHOEHE + 1e-9) {
       findings.push({
         status: "warn",
-        message: `Mittlere Geschosshöhe ${fmtNum(mittel)} m (Höhe ${fmtNum(h)} m / ${gug} Vollgeschosse) überschreitet ${fmtNum(MAX_MITTLERE_GESCHOSSHOEHE)} m – Widerspruch zwischen Höhe und Vollgeschossen; prüfen, ob Keller-/Staffelgeschosse korrekt erfasst sind (Abgrenzung Vollgeschoss nach §16 BauNVO).`,
+        message: `Mittlere Geschosshöhe ${fmtNum(mittel)} m (Höhe ${fmtNum(h)} m / ${gug} Vollgeschosse) überschreitet ${fmtNum(MAX_MITTLERE_GESCHOSSHOEHE)} m – Widerspruch zwischen Höhe und Vollgeschossen; prüfen, ob Keller-/Staffelgeschosse korrekt erfasst sind (Abgrenzung Vollgeschoss nach § 2 Abs. 6 MBO).`,
       });
     } else {
       findings.push({

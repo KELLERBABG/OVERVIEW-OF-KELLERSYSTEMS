@@ -13,7 +13,7 @@ src/
   textio.js              File dispatch, decoding, line mapping, sentence segmentation
     ├─ pdfextract.js     PDF → text (FlateDecode, Tj/TJ, WinAnsi/UTF-16BE, scan diagnostics)
     └─ docxextract.js    DOCX → text (ZIP central directory, document.xml)
-  analyze.js             Deterministic rule engine: 47 BGB detectors, dedup, risk scoring
+  analyze.js             Deterministic rule engine: 124 BGB detectors, dedup, risk scoring
   config.js              Policy profiles (SaaS, Freelance, Procurement) & custom rules
   account.js             Hardware fingerprinting, per-seat online validation & account gating
   licensing.js           Licence keys, RS256 session tokens (public key only), seat gating
@@ -31,7 +31,7 @@ src/
 
 worker/
   index.js               Cloudflare Worker: license API (seats/verify, Polar webhook, RS256 tokens)
-  wrangler.toml          Custom domain license.kellersystems.dev + workers.dev fallback route
+  wrangler.toml          Custom domain license.kellersystems.dev (workers_dev = false, single origin)
 
 schema/
   findings.schema.json   JSON Schema v2020-12 for contract audit results

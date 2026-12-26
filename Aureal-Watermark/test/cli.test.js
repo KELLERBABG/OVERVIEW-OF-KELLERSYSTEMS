@@ -76,35 +76,47 @@ test("--json emits a single valid JSON document with the documented fields", asy
     assert.equal(parsed.detected, true);
     assert.equal(parsed.recoveredPayloadId, 424242);
     assert.equal(typeof parsed.confidence, "number");
-    assert.equal(parsed.details.bits, 48);
-    assert.equal(parsed.details.softSymbols.length, 48);
+    assert.equal(parsed.details.bits, 80);
+    assert.equal(parsed.details.softSymbols.length, 80);
+    assert.equal(parsed.frameVersion, 2);
   } finally {
     cleanup();
   }
 });
 
-test("--report + --report-txt produce a verifiable certificate that fails after tampering", async () => {
+test("--report + --report-txt produce a signed certificate that fails after tampering", async () => {
   const { dir, cleanup } = tempDir();
   try {
     await runCli(["gen", "in.wav", "--seconds", "5"], { cwd: dir });
     await runCli(["embed", "in.wav", "out.wav", "--id", "424242", "--key", "rk"], { cwd: dir });
-    const res = await runCli(["detect", "out.wav", "--id", "424242", "--key", "rk", "--report", "proof.json", "--report-txt", "cert.txt"], { cwd: dir });
+    const gen = await runCli(["keygen", "--out", "key.json", "--public", "pin.json"], { cwd: dir, env: { AUREAL_KEY_DIR: dir } });
+    assert.equal(gen.code, 0, gen.stderr);
+    await runCli(["keygen", "--out", "other.json", "--public", "otherpin.json"], { cwd: dir, env: { AUREAL_KEY_DIR: dir } });
+
+    const res = await runCli(
+      ["detect", "out.wav", "--id", "424242", "--key", "rk", "--report", "proof.json", "--report-txt", "cert.txt", "--signing-key", "key.json"],
+      { cwd: dir }
+    );
     assert.equal(res.code, 0, res.stderr);
 
-    const valid = await runCli(["verify-report", "proof.json", "--key", "rk"], { cwd: dir });
+    const valid = await runCli(["verify-report", "proof.json", "--public-key", "pin.json"], { cwd: dir });
     assert.equal(valid.code, 0, valid.stdout + valid.stderr);
-    assert.match(valid.stdout, /SEAL VALID/);
-    assert.match(readFileSync(join(dir, "cert.txt"), "utf8"), /REPORT INTEGRITY SEAL/);
+    assert.match(valid.stdout, /SIGNATURE VALID/);
+    assert.match(valid.stdout, /pinned:\s+yes/);
+    assert.match(readFileSync(join(dir, "cert.txt"), "utf8"), /REPORT SIGNATURE \(Ed25519/);
 
-    assert.equal((await runCli(["verify-report", "proof.json", "--key", "wrong"], { cwd: dir })).code, 1);
+    // A different key must not verify the report.
+    const wrongPin = await runCli(["verify-report", "proof.json", "--public-key", "otherpin.json"], { cwd: dir });
+    assert.equal(wrongPin.code, 1, wrongPin.stdout);
+    assert.match(wrongPin.stdout, /SIGNATURE INVALID/);
 
     const proofPath = join(dir, "proof.json");
     const proof = JSON.parse(readFileSync(proofPath, "utf8"));
     proof.verification.recoveredPayloadId = 1;
     writeFileSync(proofPath, JSON.stringify(proof, null, 2));
-    const tampered = await runCli(["verify-report", "proof.json", "--key", "rk"], { cwd: dir });
+    const tampered = await runCli(["verify-report", "proof.json", "--public-key", "pin.json"], { cwd: dir });
     assert.equal(tampered.code, 1);
-    assert.match(tampered.stdout, /SEAL INVALID/);
+    assert.match(tampered.stdout, /SIGNATURE INVALID/);
   } finally {
     cleanup();
   }

@@ -20,7 +20,7 @@
  * to the staged files only.
  */
 import { cpSync, mkdirSync, rmSync, existsSync, statSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, dirname } from "node:path";
 import { INJECT_PARTS, injectScript as assembleInjectScript } from "../desktop/inject/sources.mjs";
 
 const OUT = "desktop/app";
@@ -39,7 +39,7 @@ const INJECTED = ["studio.html", "index.html"];
 
 /* The licensing core (src/licensing.js) is an ES module for the test suite and
    a plain script for the webview. This transform strips its `export` keywords
-   and exposes the declared names as window.BauLensLicensing — one source for
+   and exposes the declared names as window.BauVisierLicensing — one source for
    the entitlement rules, which is the whole point of having them tested. */
 const LICENSING_MODULE = "src/licensing.js";
 
@@ -57,30 +57,54 @@ function licensingScript() {
     console.error(`FAILED: ${LICENSING_MODULE} carries an export form the transform does not understand`);
     process.exit(1);
   }
-  if (!names.includes("entitlement") || !names.includes("validateLicenseKey")) {
+  if (!names.includes("entitlement") || !names.includes("validateLicenseKey") || !names.includes("activateLicenseKey")) {
     console.error(`FAILED: ${LICENSING_MODULE} no longer declares the names the desktop UI relies on`);
     process.exit(1);
   }
   return (
-    "window.BauLensLicensing = (function () {\n\"use strict\";\n" +
+    "window.BauVisierLicensing = (function () {\n\"use strict\";\n" +
     stripped +
     "\nreturn { " + names.join(", ") + " };\n})();"
   );
 }
 
 /* The paywall points at the same URLs the website uses, read once from
-   site.config.json so the app and the site can never disagree. checkoutUrl is
-   null until the Polar products exist; the UI then falls back to the pricing
-   page, exactly like the buy buttons on the website. */
+   site.config.json so the app and the site can never disagree.
+
+   checkoutUrl only exists when the catalogue has exactly one payable tier: with
+   three tiers there is no single checkout that matches what the user wants, and
+   sending everyone to Starter because it happens to be tiers[0] charged the
+   cheapest plan to buyers who clicked "Büro". With several tiers the paywall
+   opens the pricing page and the buyer picks. */
 function licensingConfig() {
   const site = JSON.parse(readFileSync("site.config.json", "utf8"));
-  const checkout = site.tiers.map((t) => t.checkoutUrl).find(Boolean) || null;
+  /* A hidden tier (the extra Team seat) has its own checkout, but it is an
+     add-on: the paywall must never send a new customer there. Only visible
+     tiers count when deciding whether one checkout can stand for all. */
+  const perTier = site.tiers.filter((t) => !t.hidden).map((t) => t.checkoutUrl).filter(Boolean);
   return {
     trialDays: site.billing.trialDays,
     organizationId: site.billing.organizationId,
-    checkoutUrl: checkout,
+    checkoutUrl: perTier.length === 1 ? perTier[0] : null,
     pricingUrl: site.product.siteUrl + "pricing/",
     siteUrl: site.product.siteUrl,
+    /* Tarif, benefit_id und Grenzen kommen aus derselben Datei wie die
+       Preisseite: die App setzt genau die Grenzen durch, die dort verkauft
+       werden. */
+    tiers: site.tiers.map((t) => ({
+      id: t.id,
+      name: t.name,
+      benefitId: t.benefitId ?? null,
+      limits: t.limits ?? null,
+      /* Welche Arbeitsmittel die Preisseite diesem Tarif zuspricht: matrix
+         (DACH-Quervergleich) und repair (Heilungsvorschläge). Der Gate liest
+         nur diese Angabe, damit App und Preisseite nicht auseinanderlaufen. */
+      capabilities: t.capabilities ?? null,
+      checkoutUrl: t.checkoutUrl,
+      /* Hidden tiers are shipped too: an add-on key has to resolve to its
+         limit, it just never appears as a plan. */
+      hidden: t.hidden === true,
+    })),
   };
 }
 
@@ -125,7 +149,7 @@ function injectScript(page) {
   const target = join(OUT, page);
   const html = readFileSync(target, "utf8");
 
-  if (html.includes("__baulensDesktopInjected")) {
+  if (html.includes("__bauvisierDesktopInjected")) {
     console.error(`FAILED: ${page} already carries the desktop injection`);
     process.exit(1);
   }
@@ -142,8 +166,8 @@ function injectScript(page) {
   }
   const injected =
     html.slice(0, at) +
-    `<!-- __baulensDesktopInjected -->\n<script>\n` +
-    `window.BauLensLicensingConfig = ${JSON.stringify(licenseConfig)};\n` +
+    `<!-- __bauvisierDesktopInjected -->\n<script>\n` +
+    `window.BauVisierLicensingConfig = ${JSON.stringify(licenseConfig)};\n` +
     `${licenseModule}\n${desktopScript}\n</script>\n` +
     html.slice(at);
   writeFileSync(target, injected, "utf8");
@@ -171,6 +195,14 @@ for (const page of [...FILES, "index.html"]) {
   if (/fonts\.(googleapis|gstatic)\.com/.test(html)) {
     console.error(`FAILED: ${page} still references a font CDN`);
     process.exit(1);
+  }
+  /* The url() has to resolve inside the staged tree, not merely mention a
+     woff2: the shipped installer must render in IBM Plex, not a fallback. */
+  for (const [, fontUrl] of html.matchAll(/url\("([^"]+\.woff2)"\)/g)) {
+    if (!existsSync(join(OUT, dirname(page), fontUrl))) {
+      console.error(`FAILED: ${page} references missing font ${fontUrl}`);
+      process.exit(1);
+    }
   }
 }
 console.log("  verified: every page carries its fonts and names no CDN");

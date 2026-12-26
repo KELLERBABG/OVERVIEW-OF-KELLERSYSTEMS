@@ -8,7 +8,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
     :root {
       --bg: #040810;
@@ -42,16 +41,30 @@
       min-height: 100vh;
     }
 
-    #doc-canvas {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100vw;
-      height: 100vh;
-      z-index: 0;
-      pointer-events: none;
-      opacity: 0.55;
+    .letter-form textarea {
+      width: 100%;
+      min-height: 220px;
+      background: var(--surface);
+      color: inherit;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font: inherit;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      box-sizing: border-box;
     }
+    .letter-form button {
+      margin-top: 12px;
+      padding: 10px 18px;
+      background: var(--blue);
+      color: #fff;
+      border: 0;
+      border-radius: 8px;
+      font: inherit;
+      cursor: pointer;
+    }
+    .result-box { margin-top: 16px; padding: 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); white-space: pre-wrap; }
 
     .container {
       max-width: 1180px;
@@ -388,8 +401,6 @@
 
 
 
-  <canvas id="doc-canvas"></canvas>
-
   <header>
     <div class="container nav-inner">
       <a href="https://kellersystems.dev" class="brand" style="display:flex;align-items:center;gap:10px;text-decoration:none;">
@@ -473,6 +484,13 @@
         Über 40 % der Bürgerinnen, Bürger und Geflüchteten in Deutschland scheitern an bürokratischem Beamtendeutsch. Versäumte Fristen führen zu existenzbedrohenden Kürzungen.
       </p>
 
+      <div class="letter-form">
+        <label for="letter-input"><strong>Brieftext einfügen</strong> (Text aus dem Brief, z. B. per Abschrift)</label>
+        <textarea id="letter-input" placeholder="Brieftext hier einfügen …"></textarea>
+        <button type="button" id="analyze-btn">Frist und Angaben prüfen</button>
+        <div class="result-box" id="result" aria-live="polite" hidden></div>
+      </div>
+
       <div class="deep-grid">
         <div class="concept-card">
           <h3>
@@ -483,11 +501,9 @@
             Sensible behördliche Bescheide (Jobcenter, Finanzamt, Ausländerbehörde) enthalten vertrauliche personenbezogene Daten, die niemals an externe Cloud-Server hochgeladen werden dürfen:
           </p>
           <div class="code-box">
-const metadata = await amtflowCore.analyzeDocument(documentImage, {
-    extractLegalDeadlines: true,
-    targetLanguage: 'de-easy', // Leichte Sprache
-});
-// Erkennt Absender, Aktenzeichen und Rechtsbehelfsbelehrung offline im Browser
+import { LetterExtractor, redactPII } from './src/extractor.ts';
+const metadata = LetterExtractor.extractMetadata(ocrText, new Date());
+const { redactedText } = redactPII(ocrText);
           </div>
         </div>
 
@@ -500,12 +516,8 @@ const metadata = await amtflowCore.analyzeDocument(documentImage, {
             Generiert rechtssichere Vorlagen für Fristverlängerungen, Widersprüche und Nachreichung von Unterlagen im exakten deutschen Briefformat (DIN 5008 Form A/B):
           </p>
           <div class="code-box">
-const replyLetter = amtflowCore.generateReply({
-    caseNumber: metadata.aktenzeichen,
-    authority: metadata.behoerde,
-    action: 'FRISTVERLAENGERUNG',
-    requestedDays: 14,
-});
+import { ReplyGenerator } from './src/reply_generator.ts';
+const reply = ReplyGenerator.generateStandardFristverlaengerung(metadata, applicantName);
           </div>
         </div>
       </div>
@@ -564,47 +576,27 @@ const replyLetter = amtflowCore.generateReply({
     </div>
   </footer>
 
-  <script>
-    const canvas = document.getElementById('doc-canvas');
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
-    const renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+  <script type="module">
+    import { LetterExtractor, redactPII } from './src/extractor.ts';
 
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const input = document.getElementById('letter-input');
+    const button = document.getElementById('analyze-btn');
+    const result = document.getElementById('result');
 
-    const pageCount = 14;
-    const group = new THREE.Group();
-    const pageGeo = new THREE.PlaneGeometry(16, 22);
+    const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-    for (let i = 0; i < pageCount; i++) {
-      const pageMat = new THREE.MeshBasicMaterial({
-        color: 0x0284c7,
-        wireframe: true,
-        transparent: true,
-        opacity: 0.15 + (i / pageCount) * 0.25
-      });
-      const page = new THREE.Mesh(pageGeo, pageMat);
-      page.position.set((i - pageCount / 2) * 3, (Math.random() - 0.5) * 6, (i - pageCount / 2) * 2);
-      page.rotation.y = (i * 0.1);
-      group.add(page);
-    }
-
-    scene.add(group);
-    camera.position.set(0, 0, 50);
-
-    function animate() {
-      requestAnimationFrame(animate);
-      group.rotation.y += 0.002;
-      group.rotation.x = 0.1;
-      renderer.render(scene, camera);
-    }
-    animate();
-
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
+    button.addEventListener('click', () => {
+      const text = input.value;
+      const meta = LetterExtractor.extractMetadata(text, new Date());
+      const { redactedText, redactions } = redactPII(text);
+      const deadline = meta.deadlineDate ? `${meta.deadlineDate}` : 'Keine Frist erkannt';
+      const days = meta.daysRemaining === null ? '' : ` (noch ${meta.daysRemaining} Tage)`;
+      result.hidden = false;
+      result.innerHTML = `<strong>Frist:</strong> ${escapeHtml(deadline)}${escapeHtml(days)}<br>`
+        + `<strong>Dringlichkeit:</strong> ${escapeHtml(meta.urgencyLevel)}<br>`
+        + `<strong>Absender:</strong> ${escapeHtml(meta.senderAuthority)}<br>`
+        + `<strong>Zusammenfassung:</strong> ${escapeHtml(meta.simpleSummary)}<br><br>`
+        + `<strong>Text mit geschwärzten Angaben</strong> (${redactions.length} Treffer):<br>${escapeHtml(redactedText)}`;
     });
   </script>
 </body>

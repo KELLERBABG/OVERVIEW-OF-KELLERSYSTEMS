@@ -5,96 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Keller Systems | Deterministic Systems, Post-Quantum Networks, Physical Computing</title>
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-<meta name="theme-color" content="#f6f1e6">
+<meta name="theme-color" content="#f6f1e6" id="themeColorMeta">
 <meta name="description" content="Independent research and systems engineering: post-quantum mesh routing, cosmic-ray tomography, deterministic flight control, zero-knowledge identity and passive water harvesting.">
+<script>try{if(localStorage.getItem('ks-theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');var m=document.getElementById('themeColorMeta');if(m)m.content='#332632';}}catch(e){}</script>
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
-<link rel="stylesheet" href="style.css?v=9.5">
+<link rel="stylesheet" href="style.css?v=15.4">
 <style>
 /* Embedded critical styling to guarantee instant render regardless of CDN cache */
-.tile { position: relative; }
-.tile.tile-focus {
-  position: relative;
-  border-color: #2ea44f !important;
-  background: #fbfdf9 !important;
-  box-shadow: inset 0 0 0 1px #2ea44f;
-}
-.tile.tile-focus:hover {
-  background: var(--ink) !important;
-  color: var(--onink) !important;
-  border-color: #3fb950 !important;
-  box-shadow: inset 0 0 0 1px #3fb950;
-}
-.tile-focus-badge {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-family: var(--font-mono, monospace);
-  font-size: 0.625rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #1a7f37;
-  font-weight: 700;
-  background: rgba(46, 164, 79, 0.12);
-  border: 1px solid rgba(46, 164, 79, 0.4);
-  padding: 3px 8px;
-  border-radius: 2px;
-  z-index: 2;
-}
-.tile.tile-focus:hover .tile-focus-badge {
-  color: #3fb950;
-  background: rgba(46, 164, 79, 0.25);
-  border-color: rgba(46, 164, 79, 0.6);
-}
-.shelf-focus-callout {
-  background: #f7faf5;
-  border: 1.5px solid #2ea44f;
-  border-left: 5px solid #2ea44f;
-  padding: 1.15rem 1.4rem;
-  margin-bottom: 2.25rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-}
-@media (min-width: 820px) {
-  .shelf-focus-callout {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1.5rem;
-  }
-}
-.focus-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  font-family: var(--font-mono, monospace);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: #1a7f37;
-  white-space: nowrap;
-}
-.focus-callout-desc {
-  font-size: 0.9rem;
-  line-height: 1.55;
-  color: var(--ink-2);
-  margin: 0;
-}
-.focus-link {
-  color: #1a7f37;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.focus-link:hover {
-  background: #2ea44f;
-  color: #fff;
-  text-decoration: none;
-}
 /* CTA Architectural Styling */
 #contact, .cta {
   scroll-margin-top: var(--header, 60px);
@@ -259,43 +176,56 @@
       <span class="brandname">Keller Systems<em>Independent R&amp;D</em></span>
     </a>
     <nav class="nav" aria-label="Primary">
-      <a href="#work">Work</a>
-      <a href="#shelf">All systems</a>
-      <a href="#principles">How we work</a>
-      <a href="#about">About</a>
-      <a href="#contact">Contact</a>
-      <button class="motion-toggle" id="motionToggle" type="button" aria-pressed="false" title="Turn the scroll motion on or off">Motion: off</button>
-      <a class="btn btn-primary btn-sm" href="https://github.com/KELLERBABG" target="_blank" rel="noopener noreferrer">Source &#8599;</a>
+      <div class="nav-links">
+        <a href="#work">Selected work</a>
+        <a href="#shelf">Systems index</a>
+        <a href="#principles">Principles</a>
+        <a href="#about">About</a>
+        <a href="#contact">Contact</a>
+      </div>
+      <div class="nav-actions">
+        <button class="theme-switch" id="themeToggle" type="button" aria-pressed="false" aria-label="Switch color theme" title="Switch between Light and Dusty Mauve Dark mode">
+          <span class="ts-opt ts-sun" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+            </svg>
+          </span>
+          <span class="ts-opt ts-moon" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+            </svg>
+          </span>
+        </button>
+        <a class="nav-source" href="https://github.com/KELLERBABG" target="_blank" rel="noopener noreferrer">Source &#8599;</a>
+      </div>
     </nav>
   </div>
 </header>
 
 <main id="top">
 
-  <!-- ==================== Hero: the pinned sheet ==================== -->
-  <div class="sheet">
-    <section class="hero">
-      <div class="wrap hero-inner">
-        <div>
-          <p class="tag"><i aria-hidden="true"></i>Engineering systems &amp; R&amp;D</p>
-          <h1 class="h-lines">
-            <span class="h-line">Machines that</span>
-            <span class="h-line">have to be</span>
-            <span class="h-line"><em>right.</em></span>
-          </h1>
-          <p class="lead">
-            Five systems: a post-quantum WAN mesh, a deterministic building-code solver, an
-            SMT contract risk engine, a thermodynamic virtual battery, and a volumetric 3D printer.
-            Independent research where the timing has to be provable and the maths has to hold.
-          </p>
-          <div class="hero-cta">
-            <a class="btn btn-primary" href="#work">See the work</a>
-            <a class="skipwork" href="#shelf">Skip to all systems &#8595;</a>
-          </div>
+  <!-- ==================== Hero ==================== -->
+  <section class="hero">
+    <div class="wrap hero-inner">
+      <div>
+        <h1 class="h-lines">
+          <span class="h-line">Software built</span>
+          <span class="h-line">to actually</span>
+          <span class="h-line"><em>hold up.</em></span>
+        </h1>
+        <p class="lead">
+          Tools for building codes, contracts, energy, and audio &mdash; plus open-source
+          networking and verification code. Built solo, mostly in Rust, Python, and TypeScript.
+        </p>
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="#work">Selected work &darr;</a>
+          <a class="skipwork" href="#shelf">Browse full index &#8595;</a>
         </div>
+      </div>
 
         <div>
-          <div class="objectplate drift">
+          <div class="objectplate">
             <svg class="artlines" viewBox="0 0 320 240" aria-hidden="true">
               <!-- Coordinate Reticle & Precision Baseline -->
               <line x1="20" y1="120" x2="300" y2="120" stroke="var(--ink)" stroke-width="0.8" opacity="0.25"/>
@@ -330,9 +260,6 @@
                 <ellipse cx="160" cy="120" rx="72" ry="28" fill="none" stroke="var(--ink)" stroke-width="1" stroke-dasharray="3 3" transform="rotate(60 160 120)"/>
               </g>
 
-              <!-- Harmonic Lissajous Lemniscate Wave -->
-              <path class="ln draw" pathLength="1" d="M 115 120 C 115 82, 205 158, 205 120 C 205 82, 115 158, 115 120 Z"/>
-              
               <!-- Inner Core Resonance Focus -->
               <circle cx="160" cy="120" r="32" fill="none" stroke="var(--ink)" stroke-width="1.2" opacity="0.6"/>
               <circle cx="160" cy="120" r="18" fill="none" stroke="var(--signal)" stroke-width="1.5" stroke-dasharray="4 2"/>
@@ -348,13 +275,12 @@
               <text x="306" y="228" font-family="var(--font-mono)" font-size="7px" fill="var(--ink)" opacity="0.6" text-anchor="end">PRECISION: 10&minus;12 s</text>
             </svg>
           </div>
-          <p class="caption"><span>Plate 01 &middot; <b>resonance manifold</b></span><span>kellersystems.dev</span></p>
-        </div>
+        <p class="caption"><span>Plate 01 &middot; <b>resonance manifold</b></span><span>kellersystems.dev</span></p>
       </div>
-    </section>
-  </div>
+    </div>
+  </section>
 
-  <!-- ================== Contents: what is coming ================== -->
+  <!-- ================== Contents: selected work ================== -->
   <section class="contents" aria-label="Contents">
     <div class="contents-pin">
       <div class="wrap">
@@ -365,7 +291,7 @@
           <li data-for="ch4"><span class="cnum">04</span><span class="cname"><a href="#ch4">Ambient Thermal Arbitrage</a></span><span class="ctag">Thermodynamics &amp; Energy</span></li>
           <li data-for="ch5"><span class="cnum">05</span><span class="cname"><a href="#ch5">HoloForge</a></span><span class="ctag">Volumetric 3D printing</span></li>
         </ol>
-        <p class="contents-intro">Five completed core engines (final stress-testing, bug hardening &amp; deployment underway).</p>
+        <p class="contents-intro">Five highlighted systems &mdash; four commercial platforms and one open-source flagship.</p>
       </div>
     </div>
   </section>
@@ -381,7 +307,6 @@
         <div class="chapter-art">
           <span class="chapter-num" aria-hidden="true">01</span>
                                         <div class="measured">
-  <div class="m-head"><b>Vantablack</b><span>Three shards &middot; three roads &middot; chaos failover</span></div>
   <svg class="tech-schematic ts" viewBox="0 0 500 320" role="img" aria-label="A message is sealed with ML-KEM-768 and X25519, split into three Reed-Solomon shards and sent over three carrier routes. One shard is altered and dropped on a failed authentication tag, the satellite route is severed and rerouted to a hot reserve, and the exit node rebuilds the message from two of three shards.">
     <rect class="bg" width="500" height="320"/>
     <text x="16" y="22" class="m sm cap">SESSION 7F3A · HYBRID ML-KEM-768 + X25519</text>
@@ -487,25 +412,13 @@
     <text x="170" y="310" class="m xs">severed / dropped</text>
     <text x="484" y="310" class="m xs end">no hop holds more than one shard</text>
   </svg>
-  <div class="m-foot">7-node L2 carrier mesh (simulated) &middot; Reed&ndash;Solomon RS(2,1) &middot; Hybrid ML-KEM-768 / X25519 &middot; per-shard HKDF + Poly1305 &middot; &le;55&nbsp;ms failover</div>
 </div>
-<div class="docket">
-            <h4>Figures</h4>
-            <div class="fr"><span>Source files</span><span>74 in src/</span></div><div class="fr"><span>Test files</span><span>32</span></div><div class="fr"><span>Runtime</span><span>Tokio async</span></div><div class="fr"><span>Crypto</span><span>ML-KEM-768 / X25519</span></div><div class="fr"><span>Sharding</span><span>Reed-Solomon RS(2,1)</span></div><div class="fr"><span>Live at</span><span>vantablack.kellersystems.dev</span></div>
-            <div class="fr"><span>Lines of code</span><span>Rust 69,197 &middot; Python 4,362 &middot; Notebook 420</span></div>
-          </div>
         </div>
         <div class="chapter-body">
-          <div class="meta"><span class="chip">Cryptography &amp; privacy</span><span class="chip">Rust</span><span class="chip">Tokio async</span></div>
           <h2 id="t01">Vantablack</h2>
-          <p class="lede">Every message leaves by three roads at once, and no machine on any of them holds the whole thing.</p>
-          <div class="blk"><h4>The problem</h4><p>A VPN provider sees every site you visit, keeps logs, and can be ordered to hand them over. Separately, traffic recorded today can be decrypted later if quantum computers get strong enough.</p></div>
-          <div class="blk"><h4>How it works</h4><p>Vantablack connects your machine to other machines and uses them to carry your traffic. Each message is encrypted with hybrid ML-KEM-768 and X25519, split into three Reed&#8211;Solomon shards, and sent along divergent routes. A shard that arrives modified fails its own authentication tag and is discarded before reassembly.</p></div>
-          <div class="blk"><h4>What it gives you</h4><ul class="gives"><li><b>No provider.</b> There is nobody holding your traffic to log it.</li><li><b>Post-quantum encryption.</b> ML-KEM-768 with X25519, so a recording made today has to be broken against a cipher built for later.</li><li><b>Tamper detection.</b> Every shard carries its own HKDF-derived key and Poly1305 tag.</li><li><b>Packet-loss tolerance.</b> Any two of the three shards rebuild the message.</li></ul></div>
-          <div class="blk"><h4>Setup</h4><div class="steps"><div class="step"><span class="sn">1</span><span>Install the Windows installer, or build with <code>cargo</code></span></div><div class="step"><span class="sn">2</span><span>Point it at a peer, or let it discover one over Cloudflare</span></div><div class="step"><span class="sn">3</span><span>Route traffic through the mesh SOCKS5 proxy</span></div></div>
-            <div class="diff"><span class="dots"><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></span>One binary. You run a node.</div></div>
-          <div class="blk limits"><h4>Limits</h4><p>Running it means running a node. There is no support and no company responsible for your uptime. The seven-node Level 2 carrier mesh is a simulation, and the physical-anchor modules ship disabled by default.</p></div>
-          <div class="chapter-links"><a class="btn btn-sm" href="https://vantablack.kellersystems.dev" target="_blank" rel="noopener noreferrer">Open system</a><a class="btn btn-quiet btn-sm" href="https://github.com/KELLERBABG/Vantablack" target="_blank" rel="noopener noreferrer">Source</a></div>
+          <p class="lede">Splits encrypted traffic into three shards across separate paths with post-quantum crypto so no single relay sees the whole message.</p>
+          <p class="chapter-summary">Hybrid ML-KEM-768 + X25519 encryption with per-shard Poly1305 authentication and Reed&ndash;Solomon RS(2,1) reconstruction, built in Rust over Tokio async. Self-hosted node software; the 7-node L2 carrier mesh ships as a simulation.</p>
+          <div class="chapter-links"><a class="btn btn-sm" href="https://vantablack.kellersystems.dev" target="_blank" rel="noopener noreferrer">Open system &#8599;</a><a class="btn btn-quiet btn-sm" href="https://github.com/KELLERBABG/Vantablack" target="_blank" rel="noopener noreferrer">Source &#8599;</a></div>
         </div>
       </div>
     </section>
@@ -515,7 +428,6 @@
         <div class="chapter-art">
           <span class="chapter-num" aria-hidden="true">02</span>
                                         <div class="measured">
-  <div class="m-head"><b>BauLens</b><span>Regelprofil NRW // Abstandsfl&auml;chen</span></div>
   <svg class="tech-schematic ts" viewBox="0 0 500 320" role="img" aria-label="Isometric LOD200 massing, 7.50 m high, with setback areas on all four sides. The north setback crosses the plot boundary by 0.40 m: 3.35 m present, 3.75 m required, flagged as a defect. East, south and west pass.">
     <rect class="bg" width="500" height="320"/>
     <circle cx="20" cy="19" r="3" class="cy"/>
@@ -609,25 +521,13 @@
     <rect x="290" y="270" width="188" height="20" rx="2" fill="rgba(57,197,207,.08)" stroke="rgba(57,197,207,.4)"/>
     <text x="384" y="283" class="cy b xs mid">1 MANGEL · 3 OK · REPRODUZIERBAR</text>
   </svg>
-  <div class="m-foot">IFC4 / BIM &middot; &sect; 6 BauO NRW Abstandsfl&auml;chen &middot; DIN 18040 &middot; BauGB &sect;34 &middot; 100% on-device</div>
 </div>
-<div class="docket">
-            <h4>Figures</h4>
-            <div class="fr"><span>Rule modules</span><span>42 DIN / LBO engines</span></div><div class="fr"><span>Parsing speed</span><span>sub-50ms per floor</span></div><div class="fr"><span>Data policy</span><span>100% on-device / air-gapped</span></div><div class="fr"><span>Standards</span><span>DIN 18040, DIN 4102, Eurocode</span></div><div class="fr"><span>Formats</span><span>IFC, BIM, JSON schemas</span></div><div class="fr"><span>Live at</span><span>lens.kellersystems.dev</span></div>
-            <div class="fr"><span>Tech stack</span><span>JavaScript &middot; TypeScript &middot; WebAssembly</span></div>
-          </div>
         </div>
         <div class="chapter-body">
-          <div class="meta"><span class="chip">Compliance verification</span><span class="chip">JavaScript / TS</span><span class="chip">DIN &amp; Eurocode</span></div>
           <h2 id="t02">BauLens</h2>
-          <p class="lede">Deterministic German and EU building code compliance validation engine, checking architectural parameters before ground is broken.</p>
-          <div class="blk"><h4>The problem</h4><p>Building regulations in Germany (BauGB, LBO) and European standards are intricate, distributed across state-specific ordinances, and traditionally validated through manual expert reviews. Errors caught late incur severe project delays and permit rejections.</p></div>
-          <div class="blk"><h4>How it works</h4><p>BauLens parses IFC/BIM structural models and dimensional specs into an abstract regulatory syntax tree. Rule engines run deterministic geometric, fire safety, escape route width, and accessibility clearance checks against DIN and Eurocode criteria without cloud dependencies or black-box heuristics.</p></div>
-          <div class="blk"><h4>What it gives you</h4><ul class="gives"><li><b>Zero-hallucination compliance.</b> Pure deterministic rule execution against authoritative state building ordinances.</li><li><b>IFC &amp; BIM integration.</b> Direct spatial parsing of architectural geometry, egress corridors, and stair pitch tolerances.</li><li><b>Instant permit pre-check.</b> Generates audit-ready compliance dossiers with exact legal citations.</li><li><b>Local air-gapped runtime.</b> All calculation happens on-device with zero exposure of confidential architectural blueprints.</li></ul></div>
-          <div class="blk"><h4>Setup</h4><div class="steps"><div class="step"><span class="sn">1</span><span>Launch the web studio or connect via API</span></div><div class="step"><span class="sn">2</span><span>Load an <code>.ifc</code> architectural model or dimensional JSON</span></div><div class="step"><span class="sn">3</span><span>Run the compliance verification suite against targeted state LBO</span></div></div>
-            <div class="diff"><span class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i></span>Pure rules engine. No hardware.</div></div>
-          <div class="blk limits"><h4>Limits</h4><p>Validates geometric, structural, and dimensional criteria; legal interpretations of discretionary zoning clauses still require licensed surveyor sign-off.</p></div>
-          <div class="chapter-links"><a class="btn btn-sm" href="https://lens.kellersystems.dev" target="_blank" rel="noopener noreferrer">Open Studio</a><a class="btn btn-quiet btn-sm" href="https://lens.kellersystems.dev/pricing/" target="_blank" rel="noopener noreferrer">Pricing &amp; Docs</a></div>
+          <p class="lede">Checks a building plan against German, Austrian, and Swiss building codes before construction starts.</p>
+          <p class="chapter-summary">Parses IFC/BIM geometry and runs deterministic checks across 42 MBO, Landesbauordnung, OIB, and IVHB rule modules with exact legal citations. Discretionary zoning exceptions still require a licensed surveyor.</p>
+          <div class="chapter-links"><a class="btn btn-sm" href="https://lens.kellersystems.dev" target="_blank" rel="noopener noreferrer">Open Studio &#8599;</a><a class="btn btn-quiet btn-sm" href="https://lens.kellersystems.dev/pricing/" target="_blank" rel="noopener noreferrer">Pricing &amp; Docs &#8599;</a></div>
         </div>
       </div>
     </section>
@@ -638,7 +538,6 @@
         <div class="chapter-art">
           <span class="chapter-num" aria-hidden="true">03</span>
                                         <div class="measured">
-  <div class="m-head"><b>ClauseLens</b><span>Klausel-Konsistenzprüfung // Deontische Logik + SMT</span></div>
   <svg class="tech-schematic ts" viewBox="0 0 500 320" role="img" aria-label="Contract clauses translated into deontic formulas of obligation, permission and prohibition. The Z3 solver returns UNSAT for clauses 4.2 and 6.1, which contradict each other. Risk score 72 of 100 with three findings under BGB sections 307 and 309.">
     <rect class="bg" width="500" height="320"/>
     <circle cx="20" cy="19" r="3" fill="#f85149" opacity=".8"/>
@@ -757,25 +656,13 @@
     <text x="441" y="274" class="m xs mid">PDF-Befund</text>
     <text x="320" y="294" class="d xs">lokal · kein LLM · kein Upload</text>
   </svg>
-  <div class="m-foot">Deontische Modallogik &middot; BGB &sect;&sect; 305&ndash;310 AGB-Pr&uuml;fung &middot; SMT-Z3 Solver &middot; 100% Client-Side</div>
 </div>
-<div class="docket">
-            <h4>Figures</h4>
-            <div class="fr"><span>Logic framework</span><span>Deontic modal logic &amp; SMT</span></div><div class="fr"><span>Evaluation time</span><span>sub-100ms per agreement</span></div><div class="fr"><span>Contradiction scope</span><span>Bilateral covenants &amp; indemnities</span></div><div class="fr"><span>Exfiltration risk</span><span>Zero (in-memory client evaluation)</span></div><div class="fr"><span>Format support</span><span>DIN 5008, Markdown, Plain Text</span></div><div class="fr"><span>Live at</span><span>clause.kellersystems.dev</span></div>
-            <div class="fr"><span>Lines of code</span><span>JavaScript &middot; TypeScript</span></div>
-          </div>
         </div>
         <div class="chapter-body">
-          <div class="meta"><span class="chip">LegalTech &amp; SMT</span><span class="chip">JavaScript</span><span class="chip">Formal semantics</span></div>
           <h2 id="t03">ClauseLens</h2>
-          <p class="lede">Automated contract clause contradiction and risk scoring engine grounded in formal logic.</p>
-          <div class="blk"><h4>The problem</h4><p>Commercial agreements hide conflicting indemnities, ambiguous termination rights, and contradictory governing law clauses across hundreds of pages of schedules and amendments.</p></div>
-          <div class="blk"><h4>How it works</h4><p>ClauseLens translates contractual commitments into deontic logic specifications (obligations, permissions, prohibitions). It then evaluates mutual consistency and liability caps across interdependent documents, surfacing direct logical contradictions and unmitigated exposure.</p></div>
-          <div class="blk"><h4>What it gives you</h4><ul class="gives"><li><b>Automated contradiction detection.</b> Identifies conflicting covenants, overlapping notice windows, and mutual exclusivity paradoxes.</li><li><b>Bounded risk scoring.</b> Quantifies structural exposure across indemnity caps, force majeure, and dispute escalation trees.</li><li><b>Deontic logic graph.</b> Visualizes dependency chains between conditioned obligations and payment milestones.</li><li><b>Client-side execution.</b> Complete confidentiality. Documents are analyzed locally in-memory without third-party LLM transmission.</li></ul></div>
-          <div class="blk"><h4>Setup</h4><div class="steps"><div class="step"><span class="sn">1</span><span>Load web studio or ingest contract draft</span></div><div class="step"><span class="sn">2</span><span>Ingest bilateral agreement clauses or markdown contracts</span></div><div class="step"><span class="sn">3</span><span>Execute formal consistency check and risk audit</span></div></div>
-            <div class="diff"><span class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i></span>Formal logic consistency. Client-side verified.</div></div>
-          <div class="blk limits"><h4>Limits</h4><p>Evaluates logical contradictions and parameter boundaries; jurisdiction-specific common law case law nuances require human legal counsel.</p></div>
-          <div class="chapter-links"><a class="btn btn-sm" href="https://clause.kellersystems.dev" target="_blank" rel="noopener noreferrer">Open Studio</a><a class="btn btn-quiet btn-sm" href="https://clause.kellersystems.dev/pricing.html" target="_blank" rel="noopener noreferrer">Pricing &amp; Docs</a></div>
+          <p class="lede">Scans contracts offline for auto-renewal traps, one-sided liability clauses, and contradictions, then suggests cleaner wording.</p>
+          <p class="chapter-summary">Translates obligations, permissions, and prohibitions into deontic logic evaluated by an SMT solver to surface conflicting clauses across schedules and BGB &sect;&sect; 305&ndash;310 issues without uploading documents.</p>
+          <div class="chapter-links"><a class="btn btn-sm" href="https://clause.kellersystems.dev" target="_blank" rel="noopener noreferrer">Open Studio &#8599;</a><a class="btn btn-quiet btn-sm" href="https://clause.kellersystems.dev/pricing.html" target="_blank" rel="noopener noreferrer">Pricing &amp; Docs &#8599;</a></div>
         </div>
       </div>
     </section>
@@ -786,7 +673,6 @@
         <div class="chapter-art">
           <span class="chapter-num" aria-hidden="true">04</span>
                                         <div class="measured">
-  <div class="m-head"><b>Ambient Thermal Arbitrage</b><span>Geb&auml;ude als virtuelle Batterie // EPEX Day-Ahead</span></div>
   <svg class="tech-schematic ts" viewBox="0 0 500 320" role="img" aria-label="24-hour simulation. The building pre-cools from 10 to 15 h during negative day-ahead prices, lets indoor temperature drift within the plus or minus 0.5 K comfort band, and draws zero heat-pump power from 17 to 21 h during the evening peak, saving 41.8 percent.">
     <rect class="bg" width="500" height="320"/>
 
@@ -872,25 +758,13 @@
     <text x="280" y="299" class="ok b xs">Komfortverletzung 0 h</text>
     <text x="475" y="299" class="sig b xs end">−41,8 %</text>
   </svg>
-  <div class="m-foot">Sensible W&auml;rmekapazit&auml;t C<sub>th</sub> &middot; 48h Rolling MPC &middot; EPEX Spot Day-Ahead &middot; 0% Zyklendegradation</div>
 </div>
-<div class="docket">
-            <h4>Figures</h4>
-            <div class="fr"><span>Storage mechanism</span><span>Sensible building thermal mass</span></div><div class="fr"><span>Battery degradation</span><span>0% cycle degradation</span></div><div class="fr"><span>Prediction horizon</span><span>48-hour rolling MPC</span></div><div class="fr"><span>Comfort tolerance</span><span>&plusmn;0.5 &deg;C bounded deadband</span></div><div class="fr"><span>Arbitrage market</span><span>EPEX Spot day-ahead &amp; intraday</span></div><div class="fr"><span>Live at</span><span>ambient.kellersystems.dev</span></div>
-            <div class="fr"><span>Lines of code</span><span>Rust 3,840</span></div>
-          </div>
         </div>
         <div class="chapter-body">
-          <div class="meta"><span class="chip">Thermodynamics &amp; Energy</span><span class="chip">Rust</span><span class="chip">Virtual battery</span></div>
           <h2 id="t04">Ambient Thermal Arbitrage</h2>
-          <p class="lede">Virtual battery energy management system that turns building thermal mass into high-efficiency distributed grid storage.</p>
-          <div class="blk"><h4>The problem</h4><p>Electrochemical batteries (lithium-ion) carry heavy capital costs, degradation cycles, and supply chain constraints. Meanwhile, existing heat pumps and HVAC systems consume energy reactively rather than leveraging dynamic day/night thermal capacitance.</p></div>
-          <div class="blk"><h4>How it works</h4><p>Ambient Thermal Arbitrage calculates high-resolution thermodynamic drift models for physical building structures. By predicting ambient weather gradients and dynamic electricity spot prices, it pre-cools or pre-heats structural thermal mass within tight comfort deadbands, arbitraging power prices without electrochemical wear.</p></div>
-          <div class="blk"><h4>What it gives you</h4><ul class="gives"><li><b>Zero chemical degradation.</b> Exploits physical structural mass as a maintenance-free virtual storage battery.</li><li><b>Spot-market price arbitrage.</b> Shifts megawatt-scale demand curves to negative or lowest-cost tariff windows.</li><li><b>Rigorous comfort envelopes.</b> Guaranteed interior temperature adherence using bounded predictive control.</li><li><b>Rust embedded runtime.</b> Low-power determinism suitable for direct edge deployment on building automation controllers.</li></ul></div>
-          <div class="blk"><h4>Setup</h4><div class="steps"><div class="step"><span class="sn">1</span><span><code>cargo test</code> to verify the thermodynamic solver</span></div><div class="step"><span class="sn">2</span><span>Configure building heat capacitance and envelope U-values</span></div><div class="step"><span class="sn">3</span><span>Connect dynamic spot price API and dispatch schedule generator</span></div></div>
-            <div class="diff"><span class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i></span>Thermodynamic mass control. Pure software and sensorics.</div></div>
-          <div class="blk limits"><h4>Limits</h4><p>Effective thermal storage capacity depends on structural insulation and thermal mass; dynamic spot pricing requires smart metering infrastructure.</p></div>
-          <div class="chapter-links"><a class="btn btn-sm" href="https://ambient.kellersystems.dev" target="_blank" rel="noopener noreferrer">Open system</a></div>
+          <p class="lede">Uses the heating and cooling inertia of industrial buildings as a virtual battery to shift power use to cheaper hours.</p>
+          <p class="chapter-summary">Predicts weather and EPEX Spot prices over a 48-hour MPC horizon to pre-heat or pre-cool structural thermal mass within tight comfort bounds, written in Rust for edge controllers.</p>
+          <div class="chapter-links"><a class="btn btn-sm" href="https://ambient.kellersystems.dev" target="_blank" rel="noopener noreferrer">Open system &#8599;</a></div>
         </div>
       </div>
     </section>
@@ -901,7 +775,6 @@
         <div class="chapter-art">
           <span class="chapter-num" aria-hidden="true">05</span>
                                         <div class="measured">
-  <div class="m-head"><b>HoloForge</b><span>Volumetrischer 3D-Druck (CAL) &middot; Digital Twin</span></div>
   <svg class="tech-schematic ts" viewBox="0 0 500 320" role="img" aria-label="Computed axial lithography: a 405 nm projector shines computed patterns through a rotating resin vial, curing a whole dental crown at once. Beside it, the projection sinogram over 0 to 360 degrees and the dose histogram, with part and background voxels separated by the gel threshold. IoU 96.7 percent, overcure under 0.02 percent, no supports.">
     <defs>
       <linearGradient id="hfBeam" x1="0" x2="1" y1="0" y2="0">
@@ -1017,249 +890,102 @@
     <text x="24" y="299" class="m xs">STATUS · DIGITALER ZWILLING · KEINE HARDWARE · REINES PYTHON</text>
     <text x="476" y="299" class="sig b xs end">405 nm · Ω 30 °/s</text>
   </svg>
-  <div class="m-foot">Computed Axial Lithography &middot; Radon-Transformation &middot; Wellenoptik &middot; Photochemisches Radikalmodell &middot; Zero Supports</div>
 </div>
-<div class="docket">
-            <h4>Figures</h4>
-            <div class="fr"><span>Files</span><span>113</span></div><div class="fr"><span>Python</span><span>4,842 lines</span></div><div class="fr"><span>Whole part cured</span><span>under 15 s</span></div><div class="fr"><span>Cure accuracy</span><span>94.6&#8211;96.7% IoU</span></div><div class="fr"><span>Overcure</span><span>under 0.02%</span></div><div class="fr"><span>Hardware needed</span><span>none</span></div>
-            <div class="fr"><span>Lines of code</span><span>Python 4,842</span></div>
-          </div>
         </div>
         <div class="chapter-body">
-          <div class="meta"><span class="chip">Volumetric 3D printing</span><span class="chip">Python</span><span class="chip">wave optics</span></div>
           <h2 id="t05">HoloForge</h2>
-          <p class="lede">It prints the whole object at once, in the time a normal printer spends on its first hundred layers.</p>
-          <div class="blk"><h4>The problem</h4><p>Layer-by-layer resin printers run for hours, leave stair-stepping striations where one layer meets the next, and print supports that have to be cut off afterwards.</p></div>
-          <div class="blk"><h4>How it works</h4><p>HoloForge computes holograms that make 405&nbsp;nm light from several rotary angles intersect only where the part should cure, then models what follows: radical polymerisation, dissolved-oxygen inhibition, and the surface the finished part measures.</p></div>
-          <div class="blk"><h4>What it gives you</h4><ul class="gives"><li><b>Under fifteen seconds per part,</b> with no support structures to remove.</li><li><b>Cure accuracy of 94.6&#8211;96.7% IoU</b> in simulation, with under 0.02% overcure.</li><li><b>Parametric generators</b> for dental crowns, microfluidic chips and aspheric lenses, plus arbitrary .stl voxelisation.</li><li><b>A vat aberration conjugate mask</b> that cancels cylindrical vial astigmatism on the SLM, without an index-matching bath.</li></ul></div>
-          <div class="blk"><h4>Setup</h4><div class="steps"><div class="step"><span class="sn">1</span><span><code>py -m pip install -e .</code></span></div><div class="step"><span class="sn">2</span><span>Load an <code>.stl</code> and synthesise the holograms</span></div><div class="step"><span class="sn">3</span><span>Run a simulated rotary print against the digital twin</span></div></div>
-            <div class="diff"><span class="dots"><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></span>Python only. No hardware.</div></div>
-          <div class="blk limits"><h4>Limits</h4><p>A simulated print is not a physical print. The optical and photochemical models are physical; the machine is emulated, and real output depends on your laser, your resin and your vat.</p></div>
-          <div class="chapter-links"><a class="btn btn-sm" href="https://holoforge.kellersystems.dev" target="_blank" rel="noopener noreferrer">Open system</a></div>
+          <p class="lede">Projects light from multiple angles into resin to cure a whole 3D-printed part at once, with a full laptop optical simulator.</p>
+          <p class="chapter-summary">Synthesizes rotary 405&nbsp;nm holograms and models radical polymerisation and oxygen inhibition in Python &mdash; no physical hardware required to run `.stl` print simulations.</p>
+          <div class="chapter-links"><a class="btn btn-sm" href="https://holoforge.kellersystems.dev" target="_blank" rel="noopener noreferrer">Open system &#8599;</a></div>
         </div>
       </div>
     </section>
+
+    <div class="more-comm-bridge">
+      <div class="wrap">
+        <span>Also in Commercial: <strong>Aureal Watermark</strong> and <strong>TerraFlux</strong>.</span>
+        <a href="#shelf">See all 5 tiers in the index &darr;</a>
+      </div>
+    </div>
   </div>
 
-  <!-- ============================ Shelf ============================ -->
+  <!-- ============================ Shelf: Systems Index ============================ -->
   <section class="shelf" id="shelf">
     <div class="wrap">
       <div class="shelfhead">
-        <div class="shelf-focus-callout">
-          <div class="focus-pill">
-            <svg class="pulse-dot-green" width="10" height="10" viewBox="0 0 10 10" style="display:inline-block;vertical-align:middle;margin-right:5px;flex-shrink:0;" aria-hidden="true">
-              <circle cx="5" cy="5" r="3.5" fill="#2ea44f">
-                <animate attributeName="r" values="3.2;4.2;3.2" dur="1.8s" repeatCount="indefinite"/>
-                <animate attributeName="opacity" values="1;0.7;1" dur="1.8s" repeatCount="indefinite"/>
-              </circle>
-              <circle cx="5" cy="5" r="4.5" fill="none" stroke="#2ea44f" stroke-width="1.2" opacity="0.8">
-                <animate attributeName="r" values="4;8.5;4" dur="1.8s" repeatCount="indefinite"/>
-                <animate attributeName="opacity" values="0.8;0;0.8" dur="1.8s" repeatCount="indefinite"/>
-              </circle>
-            </svg>
-            <span>Sprint Focus &middot; 1 Project at a time</span>
-          </div>
-          <p class="focus-callout-desc">
-            The 5 highlighted systems are completed engines (final stress-testing, bug hardening &amp; deployment). Development proceeds strictly one system at a time. <strong>active target: <a href="https://resonance.kellersystems.dev" target="_blank" rel="noopener noreferrer" class="focus-link">AeroResonance &#8599;</a></strong>
-          </p>
-        </div>
-        <h2>The rest of the fleet</h2>
-        <p>Kernels, protocols, solvers, and instruments across 35 independent systems. Some systems are source-available to encourage verification and community improvements.</p>
+        <h2>Systems index</h2>
+        <p>All 35 systems, ordered by track &mdash; commercial platforms, open-source codebases, active prototypes, research proofs, and archived work.</p>
       </div>
-      <div class="grid" id="moreGrid">
-        <a class="tile" href="https://abos.kellersystems.dev" target="_blank" rel="noopener noreferrer">
-          <span class="tile-mark" aria-hidden="true">A</span>
-          <h3>ABOS</h3>
-          <p class="tile-desc">Atmospheric Broadcast OS: an SDR and radio-level fallback for internet access, carried by Vantablack as an opt-in submodule</p>
-          <span class="tilemeta">Real-time / OS &middot; Rust</span>
-        </a>
-        <a class="tile" href="https://aero.kellersystems.dev" target="_blank" rel="noopener noreferrer">
-          <span class="tile-mark" aria-hidden="true">A</span>
-          <h3>AeroDose</h3>
-          <p class="tile-desc">Occupational wildfire PM2.5 shift dose and compliance ledger</p>
-          <span class="tilemeta">Real-time / OS &middot; Rust</span>
-        </a>
-        <a class="tile tile-focus" id="aeroresonance" href="https://resonance.kellersystems.dev" target="_blank" rel="noopener noreferrer">
-          <span class="tile-focus-badge">
-            <svg class="pulse-dot-green" width="10" height="10" viewBox="0 0 10 10" style="display:inline-block;vertical-align:middle;margin-right:5px;flex-shrink:0;" aria-hidden="true">
-              <circle cx="5" cy="5" r="3.5" fill="#2ea44f">
-                <animate attributeName="r" values="3.2;4.2;3.2" dur="1.8s" repeatCount="indefinite"/>
-                <animate attributeName="opacity" values="1;0.7;1" dur="1.8s" repeatCount="indefinite"/>
-              </circle>
-              <circle cx="5" cy="5" r="4.5" fill="none" stroke="#2ea44f" stroke-width="1.2" opacity="0.8">
-                <animate attributeName="r" values="4;8.5;4" dur="1.8s" repeatCount="indefinite"/>
-                <animate attributeName="opacity" values="0.8;0;0.8" dur="1.8s" repeatCount="indefinite"/>
-              </circle>
-            </svg>
-            In Progress
-          </span>
-          <span class="tile-mark" aria-hidden="true">A</span>
-          <h3>AeroResonance</h3>
-          <p class="tile-desc">Atmospheric electromagnetic and acoustic resonance energy harvester</p>
-          <span class="tilemeta">Systems &amp; Rust &middot; Rust</span>
-        </a>
-        <a class="tile" href="https://supply.kellersystems.dev" target="_blank" rel="noopener noreferrer">
-          <span class="tile-mark" aria-hidden="true">A</span>
-          <h3>Algorithmic Supply Chain Arbitrage</h3>
-          <p class="tile-desc">Algorithmic Supply Chain Arbitrage and multi-modal freight routing engine</p>
-          <span class="tilemeta">Systems &amp; Rust &middot; Rust</span>
-        </a>
-        <a class="tile" href="https://amt.kellersystems.dev" target="_blank" rel="noopener noreferrer">
-          <span class="tile-mark" aria-hidden="true">A</span>
-          <h3>AmtFlow</h3>
-          <p class="tile-desc">Kostenloser, lokaler Assistent fuer deutsche Behoerdenbriefe mit OCR-Texterkennung, Fristberechnung, 20 Sprachen und DIN 5008 Antwortschreiben.</p>
-          <span class="tilemeta">Applied systems &middot; JavaScript</span>
-        </a>
-        <a class="tile" href="https://aquamof.kellersystems.dev" target="_blank" rel="noopener noreferrer">
-          <span class="tile-mark" aria-hidden="true">A</span>
-          <h3>AquaMOF</h3>
-          <p class="tile-desc">Passive atmospheric water harvester using MOF-303 isotherm thermodynamics</p>
-          <span class="tilemeta">Systems &amp; Rust &middot; Rust</span>
-        </a>
-        <a class="tile" href="https://aureal.kellersystems.dev" target="_blank" rel="noopener noreferrer">
-          <span class="tile-mark" aria-hidden="true">A</span>
-          <h3>Aureal Watermark</h3>
-          <p class="tile-desc">Audio watermarking for anti-theft and AI detection</p>
-          <span class="tilemeta">Applied systems &middot; HTML</span>
-        </a>
-        <a class="tile" href="https://pod.kellersystems.dev" target="_blank" rel="noopener noreferrer">
-          <span class="tile-mark" aria-hidden="true">A</span>
-          <h3>AutoPoD</h3>
-          <p class="tile-desc">Autonomous Proof-of-Damage layer with cryptographic incident audit</p>
-          <span class="tilemeta">Systems &amp; Rust &middot; Rust</span>
-        </a>
-        <a class="tile" href="https://city.kellersystems.dev" target="_blank" rel="noopener noreferrer">
-          <span class="tile-mark" aria-hidden="true">C</span>
-          <h3>CityOS</h3>
-          <p class="tile-desc">Decentralized civic infrastructure and urban resource routing engine</p>
-          <span class="tilemeta">Real-time / OS &middot; Rust</span>
-        </a>
-        <a class="tile" href="https://credit.kellersystems.dev" target="_blank" rel="noopener noreferrer">
-          <span class="tile-mark" aria-hidden="true">D</span>
-          <h3>Decentralized Sovereign Credit Mesh</h3>
-          <p class="tile-desc">Decentralized Sovereign Credit Mesh using zero-knowledge proofs and web-of-trust vouching</p>
-          <span class="tilemeta">Cryptography &amp; ZK &middot; Rust</span>
-        </a>
-        <a class="tile" href="https://dps.kellersystems.dev" target="_blank" rel="noopener noreferrer">
-          <span class="tile-mark" aria-hidden="true">D</span>
-          <h3>Differential Privacy Synthesizer</h3>
-          <p class="tile-desc">Differential Privacy Synthesizer with bounded epsilon privacy leak budgets</p>
-          <span class="tilemeta">Cryptography &amp; ZK &middot; Python</span>
-        </a>
-        <a class="tile" href="https://patent.kellersystems.dev" target="_blank" rel="noopener noreferrer">
-          <span class="tile-mark" aria-hidden="true">F</span>
-          <h3>FluidIP</h3>
-          <p class="tile-desc">Decoupled Fluid IP routing protocol and packet mesh</p>
-          <span class="tilemeta">Systems &amp; Rust &middot; Rust</span>
-        </a>
-        <a class="tile" href="https://veritas.kellersystems.dev" target="_blank" rel="noopener noreferrer">
-          <span class="tile-mark" aria-hidden="true">F</span>
-          <h3>Formal Verification</h3>
-          <p class="tile-desc">High-assurance engineering codebase and research implementation.</p>
-          <span class="tilemeta">Systems &amp; Rust &middot; Rust</span>
-        </a>
-        <a class="tile" href="https://fhe.kellersystems.dev" target="_blank" rel="noopener noreferrer">
-          <span class="tile-mark" aria-hidden="true">H</span>
-          <h3>Homomorphic Database</h3>
-          <p class="tile-desc">Homomorphic Encrypted Database (FHE-DB): Relational queries on ciphertext</p>
-          <span class="tilemeta">Cryptography &amp; ZK &middot; Rust</span>
-        </a>
-        <a class="tile" href="https://kernel.kellersystems.dev" target="_blank" rel="noopener noreferrer">
-          <span class="tile-mark" aria-hidden="true">K</span>
-          <h3>KELLER-OS</h3>
-          <p class="tile-desc">High-assurance engineering codebase and research implementation.</p>
-          <span class="tilemeta">Real-time / OS &middot; Rust</span>
-        </a>
-        <a class="tile" href="https://muon.kellersystems.dev" target="_blank" rel="noopener noreferrer">
-          <span class="tile-mark" aria-hidden="true">M</span>
-          <h3>MuonScope Tomography</h3>
-          <p class="tile-desc">MuonScope™: Cosmic-Ray Muon Scattering Tomography Digital Twin, 3D Inversion Engine &amp; Silicon FPGA Architecture</p>
-          <span class="tilemeta">Applied systems &middot; Python</span>
-        </a>
-        <a class="tile" href="https://bio.kellersystems.dev" target="_blank" rel="noopener noreferrer">
-          <span class="tile-mark" aria-hidden="true">M</span>
-          <h3>MycoSwarm</h3>
-          <p class="tile-desc">Mycelium biological network computation and bio-routing simulator</p>
-          <span class="tilemeta">Real-time / OS &middot; TypeScript</span>
-        </a>
-        <a class="tile" href="https://kinematics.kellersystems.dev" target="_blank" rel="noopener noreferrer">
-          <span class="tile-mark" aria-hidden="true">O</span>
-          <h3>OP-Roboter</h3>
-          <p class="tile-desc">Robotic surgical teleoperation and real-time kinematic safety kernel</p>
-          <span class="tilemeta">Real-time / OS &middot; Rust</span>
-        </a>
-        <a class="tile" href="https://pulse.kellersystems.dev" target="_blank" rel="noopener noreferrer">
-          <span class="tile-mark" aria-hidden="true">P</span>
-          <h3>PacePulse</h3>
-          <p class="tile-desc">Zero-latency medical telemetry and cardiac rhythm monitoring platform</p>
-          <span class="tilemeta">Applied systems &middot; Python</span>
-        </a>
-        <a class="tile" href="https://plane.kellersystems.dev" target="_blank" rel="noopener noreferrer">
-          <span class="tile-mark" aria-hidden="true">P</span>
-          <h3>PlaneOS</h3>
-          <p class="tile-desc">Avionics real-time operating system and flight envelope safety supervisor</p>
-          <span class="tilemeta">Real-time / OS &middot; Rust</span>
-        </a>
-        <a class="tile" href="https://pem.kellersystems.dev" target="_blank" rel="noopener noreferrer">
-          <span class="tile-mark" aria-hidden="true">P</span>
-          <h3>Planetary Entropy Mining</h3>
-          <p class="tile-desc">Certificates grounded in a measured window of physical noise, with a zero-knowledge proof of honest capture that hides the node&#39;s location</p>
-          <span class="tilemeta">Cryptography &amp; ZK &middot; Python</span>
-        </a>
-        <a class="tile" href="https://github.com/KELLERBABG/QEL" target="_blank" rel="noopener noreferrer">
-          <span class="tile-mark" aria-hidden="true">Q</span>
-          <h3>Quantum Entanglement Link</h3>
-          <p class="tile-desc">Quantum communication network simulation stack: density-matrix states and noise, QKD and error-correcting codes, and fidelity-constrained repeater routing over a mesh topology</p>
-          <span class="tilemeta">Cryptography &amp; ZK &middot; Python</span>
-        </a>
-        <a class="tile" href="https://smart-matter.kellersystems.dev" target="_blank" rel="noopener noreferrer">
-          <span class="tile-mark" aria-hidden="true">S</span>
-          <h3>Smart Matter</h3>
-          <p class="tile-desc">High-assurance engineering codebase and research implementation.</p>
-          <span class="tilemeta">Systems &amp; Rust &middot; Rust</span>
-        </a>
-        <a class="tile" href="https://enclave.kellersystems.dev" target="_blank" rel="noopener noreferrer">
-          <span class="tile-mark" aria-hidden="true">S</span>
-          <h3>SMPC Dark Pool</h3>
-          <p class="tile-desc">Secure Multi-Party Computation Dark Pool with differential privacy guarantees</p>
-          <span class="tilemeta">Cryptography &amp; ZK &middot; Rust</span>
-        </a>
-        <a class="tile" href="https://citadel.kellersystems.dev" target="_blank" rel="noopener noreferrer">
-          <span class="tile-mark" aria-hidden="true">S</span>
-          <h3>SybilGuard</h3>
-          <p class="tile-desc">Zero-knowledge Sybil-resistant Proof-of-Personhood biometric protocol</p>
-          <span class="tilemeta">Cryptography &amp; ZK &middot; Rust</span>
-        </a>
-        <a class="tile" href="https://axiom.kellersystems.dev" target="_blank" rel="noopener noreferrer">
-          <span class="tile-mark" aria-hidden="true">S</span>
-          <h3>SymEx EVM</h3>
-          <p class="tile-desc">Symbolic execution engine for EVM bytecode vulnerability detection and SMT verification</p>
-          <span class="tilemeta">Cryptography &amp; ZK &middot; Rust</span>
-        </a>
-        <a class="tile" href="https://terra.kellersystems.dev" target="_blank" rel="noopener noreferrer">
-          <span class="tile-mark" aria-hidden="true">T</span>
-          <h3>TerraFlux</h3>
-          <p class="tile-desc">Precision autonomous soil moisture micro-irrigation controller</p>
-          <span class="tilemeta">Applied systems &middot; Python</span>
-        </a>
-        <a class="tile" href="https://trade.kellersystems.dev" target="_blank" rel="noopener noreferrer">
-          <span class="tile-mark" aria-hidden="true">T</span>
-          <h3>TradeShield</h3>
-          <p class="tile-desc">Zero-fraud DEX wash-trading detector and volume integrity ledger</p>
-          <span class="tilemeta">Cryptography &amp; ZK &middot; TypeScript</span>
-        </a>
-        <a class="tile" href="https://transit.kellersystems.dev" target="_blank" rel="noopener noreferrer">
-          <span class="tile-mark" aria-hidden="true">T</span>
-          <h3>TransitOS</h3>
-          <p class="tile-desc">Autonomous public transit fleet scheduling and demand-responsive routing kernel</p>
-          <span class="tilemeta">Real-time / OS &middot; Rust</span>
-        </a>
-        <a class="tile" href="https://zkg.kellersystems.dev" target="_blank" rel="noopener noreferrer">
-          <span class="tile-mark" aria-hidden="true">Z</span>
-          <h3>Zero Knowledge Genome</h3>
-          <p class="tile-desc">Zero-Knowledge Genome: Private biological sequence matching and genomic proofs</p>
-          <span class="tilemeta">Cryptography &amp; ZK &middot; Rust</span>
-        </a>
+
+      <div id="indexLive" class="sr-only" aria-live="polite"></div>
+
+      <div class="index-bar">
+        <div class="tier-tabs" id="tierTabs" role="group" aria-label="Filter systems by tier">
+          <button type="button" class="tier-tab" data-tier="ALL" aria-pressed="true">All <span class="tab-n">35</span></button>
+          <button type="button" class="tier-tab" data-tier="COMM" aria-pressed="false">COMM <span class="tab-n">06</span></button>
+          <button type="button" class="tier-tab" data-tier="OS" aria-pressed="false">OS <span class="tab-n">11</span></button>
+          <button type="button" class="tier-tab" data-tier="PoC" aria-pressed="false">PoC <span class="tab-n">02</span></button>
+          <button type="button" class="tier-tab" data-tier="PoK" aria-pressed="false">PoK <span class="tab-n">06</span></button>
+          <button type="button" class="tier-tab" data-tier="ARCHIVE" aria-pressed="false">ARCHIVE <span class="tab-n">10</span></button>
+        </div>
+        <label for="indexSearch" class="sr-only">Filter systems</label>
+        <input id="indexSearch" type="search" class="index-search" placeholder="Filter by name, stack, domain..." />
+      </div>
+
+      <div id="indexEmpty" class="index-empty" hidden>
+        No matching systems.
+        <button type="button" id="indexReset" class="index-reset">Reset</button>
+      </div>
+
+      <div id="tierRegistry">
+        <div class="tier-band" id="tier-comm">
+          <div class="tier-head tier-head-comm">
+            <div class="tier-title-group">
+              <span class="tier-code tier-code-comm">COMM</span>
+              <h3 class="tier-name">Commercial</h3>
+              <span class="tier-sub">Platforms built for commercial use and pilots</span>
+            </div>
+            <span class="tier-count">06</span>
+          </div>
+          <div class="idx-grid idx-grid-3">
+            <article class="idx-card idx-card-comm">
+              <div class="idx-card-top"><span class="idx-head-mark" aria-hidden="true">B</span></div>
+              <h3 class="idx-title"><a href="https://lens.kellersystems.dev" target="_blank" rel="noopener noreferrer">BauLens</a></h3>
+              <p class="idx-desc">Checks a building plan against German, Austrian, and Swiss building codes before construction starts.</p>
+              <div class="idx-foot"><span>Building Codes &middot; JavaScript</span><span class="idx-link" aria-hidden="true">&#8599;</span></div>
+            </article>
+            <article class="idx-card idx-card-comm">
+              <div class="idx-card-top"><span class="idx-head-mark" aria-hidden="true">C</span></div>
+              <h3 class="idx-title"><a href="https://clause.kellersystems.dev" target="_blank" rel="noopener noreferrer">ClauseLens</a></h3>
+              <p class="idx-desc">Scans contracts offline for auto-renewal traps, one-sided liability clauses, and contradictions, then suggests cleaner wording.</p>
+              <div class="idx-foot"><span>Contracts &middot; JavaScript</span><span class="idx-link" aria-hidden="true">&#8599;</span></div>
+            </article>
+            <article class="idx-card idx-card-comm">
+              <div class="idx-card-top"><span class="idx-head-mark" aria-hidden="true">A</span></div>
+              <h3 class="idx-title"><a href="https://ambient.kellersystems.dev" target="_blank" rel="noopener noreferrer">Ambient Thermal Arbitrage</a></h3>
+              <p class="idx-desc">Uses the heating and cooling inertia of industrial buildings as a virtual battery to shift power use to cheaper hours.</p>
+              <div class="idx-foot"><span>Energy &middot; Rust</span><span class="idx-link" aria-hidden="true">&#8599;</span></div>
+            </article>
+            <article class="idx-card idx-card-comm">
+              <div class="idx-card-top"><span class="idx-head-mark" aria-hidden="true">H</span></div>
+              <h3 class="idx-title"><a href="https://holoforge.kellersystems.dev" target="_blank" rel="noopener noreferrer">HoloForge</a></h3>
+              <p class="idx-desc">Projects light from multiple angles into resin to cure a whole 3D-printed part at once, with a full laptop optical simulator.</p>
+              <div class="idx-foot"><span>3D Printing &middot; Python</span><span class="idx-link" aria-hidden="true">&#8599;</span></div>
+            </article>
+            <article class="idx-card idx-card-comm">
+              <div class="idx-card-top"><span class="idx-head-mark" aria-hidden="true">A</span></div>
+              <h3 class="idx-title"><a href="https://aureal.kellersystems.dev" target="_blank" rel="noopener noreferrer">Aureal Watermark</a></h3>
+              <p class="idx-desc">Hides a subtle 32-bit ID inside audio tracks so you can trace ownership or recover provenance after edits and compression.</p>
+              <div class="idx-foot"><span>Audio DSP &middot; HTML</span><span class="idx-link" aria-hidden="true">&#8599;</span></div>
+            </article>
+            <article class="idx-card idx-card-comm">
+              <div class="idx-card-top"><span class="idx-head-mark" aria-hidden="true">T</span></div>
+              <h3 class="idx-title"><a href="https://terra.kellersystems.dev" target="_blank" rel="noopener noreferrer">TerraFlux</a></h3>
+              <p class="idx-desc">Combines cheap soil moisture probes with weather forecasts and sends farmers one daily Telegram note on when and how long to irrigate.</p>
+              <div class="idx-foot"><span>Irrigation &middot; Python</span><span class="idx-link" aria-hidden="true">&#8599;</span></div>
+            </article>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -1282,8 +1008,8 @@
           <p>The kernel, the protocol layers and the domain surface are held to one engineering standard.</p>
         </article>
         <article class="principle">
-          <b>Open research &amp; verification</b>
-          <p>Selected systems are made open source or source-available to encourage independent verification and community improvements, alongside dedicated live runtimes.</p>
+          <b>Clear boundaries</b>
+          <p>Commercial platforms, open-source infrastructure, active prototypes, and research studies are separated openly so nobody has to guess what is production-ready.</p>
         </article>
       </div>
     </div>
@@ -1367,11 +1093,11 @@
   <div class="wrap footrow">
     <div>
       <p class="footword">Keller Systems</p>
-      <p class="footmeta">Independent R&amp;D &middot; kellersystems.dev &middot; <span id="totalLine">systems published</span></p>
+      <p class="footmeta">Independent R&amp;D &middot; kellersystems.dev</p>
     </div>
     <div class="footlinks">
-      <a class="btn btn-quiet btn-sm" href="#work">Work</a>
-      <a class="btn btn-quiet btn-sm" href="#shelf">All systems</a>
+      <a class="btn btn-quiet btn-sm" href="#work">Selected work</a>
+      <a class="btn btn-quiet btn-sm" href="#shelf">Systems index</a>
       <a class="btn btn-quiet btn-sm" href="#about">About</a>
       <a class="btn btn-quiet btn-sm" href="#contact">Contact</a>
       <a class="btn btn-quiet btn-sm" href="/impressum/">Impressum</a>
@@ -1381,10 +1107,10 @@
   </div>
 </footer>
 
-<div class="chapterlabel" id="chapterLabel" aria-hidden="true"><b>01</b> <span>Global Ghost Net</span></div>
+<div class="chapterlabel" id="chapterLabel" aria-hidden="true"><b>01</b> <span>Vantablack</span></div>
 
-<script src="data.js?v=9.6"></script>
-<script src="script.js?v=9.6"></script>
+<script src="data.js?v=15.0"></script>
+<script src="script.js?v=15.0"></script>
 <script src="/assets/chat.js" defer></script>
 </body>
 </html>

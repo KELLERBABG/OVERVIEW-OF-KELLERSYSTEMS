@@ -14,6 +14,9 @@ import barrierefreiheit from "./barrierefreiheit.js";
 import schallschutz from "./schallschutz.js";
 import bplan_festsetzungen from "./bplan_festsetzungen.js";
 
+/* Alle 15 beworbenen Module laufen standardmäßig. Die frühere Trennung in
+   ALL_RULES und EXTRA_RULES bedeutete, dass fünf davon in Desktop und CLI
+   stillschweigend nie ausgeführt wurden. */
 export const ALL_RULES = [
   gebaeudeklasse,
   abstandsflaeche,
@@ -24,16 +27,16 @@ export const ALL_RULES = [
   raumhoehen,
   rettungswege,
   vollgeschosse,
-];
-
-export const EXTRA_RULES = [
-  grenzbebauung,
   gruendach,
   brandwand,
   barrierefreiheit,
   schallschutz,
   bplan_festsetzungen,
 ];
+
+/* Nur noch profilabhängige Zusatzmodule: grenzbebauung wird über
+   profile.extraRules (BY, BE) zugeschaltet. */
+export const EXTRA_RULES = [grenzbebauung];
 
 const BY_ID = new Map([...ALL_RULES, ...EXTRA_RULES].map((r) => [r.id, r]));
 

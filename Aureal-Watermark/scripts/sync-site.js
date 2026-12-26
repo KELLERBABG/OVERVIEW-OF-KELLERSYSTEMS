@@ -12,7 +12,6 @@
 //   site/docs.html           -> site/docs/index.html
 //   site/pricing.html        -> site/pricing/index.html
 //   site/studio.html         -> site/studio/index.html
-//   site/verifier.html       -> site/verifier/index.html
 // Legal pages are single-source (site/legal/*.html) and are not copied.
 
 import { readFileSync, writeFileSync } from "node:fs";
@@ -30,7 +29,6 @@ const GROUPS = [
   { canonical: "site/docs.html", aliases: ["site/docs/index.html"] },
   { canonical: "site/pricing.html", aliases: ["site/pricing/index.html"] },
   { canonical: "site/studio.html", aliases: ["site/studio/index.html"] },
-  { canonical: "site/verifier.html", aliases: ["site/verifier/index.html"] },
 ];
 
 const check = process.argv.includes("--check");

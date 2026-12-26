@@ -13,15 +13,15 @@ test("Bericht enthaelt Urteil, Paragraphen-Zitate und Disclaimer (Bad-Spec)", ()
   const run = runChecks(fixture("bad_spec.json"));
   const md = generateMarkdownReport(run, { projekt: fixture("bad_spec.json").projekt });
 
-  assert.ok(md.includes("# BauLens – Vorprüfungsbericht"));
+  assert.ok(md.includes("# BauVisier – Vorprüfungsbericht"));
   assert.ok(md.includes("**nicht bestanden**"));
-  assert.ok(md.includes("§2 MBO"));
-  assert.ok(md.includes("§6 Abs. 2 MBO"));
+  assert.ok(md.includes("§ 2 Abs. 3 MBO"));
+  assert.ok(md.includes("§ 6 Abs. 5 MBO"));
   assert.ok(md.includes("§19 BauNVO"));
-  assert.ok(md.includes("§49 MBO"));
-  assert.ok(md.includes("§46 MBO"));
-  assert.ok(md.includes("§11 MBO"));
-  assert.ok(md.includes("§16 BauNVO"));
+  assert.ok(md.includes("§ 47 Abs. 2 MBO"));
+  assert.ok(md.includes("§ 47 MBO"));
+  assert.ok(md.includes("§ 33 MBO"));
+  assert.ok(md.includes("§ 2 Abs. 6 MBO"));
   assert.ok(md.includes(DISCLAIMER));
   assert.ok(md.includes("| Regel | Paragraph | Status | Anzahl Befunde |"));
   assert.ok(md.includes("FEHLER"));

@@ -226,6 +226,7 @@ set "WS_FIRST=%TEMP%\keller-workspace-first.json"
 copy /y "%ROOT%\tests\workspace_multi\report.json" "%WS_FIRST%" >nul 2>&1
 pushd "%ROOT%\tests\workspace_multi"
 if exist target rmdir /s /q target
+if exist .keller rmdir /s /q .keller
 "%VERIFIER%" keller verify >"%TEMP%\keller-workspace-repeat.log" 2>&1
 set "WS_REPEAT=%ERRORLEVEL%"
 popd
@@ -327,6 +328,7 @@ rem run with the budget this one deliberately sabotages.
 set "IMPRECISE_LOG=%TEMP%\keller-nested-loop-imprecise.log"
 pushd "%ROOT%\tests\nested_loop"
 if exist target rmdir /s /q target
+if exist .keller rmdir /s /q .keller
 if exist report.json del report.json
 set "KELLER_MAX_ROUNDS=1"
 "%VERIFIER%" keller verify >"%IMPRECISE_LOG%" 2>&1
@@ -407,6 +409,49 @@ for %%N in (bb4 bb8 single_counter) do (
 )
 
 call :run_table_case shift_amount
+rem  local_return -> exit 1: a call to another function of the same crate returns
+rem                    the expression its body computes, so the caller's obligation
+rem                    is decided (a counterexample here, a proof in its control)
+rem                    instead of an undecided call; the callee that writes through
+rem                    a pointer is still retired, and its write is the other
+rem                    counterexample. A callee that comes back from several paths
+rem                    hands over the merged value *with* the definition that says
+rem                    which arm produced it, and a variant that differs per path
+rem                    merges into a symbolic discriminant - so `?` and `match` at
+rem                    the call site still split, which is the second counterexample
+rem                    (`split_match`) and the one read one call further out
+rem                    (`relay_caller`). A call spelled through a trait is read
+rem                    from the impl's body, `fuse`/`count` on a tracked range is
+rem                    its `end - start`, and `unwrap_or`/`map_err` read the
+rem                    variant the receiver holds - all four are proofs, so they
+rem                    pin as the *absence* of a finding. The golden pins four.
+call :run_table_case local_return
+rem  enum_values -> exit 1: the values a place's own *type* already states — an
+rem                 enum's discriminant, a NonZero's non-zero value, a cell's
+rem                 contents — and a callee's aggregate result are read instead of
+rem                 being left as free symbols. The counterexample is the cell read
+rem                 decided in the failure direction; the undecided one beside it is
+rem                 a receiver from a body this analysis does not read, which must
+rem                 stay undecided rather than be claimed.
+call :run_table_case enum_values
+rem  slice_length -> exit 1: a slice's length where the body itself states it —
+rem                 `str::as_bytes` gives back the receiver's own bytes, so the
+rem                 guard on `s.len()` bounds the result's indices, and an `Unsize`
+rem                 coercion of `&mut [u8; 3]` is a slice of three elements. The two
+rem                 guarded functions are proved, so they pin as the *absence* of a
+rem                 finding; the two unguarded accesses beside them are the
+rem                 counterexamples, and the array one's witness is that same three
+rem                 — a length guessed too large would prove it too.
+call :run_table_case slice_length
+rem  param_length -> exit 1: a slice *parameter*'s length, when the callers say it.
+rem                 The body cannot know it — the caller chose the slice — so it is
+rem                 read off the crate's own call sites instead: every call passes
+rem                 `&mut [u8; 4]`, so `stamp` is checked under four and both writes
+rem                 are proved, while `stamp_bad`'s `out[4]` is the counterexample
+rem                 that number 4 makes. `stamp_refused` is called with four and
+rem                 with eight, so nothing is assumed and its check stays undecided
+rem                 rather than being proved under whichever number came first.
+call :run_table_case param_length
 
 rem Shifts, asserted in the direction that was broken. The constant path used to
 rem call `200u8 << 1` an overflow although Rust truncates there and never panics,
@@ -535,6 +580,7 @@ rem below; its verdict is a budget answer, so only its validity is required.
 set "UND_LOG=%TEMP%\keller-undecided.log"
 pushd "%ROOT%\tests\undecided"
 if exist target rmdir /s /q target
+if exist .keller rmdir /s /q .keller
 if exist report.json del report.json
 "%VERIFIER%" keller verify --solver-timeout 5000 >"%UND_LOG%" 2>&1
 set "UND_EXIT=%ERRORLEVEL%"
@@ -575,6 +621,7 @@ if exist "%ROOT%\tests\undecided\obligations\undecided\guarded_sum_bb6.witness.s
 )
 pushd "%ROOT%\tests\undecided"
 if exist target rmdir /s /q target
+if exist .keller rmdir /s /q .keller
 "%VERIFIER%" keller verify --solver-timeout 5000 --deny-warn >"%UND_LOG%" 2>&1
 set "UND_DENIED=%ERRORLEVEL%"
 popd
@@ -610,6 +657,7 @@ rem  fails here even though every other assertion passes.
 rem ===========================================================================
 pushd "%ROOT%\tests\undecided"
 if exist target rmdir /s /q target
+if exist .keller rmdir /s /q .keller
 if exist report.json del report.json
 popd
 set "CAP_RUNS_BEFORE=%TEMP%\keller-undecided-runs-before-%RANDOM%.txt"
@@ -617,7 +665,10 @@ dir /b /ad "%ROOT%\tests\undecided\.keller\runs" >"%CAP_RUNS_BEFORE%" 2>nul
 set "SURV_BEFORE=0"
 for /f %%C in ('powershell -NoProfile -Command "(Get-Process -Name workspace-wrapper -ErrorAction SilentlyContinue | Measure-Object).Count"') do set "SURV_BEFORE=%%C"
 for /f %%C in ('powershell -NoProfile -Command "(Get-Process -Name cargo -ErrorAction SilentlyContinue | Measure-Object).Count"') do set /a SURV_BEFORE+=%%C
-set "CAP_SECONDS=20"
+rem A cap that fires during the cold build stops the build, not the solver, and that
+rem is not what this case is about: 45 s is past the build and inside the Z3 call
+rem `tests\undecided` hands it with `--solver-timeout 0`.
+set "CAP_SECONDS=45"
 for /f %%T in ('powershell -NoProfile -Command "[DateTimeOffset]::UtcNow.ToUnixTimeSeconds()"') do set "CAP_STARTED=%%T"
 pushd "%ROOT%\tests\undecided"
 "%VERIFIER%" keller verify --solver-timeout 0 --run-timeout %CAP_SECONDS% >"%TEMP%\keller-run-timeout.log" 2>&1
@@ -698,6 +749,7 @@ if %SURV_AFTER% GTR %SURV_BEFORE% (
 del "%CAP_RUNS_BEFORE%" >nul 2>&1
 pushd "%ROOT%\tests\undecided"
 if exist target rmdir /s /q target
+if exist .keller rmdir /s /q .keller
 popd
 
 rem ===========================================================================
@@ -718,69 +770,56 @@ rem  reference would buy those WARNs with a false positive. tests/run_tests.sh
 rem  asserts the same things and also re-discharges every obligation in the crate.
 rem ===========================================================================
 
-rem  tests\unnamed_write: a value answered from storage this analysis cannot
-rem  follow is not a counterexample. The obligation that used to be printed as a
-rem  proof from the overwritten value is announced undecided instead.
+rem  tests\unnamed_write: a store through a reference this body really holds is a
+rem  store to the borrowed local. `r = &mut v; *r = 250` makes `v` hold 250, so
+rem  the check after it is a counterexample rather than a decline: the analysis
+rem  names the store the pointer spells instead of guessing at it.
 set "UW_LOG=%TEMP%\keller-unnamed-write.log"
 pushd "%ROOT%\tests\unnamed_write"
 if exist target rmdir /s /q target
+if exist .keller rmdir /s /q .keller
 if exist report.json del report.json
 "%VERIFIER%" keller verify >"%UW_LOG%" 2>&1
 set "UW_EXIT=%ERRORLEVEL%"
 popd
 call :mark_case unnamed_write
-if not "%UW_EXIT%"=="0" (
-  echo [FAIL] unnamed_write: expected exit 0 with a WARN and no FAIL, got %UW_EXIT%
+if not "%UW_EXIT%"=="1" (
+  echo [FAIL] unnamed_write: expected exit 1 with a counterexample, got %UW_EXIT%
   set "FAILED=1"
 ) else (
-  echo [PASS] unnamed_write: a check answered from storage this analysis cannot follow does not fail the build by default
+  echo [PASS] unnamed_write: the named store produces a counterexample, which is fatal by default
 )
-rem The verdict has to be the honest one and it has to name the store: the point
-rem of retiring the storage is that a reader can see which write cost the value.
-findstr /C:"\"status\": \"WARN\"" "%ROOT%\tests\unnamed_write\report.json" >nul 2>&1
+rem The store is named, so the value the check is stated over is the one the store
+rem wrote: 250 + 240 does not fit a u8.
+findstr /C:"\"status\": \"FAIL\"" "%ROOT%\tests\unnamed_write\report.json" >nul 2>&1
 if errorlevel 1 (
-  echo [FAIL] unnamed_write: the undecided verdict is not recorded as a WARN
+  echo [FAIL] unnamed_write: the counterexample is not recorded as a FAIL
   set "FAILED=1"
 ) else (
-  echo [PASS] unnamed_write: the obligation is recorded as a WARN
+  echo [PASS] unnamed_write: the counterexample is recorded as a FAIL
 )
 findstr /C:"\"function\": \"ref_write\"" "%ROOT%\tests\unnamed_write\report.json" >nul 2>&1
 if errorlevel 1 (
-  echo [FAIL] unnamed_write: the undecided verdict is not attributed to ref_write
+  echo [FAIL] unnamed_write: the counterexample is not attributed to ref_write
   set "FAILED=1"
 ) else (
-  echo [PASS] unnamed_write: the undecided verdict is recorded against ref_write
+  echo [PASS] unnamed_write: the counterexample is attributed to ref_write
 )
-findstr /C:"is written through a projection this analysis cannot name" "%ROOT%\tests\unnamed_write\report.json" >nul 2>&1
+findstr /C:"Exploit path found!" "%ROOT%\tests\unnamed_write\report.json" >nul 2>&1
 if errorlevel 1 (
-  echo [FAIL] unnamed_write: the finding does not name the write that cost the value
+  echo [FAIL] unnamed_write: the finding is not a counterexample, so it is a decline wearing a FAIL
   set "FAILED=1"
 ) else (
-  echo [PASS] unnamed_write: the finding names the write that cost the value
-)
-findstr /C:"\"status\": \"FAIL\"" "%ROOT%\tests\unnamed_write\report.json" >nul 2>&1
-if errorlevel 1 (
-  echo [PASS] unnamed_write: the decline is not laundered into a counterexample
-) else (
-  echo [FAIL] unnamed_write: a store the analysis cannot attribute was laundered into a counterexample
-  set "FAILED=1"
+  echo [PASS] unnamed_write: the finding names a counterexample and not a decline
 )
 rem The regression itself, in the direction it failed: this obligation used to be
 rem printed as [PASS] and taken from the value the store had already overwritten.
-rem It is the assertion that reddens if the stale fact comes back.
 findstr /C:"[PASS] Verified formal integrity: ref_write (bb3)" "%UW_LOG%" >nul 2>&1
 if errorlevel 1 (
   echo [PASS] unnamed_write: ref_write bb3 is not proved from the value the store destroyed
 ) else (
   echo [FAIL] unnamed_write: ref_write bb3 is proved again, so the stale value is back
   set "FAILED=1"
-)
-findstr /C:"[WARN] Undecided in ref_write (bb3)" "%UW_LOG%" >nul 2>&1
-if errorlevel 1 (
-  echo [FAIL] unnamed_write: a verdict nothing announces reads like a pass
-  set "FAILED=1"
-) else (
-  echo [PASS] unnamed_write: the undecided verdict is announced on the console
 )
 rem The precision half: the named store retires and re-derives its value, and the
 rem guard still bounds it, so both of the control's obligations stay proved.
@@ -800,31 +839,30 @@ if errorlevel 1 (
 )
 call :check_obligations unnamed_write
 call :check_golden unnamed_write
-rem The counterexample is real and the tool declines to *name* it, rather than
-rem inventing an input or quietly keeping the one the store destroyed, so the
-rem emitted obligation re-discharges to sat. The same check tests/run_tests.sh
-rem makes with the same solver the verifier was linked against.
+rem The emitted obligation is the assertion's own, and it re-discharges to sat for
+rem a reason the program has: the counterexample is real. The same check
+rem tests/run_tests.sh makes with the same solver the verifier was linked against.
 call :z3_answer "%ROOT%\tests\unnamed_write\obligations\unnamed_write\ref_write_bb3.smt2"
 if not defined Z3_BIN (
   echo [SKIP] unnamed_write: no z3 binary to re-discharge the obligation
 ) else if "%ANSWER%"=="sat" (
-  echo [PASS] unnamed_write: the undecided obligation re-discharges to sat, so the counterexample is there and the attribution is what is missing
+  echo [PASS] unnamed_write: the obligation re-discharges to sat, so the counterexample is one the program has
 ) else (
   echo [FAIL] unnamed_write: expected the obligation to re-discharge to sat, got %ANSWER%
   set "FAILED=1"
 )
-rem A verdict that names no input pins no witness, for the same reason tests\undecided
-rem does not: there is no model the tool is willing to stand behind.
+rem A counterexample names the input it was found for; a decline names none.
 if exist "%ROOT%\tests\unnamed_write\obligations\unnamed_write\ref_write_bb3.witness.smt2" (
-  echo [FAIL] unnamed_write: an undecided verdict names no input, so it must pin no witness
-  set "FAILED=1"
+  echo [PASS] unnamed_write: the counterexample pins the input it was found for
 ) else (
-  echo [PASS] unnamed_write: no witness is pinned for a verdict that names no input
+  echo [FAIL] unnamed_write: a counterexample that names no input is a decline with a FAIL label
+  set "FAILED=1"
 )
 rem And the gate, so the finding is not merely cosmetic: the same obligation
 rem fails a project that asks for it.
 pushd "%ROOT%\tests\unnamed_write"
 if exist target rmdir /s /q target
+if exist .keller rmdir /s /q .keller
 "%VERIFIER%" keller verify --deny-warn >"%UW_LOG%" 2>&1
 set "UW_DENIED=%ERRORLEVEL%"
 popd
@@ -832,72 +870,63 @@ if not "%UW_DENIED%"=="1" (
   echo [FAIL] unnamed_write: expected exit 1 under --deny-warn, got %UW_DENIED%
   set "FAILED=1"
 ) else (
-  echo [PASS] unnamed_write: the undecided obligation is fatal under --deny-warn
+  echo [PASS] unnamed_write: the counterexample is fatal under --deny-warn
 )
-findstr /C:"are undecided (WARN) and --deny-warn was given" "%UW_LOG%" >nul 2>&1
+findstr /C:"contains 1 FAIL event(s)" "%UW_LOG%" >nul 2>&1
 if errorlevel 1 (
-  echo [FAIL] unnamed_write: the gate failed without naming the undecided finding
+  echo [FAIL] unnamed_write: the gate failed without naming the counterexample
   set "FAILED=1"
 ) else (
   echo [PASS] unnamed_write: the gate says which verdict it failed on
 )
 
 rem  tests\statement_writes: the same rule where a *write* is spelled rather
-rem  than a value reassigned - a callee handed a pointer into this body, drop
-rem  glue, an intrinsic's store, an asm block's output. Four functions panic on
-rem  every input their guard admits and all four were proved before the rule was
-rem  generalised. The two controls are the precision half: a value the body's own
-rem  MIR says the callee names stays proved, and a call handed no pointer into
-rem  this body could not have written anything.
+rem  than a value reassigned - a callee handed a pointer into this body that this
+rem  crate defines, drop glue this crate defines, `core::ptr::copy_nonoverlapping`'s
+rem  store, and an asm block whose whole body is `mov {0}, 250`. Four functions
+rem  panic on every input their guard admits, and all four are now counterexamples
+rem  with the write named: the analysis reads the body that writes instead of
+rem  declining to say what the value is. The two controls are the precision half:
+rem  a value the body's own MIR says the callee names stays proved, and a call
+rem  handed no pointer into this body could not have written anything.
 set "SW_LOG=%TEMP%\keller-statement-writes.log"
 pushd "%ROOT%\tests\statement_writes"
 if exist target rmdir /s /q target
+if exist .keller rmdir /s /q .keller
 if exist report.json del report.json
 "%VERIFIER%" keller verify >"%SW_LOG%" 2>&1
 set "SW_EXIT=%ERRORLEVEL%"
 popd
 call :mark_case statement_writes
-if not "%SW_EXIT%"=="0" (
-  echo [FAIL] statement_writes: expected exit 0 with WARNs and no FAIL, got %SW_EXIT%
+if not "%SW_EXIT%"=="1" (
+  echo [FAIL] statement_writes: expected exit 1 with four counterexamples, got %SW_EXIT%
   set "FAILED=1"
 ) else (
-  echo [PASS] statement_writes: a check answered from storage an unread body wrote does not fail the build by default
+  echo [PASS] statement_writes: the four writes produce counterexamples, which are fatal by default
 )
-rem The finding has to name the write that cost the value, one per shape.
-findstr /C:"the call to `bump` is given a pointer into this body" "%ROOT%\tests\statement_writes\report.json" >nul 2>&1
-if errorlevel 1 (
-  echo [FAIL] statement_writes: the finding does not name the callee's pointer into this body
-  set "FAILED=1"
-) else (
-  echo [PASS] statement_writes: the retirement names the callee's write
+rem One counterexample per shape, each attributed to the function that has it.
+for %%N in (call_writes drop_writes intrinsic_writes asm_writes) do (
+  findstr /C:"\"function\": \"%%N\"" "%ROOT%\tests\statement_writes\report.json" >nul 2>&1
+  if errorlevel 1 (
+    echo [FAIL] statement_writes: no finding is attributed to %%N, so the write it has is not decided
+    set "FAILED=1"
+  ) else (
+    echo [PASS] statement_writes: the counterexample is attributed to %%N
+  )
 )
-findstr /C:"a drop here runs glue this analysis does not read" "%ROOT%\tests\statement_writes\report.json" >nul 2>&1
+findstr /C:"\"status\": \"WARN\"" "%ROOT%\tests\statement_writes\report.json" >nul 2>&1
 if errorlevel 1 (
-  echo [FAIL] statement_writes: the finding does not name the drop glue as the write
-  set "FAILED=1"
+  echo [PASS] statement_writes: no shape is left undecided
 ) else (
-  echo [PASS] statement_writes: the retirement names the drop glue
+  echo [FAIL] statement_writes: a shape is still declined, so its write is not modelled
+  set "FAILED=1"
 )
-findstr /C:"is given a pointer into this body" "%ROOT%\tests\statement_writes\report.json" >nul 2>&1
+findstr /C:"Exploit path found!" "%ROOT%\tests\statement_writes\report.json" >nul 2>&1
 if errorlevel 1 (
-  echo [FAIL] statement_writes: the finding does not name the intrinsic's store
+  echo [FAIL] statement_writes: a finding is not a counterexample, so it is a decline wearing a FAIL
   set "FAILED=1"
 ) else (
-  echo [PASS] statement_writes: the retirement names the intrinsic's store
-)
-findstr /C:"is written by an inline asm block" "%ROOT%\tests\statement_writes\report.json" >nul 2>&1
-if errorlevel 1 (
-  echo [FAIL] statement_writes: the finding does not name the asm block's output
-  set "FAILED=1"
-) else (
-  echo [PASS] statement_writes: the retirement names the asm block's write
-)
-findstr /C:"\"status\": \"FAIL\"" "%ROOT%\tests\statement_writes\report.json" >nul 2>&1
-if errorlevel 1 (
-  echo [PASS] statement_writes: the declines are not laundered into counterexamples
-) else (
-  echo [FAIL] statement_writes: a write the analysis cannot attribute was laundered into a counterexample
-  set "FAILED=1"
+  echo [PASS] statement_writes: the findings name counterexamples and not declines
 )
 rem The regression itself, in the direction it failed: each of these obligations
 rem was printed as [PASS] from the value the unread body had already overwritten.
@@ -909,17 +938,9 @@ for %%N in (call_writes drop_writes intrinsic_writes) do (
     echo [FAIL] statement_writes: %%N bb4 is proved again, so the value the write destroyed is back
     set "FAILED=1"
   )
-  findstr /C:"[WARN] Undecided in %%N (bb4)" "%SW_LOG%" >nul 2>&1
-  if errorlevel 1 (
-    echo [FAIL] statement_writes: %%N bb4 is undecided but nothing announces it, which reads like a pass
-    set "FAILED=1"
-  ) else (
-    echo [PASS] statement_writes: the undecided verdict for %%N bb4 is announced on the console
-  )
 )
-rem The assertion after the asm block is inside the walk now. Before the walk knew
-rem the InlineAsm terminator this file did not exist: nothing had reached the
-rem block, so the summary neither checked its assertion nor counted it as missed.
+rem The assertion after the asm block is inside the walk, and its verdict is the
+rem counterexample the asm body spells.
 if "%SW_ASM%"=="1" (
   if exist "%ROOT%\tests\statement_writes\obligations\statement_writes\asm_writes_bb4.smt2" (
     echo [PASS] statement_writes: the assertion after the asm block is reached, so it is checked
@@ -946,27 +967,26 @@ if errorlevel 1 (
 )
 call :check_obligations statement_writes
 call :check_golden statement_writes
-rem The formula is satisfiable, and that is the point of the case: the
-rem counterexample is real (`bump` really does write 250) and the tool declines to
-rem *name* it, rather than inventing an input or quietly keeping the one the
-rem callee destroyed.
+rem The formula is satisfiable for a reason the program has: `bump` really does
+rem write 250, and so do the glue, the intrinsic and the asm body.
 call :z3_answer "%ROOT%\tests\statement_writes\obligations\statement_writes\call_writes_bb4.smt2"
 if not defined Z3_BIN (
   echo [SKIP] statement_writes: no z3 binary to re-discharge the obligation
 ) else if "%ANSWER%"=="sat" (
-  echo [PASS] statement_writes: the undecided obligation re-discharges to sat, so the counterexample is there and the attribution is what is missing
+  echo [PASS] statement_writes: the obligation re-discharges to sat, so the counterexample is one the program has
 ) else (
   echo [FAIL] statement_writes: expected the obligation to re-discharge to sat, got %ANSWER%
   set "FAILED=1"
 )
 if exist "%ROOT%\tests\statement_writes\obligations\statement_writes\call_writes_bb4.witness.smt2" (
-  echo [FAIL] statement_writes: an undecided verdict names no input, so it must pin no witness
-  set "FAILED=1"
+  echo [PASS] statement_writes: the counterexample pins the input it was found for
 ) else (
-  echo [PASS] statement_writes: no witness is pinned for a verdict that names no input
+  echo [FAIL] statement_writes: a counterexample that names no input is a decline with a FAIL label
+  set "FAILED=1"
 )
 pushd "%ROOT%\tests\statement_writes"
 if exist target rmdir /s /q target
+if exist .keller rmdir /s /q .keller
 "%VERIFIER%" keller verify --deny-warn >"%SW_LOG%" 2>&1
 set "SW_DENIED=%ERRORLEVEL%"
 popd
@@ -974,17 +994,16 @@ if not "%SW_DENIED%"=="1" (
   echo [FAIL] statement_writes: expected exit 1 under --deny-warn, got %SW_DENIED%
   set "FAILED=1"
 ) else (
-  echo [PASS] statement_writes: the undecided obligations are fatal under --deny-warn
+  echo [PASS] statement_writes: the counterexamples are fatal under --deny-warn
 )
-findstr /C:"are undecided (WARN) and --deny-warn was given" "%SW_LOG%" >nul 2>&1
+findstr /C:"contains 4 FAIL event(s)" "%SW_LOG%" >nul 2>&1
 if errorlevel 1 (
-  echo [FAIL] statement_writes: the gate failed without naming the undecided findings
+  echo [FAIL] statement_writes: the gate failed without naming the counterexamples
   set "FAILED=1"
 ) else (
   echo [PASS] statement_writes: the gate says which verdict it failed on
 )
 
-rem ===========================================================================
 rem  The precision probe: safe Rust that cannot panic, asserted clean (K5).
 rem
 rem  tests\potency_probe is eighteen functions of safe Rust. Three of its
@@ -1008,6 +1027,7 @@ rem ===========================================================================
 set "PROBE_LOG=%TEMP%\keller-potency-probe.log"
 pushd "%ROOT%\tests\potency_probe"
 if exist target rmdir /s /q target
+if exist .keller rmdir /s /q .keller
 if exist report.json del report.json
 "%VERIFIER%" keller verify >"%PROBE_LOG%" 2>&1
 set "PROBE_EXIT=%ERRORLEVEL%"
@@ -1164,6 +1184,7 @@ rem ===========================================================================
 set "PS_LOG=%TEMP%\keller-panic-sites.log"
 pushd "%ROOT%\tests\panic_sites"
 if exist target rmdir /s /q target
+if exist .keller rmdir /s /q .keller
 if exist report.json del report.json
 if exist .keller rmdir /s /q .keller
 "%VERIFIER%" keller verify >"%PS_LOG%" 2>&1
@@ -1245,6 +1266,7 @@ rem Advisory by default, fatal on request - the contract `undecided` pins for a
 rem solver that cannot answer, applied to a path nothing here reads.
 pushd "%ROOT%\tests\panic_sites"
 if exist target rmdir /s /q target
+if exist .keller rmdir /s /q .keller
 "%VERIFIER%" keller verify --deny-warn >"%PS_LOG%.denywarn" 2>&1
 set "PS_DENIED=%ERRORLEVEL%"
 popd
@@ -1273,6 +1295,7 @@ rem ===========================================================================
 set "PD_LOG=%TEMP%\keller-panic-decided.log"
 pushd "%ROOT%\tests\panic_decided"
 if exist target rmdir /s /q target
+if exist .keller rmdir /s /q .keller
 if exist report.json del report.json
 if exist .keller rmdir /s /q .keller
 "%VERIFIER%" keller verify >"%PD_LOG%" 2>&1
@@ -1920,6 +1943,7 @@ rem Guarantee a fresh compilation through the verifier: cargo's incremental
 rem fingerprints do not notice RUSTC_WRAPPER changes, and Windows mtime
 rem granularity can defeat timestamp-only touches.
 if exist target rmdir /s /q target
+if exist .keller rmdir /s /q .keller
 if exist report.json del report.json
 "%VERIFIER%" keller verify >nul 2>nul
 set "EXITCODE=%ERRORLEVEL%"
@@ -2058,6 +2082,7 @@ set "EXPECTED=%~2"
 set "EXTRA=%~3"
 pushd "%ROOT%\tests\%CASE%"
 if exist target rmdir /s /q target
+if exist .keller rmdir /s /q .keller
 if exist report.json del report.json
 "%VERIFIER%" keller verify %EXTRA% >nul 2>nul
 set "EXITCODE=%ERRORLEVEL%"

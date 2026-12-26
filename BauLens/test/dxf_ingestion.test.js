@@ -41,7 +41,10 @@ test('DXF Ingestion: handles empty, truncated, or invalid DXF files gracefully',
 
   const brokenRes = parseDxf('0\nSECTION\n2\nHEADER\n0\nENDSEC\n');
   assert.equal(brokenRes.polylinesCount, 0);
-  assert.equal(brokenRes.calculatedGrz, 0.32); // Fallback default
+  /* Kein erfundener Standardwert: ohne Geometrie gibt es keine GRZ. */
+  assert.equal(brokenRes.calculatedGrz, null);
+  assert.equal(brokenRes.plotAreaM2, null);
+  assert.ok(brokenRes.warnings.length > 0);
 });
 
 test('DXF Ingestion: handles triangle, irregular, and complex L-shaped polygons', () => {

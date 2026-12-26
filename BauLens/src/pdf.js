@@ -1,5 +1,5 @@
 /**
- * BauLens - minimal, dependency-free PDF writer.
+ * BauVisier - minimal, dependency-free PDF writer.
  *
  * Why this file exists: the project ships with no dependencies at all (Node
  * standard library only, no install step), and the desktop app needs a real PDF
@@ -240,10 +240,10 @@ class Page {
 class PdfDocument {
   constructor(meta = {}) {
     this.meta = {
-      title: meta.title ?? "BauLens Dokument",
-      author: meta.author ?? "BauLens",
+      title: meta.title ?? "BauVisier Dokument",
+      author: meta.author ?? "BauVisier",
       subject: meta.subject ?? "",
-      creator: meta.creator ?? "BauLens",
+      creator: meta.creator ?? "BauVisier",
     };
     this.pages = [];
     this.font = "helvetica";

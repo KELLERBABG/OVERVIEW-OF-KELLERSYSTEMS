@@ -1,14 +1,37 @@
-﻿"""WhatsApp / Telegram message formatting for TerraFlux.
+"""WhatsApp / Telegram message formatting for TerraFlux.
 
 All grower facing wording lives in the message catalogue (``src/bot/i18n.py``), so the
 same advisory can be delivered in the language of the farm. WhatsApp renders markdown,
 Telegram renders the same text as HTML.
+
+Rules that the formatter enforces:
+* A missing measurement is printed as "no data", never as a plausible number.
+* Gross and net depths are always shown together; the grower sets the valve in gross.
+* Simulated demo data is labelled as such.
 """
-from typing import Any, Dict, Tuple
+from typing import Any, Dict, Optional, Tuple
 
 from ..core.models import FieldModel, SensorModel
-from ..core.advisor import AdvisoryDecision, WeatherForecastSummary
+from ..core.advisor import AdvisoryDecision, WeatherForecastSummary, usable_moisture
 from .i18n import normalize_language, to_telegram_html, translate
+
+
+def _fmt(value: Optional[float], digits: int = 1) -> str:
+    return 'n/a' if value is None else f'{value:.{digits}f}'
+
+
+def _battery_text(sensor: SensorModel) -> str:
+    if sensor.battery_volts is None:
+        return 'not reported'
+    volts = sensor.battery_volts
+    health = 'healthy' if volts >= 3.4 else ('low' if volts >= 3.2 else 'replace')
+    return f'{volts:.2f} V ({health})'
+
+
+def _uplink_text(sensor: SensorModel) -> str:
+    if sensor.last_seen is None:
+        return 'never'
+    return sensor.last_seen.strftime('%Y-%m-%d %H:%M') + ' UTC'
 
 
 class WhatsAppFormatter:
@@ -51,12 +74,12 @@ class WhatsAppFormatter:
             'scope': cls._scope(field, decision),
             'crop': field.crop_key.capitalize(),
             'area': field.area_ha,
-            'moisture': f"{status.current_moisture_pct:.1f}",
-            'threshold': f"{status.threshold_moisture_pct:.1f}",
-            'et0': f"{weather.et0_tomorrow_mm:.1f}",
-            'rain': f"{weather.rain_next_48h_mm:.1f}",
-            'gross': f"{decision.gross_depth_mm:.1f}",
-            'net': f"{decision.target_depth_mm:.1f}",
+            'moisture': _fmt(status.current_moisture_pct),
+            'threshold': _fmt(status.threshold_moisture_pct),
+            'et0': _fmt(weather.et0_tomorrow_mm),
+            'rain': _fmt(weather.rain_next_48h_mm),
+            'gross': _fmt(decision.gross_depth_mm),
+            'net': _fmt(decision.target_depth_mm),
             'time': decision.optimal_start_time,
             'duration': cls._duration_text(decision.duration_minutes),
             'reason': decision.reason
@@ -71,34 +94,80 @@ class WhatsAppFormatter:
     ) -> str:
         lang = cls._language(field)
         context = cls._advisory_context(field, decision, weather)
+        if decision.data_quality in ('no_data', 'stale'):
+            return translate('advisory.no_data', lang, **context)
         key = 'advisory.irrigate' if decision.should_irrigate else 'advisory.no_water'
-        return translate(key, lang, **context)
+        text = translate(key, lang, **context)
+        if decision.data_quality == 'simulated':
+            text += "\n\n_⚠️ Data source: simulated demo probe — not a field measurement._"
+        return text
 
     @classmethod
     def format_status_reply(
         cls,
         field: FieldModel,
-        sensor: SensorModel,
+        sensor: Optional[SensorModel],
         status_info: str
     ) -> str:
         lang = cls._language(field)
+        moisture = usable_moisture(sensor)
+        if moisture is None:
+            return translate('status.no_sensor', lang, field=field.name)
         return translate(
             'status', lang,
             field=field.name,
-            moisture=f"{sensor.last_moisture_pct:.1f}",
-            temp=f"{sensor.last_temp_c:.1f}",
-            battery=f"{sensor.battery_volts:.2f}",
-            uplink=sensor.last_seen.strftime('%H:%M'),
+            moisture=f"{moisture:.1f}% VWC",
+            temp=f"{_fmt(sensor.last_temp_c)}°C",
+            battery=_battery_text(sensor),
+            uplink=_uplink_text(sensor),
             state=status_info
         )
 
     @classmethod
-    def format_confirmation_reply(cls, field_name: str, depth_mm: float, duration_min: int, language: str = 'en') -> str:
+    def format_confirmation_reply(
+        cls,
+        field_name: str,
+        net_depth_mm: float,
+        duration_min: int,
+        gross_depth_mm: Optional[float] = None,
+        efficiency: Optional[float] = None,
+        language: str = 'en'
+    ) -> str:
+        """Confirmation that always states both the gross and the net depth.
+
+        The grower sets the valve in gross millimetres; only the efficient share
+        reaches the root zone. Showing one without the other is how a grower ends up
+        unable to reconcile the message with the meter.
+        """
+        if gross_depth_mm is None:
+            gross_depth_mm = net_depth_mm
+        if efficiency is None:
+            efficiency = (net_depth_mm / gross_depth_mm) if gross_depth_mm else 0.0
         return translate(
             'confirm', language,
-            depth=f"{depth_mm:.1f}",
+            net=f"{net_depth_mm:.1f}",
+            gross=f"{gross_depth_mm:.1f}",
+            efficiency=f"{efficiency:.0%}",
             field=field_name,
             minutes=duration_min
+        )
+
+    @classmethod
+    def format_duplicate_reply(
+        cls,
+        field_name: str,
+        depth_mm: float,
+        when_utc: str,
+        zone: Optional[str] = None,
+        language: str = 'en'
+    ) -> str:
+        scope = f" (zone {zone})" if zone else ''
+        return translate(
+            'confirm.duplicate', language,
+            depth=f"{depth_mm:.1f}",
+            field=field_name,
+            time=when_utc,
+            scope=scope
         )
 
     @classmethod
@@ -114,14 +183,21 @@ class WhatsAppFormatter:
     def format_help(cls, language: str = 'en') -> str:
         return translate('help', language)
 
+    @staticmethod
+    def _pct(value: Any) -> str:
+        """Format a percentage, or 'n/a' when the block has no measurement."""
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            return f"{value:.1f}%"
+        return 'n/a'
+
     @classmethod
     def format_digest(cls, field: FieldModel, summary: Dict[str, Any]) -> str:
         lang = cls._language(field)
         return translate(
             'digest', lang,
             field=field.name,
-            moisture=f"{summary.get('moisture_pct', 0):.1f}",
-            threshold=f"{summary.get('threshold_pct', 0):.1f}",
+            moisture=cls._pct(summary.get('moisture_pct')),
+            threshold=cls._pct(summary.get('threshold_pct')),
             applied=f"{summary.get('applied_net_depth_mm', 0):.1f}",
             irrigations=summary.get('irrigations', 0),
             et0=f"{summary.get('et0_mm', 0):.1f}",
@@ -136,8 +212,8 @@ class WhatsAppFormatter:
             field=field.name,
             age=int(summary.get('age_hours', 0)),
             reason=summary.get('reason', ''),
-            moisture=f"{summary.get('moisture_pct', 0):.1f}",
-            threshold=f"{summary.get('threshold_pct', 0):.1f}",
+            moisture=cls._pct(summary.get('moisture_pct')),
+            threshold=cls._pct(summary.get('threshold_pct')),
             action=summary.get('action', '')
         )
 
@@ -155,6 +231,13 @@ class WhatsAppFormatter:
         """Returns HTML text and inline_keyboard reply_markup for Telegram."""
         lang = cls._language(field)
         context = cls._advisory_context(field, decision, weather)
+
+        if decision.data_quality in ('no_data', 'stale'):
+            return to_telegram_html(translate('advisory.no_data', lang, **context)), {
+                "inline_keyboard": [[
+                    {"text": "📊 Live Status", "callback_data": cls._callback('STATUS', field, decision)}
+                ]]
+            }
 
         if decision.should_irrigate:
             key = 'advisory.irrigate'
@@ -178,39 +261,10 @@ class WhatsAppFormatter:
                 ]
             }
 
-        return to_telegram_html(translate(key, lang, **context)), keyboard
-
-    @classmethod
-    def format_telegram_status(
-        cls,
-        field: FieldModel,
-        sensor: SensorModel,
-        status_info: str
-    ) -> Tuple[str, dict]:
-        """Returns HTML status message and inline keyboard."""
-        lang = cls._language(field)
-        text = to_telegram_html(translate(
-            'status', lang,
-            field=field.name,
-            moisture=f"{sensor.last_moisture_pct:.1f}",
-            temp=f"{sensor.last_temp_c:.1f}",
-            battery=f"{sensor.battery_volts:.2f}",
-            uplink=sensor.last_seen.strftime('%H:%M'),
-            state=status_info
-        ))
-        keyboard = {
-            "inline_keyboard": [
-                [
-                    {"text": "💧 Water 10mm", "callback_data": "WATER 10mm"},
-                    {"text": "💧 Water 15mm", "callback_data": "WATER 15mm"}
-                ],
-                [
-                    {"text": "⏳ Delay 24h", "callback_data": "DELAY 1D"},
-                    {"text": "❓ Help", "callback_data": "HELP"}
-                ]
-            ]
-        }
-        return text, keyboard
+        text = translate(key, lang, **context)
+        if decision.data_quality == 'simulated':
+            text += "\n\n_⚠️ Data source: simulated demo probe — not a field measurement._"
+        return to_telegram_html(text), keyboard
 
 
 # Alias for unified bot formatting

@@ -10,12 +10,12 @@
 //
 // What it pins, and why each half is here:
 //
-//   * `ref_write` is that program. Its store cannot be read back, so the check
-//     that depends on it may not be claimed either way: the answer must be
-//     undecided *with the reason named*, never PASS. (The reason, and not a
-//     counterexample, is the honest verdict — without aliasing the analysis does
-//     not know the reference pointed at `v`; what it must not do is keep claiming
-//     the old value.)
+//   * `ref_write` is that program. The pointer is one borrow of `v` and nothing
+//     else ever writes it, so `*r = 250` *is* a store to `v`: the analysis names
+//     the store, `v` holds 250, and the check after it is a counterexample —
+//     never PASS from the value the store destroyed. (It used to be undecided
+//     with the reason named, because a bare `*p` had no key; the store is named
+//     now, so the honest verdict is the one the program has.)
 //   * `named_store_is_kept` is the control, and the precision half of the
 //     contract: the same overflow with a store the key scheme *can* name. The
 //     value is retired and re-derived there too, and the guard still bounds it, so

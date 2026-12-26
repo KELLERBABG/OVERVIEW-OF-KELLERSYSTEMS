@@ -10,6 +10,7 @@
     "riskLevel",
     "counts",
     "summary",
+    "disclaimer",
     "findings"
   ],
   "properties": {
@@ -41,6 +42,10 @@
     "summary": {
       "type": "string",
       "description": "Human-readable executive summary in plain German."
+    },
+    "disclaimer": {
+      "type": "string",
+      "description": "Mandatory RDG notice: the automated first pass is not legal advice and does not replace a licensed lawyer's review."
     },
     "meta": {
       "type": "object",

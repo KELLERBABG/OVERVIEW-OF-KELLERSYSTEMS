@@ -140,6 +140,24 @@ pub struct Coverage {
     /// to state.
     #[serde(default)]
     pub unsupported_kinds: Vec<String>,
+    /// Assertions whose proof depends on an external boundary (caller raw-pointer
+    /// parameter, unresolved trait method, or external/FFI call) and therefore
+    /// cannot be decided from this crate alone.
+    #[serde(default)]
+    pub external_boundaries: usize,
+    /// Assertions this run decided by *assuming* a documented `unsafe trait`
+    /// contract rather than proving them (`--assume-trait-contracts`).
+    ///
+    /// A subset of [`Self::passed`], counted separately because the two answer
+    /// different questions: one says the obligation was answered, the other says
+    /// what the answer rests on. A run that does not pass the flag leaves this at
+    /// zero, and `--deny-assumptions` fails the gate whenever it is not.
+    #[serde(default)]
+    pub assumed_assertions: usize,
+    /// The traits whose contracts were used, by path: the `proved` number alone
+    /// cannot say which assumption a run leaned on.
+    #[serde(default)]
+    pub assumed_kinds: Vec<String>,
     pub passed: usize,
     pub failed: usize,
     pub warnings: usize,
@@ -180,6 +198,14 @@ impl Coverage {
         self.reachable_assertions += other.reachable_assertions;
         self.supported_assertions += other.supported_assertions;
         self.unsupported_assertions += other.unsupported_assertions;
+        self.external_boundaries += other.external_boundaries;
+        self.assumed_assertions += other.assumed_assertions;
+        for kind in &other.assumed_kinds {
+            if !self.assumed_kinds.contains(kind) {
+                self.assumed_kinds.push(kind.clone());
+            }
+        }
+        self.assumed_kinds.sort();
         for kind in &other.unsupported_kinds {
             if !self.unsupported_kinds.contains(kind) {
                 self.unsupported_kinds.push(kind.clone());

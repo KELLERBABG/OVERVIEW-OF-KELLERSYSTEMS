@@ -5,12 +5,11 @@ import path from "node:path";
 import { readFileSync, writeFileSync, mkdirSync, unlinkSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { verifyLicenseToken, TIER_ENTITLEMENTS, TIERS } from "./licensing.js";
+import { parseLicenceFile, verifyLicence } from "./ed25519-licence.js";
 
 export const DEFAULT_LICENSE_SERVER =
   process.env.CLAUSELENS_AUTH_SERVER || "https://license.kellersystems.dev";
 
-// Cloudflare's bot filter answers browser-less clients of the custom domain with 403.
-export const WORKERS_DEV_SERVER = "https://clauselens-license.papababg02.workers.dev";
 
 /**
  * Generates a unique, deterministic hardware/device fingerprint for per-seat binding.
@@ -63,17 +62,16 @@ export function clearStoredAccount() {
   }
 }
 
-function testAccount() {
-  const token = process.env.CLAUSELENS_TEST_TOKEN || null;
+function testAccount(override = {}) {
   return {
-    email: "test@clauselens.dev",
-    licenseKey: "CL-PRO-test",
-    tier: "pro",
-    seatId: "seat_test_123",
+    email: override.licensee || "harness@clauselens.local",
+    licenseKey: "HARNESS",
+    tier: override.tier || "pro",
+    seatId: "seat_harness",
     machineId: getMachineFingerprint(),
     activatedAt: new Date(0).toISOString(),
-    expiresAt: null,
-    token,
+    expiresAt: override.expiresAt || null,
+    token: null,
   };
 }
 
@@ -92,6 +90,65 @@ async function requestSeat(base, payload) {
   } finally {
     clearTimeout(timeout);
   }
+}
+
+/**
+ * Releases this machine's seat on the licence server so another device can take
+ * it immediately. Best effort: logging out locally must never fail because the
+ * network is unreachable.
+ */
+export async function deactivateSeatOnline({
+  licenseKey,
+  machineId = getMachineFingerprint(),
+  // Polar identifies the activation by this id; it is issued at login
+  // (activationId) and stored as seatId. CL- keys do not need it.
+  seatId = null,
+  authServer = DEFAULT_LICENSE_SERVER,
+  timeoutMs = 6000,
+} = {}) {
+  if (!licenseKey || !machineId) {
+    return { released: false, error: "Lizenzschlüssel und Geräte-ID erforderlich." };
+  }
+  const payload = JSON.stringify({
+    licenseKey: String(licenseKey).trim(),
+    machineId,
+    ...(seatId ? { seatId: String(seatId) } : {}),
+  });
+  const attempt = async (base) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const resp = await fetch(`${base}/api/v1/seats/deactivate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: payload,
+        signal: controller.signal,
+      });
+      const data = await resp.json().catch(() => null);
+      return { ok: resp.ok, status: resp.status, data };
+    } catch (err) {
+      return { ok: false, status: 0, data: null, error: String(err && err.message) };
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  const resp = await attempt(authServer);
+  // A 403 is Cloudflare's bot filter, not a licence decision. There is no second
+  // hostname to retry against: a personal *.workers.dev domain is not something a
+  // law firm can whitelist, so the block is surfaced together with its remedy.
+  if (resp.status === 403) {
+    return {
+      released: false,
+      error:
+        `Der Lizenzserver hat den Aufruf mit HTTP 403 abgewiesen (Bot-Schutz der Zone ${authServer}). ` +
+        "Fuer CLI-Clients ist dort eine WAF-Ausnahme fuer POST /api/v1/seats/* erforderlich.",
+    };
+  }
+  if (!resp.ok) {
+    return { released: false, error: (resp.data && resp.data.error) || resp.error || `HTTP ${resp.status}` };
+  }
+  return resp.data || { released: false };
 }
 
 function reusableSeat(stored, licenseKey, machineId, publicKey) {
@@ -134,9 +191,17 @@ export async function verifySeatOnline({
   };
 
   try {
-    let resp = await requestSeat(authServer, payload);
-    if (!resp.ok && resp.status === 403 && authServer === DEFAULT_LICENSE_SERVER) {
-      resp = await requestSeat(WORKERS_DEV_SERVER, payload);
+    const resp = await requestSeat(authServer, payload);
+    if (resp.status === 403) {
+      // Deliberately no fallback host: retrying on a personal *.workers.dev
+      // domain would add a second egress endpoint that no CISO can whitelist.
+      // Fail loudly and name the configuration fix instead.
+      return {
+        valid: false,
+        error:
+          `Der Lizenzserver hat den Aufruf mit HTTP 403 blockiert (Bot-Schutz der Zone ${authServer}). ` +
+          "Auf der Zone muss eine WAF-Ausnahme fuer POST /api/v1/seats/* eingerichtet werden.",
+      };
     }
 
     if (resp.ok) {
@@ -182,20 +247,109 @@ export async function verifySeatOnline({
   }
 }
 
+// In-repo harness hook. Deliberately a function reference, never an environment
+// variable: `CLAUSELENS_TEST_ACCOUNT=1` used to unlock every desktop install
+// where NODE_ENV was unset. A shipped binary cannot be unlocked this way — only
+// code already running inside this process (test/helpers/cli_harness.mjs) can.
+let licenseOverride = null;
+
 /**
- * Licences the local device from the stored session token.
+ * Registers a licence provider for the in-repo CLI harness. Pass null to clear.
  */
-export function resolveActiveLicense({ machineId = getMachineFingerprint(), publicKey } = {}) {
-  if (process.env.CLAUSELENS_TEST_ACCOUNT === "1") {
+export function setLicenseOverride(provider) {
+  licenseOverride = typeof provider === "function" ? provider : null;
+}
+
+function readFileOrInline(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return null;
+  if (raw.startsWith("{") || raw.startsWith("-----BEGIN ")) return raw;
+  return existsSync(raw) ? readFileSync(raw, "utf-8") : null;
+}
+
+/**
+ * Checks an air-gapped Ed25519 enterprise licence when
+ * CLAUSELENS_ENTERPRISE_LICENCE is configured. Fails closed if configured
+ * without a valid licence or public key.
+ */
+export function resolveEnterpriseLicence({ machineId = getMachineFingerprint() } = {}) {
+  const licSource = process.env.CLAUSELENS_ENTERPRISE_LICENCE;
+  if (!licSource || !String(licSource).trim()) return null;
+
+  const pubRaw = readFileOrInline(process.env.CLAUSELENS_ENTERPRISE_PUBLIC_KEY);
+  if (!pubRaw) {
     return {
-      valid: true,
-      tier: TIERS.PRO,
-      licensee: "test@clauselens.dev",
+      valid: false,
+      tier: TIERS.COMMUNITY,
+      licensee: null,
       expiresAt: null,
-      error: null,
-      entitlements: TIER_ENTITLEMENTS[TIERS.PRO],
+      error: "CLAUSELENS_ENTERPRISE_LICENCE gesetzt, aber CLAUSELENS_ENTERPRISE_PUBLIC_KEY fehlt oder ist nicht lesbar.",
+      entitlements: TIER_ENTITLEMENTS[TIERS.COMMUNITY],
+      offlineEnterprise: true,
     };
   }
+  const licRaw = readFileOrInline(licSource);
+  if (!licRaw) {
+    return {
+      valid: false,
+      tier: TIERS.COMMUNITY,
+      licensee: null,
+      expiresAt: null,
+      error: `Enterprise-Lizenzdatei nicht lesbar: ${licSource}`,
+      entitlements: TIER_ENTITLEMENTS[TIERS.COMMUNITY],
+      offlineEnterprise: true,
+    };
+  }
+  try {
+    const parsed = parseLicenceFile(licRaw);
+    const check = verifyLicence(parsed, pubRaw, { machineId });
+    if (!check.valid) {
+      return {
+        valid: false,
+        tier: TIERS.COMMUNITY,
+        licensee: null,
+        expiresAt: null,
+        error: check.error || "Enterprise-Lizenz ungültig.",
+        code: check.code || "LICENCE_INVALID",
+        entitlements: TIER_ENTITLEMENTS[TIERS.COMMUNITY],
+        offlineEnterprise: true,
+      };
+    }
+    return {
+      valid: true,
+      tier: TIERS.ENTERPRISE,
+      licensee: check.claims.licensee || check.claims.licenceId || "Enterprise",
+      expiresAt: check.claims.expiresAt || null,
+      error: null,
+      entitlements: TIER_ENTITLEMENTS[TIERS.ENTERPRISE],
+      offlineEnterprise: true,
+      claims: check.claims,
+      fingerprint: check.fingerprint,
+    };
+  } catch (err) {
+    return {
+      valid: false,
+      tier: TIERS.COMMUNITY,
+      licensee: null,
+      expiresAt: null,
+      error: err.message,
+      entitlements: TIER_ENTITLEMENTS[TIERS.COMMUNITY],
+      offlineEnterprise: true,
+    };
+  }
+}
+
+/**
+ * Licences the local device from the stored session token or an air-gapped
+ * Ed25519 enterprise licence.
+ */
+export function resolveActiveLicense({ machineId = getMachineFingerprint(), publicKey } = {}) {
+  if (licenseOverride) {
+    const override = licenseOverride({ machineId });
+    if (override && typeof override === "object") return override;
+  }
+  const enterprise = resolveEnterpriseLicence({ machineId });
+  if (enterprise) return enterprise;
   const stored = loadStoredAccount();
   if (!stored) {
     return {
@@ -211,13 +365,33 @@ export function resolveActiveLicense({ machineId = getMachineFingerprint(), publ
 }
 
 /**
- * Enforces that an active account and valid seat are present.
- * Throws an Error if no valid account seat is registered on this machine.
+ * Enforces that an active account and valid seat (or air-gapped Ed25519
+ * enterprise licence) are present.
  */
 export function requireActiveAccount({ publicKey } = {}) {
-  // Test override guard for non-interactive unit test environments
-  if (process.env.CLAUSELENS_TEST_ACCOUNT === "1") {
-    return testAccount();
+  // Harness override (in-repo tests only; not reachable from an env variable).
+  if (licenseOverride) {
+    const override = licenseOverride({ machineId: getMachineFingerprint() });
+    if (!override || !override.valid) {
+      throw new Error((override && override.error) || "Lizenz ungültig.");
+    }
+    return testAccount(override);
+  }
+
+  const enterprise = resolveEnterpriseLicence();
+  if (enterprise) {
+    if (!enterprise.valid) throw new Error(enterprise.error || "Enterprise-Lizenz ungültig.");
+    return {
+      email: enterprise.claims?.contactEmail || "enterprise-offline@clauselens.local",
+      licenseKey: enterprise.claims?.licenceId || "ED25519-ENTERPRISE",
+      tier: TIERS.ENTERPRISE,
+      seatId: `offline_${enterprise.fingerprint}`,
+      machineId: getMachineFingerprint(),
+      activatedAt: enterprise.claims?.notBefore || new Date(0).toISOString(),
+      expiresAt: enterprise.expiresAt,
+      token: null,
+      offlineEnterprise: true,
+    };
   }
 
   const stored = loadStoredAccount();

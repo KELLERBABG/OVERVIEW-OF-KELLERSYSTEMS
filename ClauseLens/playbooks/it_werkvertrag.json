@@ -1,0 +1,65 @@
+{
+  "id": "it_werkvertrag",
+  "version": "1.0.0",
+  "title": "IT-Werkvertrag / Individualentwicklung",
+  "jurisdiction": "DE",
+  "reviewStatus": "draft_pending_volljurist",
+  "context": {
+    "regime": "b2b",
+    "agbStatus": "agb",
+    "contractType": "it_project_werk",
+    "partyRole": "customer",
+    "jurisdiction": "DE"
+  },
+  "checklists": [],
+  "clauses": [
+    {
+      "id": "abnahme",
+      "title": "Abnahme und Fälligkeit",
+      "detectorTypes": ["fictitious_receipt", "acceptance", "unilateral_change"],
+      "citation": "§ 640 BGB; § 307 Abs. 1 BGB",
+      "preferred": "Abnahme nach dokumentierter Abnahmeprüfung innerhalb von 14 Tagen; eine stillschweigende Abnahme nur nach ausdrücklicher Belehrung und angemessener Prüffrist.",
+      "fallback": "Abnahme gilt nach Ablauf von 30 Tagen als erfolgt, wenn der Auftraggeber trotz Fertigmeldung keine begründeten Mängel innerhalb dieser Frist rügt.",
+      "walkAway": "Keine Abnahmefiktion ohne Fertigmeldung, Prüffrist und Mängelrüge-Möglichkeit.",
+      "rationaleForCounterparty": "Die Abnahme ist ein rechtlich bedeutsamer Akt; eine Fiktion ist nur tragfähig, wenn der Auftraggeber sie erkennen und rechtzeitig verhindern kann.",
+      "tierOnMatch": "fallback",
+      "walkAwayIf": [{ "excerptMatches": "gilt als abgenommen.{0,60}ohne (?:Pr(?:ü|ue)fung|Frist)" }]
+    },
+    {
+      "id": "maengelhaftung",
+      "title": "Mängelhaftung und Verjährung",
+      "detectorTypes": ["warranty_exclusion", "statute_of_limitations", "liability"],
+      "citation": "§ 634a Abs. 1 Nr. 1 BGB; § 307 Abs. 1, Abs. 2 Nr. 1 BGB",
+      "preferred": "Mängelansprüche verjähren in zwei Jahren ab Abnahme; die Haftung für Vorsatz, grobe Fahrlässigkeit und Personenschäden bleibt unbeschränkt.",
+      "fallback": "Verjährung von 24 Monaten ab Abnahme mit unbeschränkter Haftung für Vorsatz und grobe Fahrlässigkeit.",
+      "walkAway": "Keine Verkürzung der Mängelverjährung unter zwölf Monate und kein Ausschluss der Haftung für Vorsatz oder grobe Fahrlässigkeit.",
+      "rationaleForCounterparty": "Die zweijährige Verjährung entspricht dem gesetzlichen Werkvertragsrecht; eine kürzere Frist ist im AGB-Verkehr regelmäßig unwirksam.",
+      "tierOnMatch": "fallback",
+      "walkAwayIf": [{ "excerptMatches": "sechs Monate|6 Monate|keine M(?:ä|ae)ngelhaftung" }]
+    },
+    {
+      "id": "verguetung",
+      "title": "Vergütung und Zahlungsfrist",
+      "detectorTypes": ["excessive_payment_term", "payment_term", "default_interest"],
+      "citation": "§ 271a BGB; § 288 Abs. 2 BGB; § 307 Abs. 1 BGB",
+      "preferred": "Zahlung innerhalb von 30 Tagen nach Rechnungszugang; Verzugszinsen nach § 288 Abs. 2 BGB (9 Prozentpunkte über dem Basiszinssatz).",
+      "fallback": "Zahlung innerhalb von 45 Tagen nach Rechnungszugang; Verzugszinsen nach gesetzlichem Maßstab.",
+      "walkAway": "Keine Zahlungsfrist von mehr als 60 Tagen und kein Ausschluss gesetzlicher Verzugszinsen.",
+      "rationaleForCounterparty": "Lange Zahlungsziele belasten die Liquidität des Werkunternehmers und sind gegenüber kleinen Auftragnehmern nach § 271a BGB besonders kritisch.",
+      "tierOnMatch": "fallback",
+      "walkAwayIf": [{ "excerptMatches": "90 Tage|120 Tage|keine Verzugszinsen" }]
+    },
+    {
+      "id": "wettbewerbsverbot",
+      "title": "Nachvertragliches Wettbewerbsverbot",
+      "detectorTypes": ["non_compete"],
+      "citation": "§§ 74 ff. HGB analog; § 307 Abs. 1 BGB",
+      "preferred": "Kein nachvertragliches Wettbewerbsverbot; hilfsweise maximal sechs Monate gegen angemessene Karenzentschädigung.",
+      "fallback": "Wettbewerbsverbot von höchstens sechs Monaten mit Karenzentschädigung von mindestens 50 % der letzten Bezüge.",
+      "walkAway": "Kein unbefristetes oder unentgeltliches Wettbewerbsverbot.",
+      "rationaleForCounterparty": "Ein Wettbewerbsverbot ohne Karenzentschädigung ist im AGB-Verkehr regelmäßig unangemessen und bindet den Vertragspartner über das Vertragsende hinaus.",
+      "tierOnMatch": "fallback",
+      "walkAwayIf": [{ "excerptMatches": "unbefristet|ohne Karenz(?:entsch(?:ä|ae)digung)?" }]
+    }
+  ]
+}

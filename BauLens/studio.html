@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BauLens Studio &mdash; Deterministische Bauantrags-Vorprüfung</title>
+  <title>BauVisier Studio &mdash; Deterministische Bauantrags-Vorprüfung</title>
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
   <style>
 /* Self-hosted IBM Plex; see assets/fonts/OFL.txt */
@@ -12,7 +12,7 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("./plex-mono-400-normal-latin-ext.woff2") format('woff2');
+  src: url("assets/fonts/plex-mono-400-normal-latin-ext.woff2") format('woff2');
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
@@ -20,7 +20,7 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("./plex-mono-400-normal-latin.woff2") format('woff2');
+  src: url("assets/fonts/plex-mono-400-normal-latin.woff2") format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
@@ -28,7 +28,7 @@
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: url("./plex-mono-500-normal-latin-ext.woff2") format('woff2');
+  src: url("assets/fonts/plex-mono-500-normal-latin-ext.woff2") format('woff2');
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
@@ -36,7 +36,7 @@
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: url("./plex-mono-500-normal-latin.woff2") format('woff2');
+  src: url("assets/fonts/plex-mono-500-normal-latin.woff2") format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
@@ -44,7 +44,7 @@
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url("./plex-mono-600-normal-latin-ext.woff2") format('woff2');
+  src: url("assets/fonts/plex-mono-600-normal-latin-ext.woff2") format('woff2');
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
@@ -52,7 +52,7 @@
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url("./plex-mono-600-normal-latin.woff2") format('woff2');
+  src: url("assets/fonts/plex-mono-600-normal-latin.woff2") format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
@@ -61,7 +61,7 @@
   font-weight: 300;
   font-stretch: 100%;
   font-display: swap;
-  src: url("./plex-sans-300-normal-latin-ext.woff2") format('woff2');
+  src: url("assets/fonts/plex-sans-300-normal-latin-ext.woff2") format('woff2');
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
@@ -70,7 +70,7 @@
   font-weight: 300;
   font-stretch: 100%;
   font-display: swap;
-  src: url("./plex-sans-300-normal-latin.woff2") format('woff2');
+  src: url("assets/fonts/plex-sans-300-normal-latin.woff2") format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
@@ -79,7 +79,7 @@
   font-weight: 400;
   font-stretch: 100%;
   font-display: swap;
-  src: url("./plex-sans-400-normal-latin-ext.woff2") format('woff2');
+  src: url("assets/fonts/plex-sans-400-normal-latin-ext.woff2") format('woff2');
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
@@ -88,7 +88,7 @@
   font-weight: 400;
   font-stretch: 100%;
   font-display: swap;
-  src: url("./plex-sans-400-normal-latin.woff2") format('woff2');
+  src: url("assets/fonts/plex-sans-400-normal-latin.woff2") format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
@@ -97,7 +97,7 @@
   font-weight: 500;
   font-stretch: 100%;
   font-display: swap;
-  src: url("./plex-sans-500-normal-latin-ext.woff2") format('woff2');
+  src: url("assets/fonts/plex-sans-500-normal-latin-ext.woff2") format('woff2');
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
@@ -106,7 +106,7 @@
   font-weight: 500;
   font-stretch: 100%;
   font-display: swap;
-  src: url("./plex-sans-500-normal-latin.woff2") format('woff2');
+  src: url("assets/fonts/plex-sans-500-normal-latin.woff2") format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
@@ -115,7 +115,7 @@
   font-weight: 600;
   font-stretch: 100%;
   font-display: swap;
-  src: url("./plex-sans-600-normal-latin-ext.woff2") format('woff2');
+  src: url("assets/fonts/plex-sans-600-normal-latin-ext.woff2") format('woff2');
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
@@ -124,7 +124,7 @@
   font-weight: 600;
   font-stretch: 100%;
   font-display: swap;
-  src: url("./plex-sans-600-normal-latin.woff2") format('woff2');
+  src: url("assets/fonts/plex-sans-600-normal-latin.woff2") format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
@@ -133,7 +133,7 @@
   font-weight: 700;
   font-stretch: 100%;
   font-display: swap;
-  src: url("./plex-sans-700-normal-latin-ext.woff2") format('woff2');
+  src: url("assets/fonts/plex-sans-700-normal-latin-ext.woff2") format('woff2');
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
@@ -142,12 +142,12 @@
   font-weight: 700;
   font-stretch: 100%;
   font-display: swap;
-  src: url("./plex-sans-700-normal-latin.woff2") format('woff2');
+  src: url("assets/fonts/plex-sans-700-normal-latin.woff2") format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
     /* =====================================================================
-       BauLens design tokens — shared with index.html and docs.html.
+       BauVisier design tokens — shared with index.html and docs.html.
        One neutral surface ramp, one reserved accent. Legacy token names are
        aliased so existing markup and generated report strings keep working.
        ===================================================================== */
@@ -1212,9 +1212,9 @@
   <header class="no-print">
     <div class="container header-inner">
       <a href="index.html" class="brand">
-        <span class="brand-mark"><img src="assets/icon.svg" alt="BauLens Logo"></span>
+        <span class="brand-mark"><img src="assets/icon.svg" alt="BauVisier Logo"></span>
         <div class="brand-text">
-          <span class="brand-name">BauLens</span>
+          <span class="brand-name">BauVisier</span>
           <span class="studio-pill">Studio</span>
         </div>
       </a>
@@ -1245,7 +1245,7 @@
 
     <!-- Print Only Official Header -->
     <div class="print-only" style="margin-bottom: 2rem; border-bottom: 2px solid #000; padding-bottom: 1rem;">
-      <h1 style="font-size: 1.4rem; font-weight: bold; margin-bottom: 0.2rem;">BauLens &mdash; Bauaufsichtlicher Vorprüfungsbefund</h1>
+      <h1 style="font-size: 1.4rem; font-weight: bold; margin-bottom: 0.2rem;">BauVisier &mdash; Bauaufsichtlicher Vorprüfungsbefund</h1>
       <p style="font-size: 0.82rem; color: #444;">Projekt: <span id="printProjectName">Neubau MFH</span> | Erstellt am: <span id="printDate"></span> | Rechtsgrundlage: <span id="printCitation"></span></p>
       <p style="font-size: 0.72rem; color: #666; margin-top: 0.35rem;">Hinweis: Dieser Prüfbericht dient der planerischen Qualitätssicherung zur Vermeidung von Rückfragen bei der Bauaufsichtsbehörde. Er ersetzt keine behördliche Baugenehmigung oder Rechtsberatung gem. RDG.</p>
     </div>
@@ -1745,7 +1745,7 @@
             </div>
             <div style="display: flex; gap: 0.5rem;">
               <button type="button" class="btn btn-secondary" style="font-size: 0.72rem; padding: 0.35rem 0.75rem;" onclick="downloadXbauXml()">XBau XML (.xml) laden</button>
-              <button type="button" class="btn btn-secondary" style="font-size: 0.72rem; padding: 0.35rem 0.75rem;" onclick="downloadBcfJson()">BIM Issues (.bcf) laden</button>
+              <button type="button" class="btn btn-secondary" style="font-size: 0.72rem; padding: 0.35rem 0.75rem;" onclick="downloadBcfJson()" title="JSON-Rohdaten zur Ansicht. Das BCF-2.1-Archiv (.bcfzip) für Revit, ArchiCAD und Vectorworks schreibt die Desktop-Anwendung.">BIM Issues (JSON) exportieren</button>
             </div>
           </div>
           <div class="form-group" style="margin-bottom: 1rem;">
@@ -2624,7 +2624,7 @@ An die Untere Bauaufsichtsbehörde: ${spec.stadt || 'München'} (${land})
 
 4. BAURECHTLICHER VORPRÜFUNGSBEFUND:
    Ergebnis:      ${isPass ? 'BESTANDEN' : 'MÄNGEL / AUFLAGEN'}
-   Prüfsiegel:    BauLens SHA-256 Verified
+   Prüfsiegel:    BauVisier SHA-256 Verified
 ================================================================================`;
 
       xmlPreview.value = `<?xml version="1.0" encoding="UTF-8"?>
@@ -2632,7 +2632,7 @@ An die Untere Bauaufsichtsbehörde: ${spec.stadt || 'München'} (${land})
   <xbau:nachrichtenkopf>
     <nachrichtenUUID>OZG-BAU-${Date.now()}</nachrichtenUUID>
     <erstellungszeitpunkt>${new Date().toISOString()}</erstellungszeitpunkt>
-    <softwareProdukt>BauLens Compliance Engine v0.10.0</softwareProdukt>
+    <softwareProdukt>BauVisier Compliance Engine v0.10.1</softwareProdukt>
   </xbau:nachrichtenkopf>
   <xbau:bauvorhaben>
     <bezeichnung>${proj}</bezeichnung>
@@ -2662,13 +2662,13 @@ An die Untere Bauaufsichtsbehörde: ${spec.stadt || 'München'} (${land})
 
     function downloadBcfJson() {
       const bcf = {
-        project: { name: "BauLens BIM Compliance Audit" },
+        project: { name: "BauVisier BIM Compliance Audit" },
         version: { version_id: "2.1" },
         topics: [
           {
-            guid: "baulens-bcf-" + Date.now(),
+            guid: "bauvisier-bcf-" + Date.now(),
             topic_type: "Clash / Violation",
-            title: "[BauLens] Baurechtliche Vorprüfung",
+            title: "[BauVisier] Baurechtliche Vorprüfung",
             creation_date: new Date().toISOString()
           }
         ]
@@ -2677,7 +2677,7 @@ An die Untere Bauaufsichtsbehörde: ${spec.stadt || 'München'} (${land})
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `BIM_Issues_${(document.getElementById('inProject')?.value || 'Projekt').replace(/[^a-zA-Z0-9_-]/g, '_')}.bcfjson`;
+      a.download = `BIM_Issues_${(document.getElementById('inProject')?.value || 'Projekt').replace(/[^a-zA-Z0-9_-]/g, '_')}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -2798,7 +2798,7 @@ An die Untere Bauaufsichtsbehörde: ${spec.stadt || 'München'} (${land})
           <div>
             <div><strong>Kommune:</strong> ${muni ? muni.name + ' (Kommunalsatzungen aktiv)' : 'Landkreis / Standard (LBO)'}</div>
             <div><strong>Entwurfsverfasser:</strong> Architekturbüro Dipl.-Ing. (Bauvorlageberechtigt)</div>
-            <div><strong>Prüfverfahren:</strong> Automatisierte Vorprüfung (BauLens Core v0.3)</div>
+            <div><strong>Prüfverfahren:</strong> Automatisierte Vorprüfung (BauVisier Core v0.3)</div>
           </div>
         </div>
 
@@ -2856,7 +2856,7 @@ An die Untere Bauaufsichtsbehörde: ${spec.stadt || 'München'} (${land})
 
         <div style="margin-top: 24px; padding: 10px 14px; background: #f8fafc; border: 1px dashed var(--fg-muted); border-radius: var(--r-md); font-family: monospace; font-size: 9px; color: var(--fg-dim); word-break: break-all;">
           <strong>DIGITALE PRÜFPRÄGUNG (SHA-256):</strong> 8f4c2b9a710e98031d2e8b0a944321fa79e431bd098c21a44e99f012bce7654a<br>
-          Generiert von BauLens Studio v0.10.0 · Deterministischer Vorprüfungs-Core · Entspricht DIN 5008 Vorgaben für behördliche Vorlagen.
+          Generiert von BauVisier Studio v0.10.1 · Deterministischer Vorprüfungs-Core · Entspricht DIN 5008 Vorgaben für behördliche Vorlagen.
         </div>
       `;
     }
@@ -4059,7 +4059,7 @@ An die Untere Bauaufsichtsbehörde: ${spec.stadt || 'München'} (${land})
        ------------------------------------------------------------------ */
     const POLAR_ORG_ID = '6898f4c5-7bc8-4ec5-bc97-a16b69b0498c';
     const POLAR_VALIDATE_URL = 'https://api.polar.sh/v1/customer-portal/license-keys/validate';
-    const LICENSE_STORE_KEY = 'baulens.license.v1';
+    const LICENSE_STORE_KEY = 'bauvisier.license.v1';
 
     function loadStoredLicense() {
       try {

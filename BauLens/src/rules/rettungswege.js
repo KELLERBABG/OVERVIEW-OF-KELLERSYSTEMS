@@ -2,7 +2,7 @@ import { berechneGebaeudeklasse } from "./gebaeudeklasse.js";
 
 export default {
   id: "rettungswege",
-  para: "§11 MBO",
+  para: "§ 33 MBO",
   title: "Rettungswege: zweiter Rettungsweg / Treppenraum ab Gebäudeklasse 4 (vereinfacht)",
   evaluate(spec) {
     const klasse = berechneGebaeudeklasse(spec);
@@ -16,21 +16,34 @@ export default {
       }];
     }
 
-    const treppenraum = spec?.gebaeude?.treppenraum_vorhanden === true;
-    const zweiterRettungsweg = spec?.gebaeude?.zweiter_rettungsweg_vorhanden === true;
+    const treppenraum = spec?.gebaeude?.treppenraum_vorhanden;
+    const zweiterRettungsweg = spec?.gebaeude?.zweiter_rettungsweg_vorhanden;
 
-    if (treppenraum && zweiterRettungsweg) {
+    if (treppenraum === true && zweiterRettungsweg === true) {
       return [{
         status: "ok",
         message: "Treppenraum als notwendige Treppe und baulicher zweiter Rettungsweg angegeben.",
       }];
     }
-    if (!treppenraum) {
+
+    /* Eine fehlende Angabe ist kein Mangel, sondern eine offene Frage. Nur ein
+       ausdrücklich verneinter Treppenraum bzw. zweiter Rettungsweg ist ein
+       Verstoß; sonst hätte jedes nicht deklarierte Projekt einen Fehler. */
+    if (treppenraum === false || zweiterRettungsweg === false) {
+      const fehlt = [
+        treppenraum === false ? "Treppenraum" : null,
+        zweiterRettungsweg === false ? "baulicher zweiter Rettungsweg" : null,
+      ].filter(Boolean).join(" und ");
       return [{
         status: "fail",
-        message: `Ab Gebäudeklasse 4 muss die notwendige Treppe ein Treppenraum sein und ein baulicher zweiter Rettungsweg vorgehalten werden (§11, §35 Abs. 4 MBO) – Treppenraum${zweiterRettungsweg ? "" : " UND zweiter Rettungsweg"} nicht nachgewiesen.`,
+        message: `Ab Gebäudeklasse 4 muss die notwendige Treppe ein Treppenraum sein und ein baulicher zweiter Rettungsweg vorgehalten werden (§ 33 MBO) – ${fehlt} ist im Nachweis verneint.`,
       }];
     }
+
+    return [{
+      status: "warn",
+      message: "Gebäudeklasse 4 oder höher: Treppenraum und baulicher zweiter Rettungsweg sind im Nachweis nicht deklariert – vor Antrag ergänzen (§ 33 MBO).",
+    }];
     return [{
       status: "warn",
       message: "Treppenraum vorhanden, aber kein baulicher zweiter Rettungsweg angegeben – Nachweis vor Antrag führen.",

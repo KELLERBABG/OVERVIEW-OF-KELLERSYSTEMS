@@ -11,6 +11,7 @@ from __future__ import annotations
 import ast
 import json
 import os
+import re
 import sys
 from dataclasses import dataclass, field, asdict
 from typing import Any, List, Optional, Dict, Tuple, Set
@@ -29,6 +30,115 @@ def sanitize_ast_ident(node: ast.AST) -> str:
     return "item"
 
 
+# JSON strings are escapes over text that has to be encodable as UTF-8, so a lone
+# UTF-16 surrogate has no representation there. Python keeps a surrogate escape
+# written in the scanned source as a single code point instead of combining it
+# into a pair, and json.dumps then writes that half-pair on its own. Strict
+# parsers reject it: serde_json answers "unexpected end of hex escape" and the
+# whole scan aborted with a setup error. pandas' own tests write their emoji
+# exactly that way (one surrogate per emoji), which is why pandas/pandas could
+# not be scanned at all. String constants are opaque to the solver (a str value
+# lowers to one uninterpreted term and never to text), so replacing the
+# unrepresentable code point with U+FFFD cannot change a verdict.
+_SURROGATE_RE = re.compile("[" + chr(0xD800) + "-" + chr(0xDFFF) + "]")
+
+
+def json_safe_str(value: str) -> str:
+    """Make a scanned string representable in JSON (drop lone surrogates)."""
+    if _SURROGATE_RE.search(value) is None:
+        return value
+    return _SURROGATE_RE.sub(chr(0xFFFD), value)
+
+
+def annotation_tokens(annotation: str) -> Set[str]:
+    """Split a rendered annotation into lowercase type names."""
+    return {token.lower() for token in re.findall("[A-Za-z_][A-Za-z0-9_]*", annotation)}
+
+
+# Names that only wrap another type, so they say nothing about the value itself.
+_WRAPPER_TOKENS = {"optional", "union", "none", "nonetype", "any", "final", "classvar", "annotated"}
+_DICT_TOKENS = {"dict", "mapping", "mutablemapping", "defaultdict", "ordereddict", "counter", "chainmap"}
+_SEQ_TOKENS = {
+    "list", "sequence", "mutablesequence", "tuple", "set", "mutableset", "frozenset",
+    "iterable", "iterator", "generator", "collection", "deque", "ndarray",
+}
+# A scalar has no length and cannot be subscripted, so len(x) / x[0] on one is a
+# TypeError. str is deliberately absent: both operations are legal on a string,
+# and a `%` on it is formatting rather than modulo.
+_SCALAR_TOKENS = {"int", "float", "bool", "complex"}
+_TEXT_TOKENS = {"str", "bytes", "bytearray"}
+# `%` on a value named like one of these is percent-formatting, not modulo. The
+# same family the parameter-name heuristic below already used.
+_TEXT_NAME_KEYWORDS = ("str", "fmt", "template", "msg", "text")
+
+
+def is_optional_annotation(annotation: str) -> bool:
+    """Whether an annotation admits None, so a dereference can hit NoneType."""
+    tokens = annotation_tokens(annotation)
+    return bool(tokens & {"optional", "none", "nonetype"}) or "| None" in annotation or "None |" in annotation
+
+
+def classify_annotation(annotation: str) -> Optional[str]:
+    """Classify a rendered annotation as "dict", "seq", "text", "scalar" or None.
+
+    Only the families that change which defect a site can raise are reported,
+    and only when the annotation names exactly one of them: Optional[int] is a
+    scalar, list[int] is a sequence and Optional[str] is text, while
+    Union[int, str] is none of them (both len(x) and x[0] are legitimate for its
+    str arm).
+    """
+    tokens = annotation_tokens(annotation)
+    if tokens & _DICT_TOKENS:
+        return "dict"
+    if tokens & _SEQ_TOKENS:
+        return "seq"
+    concrete = tokens - _WRAPPER_TOKENS
+    if len(concrete) == 1 and concrete <= _TEXT_TOKENS:
+        return "text"
+    if len(concrete) == 1 and concrete <= _SCALAR_TOKENS:
+        return "scalar"
+    return None
+
+
+def contains_opaque_call(expr: Dict[str, Any]) -> bool:
+    """Whether an expression contains a call the SMT emitter cannot lower.
+
+    A call it cannot lower is rendered as the literal 0 (`call_opaque`, or a
+    `call` outside len/abs/int/min/max), so a guard built from one collapses to
+    `0 != 0`. Carrying such a guard into the code after `if not f(x): return`
+    would assert the negation of that, i.e. a contradiction, and every
+    obligation after it would be "proved" for the wrong reason. Path facts are
+    therefore only inherited when they can be represented faithfully.
+    """
+    if not isinstance(expr, dict):
+        return False
+    kind = expr.get("type")
+    if kind == "call_opaque":
+        return True
+    if kind == "call" and expr.get("fn") not in ("len", "abs", "int", "min", "max"):
+        return True
+    for key in ("left", "right", "arg"):
+        if contains_opaque_call(expr.get(key)):
+            return True
+    for key in ("items", "args", "elts"):
+        value = expr.get(key)
+        if isinstance(value, list) and any(contains_opaque_call(item) for item in value):
+            return True
+    return False
+
+
+def always_exits(stmts: List[ast.stmt]) -> bool:
+    """Whether control can never fall out of the bottom of these statements."""
+    if not stmts:
+        return False
+    last = stmts[-1]
+    if isinstance(last, (ast.Return, ast.Raise, ast.Continue, ast.Break)):
+        return True
+    if isinstance(last, ast.If):
+        return always_exits(last.body) and always_exits(last.orelse)
+    return False
+
+
 def expr_to_smt_dict(node: ast.AST) -> Dict[str, Any]:
     """Serialize an AST expression into an SMT-translatable JSON structure."""
     if isinstance(node, ast.Constant):
@@ -40,7 +150,7 @@ def expr_to_smt_dict(node: ast.AST) -> Dict[str, Any]:
             return {"type": "float", "val": node.value}
         if node.value is None:
             return {"type": "none"}
-        return {"type": "str", "val": str(node.value)}
+        return {"type": "str", "val": json_safe_str(str(node.value))}
 
     if isinstance(node, ast.Name):
         return {"type": "var", "name": node.id}
@@ -317,20 +427,97 @@ class FunctionPathVisitor:
         self.known_dicts: Set[str] = set()
         self.known_sequences: Set[str] = set()
         self.known_scalars: Set[str] = set()
+        self.known_texts: Set[str] = set()
         self.optional_vars: Set[str] = set()
         self.recent_assigns: Dict[str, Dict[str, Any]] = {}
         self._active_locks: List[str] = []
 
         for p_name, p_ann in self.params.items():
-            ann_lower = p_ann.lower()
-            if any(opt_kw in p_ann for opt_kw in ("Optional", "None", "| None", "None |")):
+            if is_optional_annotation(p_ann):
                 self.optional_vars.add(p_name)
-            if any(d_kw in ann_lower for d_kw in ("dict", "mapping")):
-                self.known_dicts.add(p_name)
-            elif any(s_kw in ann_lower for s_kw in ("list", "sequence", "tuple", "set")):
-                self.known_sequences.add(p_name)
-            elif any(num_kw in ann_lower for num_kw in ("int", "float", "bool")):
-                self.known_scalars.add(p_name)
+            self.apply_annotation(p_name, p_ann)
+
+    def apply_annotation(self, name: str, annotation: str) -> None:
+        """Record what a parameter or local annotation proves about a name."""
+        kind = classify_annotation(annotation)
+        if kind == "dict":
+            self.known_dicts.add(name)
+        elif kind == "seq":
+            self.known_sequences.add(name)
+        elif kind == "scalar":
+            self.known_scalars.add(name)
+        elif kind == "text":
+            self.known_texts.add(name)
+
+    def knowledge_state(self) -> Dict[str, Any]:
+        """Snapshot the per-name facts so one branch cannot leak into another."""
+        return {
+            "optional": set(self.optional_vars),
+            "dicts": set(self.known_dicts),
+            "seqs": set(self.known_sequences),
+            "scalars": set(self.known_scalars),
+            "texts": set(self.known_texts),
+            "assigns": dict(self.recent_assigns),
+        }
+
+    def restore_knowledge(self, state: Dict[str, Any]) -> None:
+        self.optional_vars = set(state["optional"])
+        self.known_dicts = set(state["dicts"])
+        self.known_sequences = set(state["seqs"])
+        self.known_scalars = set(state["scalars"])
+        self.known_texts = set(state["texts"])
+        self.recent_assigns = dict(state["assigns"])
+
+    def join_knowledge(self, taken: Dict[str, Any], skipped: Dict[str, Any]) -> None:
+        """Keep only the facts that hold on both sides of a branch.
+
+        A name that may be None on either path stays optional, so its
+        dereference obligation is still emitted, while a dict/sequence/scalar
+        fact is kept only when neither path contradicts it. An assignment
+        survives only when both paths leave the same value, which stops a
+        while-loop induction bound from being read out of one branch.
+        """
+        self.optional_vars = taken["optional"] | skipped["optional"]
+        self.known_dicts = taken["dicts"] & skipped["dicts"]
+        self.known_sequences = taken["seqs"] & skipped["seqs"]
+        self.known_scalars = taken["scalars"] & skipped["scalars"]
+        self.known_texts = taken["texts"] & skipped["texts"]
+        self.recent_assigns = {
+            name: value
+            for name, value in taken["assigns"].items()
+            if skipped["assigns"].get(name) == value
+        }
+
+    def refine_from_isinstance(self, test: ast.AST, positive: bool) -> None:
+        """Apply the type fact an isinstance test proves for a branch."""
+        if isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not):
+            self.refine_from_isinstance(test.operand, not positive)
+            return
+        if not positive:
+            return
+        if not (
+            isinstance(test, ast.Call)
+            and isinstance(test.func, ast.Name)
+            and test.func.id == "isinstance"
+            and len(test.args) == 2
+            and isinstance(test.args[0], ast.Name)
+        ):
+            return
+
+        target = test.args[0].id
+        type_arg = test.args[1]
+        elts = type_arg.elts if isinstance(type_arg, ast.Tuple) else [type_arg]
+        names = {elt.id for elt in elts if isinstance(elt, ast.Name)}
+        if not names:
+            return
+        if names <= _DICT_TOKENS:
+            self.known_dicts.add(target)
+        elif names <= _SEQ_TOKENS:
+            self.known_sequences.add(target)
+        elif names <= _TEXT_TOKENS:
+            self.known_texts.add(target)
+        elif names <= _SCALAR_TOKENS:
+            self.known_scalars.add(target)
 
     def _get_source_line(self, lineno: int) -> str:
         if 1 <= lineno <= len(self.source_lines):
@@ -523,11 +710,35 @@ class FunctionPathVisitor:
             if isinstance(stmt, ast.If):
                 self.collect_call_sites(stmt.test, current_guards)
                 test_expr = ensure_bool_expr(stmt.test, self.optional_vars)
+                neg_test = {"type": "unary", "op": "not", "arg": test_expr}
+
+                entry = self.knowledge_state()
+                self.refine_from_isinstance(stmt.test, positive=True)
                 # True branch: current_guards + [test_expr]
                 self.visit_stmts(stmt.body, current_guards + [test_expr])
+                taken = self.knowledge_state()
+                self.restore_knowledge(entry)
+
+                self.refine_from_isinstance(stmt.test, positive=False)
                 # False branch: current_guards + [not(test_expr)]
-                neg_test = {"type": "unary", "op": "not", "arg": test_expr}
                 self.visit_stmts(stmt.orelse, current_guards + [neg_test])
+                skipped = self.knowledge_state()
+                self.restore_knowledge(entry)
+                self.join_knowledge(taken, skipped)
+
+                # A branch that always leaves the block cannot reach the code
+                # after the if, so that code runs only when its condition was
+                # false. Without this, the common early-out idiom
+                # (if x is None: return ... then x.attr) left x unguarded and
+                # every dereference after it was reported as reachable None.
+                body_exits = always_exits(stmt.body)
+                else_exits = always_exits(stmt.orelse)
+                if contains_opaque_call(test_expr):
+                    body_exits = else_exits = False
+                if body_exits and not else_exits:
+                    current_guards.append(neg_test)
+                elif else_exits and not body_exits:
+                    current_guards.append(test_expr)
 
             elif isinstance(stmt, ast.Assert):
                 self.collect_call_sites(stmt.test, current_guards)
@@ -607,7 +818,32 @@ class FunctionPathVisitor:
                         })
                 self.check_stmt_expressions(stmt, current_guards)
 
-            elif isinstance(stmt, (ast.Return, ast.AnnAssign, ast.AugAssign, ast.Expr)):
+            elif isinstance(stmt, ast.AnnAssign):
+                # A local annotation is a type fact for the rest of the scope,
+                # exactly like a parameter annotation: d: dict[str, int] makes
+                # d[k] a KeyError rather than an index, and x: int makes len(x)
+                # a TypeError. Annotated locals carried no type at all before.
+                if isinstance(stmt.target, ast.Name) and stmt.annotation is not None:
+                    try:
+                        ann_str = ast.unparse(stmt.annotation)
+                    except Exception:
+                        ann_str = ""
+                    if ann_str:
+                        if is_optional_annotation(ann_str):
+                            self.optional_vars.add(stmt.target.id)
+                        self.apply_annotation(stmt.target.id, ann_str)
+                # The annotation is a type expression, not code that runs: a
+                # `dict[str, Any]` local annotation subscripts the generic
+                # `dict`/`tuple`/`Annotated` object, it never indexes a
+                # sequence, so walking it as an expression reported an
+                # IndexError for every annotated local in fastapi.
+                self.collect_call_sites(stmt.target, current_guards)
+                self.check_expr_with_guards(stmt.target, stmt.lineno, stmt.col_offset, current_guards)
+                if stmt.value is not None:
+                    self.collect_call_sites(stmt.value, current_guards)
+                    self.check_expr_with_guards(stmt.value, stmt.lineno, stmt.col_offset, current_guards)
+
+            elif isinstance(stmt, (ast.Return, ast.AugAssign, ast.Expr)):
                 self.collect_call_sites(stmt, current_guards)
                 self.check_stmt_expressions(stmt, current_guards)
 
@@ -806,12 +1042,28 @@ class FunctionPathVisitor:
                 fmt_str = ""
                 if isinstance(node.left, ast.Constant) and isinstance(node.left.value, str):
                     fmt_str = node.left.value
+                elif isinstance(node.left, ast.Constant) and isinstance(node.left.value, bytes):
+                    # Interpolating bytes is formatting, it can never divide
+                    is_str_fmt = True
                 elif isinstance(node.left, ast.Name):
                     recent = self.recent_assigns.get(node.left.id)
                     if recent and recent.get("type") == "str" and isinstance(recent.get("val"), str):
                         fmt_str = recent["val"]
-                    elif any(s_kw in node.left.id.lower() or s_kw in self.params.get(node.left.id, "").lower() for s_kw in ("str", "fmt", "template", "msg", "text")):
+                    elif node.left.id in self.known_texts:
+                        # Annotated str/bytes: `%` here is formatting
                         is_str_fmt = True
+                    elif any(s_kw in node.left.id.lower() or s_kw in self.params.get(node.left.id, "").lower() for s_kw in _TEXT_NAME_KEYWORDS):
+                        is_str_fmt = True
+                elif isinstance(node.left, ast.Attribute) and any(
+                    s_kw in node.left.attr.lower() for s_kw in _TEXT_NAME_KEYWORDS
+                ):
+                    # `Warning.W025.msg % value`: a message attribute, not a number
+                    is_str_fmt = True
+                if isinstance(node.right, (ast.Tuple, ast.List, ast.Dict)):
+                    # A tuple/list/dict on the right is a %-formatting argument
+                    # sequence: modulo on numbers needs numbers on both sides, so
+                    # this operand can never raise ZeroDivisionError.
+                    is_str_fmt = True
 
                 if fmt_str:
                     is_str_fmt = True
@@ -830,14 +1082,34 @@ class FunctionPathVisitor:
                             self.add_obligation("format_error", lineno, col, guards, target)
 
             # Distinguish mathematical division from pathlib.Path '/' join
-            is_path_join = False
-            for side in (node.left, node.right):
-                if isinstance(side, ast.Call) and isinstance(side.func, ast.Name) and side.func.id == "Path":
-                    is_path_join = True
-                elif isinstance(side, ast.Name) and ("path" in side.id.lower() or side.id in ("root", "dir", "base")):
-                    is_path_join = True
-                elif isinstance(side, ast.Attribute) and side.attr in ("parent", "resolve", "name", "stem"):
-                    is_path_join = True
+            def _is_path_expr(e: ast.AST) -> bool:
+                if isinstance(e, ast.Constant) and isinstance(e.value, str):
+                    return True
+                if isinstance(e, ast.Call) and isinstance(e.func, ast.Name) and e.func.id == "Path":
+                    return True
+                if isinstance(e, ast.Name):
+                    low = e.id.lower()
+                    ann_low = self.params.get(e.id, "").lower()
+                    if (
+                        "path" in low
+                        or "dir" in low
+                        or e.id in ("root", "base")
+                        or "path" in ann_low
+                    ):
+                        return True
+                if isinstance(e, ast.Attribute) and (
+                    e.attr in ("parent", "resolve", "name", "stem")
+                    or "path" in e.attr.lower()
+                    or "dir" in e.attr.lower()
+                ):
+                    return True
+                if isinstance(e, ast.BinOp) and isinstance(e.op, ast.Div):
+                    return _is_path_expr(e.left) or _is_path_expr(e.right)
+                return False
+
+            is_path_join = isinstance(node.op, ast.Div) and (
+                _is_path_expr(node.left) or _is_path_expr(node.right)
+            )
             if not is_path_join and not is_str_fmt:
                 denom = expr_to_smt_dict(node.right)
                 target = {"type": "compare", "op": "==", "left": denom, "right": {"type": "int", "val": 0}}
@@ -875,11 +1147,24 @@ class FunctionPathVisitor:
                 is_dict = True
 
             if is_dict:
+                # Dict assignment (`d[k] = v`) inserts the key and never raises KeyError
+                if isinstance(node.ctx, ast.Store):
+                    return
                 d_name = sanitize_ast_ident(node.value)
                 k_name = sanitize_ast_ident(node.slice)
                 key_var = f"{k_name}_in_{d_name}"
                 target = {"type": "compare", "op": "==", "left": {"type": "var", "name": key_var}, "right": {"type": "int", "val": 0}}
                 self.add_obligation("key_error", lineno, col, guards, target)
+            elif (
+                isinstance(node.value, ast.Call)
+                and isinstance(node.value.func, ast.Attribute)
+                and node.value.func.attr in ("split", "rsplit")
+                and isinstance(node.slice, ast.Constant)
+                and isinstance(node.slice.value, int)
+                and node.slice.value in (0, -1)
+            ):
+                # str.split(...) / str.rsplit(...) always returns a list with >= 1 element
+                pass
             else:
                 seq_expr = expr_to_smt_dict(node.value)
                 idx_expr = expr_to_smt_dict(node.slice)
@@ -1000,6 +1285,16 @@ class FunctionPathVisitor:
             neg_guard = {"type": "unary", "op": "not", "arg": test_guard}
             self.check_expr_with_guards(expr.body, default_lineno, default_col, guards + [test_guard])
             self.check_expr_with_guards(expr.orelse, default_lineno, default_col, guards + [neg_guard])
+            return
+
+        # Short-circuit guard propagation for BoolOp (`a and b`, `a or b`)
+        if isinstance(expr, ast.BoolOp) and isinstance(expr.op, (ast.And, ast.Or)):
+            acc_guards = list(guards)
+            is_and = isinstance(expr.op, ast.And)
+            for val in expr.values:
+                self.check_expr_with_guards(val, default_lineno, default_col, acc_guards)
+                g = ensure_bool_expr(val, self.optional_vars)
+                acc_guards.append(g if is_and else {"type": "unary", "op": "not", "arg": g})
             return
 
         self.check_single_node(expr, default_lineno, default_col, guards)

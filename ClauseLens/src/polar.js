@@ -1,15 +1,17 @@
 import { verifyLicenseTokenWeb } from "./licence-token.js";
 
 // The licence worker validates Polar keys server-side and signs the session token.
+// The browser talks to this one origin only: there is no fallback hostname, so the
+// egress surface stays a single, whitelistable endpoint.
 export const LICENSE_SERVER = "https://license.kellersystems.dev";
-// Cloudflare's Bot Fight Mode answers scripted calls on the custom domain with 403.
-export const LICENSE_SERVER_FALLBACK = "https://clauselens-license.papababg02.workers.dev";
 export const REQUEST_TIMEOUT_MS = 8000;
 
 const MESSAGES = {
   invalid: "Bitte geben Sie einen Lizenzschlüssel ein.",
   network: "Der Lizenzserver ist nicht erreichbar. Prüfen Sie die Internetverbindung und versuchen Sie es erneut.",
   http: "Der Lizenzserver konnte den Schlüssel nicht prüfen.",
+  blocked:
+    "Der Lizenzserver hat den Aufruf blockiert (Bot-Schutz des Anbieters). Bitte den Anbieter kontaktieren oder die Aktivierung über die CLI vornehmen.",
   seat_limit: "Alle Seats dieses Schlüssels sind belegt. Geben Sie einen Seat im Polar-Kundenportal frei oder erwerben Sie eine weitere Lizenz.",
   token: "Der Lizenzserver hat keine gültige Sitzung ausgestellt. Bitte erneut versuchen.",
 };
@@ -97,33 +99,35 @@ export async function activateLicenseSeat(key, label, options = {}) {
   const seatLabel = String(label || "").trim();
   if (!seatLabel) return { ok: false, reason: "invalid", message: "Geräte-ID fehlt." };
 
-  const servers = [options.server || LICENSE_SERVER, LICENSE_SERVER_FALLBACK];
-  for (let i = 0; i < servers.length; i += 1) {
-    const result = await postSeat(servers[i], { licenseKey: trimmed, machineId: seatLabel }, options);
-    if (result.networkError) continue;
-    // 403 on the custom domain means the bot fight mode answered, not a licence error.
-    if (result.httpStatus === 403 && i < servers.length - 1) continue;
-    if (!result.ok || !result.data) {
-      const message = (result.data && result.data.error) || polarStatusMessage("http") + " (HTTP " + result.httpStatus + ")";
-      return { ok: false, reason: "http", message };
-    }
-    const session = await verifyLicenseTokenWeb(result.data.token, {
-      machineId: seatLabel,
-      publicKey: options.publicKey,
-    });
-    if (!session.valid) return { ok: false, reason: "token", message: polarStatusMessage("token") };
-    return {
-      ok: true,
-      reason: "granted",
-      key: trimmed,
-      tier: session.tier,
-      token: result.data.token,
-      seatId: result.data.seatId || session.seatId,
-      expiresAt: session.expiresAt,
-      label: seatLabel,
-      displayKey: maskKey(trimmed),
-      message: "Lizenz aktiviert.",
-    };
+  const server = options.server || LICENSE_SERVER;
+  const result = await postSeat(server, { licenseKey: trimmed, machineId: seatLabel }, options);
+  if (result.networkError) {
+    return { ok: false, reason: "network", message: polarStatusMessage("network") };
   }
-  return { ok: false, reason: "network", message: polarStatusMessage("network") };
+  // 403 means the zone's bot filter answered, not that the key is invalid. There
+  // is intentionally no second hostname to retry against.
+  if (result.httpStatus === 403) {
+    return { ok: false, reason: "blocked", message: polarStatusMessage("blocked") };
+  }
+  if (!result.ok || !result.data) {
+    const message = (result.data && result.data.error) || polarStatusMessage("http") + " (HTTP " + result.httpStatus + ")";
+    return { ok: false, reason: "http", message };
+  }
+  const session = await verifyLicenseTokenWeb(result.data.token, {
+    machineId: seatLabel,
+    publicKey: options.publicKey,
+  });
+  if (!session.valid) return { ok: false, reason: "token", message: polarStatusMessage("token") };
+  return {
+    ok: true,
+    reason: "granted",
+    key: trimmed,
+    tier: session.tier,
+    token: result.data.token,
+    seatId: result.data.seatId || session.seatId,
+    expiresAt: session.expiresAt,
+    label: seatLabel,
+    displayKey: maskKey(trimmed),
+    message: "Lizenz aktiviert.",
+  };
 }

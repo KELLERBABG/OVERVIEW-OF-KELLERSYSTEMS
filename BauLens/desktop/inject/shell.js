@@ -197,20 +197,16 @@
       return;
     }
 
-    fetch("asset://localhost/" + encodeURIComponent(path))
-      .then(function (response) {
-        if (!response.ok) throw new Error("HTTP " + response.status);
-        return response.text();
-      })
+    /* Read through the shell. The old `fetch("asset://localhost/…")` never
+       worked in a bundled app (the asset protocol is disabled in tauri.conf),
+       so every drag-and-drop onto the studio page failed with a timeout and a
+       generic message. */
+    invoke("read_workspace_file", { path: path })
       .then(function (text) {
         if (feedPageInput(name, text)) announce(name + " geladen");
       })
-      .catch(function () {
-        /* The asset protocol is disabled by default in a bundled app; fall back
-           to telling the user rather than failing silently. */
-        announce(
-          name + ": Datei konnte nicht gelesen werden. Bitte \u00fcber die Schaltfl\u00e4che ausw\u00e4hlen."
-        );
+      .catch(function (error) {
+        announce(name + ": Datei konnte nicht gelesen werden (" + error + ").");
       });
   }
 
@@ -334,7 +330,7 @@
     if (kind === "svg") return clean + "_Lageplan.svg";
     if (kind === "dxf") return clean + "_Lageplan.dxf";
     if (kind === "xbau") return clean + "_XBau.xml";
-    if (kind === "bcf") return clean + "_BCF.bcfjson";
+    if (kind === "bcf") return clean + "_BCF.bcfzip";
     if (kind === "deviations") return clean + "_Abweichungsantrag.txt";
     if (kind === "dossier") return clean + "_Dossier.html";
     if (kind === "matrix") return clean + "_DACH-Matrix.pdf";
@@ -372,11 +368,11 @@
     };
   }
 
-  function checkPaths(files, land, stadt) {
+  function checkPaths(files, land, stadt, overrides) {
     if (!files || !files.length) return;
     var jur = currentJurisdiction({ land: land, stadt: stadt });
     whCall("setBusy", ["Pr\u00fcfe " + files.length + " Datei(en) \u2026"]);
-    invoke("batch_check", { files: files, land: jur.land, stadt: jur.stadt })
+    invoke("batch_check", { files: files, land: jur.land, stadt: jur.stadt, overrides: overrides || null })
       .then(function (result) {
         whCall("setResult", [result]);
       })
@@ -522,11 +518,16 @@
           return null;
         }
 
+        /* Das gewählte Bundesland gilt für das ganze Blatt-Set. `land: null`
+           ließ die Engine das Profil raten, obwohl der Nutzer oben bereits
+           eines gewählt hatte. */
+        var jur = currentJurisdiction(null);
         return invoke("plan_export", {
           files: list,
           outDir: target,
           formats: ["dxf", "svg"],
-          land: null,
+          land: jur.land,
+          stadt: jur.stadt,
         }).then(function (exported) {
           var counts = (exported && exported.counts) || {};
           var drawn = counts.drawn || 0;
@@ -623,7 +624,7 @@
 
     document.addEventListener("workhorse:check", gated(function (event) {
       var detail = event.detail || {};
-      checkPaths(detail.files, detail.land, detail.stadt);
+      checkPaths(detail.files, detail.land, detail.stadt, detail.overrides);
     }));
 
     document.addEventListener("workhorse:detail", gated(function (event) {
@@ -680,7 +681,7 @@
         .catch(function (error) {
           announce("Simulation fehlgeschlagen: " + error, "fail");
         });
-    }));
+    }, "repair"));
 
     /* The DACH matrix as a PDF table next to the dossier. The engine draws it
        and writes the file; the shell only chooses the target. */
@@ -709,7 +710,7 @@
         .catch(function (error) {
           announce("Matrix-PDF nicht m\u00f6glich: " + error, "fail");
         });
-    }));
+    }, "matrix"));
 
     /* The DACH matrix: the active plan against every Rechtsbereich at once. The
        engine reads the spec from the file, so the page sends only the path. */
@@ -728,7 +729,7 @@
         .catch(function (error) {
           whCall("setLandsMatrix", [null, "Matrix fehlgeschlagen: " + error]);
         });
-    }));
+    }, "matrix"));
   }
 
   /* ------------------------------------------------------------------ *

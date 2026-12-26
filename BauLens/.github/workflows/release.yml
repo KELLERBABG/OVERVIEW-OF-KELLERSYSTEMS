@@ -20,7 +20,7 @@ env:
   SEA_FUSE: NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2
   # The blob is built from the single-file bundle, so the executable needs no
   # package.json, no node_modules and no node on PATH.
-  SEA_CONFIG: '{"main":"dist/baulens.cjs","output":"dist/sea-prep.blob","disableExperimentalSEAWarning":true}'
+  SEA_CONFIG: '{"main":"dist/bauvisier.cjs","output":"dist/sea-prep.blob","disableExperimentalSEAWarning":true}'
 
 jobs:
   verify:
@@ -78,14 +78,14 @@ jobs:
 
       - name: Smoke-test the bundle as a plain script
         run: |
-          node dist/baulens.cjs --help
-          node dist/baulens.cjs check test/fixtures/good_spec.json
+          node dist/bauvisier.cjs --help
+          node dist/bauvisier.cjs check test/fixtures/good_spec.json
 
       - uses: actions/upload-artifact@v4
         with:
-          name: baulens-bundle
+          name: bauvisier-bundle
           path: |
-            dist/baulens.cjs
+            dist/bauvisier.cjs
             dist/RELEASE_NOTES.md
           if-no-files-found: error
 
@@ -97,11 +97,11 @@ jobs:
       matrix:
         include:
           - os: windows-latest
-            artifact: baulens-windows-x64.exe
+            artifact: bauvisier-windows-x64.exe
           - os: ubuntu-latest
-            artifact: baulens-linux-x64
+            artifact: bauvisier-linux-x64
           - os: macos-latest
-            artifact: baulens-macos-arm64
+            artifact: bauvisier-macos-arm64
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -235,18 +235,24 @@ jobs:
       - name: Stage the desktop frontend
         run: node scripts/build-desktop-assets.mjs
 
+      # The installer must not require Node on the customer's machine, so the
+      # self-contained sidecar is required here: a failed SEA build fails the
+      # release instead of shipping an installer that cannot start.
       - name: Stage the desktop sidecar engine
-        run: node scripts/build-desktop-sidecar.mjs
+        run: node scripts/build-desktop-sidecar.mjs --sea --require-binary
 
+      # The release config adds the sidecar binary to the bundle resources. It is
+      # a separate file because Tauri rejects a resource glob that matches
+      # nothing, and a development checkout has no sidecar.
       - name: Build Tauri installers (Windows, Linux)
         if: runner.os != 'macOS'
         working-directory: desktop
-        run: npx --yes @tauri-apps/cli build --bundles ${{ matrix.bundles }}
+        run: npx --yes @tauri-apps/cli build --config src-tauri/tauri.release.conf.json --bundles ${{ matrix.bundles }}
 
       - name: Build Tauri installers (universal macOS)
         if: runner.os == 'macOS'
         working-directory: desktop
-        run: npx --yes @tauri-apps/cli build --target universal-apple-darwin --bundles ${{ matrix.bundles }}
+        run: npx --yes @tauri-apps/cli build --config src-tauri/tauri.release.conf.json --target universal-apple-darwin --bundles ${{ matrix.bundles }}
 
       - name: Collect installers (Windows)
         if: runner.os == 'Windows'
@@ -274,18 +280,37 @@ jobs:
       # a download that was never built.
       - uses: actions/upload-artifact@v4
         with:
-          name: baulens-desktop-${{ matrix.platform }}
+          name: bauvisier-desktop-${{ matrix.platform }}
           path: dist/*
           if-no-files-found: error
 
   publish:
     name: Publish GitHub Release
     needs: [bundle, standalone, desktop]
+    # Installers are published from a separate public repository: the source
+    # repository stays private, and its release assets are only reachable by
+    # signed-in collaborators. Nothing in the repository itself can make the
+    # download page work without this split.
     if: >-
       (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
       (github.event_name == 'workflow_dispatch' && inputs.tag != '')
     runs-on: ubuntu-latest
+    env:
+      RELEASE_REPO: KELLERBABG/baulens-release
     steps:
+      # GITHUB_TOKEN is scoped to this repository and cannot write release
+      # assets into another one, so the publish step needs a fine-grained token
+      # with Contents: read and write on RELEASE_REPO. Fail early with a clear
+      # message instead of a 401 from the upload halfway through.
+      - name: Cross-repository release token is configured
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_REPO_TOKEN }}
+        run: |
+          if [ -z "$RELEASE_TOKEN" ]; then
+            echo "::error::secrets.RELEASE_REPO_TOKEN is not set; it needs Contents: read and write on $RELEASE_REPO"
+            exit 1
+          fi
+
       - uses: actions/download-artifact@v4
         with:
           merge-multiple: true
@@ -314,7 +339,7 @@ jobs:
         run: |
           set -euo pipefail
           shopt -s nullglob
-          files=(*_x64-setup.exe baulens.cjs baulens-windows-x64.exe baulens-linux-x64 baulens-macos-arm64 *.dmg *.AppImage *.deb)
+          files=(*_x64-setup.exe bauvisier.cjs bauvisier-windows-x64.exe bauvisier-linux-x64 bauvisier-macos-arm64 *.dmg *.AppImage *.deb)
           if [ ${#files[@]} -eq 0 ]; then
             echo "::error::no release files to checksum"
             exit 1
@@ -323,14 +348,16 @@ jobs:
 
       - uses: softprops/action-gh-release@v2
         with:
+          repository: ${{ env.RELEASE_REPO }}
+          token: ${{ secrets.RELEASE_REPO_TOKEN }}
           tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
-          name: BauLens ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          name: BauVisier ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
           body_path: RELEASE_NOTES.md
           files: |
-            baulens.cjs
-            baulens-windows-x64.exe
-            baulens-linux-x64
-            baulens-macos-arm64
+            bauvisier.cjs
+            bauvisier-windows-x64.exe
+            bauvisier-linux-x64
+            bauvisier-macos-arm64
             *.exe
             *.msi
             *.dmg

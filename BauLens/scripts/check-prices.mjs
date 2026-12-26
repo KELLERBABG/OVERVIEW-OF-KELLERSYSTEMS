@@ -10,7 +10,9 @@ const block = index.slice(index.indexOf("PRICING:START"), index.indexOf("PRICING
 console.log("Config vs rendered surfaces\n");
 
 let bad = 0;
-for (const tier of cfg.tiers) {
+/* Hidden tiers (the extra-seat add-on) are sold but never printed, so no
+   surface is expected to carry their price. */
+for (const tier of cfg.tiers.filter((t) => !t.hidden)) {
   /* The euro string comes from the same formatter build-site.mjs renders with,
      so this compares the printed price, not a hand-built lookalike. */
   const price = formatEuro(tier.price);

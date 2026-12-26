@@ -1,9 +1,11 @@
 "use strict";
 
 import { createServer } from "node:http";
-import { readFileSync, existsSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readFileSync, existsSync, statSync } from "node:fs";
 import path from "node:path";
-import { analyzeContract, RULES } from "./analyze.js";
+import { RULES } from "./analyze.js";
+import { analyzeOffThread, shutdownAnalysisPool } from "./analysis_pool.js";
 import { POLICY_PROFILES, mergeConfig } from "./config.js";
 import { TIERS, TIER_ENTITLEMENTS } from "./licensing.js";
 import { generateHtmlReport } from "./htmlreport.js";
@@ -11,7 +13,13 @@ import { generatePdfReport } from "./pdfreport.js";
 import { generateSarif } from "./sarif.js";
 import { extractTextFromBuffer } from "./textio.js";
 import { getOpenApiSpec, renderApiDocsHtml } from "./openapi.js";
-import { handleCheckoutWebhook } from "./webhook.js";
+import { appendAuditEntry } from "./audit-log.js";
+import { verifyOidcToken, assertAuthorized, AuthError } from "./enterprise-auth.js";
+import { loadPlaybook } from "./playbook.js";
+import { parseDocument } from "../packages/legal-ast/src/index.js";
+import { evaluateRules } from "../packages/rules/src/index.js";
+import { resolveLlmConfig, analyzeWithLlm, mergeAdditiveFindings } from "./llm.js";
+import { handleCheckoutWebhook, verifyWebhookSignature } from "./webhook.js";
 import {
   verifySeatOnline,
   loadStoredAccount,
@@ -19,6 +27,7 @@ import {
   clearStoredAccount,
   getMachineFingerprint,
   resolveActiveLicense,
+  deactivateSeatOnline,
 } from "./account.js";
 
 const MIME_TYPES = {
@@ -28,46 +37,350 @@ const MIME_TYPES = {
   ".js": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".txt": "text/plain; charset=utf-8",
+  ".woff2": "font/woff2",
+  ".woff": "font/woff",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".ico": "image/x-icon",
 };
 
-function readBody(req) {
+// Upper bound for request bodies. A contract is text; 15 MB is generous for a
+// 500-page SPA and keeps an unauthenticated caller from exhausting memory.
+const MAX_BODY_BYTES = 15 * 1024 * 1024;
+
+// Files the web surface may serve from the repository root. Everything else in
+// that directory (.env, .git/config, .secrets/, src/, data/, test/) is private.
+const PUBLIC_FILES = new Set([
+  "index.html",
+  "studio.html",
+  "pricing.html",
+  "docs.html",
+  "trust.html",
+  "impressum.html",
+  "privacy.html",
+  "terms.html",
+  "sitemap.xml",
+  "robots.txt",
+  "llms.txt",
+  "llms-full.txt",
+]);
+
+// Directories are extension-scoped, never served wholesale. `tools/` in
+// particular sits next to scraped lead data (.mjs) and a tools/outreach/ folder,
+// so only its calculator HTML may be served.
+const PUBLIC_DIR_EXTENSIONS = new Map([
+  ["assets", new Set([".svg", ".png", ".jpg", ".jpeg", ".webp", ".css", ".woff", ".woff2"])],
+  ["klauseln", new Set([".html"])],
+  ["branchen", new Set([".html"])],
+  ["bgb", new Set([".html"])],
+  ["vertraege", new Set([".html"])],
+  ["tools", new Set([".html"])],
+]);
+
+// Browser-side licensing modules that index.html and studio.html import.
+// Both are deliberately free of node: imports, so they are safe to serve.
+const PUBLIC_SRC_MODULES = new Set(["src/polar.js", "src/licence-token.js"]);
+
+// Passive media that may live in nested folders below assets/.
+const PUBLIC_ASSET_EXTENSIONS = new Set([
+  ".css",
+  ".svg",
+  ".woff",
+  ".woff2",
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".webp",
+  ".ico",
+]);
+
+function isFile(filePath) {
+  try {
+    return statSync(filePath).isFile();
+  } catch {
+    return false;
+  }
+}
+
+function isPublicStaticPath(relPath) {
+  const normalized = relPath.split("\\").join("/");
+  if (!normalized || normalized.includes("..") || normalized.startsWith(".")) return false;
+  if (PUBLIC_SRC_MODULES.has(normalized)) return true;
+  const segments = normalized.split("/");
+  if (segments.length === 1) return PUBLIC_FILES.has(segments[0]);
+  // assets/ may nest (assets/fonts/*.woff2 for the self-hosted webfonts). Only
+  // passive media is allowed there — never .html, .js or .json.
+  if (segments[0] === "assets" && segments.length >= 2) {
+    return PUBLIC_ASSET_EXTENSIONS.has(path.extname(normalized).toLowerCase());
+  }
+  if (segments.length !== 2) return false; // no nested paths (e.g. tools/outreach/…)
+  const allowed = PUBLIC_DIR_EXTENSIONS.get(segments[0]);
+  if (!allowed) return false;
+  return allowed.has(path.extname(segments[1]).toLowerCase());
+}
+
+/**
+ * Licence origins the browser may POST to. Only seat verification talks to the
+ * network; the contract analysis itself stays entirely local.
+ */
+function licenceConnectOrigins() {
+  // Exactly one licence origin, plus an operator-configured override. There is no
+  // *.workers.dev fallback any more: every extra origin is an extra host a firm
+  // cannot whitelist.
+  const origins = new Set(["https://license.kellersystems.dev"]);
+  const configured = String(process.env.CLAUSELENS_AUTH_SERVER || "").trim();
+  if (configured) {
+    try {
+      origins.add(new URL(configured).origin);
+    } catch {
+      // ignore a malformed override rather than emitting an invalid CSP
+    }
+  }
+  return [...origins].filter(Boolean);
+}
+
+function configuredOrigins() {
+  return String(process.env.CLAUSELENS_ALLOWED_ORIGINS || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function applySecurityHeaders(res) {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("X-Frame-Options", "SAMEORIGIN");
+  // The pages are all self-contained and use inline script/style, so
+  // 'unsafe-inline' is required for those two directives; everything else is
+  // locked to this origin. Without a CSP, an injected <script src> anywhere in a
+  // rendered finding would execute with the page's access to the local API.
+  res.setHeader(
+    "Content-Security-Policy",
+    [
+      "default-src 'self'",
+      "script-src 'self' 'unsafe-inline'",
+      // Fonts are self-hosted (assets/fonts.css); no third-party font CDN is
+      // allowed any more, so these two directives stay on this origin.
+      "style-src 'self' 'unsafe-inline'",
+      "font-src 'self' data:",
+      "img-src 'self' data:",
+      // The audit never leaves the machine, but a browser licence activation
+      // posts to the licence server. Without that origin here the CSP silently
+      // blocked every activation on `npm start` and in Docker.
+      `connect-src 'self' ${licenceConnectOrigins().join(" ")}`.trim(),
+      "object-src 'none'",
+      "base-uri 'none'",
+      "form-action 'self'",
+      "frame-ancestors 'self'",
+    ].join("; ")
+  );
+}
+
+const LOOPBACK_HOSTNAMES = new Set(["localhost", "127.0.0.1", "::1", "0.0.0.0"]);
+
+function isLoopbackAddress(addr) {
+  const a = String(addr || "");
+  return a === "::1" || a === "::ffff:127.0.0.1" || a.startsWith("127.");
+}
+
+/**
+ * DNS-rebinding guard. A page on evil.example that resolves to 127.0.0.1 still
+ * sends `Host: evil.example`; a loopback-only listener must reject it, otherwise
+ * that page can read /api/v1/account/status same-origin. A deliberately exposed
+ * bind (0.0.0.0, LAN address) is not restricted here — the operator opted in.
+ */
+function hostHeaderAllowed(req) {
+  const local = req.socket && req.socket.localAddress;
+  if (!isLoopbackAddress(local)) return true;
+  const hostname = String(req.headers.host || "")
+    .replace(/:\d+$/, "")
+    .replace(/^\[/, "")
+    .replace(/\]$/, "")
+    .toLowerCase();
+  if (!hostname || LOOPBACK_HOSTNAMES.has(hostname)) return true;
+  return String(process.env.CLAUSELENS_ALLOWED_HOSTS || "")
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean)
+    .includes(hostname);
+}
+
+/** Displays a licence key without exposing it: first 6 and last 4 characters. */
+export function maskLicenseKey(key) {
+  if (!key) return null;
+  const s = String(key);
+  return s.length <= 12 ? "…" : `${s.slice(0, 6)}…${s.slice(-4)}`;
+}
+
+/**
+ * Only same-host and loopback origins get CORS headers, plus an explicit
+ * allowlist from CLAUSELENS_ALLOWED_ORIGINS. A wildcard would let any website
+ * the user visits read licence and account responses from the local server.
+ */
+function applyCors(req, res) {
+  const origin = req.headers.origin;
+  if (!origin) return;
+  let allowed = false;
+  try {
+    const parsed = new URL(origin);
+    const host = req.headers.host;
+    const loopback = parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1" || parsed.hostname === "::1";
+    allowed = (host && parsed.host === host) || loopback || configuredOrigins().includes(origin);
+  } catch {
+    allowed = false;
+  }
+  if (!allowed) return;
+  res.setHeader("Access-Control-Allow-Origin", origin);
+  res.setHeader("Vary", "Origin");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-License-Key");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Max-Age", "600");
+}
+
+function readBody(req, limit = MAX_BODY_BYTES) {
   return new Promise((resolve, reject) => {
     const chunks = [];
-    req.on("data", (chunk) => chunks.push(chunk));
-    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf-8")));
-    req.on("error", reject);
+    let size = 0;
+    let settled = false;
+    req.on("data", (chunk) => {
+      if (settled) return;
+      size += chunk.length;
+      if (size > limit) {
+        settled = true;
+        const err = new Error("Anfrage zu groß (maximal 15 MB).");
+        err.statusCode = 413;
+        // Pause instead of destroying: a destroyed socket cannot carry the 413
+        // back to the client, so the caller only ever saw a 500.
+        req.pause();
+        reject(err);
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => {
+      if (settled) return;
+      settled = true;
+      resolve(Buffer.concat(chunks).toString("utf-8"));
+    });
+    req.on("error", (err) => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    });
   });
+}
+
+/**
+ * Maps a body-read failure to the right status code. A request that exceeded
+ * MAX_BODY_BYTES is 413, not the 500/400 the route used to report.
+ */
+function sendRouteError(res, err, fallbackStatus, prefix) {
+  const tooLarge = err && err.statusCode === 413;
+  if (tooLarge) res.setHeader("Connection", "close");
+  const status = tooLarge
+    ? 413
+    : err && err.code === "AUTH_FORBIDDEN"
+      ? 403
+      : err && (err.name === "PlaybookError" || err.name === "LlmGroundingError")
+        ? 400
+        : fallbackStatus;
+  const message = tooLarge
+    ? "Anfrage zu groß (maximal 15 MB)."
+    : `${prefix}${err && err.message ? err.message : "Unbekannter Fehler."}`;
+  sendJson(res, status, { error: message });
 }
 
 function sendJson(res, statusCode, data) {
   const payload = JSON.stringify(data, null, 2);
+  // CORS headers come from applyCors() per request; never a wildcard here.
   res.writeHead(statusCode, {
     "Content-Type": "application/json; charset=utf-8",
-    "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-License-Key",
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Cache-Control": "no-store",
   });
   res.end(payload);
+}
+
+function loadOidcConfig(options = {}) {
+  const cfg = options.oidc || {
+    issuer: process.env.CLAUSELENS_OIDC_ISSUER,
+    audience: process.env.CLAUSELENS_OIDC_AUDIENCE,
+    jwks: process.env.CLAUSELENS_OIDC_JWKS,
+  };
+  if (!cfg.issuer || !cfg.audience || !cfg.jwks) return null;
+  let jwks = cfg.jwks;
+  if (typeof jwks === "string") {
+    const raw = jwks.trim().startsWith("{") ? jwks : readFileSync(jwks.trim(), "utf8");
+    jwks = JSON.parse(raw);
+  }
+  return { issuer: cfg.issuer, audience: cfg.audience, jwks };
+}
+
+function requiredActionForRoute(pathname, method) {
+  if (pathname === "/api/v1/account/status" && method === "GET") return "audit:read";
+  if ((pathname === "/api/v1/rules" || pathname === "/api/v1/license") && method === "GET") return "analysis:read";
+  if (pathname.startsWith("/api/v1/")) return "analysis:run";
+  return null;
 }
 
 export function createClauseLensServer(options = {}) {
   const rootDir = options.rootDir || process.cwd();
   const startTime = Date.now();
+  const oidcConfig = loadOidcConfig(options);
 
-  const server = createServer(async (req, res) => {
+  async function handleRequest(req, res) {
+    applySecurityHeaders(res);
+    applyCors(req, res);
+
+    if (!hostHeaderAllowed(req)) {
+      sendJson(res, 421, {
+        error: "Unerwarteter Host-Header. Für weitere Hostnamen CLAUSELENS_ALLOWED_HOSTS setzen.",
+      });
+      return;
+    }
+
     // CORS Preflight
     if (req.method === "OPTIONS") {
-      res.writeHead(204, {
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Headers": "Content-Type, Authorization, X-License-Key",
-        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      });
+      res.writeHead(204);
       res.end();
+      return;
+    }
+
+    // Reject oversized declarations before reading a single byte.
+    if (Number(req.headers["content-length"] || 0) > MAX_BODY_BYTES) {
+      sendJson(res, 413, { error: "Anfrage zu groß (maximal 15 MB)." });
+      req.destroy();
       return;
     }
 
     const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
     const pathname = url.pathname;
+
+    // Enterprise OIDC + RBAC gate (active only when CLAUSELENS_OIDC_* or
+    // options.oidc is configured; loopback single-user mode stays open).
+    let authUser = null;
+    if (
+      oidcConfig &&
+      pathname.startsWith("/api/v1/") &&
+      pathname !== "/api/v1/health" &&
+      pathname !== "/api/v1/openapi.json"
+    ) {
+      const authHeader = String(req.headers.authorization || "");
+      if (!authHeader.startsWith("Bearer ")) {
+        sendJson(res, 401, { error: "Bearer-Token erforderlich (OIDC aktiv)." });
+        return;
+      }
+      try {
+        authUser = verifyOidcToken(authHeader.slice(7).trim(), oidcConfig);
+        const action = requiredActionForRoute(pathname, req.method);
+        if (action) assertAuthorized(authUser.role, action);
+      } catch (err) {
+        const status = err instanceof AuthError && err.code === "AUTH_FORBIDDEN" ? 403 : 401;
+        sendJson(res, status, { error: err.message, code: err.code || "AUTH_INVALID" });
+        return;
+      }
+    }
 
     // --- API ROUTES ---
 
@@ -148,9 +461,24 @@ export function createClauseLensServer(options = {}) {
     // Account & Seat Status
     if (pathname === "/api/v1/account/status" && req.method === "GET") {
       const acc = loadStoredAccount();
+      // Never hand the raw licence key or the seat token to any local page:
+      // this endpoint is reachable without authentication, so the account object
+      // is reduced to display-safe fields (the key is masked, the token omitted).
+      const account = acc
+        ? {
+            email: acc.email || null,
+            tier: acc.tier || null,
+            machineId: acc.machineId || null,
+            seatId: acc.seatId || null,
+            activatedAt: acc.activatedAt || null,
+            expiresAt: acc.expiresAt || null,
+            licenseKey: maskLicenseKey(acc.licenseKey),
+            hasSessionToken: Boolean(acc.token),
+          }
+        : null;
       sendJson(res, 200, {
         authenticated: !!acc,
-        account: acc || null,
+        account,
         machineFingerprint: getMachineFingerprint(),
       });
       return;
@@ -161,10 +489,11 @@ export function createClauseLensServer(options = {}) {
       try {
         const rawBody = await readBody(req);
         const body = JSON.parse(rawBody || "{}");
+        // The licence server is never taken from the request body: that made this
+        // endpoint an SSRF primitive into any host the caller named.
         const resSeat = await verifySeatOnline({
           email: body.email,
           licenseKey: body.licenseKey,
-          authServer: body.authServer,
         });
         if (!resSeat.valid) {
           sendJson(res, 401, { error: resSeat.error });
@@ -173,15 +502,38 @@ export function createClauseLensServer(options = {}) {
         saveStoredAccount(resSeat);
         sendJson(res, 200, { success: true, account: resSeat });
       } catch (err) {
-        sendJson(res, 500, { error: err.message });
+        sendRouteError(res, err, 500, "");
       }
       return;
     }
 
     // Account Logout
     if (pathname === "/api/v1/account/logout" && req.method === "POST") {
+      const storedAccount = loadStoredAccount();
+      let release = null;
+      if (storedAccount && storedAccount.licenseKey) {
+        try {
+          release = await deactivateSeatOnline({
+            licenseKey: storedAccount.licenseKey,
+            machineId: storedAccount.machineId || getMachineFingerprint(),
+            // Polar releases the seat by activation id, not by label.
+            seatId: storedAccount.seatId || null,
+            // Short timeout: logout must not hang behind a slow network.
+            timeoutMs: 2500,
+          });
+        } catch (err) {
+          release = { released: false, error: err.message };
+        }
+      }
       clearStoredAccount();
-      sendJson(res, 200, { success: true, message: "Seat auf diesem Gerät freigegeben." });
+      sendJson(res, 200, {
+        success: true,
+        released: !!(release && release.released),
+        message:
+          release && release.released
+            ? "Abgemeldet. Der Seat wurde serverseitig freigegeben."
+            : "Abgemeldet. Lokale Sitzung gelöscht.",
+      });
       return;
     }
 
@@ -207,9 +559,10 @@ export function createClauseLensServer(options = {}) {
           format: extracted.format,
           charCount: extracted.text.length,
           lineCount: extracted.text.split("\n").length,
+          annotations: extracted.annotations || [],
         });
       } catch (err) {
-        sendJson(res, 400, { error: `Extraktionsfehler: ${err.message}` });
+        sendRouteError(res, err, 400, "Extraktionsfehler: ");
       }
       return;
     }
@@ -225,11 +578,49 @@ export function createClauseLensServer(options = {}) {
         }
 
         const profileName = body.profile || "default";
-        const result = analyzeContract(body.text, { profile: profileName });
+        const activePlaybook = body.playbook ? loadPlaybook(body.playbook) : null;
+        const result = await analyzeOffThread(body.text, {
+          profile: profileName,
+          context: body.context,
+          playbook: activePlaybook,
+        });
+        const astPack = body.astPack || body.pack || null;
+        const llmUrl = body.llm?.baseUrl || process.env.CLAUSELENS_LLM_URL || null;
+        const astDoc = astPack || llmUrl ? parseDocument(body.text, { id: body.filename || "api_input.txt" }) : null;
+        if (astPack) {
+          result.ast = evaluateRules(astDoc, { pack: astPack });
+          mergeAdditiveFindings(result, result.ast.findings);
+        }
+        if (llmUrl) {
+          const llmConfig = resolveLlmConfig({
+            ...process.env,
+            CLAUSELENS_LLM_URL: llmUrl,
+            CLAUSELENS_LLM_MODEL: body.llm?.model || process.env.CLAUSELENS_LLM_MODEL || "local-model",
+          });
+          result.llm = await analyzeWithLlm({ text: body.text, document: astDoc, playbook: activePlaybook, config: llmConfig });
+          mergeAdditiveFindings(result, result.llm.findings);
+        }
+        if (authUser && body.format === "pdf") assertAuthorized(authUser.role, "export:pdf");
+        // SIEM audit is metadata-only and hash-chained. When configured it fails
+        // closed: an analysis that cannot be audited is not returned.
+        if (process.env.CLAUSELENS_AUDIT_LOG) {
+          appendAuditEntry(process.env.CLAUSELENS_AUDIT_LOG, {
+            event: "analysis.completed",
+            who: authUser ? authUser.subject : (body.userId || "api-client"),
+            role: authUser ? authUser.role : (body.role || null),
+            matterId: body.matterId || null,
+            documentHash: createHash("sha256").update(body.text, "utf8").digest("hex").slice(0, 32),
+            playbookVersion: result.playbook ? result.playbook.version : null,
+            findingsCount: result.findings.length,
+            exportedFormat: body.format || "json",
+          });
+        }
+
         const meta = {
           source: body.filename || "api_input.txt",
           analyzedAt: new Date().toISOString(),
           profile: profileName,
+          context: result.context,
         };
 
         if (body.format === "html") {
@@ -240,7 +631,10 @@ export function createClauseLensServer(options = {}) {
         }
 
         if (body.format === "pdf") {
-          const pdfBuf = generatePdfReport(result, meta);
+          const pdfBuf = generatePdfReport(result, {
+            ...meta,
+            sourceBytes: Buffer.from(body.text, "utf8"),
+          });
           res.writeHead(200, {
             "Content-Type": "application/pdf",
             "Content-Disposition": 'attachment; filename="clauselens-audit.pdf"',
@@ -258,7 +652,7 @@ export function createClauseLensServer(options = {}) {
 
         sendJson(res, 200, { ...result, meta });
       } catch (err) {
-        sendJson(res, 500, { error: `Analysefehler: ${err.message}` });
+        sendRouteError(res, err, 500, "Analysefehler: ");
       }
       return;
     }
@@ -270,12 +664,29 @@ export function createClauseLensServer(options = {}) {
         pathname === "/api/v1/webhook/polar") &&
       req.method === "POST"
     ) {
+      // Webhooks belong on the hosted edge (worker/), where the signature is
+      // verified. Locally the route only exists when a secret is configured, and
+      // an unsigned request is rejected instead of minting a licence.
+      const webhookSecret = process.env.CLAUSELENS_WEBHOOK_SECRET;
+      if (!webhookSecret) {
+        sendJson(res, 404, { error: "Webhook-Endpunkt ist nicht konfiguriert." });
+        return;
+      }
       try {
         const rawBody = await readBody(req);
-        const provisioned = handleCheckoutWebhook(rawBody);
+        const signature =
+          req.headers["stripe-signature"] ||
+          req.headers["x-polar-signature"] ||
+          req.headers["x-signature"] ||
+          "";
+        if (!verifyWebhookSignature(rawBody, String(signature), webhookSecret)) {
+          sendJson(res, 401, { error: "Webhook-Signatur ungültig." });
+          return;
+        }
+        const provisioned = handleCheckoutWebhook(rawBody, { licenseSecret: webhookSecret });
         sendJson(res, 200, provisioned);
       } catch (err) {
-        sendJson(res, 400, { error: `Webhook-Fehler: ${err.message}` });
+        sendRouteError(res, err, 400, "Webhook-Fehler: ");
       }
       return;
     }
@@ -289,8 +700,10 @@ export function createClauseLensServer(options = {}) {
           sendJson(res, 400, { error: 'Felder "text1" und "text2" sind erforderlich.' });
           return;
         }
-        const res1 = analyzeContract(body.text1, { profile: body.profile });
-        const res2 = analyzeContract(body.text2, { profile: body.profile });
+        const [res1, res2] = await Promise.all([
+          analyzeOffThread(body.text1, { profile: body.profile }),
+          analyzeOffThread(body.text2, { profile: body.profile }),
+        ]);
         const deltaScore = res2.riskScore - res1.riskScore;
 
         sendJson(res, 200, {
@@ -300,7 +713,7 @@ export function createClauseLensServer(options = {}) {
           improvement: deltaScore < 0,
         });
       } catch (err) {
-        sendJson(res, 500, { error: `Vergleichsfehler: ${err.message}` });
+        sendRouteError(res, err, 500, "Vergleichsfehler: ");
       }
       return;
     }
@@ -317,8 +730,8 @@ export function createClauseLensServer(options = {}) {
         }
 
         const profileName = body.profile || "default";
-        const results = items.map((doc, idx) => {
-          const resDoc = analyzeContract(doc.text || "", { profile: profileName });
+        const results = await Promise.all(items.map(async (doc, idx) => {
+          const resDoc = await analyzeOffThread(doc.text || "", { profile: profileName });
           return {
             filename: doc.filename || `doc_${idx + 1}.txt`,
             riskScore: resDoc.riskScore,
@@ -326,7 +739,7 @@ export function createClauseLensServer(options = {}) {
             findingsCount: resDoc.findings.length,
             findings: resDoc.findings,
           };
-        });
+        }));
 
         const totalScore = results.reduce((sum, r) => sum + r.riskScore, 0);
         sendJson(res, 200, {
@@ -335,7 +748,7 @@ export function createClauseLensServer(options = {}) {
           documents: results,
         });
       } catch (err) {
-        sendJson(res, 500, { error: `Batch-Fehler: ${err.message}` });
+        sendRouteError(res, err, 500, "Batch-Fehler: ");
       }
       return;
     }
@@ -360,8 +773,16 @@ export function createClauseLensServer(options = {}) {
         res.end(readFileSync(studioPath));
         return;
       }
-      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-      res.end(renderStudioHtml());
+      // Fail closed: studio.html is a shipped asset. A missing file means the
+      // deployment is broken (e.g. an incomplete COPY list); serving an inline
+      // copy would ship a second, unmaintained engine into the page
+      // (MASTER_PLAN § 5, "keine zweite Kopie des HTML").
+      res.writeHead(503, { "Content-Type": "text/html; charset=utf-8" });
+      res.end(
+        '<!doctype html><meta charset="utf-8"><title>Studio nicht verfügbar</title>' +
+          '<p>studio.html fehlt in diesem Build. Bitte die Installation prüfen ' +
+          '(<code>npm install &amp;&amp; npm start</code>).</p>'
+      );
       return;
     }
 
@@ -401,384 +822,55 @@ export function createClauseLensServer(options = {}) {
       }
     }
 
-    // Static Assets
-    const safePath = path.normalize(pathname).replace(/^(\.\.[\/\\])+/, "");
-    const filePath = path.join(rootDir, safePath);
-    if (existsSync(filePath)) {
-      const ext = path.extname(filePath);
-      const mime = MIME_TYPES[ext] || "application/octet-stream";
-      res.writeHead(200, { "Content-Type": mime });
-      res.end(readFileSync(filePath));
+    // Static Assets — explicit allowlist only. The repository root also contains
+    // .env, .git/config, .secrets/ and src/, none of which may ever be served.
+    let relPath = "";
+    try {
+      relPath = decodeURIComponent(pathname).replace(/^\/+/, "");
+    } catch {
+      sendJson(res, 400, { error: "Ungültiger Pfad." });
       return;
+    }
+    if (relPath && isPublicStaticPath(relPath)) {
+      const filePath = path.resolve(rootDir, relPath);
+      const withinRoot = filePath === rootDir || filePath.startsWith(rootDir + path.sep);
+      if (withinRoot && isFile(filePath)) {
+        const ext = path.extname(filePath).toLowerCase();
+        res.writeHead(200, {
+          "Content-Type": MIME_TYPES[ext] || "application/octet-stream",
+          "Cache-Control": "no-cache",
+        });
+        res.end(readFileSync(filePath));
+        return;
+      }
     }
 
     // 404
     sendJson(res, 404, { error: `Ressource ${pathname} nicht gefunden.` });
+  }
+
+  const server = createServer((req, res) => {
+    // A failed request must never take the process down: reading a directory used
+    // to throw EISDIR straight out of the handler, which kills the server.
+    handleRequest(req, res).catch(() => {
+      if (!res.headersSent) {
+        sendJson(res, 500, { error: "Interner Serverfehler." });
+      } else {
+        res.end();
+      }
+    });
+  });
+
+  // A closed server must not leave its analysis workers behind; this matters for
+  // tests, Electron shells and every `server.close()` lifecycle.
+  server.on("close", () => {
+    shutdownAnalysisPool().catch(() => {});
   });
 
   return server;
 }
 
-function renderStudioHtml() {
-  return `<!doctype html>
-<html lang="de">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ClauseLens Studio &mdash; AGB &amp; Vertrags-Auditing</title>
-  <style>
-    :root {
-      --bg: #121110;
-      --surface: #1a1918;
-      --surface-raised: #242220;
-      --border: #33312e;
-      --text: #eae6df;
-      --text-muted: #9c9689;
-      --red: #d1563c;
-      --red-bg: #2d1814;
-      --amber: #d99b38;
-      --green: #48a05b;
-      --green-bg: #14281a;
-      --font-mono: 'IBM Plex Mono', 'JetBrains Mono', Consolas, monospace;
-      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      --font-serif: 'Source Serif 4', Georgia, serif;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { background: var(--bg); color: var(--text); font-family: var(--font-sans); padding: 24px; font-size: 14.5px; }
-    .wrap { max-width: 1100px; margin: 0 auto; }
-    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .brand img { width: 36px; height: 36px; }
-    .brand h1 { font-family: var(--font-serif); font-size: 1.6rem; color: #fff; }
-    .nav-link { color: var(--text-muted); text-decoration: none; font-family: var(--font-mono); font-size: 12px; border: 1px solid var(--border); padding: 6px 12px; border-radius: 4px; cursor: pointer; transition: all 0.15s ease; }
-    .nav-link:hover { color: #fff; border-color: var(--text-muted); }
-    .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.75); z-index: 1000; align-items: center; justify-content: center; }
-    .modal-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; width: 90%; max-width: 500px; padding: 24px; }
-    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin-bottom: 20px; }
-    h2 { font-family: var(--font-serif); font-size: 1.25rem; margin-bottom: 12px; color: #fff; }
-    
-    /* Drop Zone */
-    .drop-zone { border: 2px dashed var(--border); border-radius: 8px; padding: 18px; text-align: center; margin-bottom: 14px; cursor: pointer; transition: all 0.2s ease; background: rgba(255,255,255,0.01); }
-    .drop-zone:hover, .drop-zone.dragover { border-color: var(--red); background: rgba(209, 86, 60, 0.05); }
-    .drop-zone-text { font-family: var(--font-mono); font-size: 12.5px; color: var(--text-muted); }
-    
-    textarea { width: 100%; height: 210px; background: var(--surface-raised); border: 1px solid var(--border); color: #fff; padding: 12px; font-family: var(--font-mono); font-size: 13px; border-radius: 6px; resize: vertical; }
-    textarea:focus { outline: 2px solid var(--red); }
-    .controls { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
-    select, button { padding: 9px 16px; border-radius: 6px; font-family: var(--font-mono); font-size: 12.5px; cursor: pointer; }
-    select { background: var(--surface-raised); border: 1px solid var(--border); color: #fff; }
-    button.btn-primary { background: #b8442c; color: #fff; border: 1px solid #e0694e; font-weight: 600; }
-    button.btn-primary:hover { background: #cf4f33; }
-    button.btn-sec { background: var(--surface-raised); border: 1px solid var(--border); color: #fff; }
-    button.btn-sec:hover { border-color: var(--text); }
-    #resultArea { display: none; }
-    .res-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; }
-    .score-badge { font-family: var(--font-mono); font-size: 1.3rem; font-weight: 600; padding: 4px 14px; border-radius: 6px; }
-    .badge-hoch { background: var(--red-bg); color: var(--red); border: 1px solid var(--red); }
-    .badge-mittel { background: #2f2514; color: var(--amber); border: 1px solid var(--amber); }
-    .badge-niedrig { background: #172b1b; color: var(--green); border: 1px solid var(--green); }
-    .finding-item { background: var(--surface-raised); border: 1px solid var(--border); border-radius: 6px; padding: 16px; margin-bottom: 14px; }
-    .finding-title { font-weight: 600; color: #fff; margin-bottom: 8px; font-family: var(--font-serif); font-size: 1.05rem; display: flex; justify-content: space-between; align-items: center; }
-    .finding-quote { font-style: italic; color: var(--text-muted); font-size: 13px; margin: 8px 0; border-left: 2px solid var(--border); padding-left: 10px; }
-    .finding-why { font-size: 13px; color: #d0c9bc; margin: 6px 0; }
-    .finding-sugg { color: var(--green); font-size: 13px; margin-top: 8px; background: rgba(72, 160, 91, 0.1); padding: 10px; border-radius: 4px; border: 1px solid rgba(72,160,91,0.25); }
-    
-    /* Redline Diff */
-    .redline-box { margin-top: 10px; padding: 10px; background: #0e0d0c; border: 1px solid #282624; border-radius: 4px; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6; }
-    del.redline-del { color: #f27360; background: rgba(209, 86, 60, 0.2); text-decoration: line-through; padding: 2px 4px; border-radius: 3px; }
-    ins.redline-ins { color: #56c270; background: rgba(72, 160, 91, 0.2); text-decoration: none; padding: 2px 4px; border-radius: 3px; font-weight: 600; }
-    .copy-redline-btn { font-size: 11px; padding: 3px 8px; margin-left: 8px; background: #1f1d1b; border: 1px solid #3d3a36; color: var(--green); border-radius: 3px; cursor: pointer; }
-    .copy-redline-btn:hover { background: #2b2825; }
-  </style>
-</head>
-<body>
-<div class="wrap">
-  <header>
-    <div class="brand">
-      <img src="assets/icon.svg" alt="ClauseLens Icon">
-      <h1>ClauseLens Studio</h1>
-    </div>
-    <div style="display:flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-      <span id="licenseBadge" class="nav-link" style="color:var(--amber);" onclick="openLicenseModal()">Lizenz: Community</span>
-      <a href="/docs" target="_blank" class="nav-link">API Dokumentation</a>
-      <a href="/" class="nav-link">&larr; Zur Landingpage</a>
-    </div>
-  </header>
-
-  <!-- License Modal -->
-  <div id="licenseModal" class="modal-overlay" onclick="closeLicenseModal(event)">
-    <div class="modal-card" onclick="event.stopPropagation()">
-      <h2>ClauseLens Lizenzaktivierung</h2>
-      <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 14px;">
-        Geben Sie Ihren Offline-Lizenzschlüssel (z. B. CL-PRO-... oder CL-ENTERPRISE-...) ein:
-      </p>
-      <input type="text" id="licenseKeyInput" placeholder="CL-PRO-eyJ0aWVyIj..." style="width: 100%; padding: 10px; background: var(--surface-raised); border: 1px solid var(--border); color: #fff; border-radius: 4px; font-family: var(--font-mono); font-size: 12px; margin-bottom: 14px;">
-      <div id="licenseFeedback" style="font-family: var(--font-mono); font-size: 12px; margin-bottom: 14px;"></div>
-      <div style="display: flex; justify-content: flex-end; gap: 8px;">
-        <button class="btn-sec" onclick="closeLicenseModal()">Schließen</button>
-        <button class="btn-primary" onclick="activateLicense()">Aktivieren</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="panel">
-    <h2>Vertragstext oder AGB zur Prüfung einfügen</h2>
-    
-    <!-- Drag & Drop Zone -->
-    <div id="dropZone" class="drop-zone" onclick="document.getElementById('fileUpload').click()">
-      <div class="drop-zone-text" id="dropZoneText">
-        📄 Dokument hier ablegen (PDF, DOCX, TXT) oder klicken zum Auswählen
-      </div>
-      <input type="file" id="fileUpload" accept=".pdf,.docx,.txt" style="display:none" onchange="handleFileUpload(this.files[0])">
-    </div>
-
-    <textarea id="contractInput" placeholder="Fügen Sie hier Ihren Vertragstext ein (z. B. Klauseln zur Kündigung, Haftung oder automatischen Verlängerung)...">§ 12 Laufzeit und Kündigung
-Der Vertrag hat eine Mindestvertragslaufzeit von zwei Jahren und verlängert sich nach Ablauf automatisch um jeweils weitere 24 Monate, sofern er nicht mit einer Frist von drei Monaten gekündigt wird.
-
-§ 15 Haftungsbegrenzung
-Die Haftung des Dienstleisters ist ausgeschlossen für sämtliche Schäden, auch bei grober Fahrlässigkeit.
-
-§ 18 Gerichtsstand
-Ausschließlicher Gerichtsstand für alle Streitigkeiten ist der Sitz des Dienstleisters.</textarea>
-
-    <div class="controls">
-      <div>
-        <label style="font-family: var(--font-mono); font-size: 11.5px; color: var(--text-muted); margin-right: 8px;">Prüfprofil:</label>
-        <select id="profileSelect">
-          <option value="default">Standard BGB/AGB</option>
-          <option value="b2b_saas">SaaS & Cloud Software</option>
-          <option value="freelance_consulting">Freelancer & Beratung</option>
-          <option value="procurement_strict">Einkauf & Großkunden</option>
-        </select>
-      </div>
-      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-        <button class="btn-sec" onclick="loadSampleDirty()">Beispiel-AGB laden</button>
-        <button class="btn-primary" onclick="runAudit()">Audit starten &rarr;</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="panel" id="resultArea">
-    <div class="res-header">
-      <div>
-        <h2>Prüfergebnis</h2>
-        <p id="summaryText" style="color: var(--text-muted); margin-top: 4px;"></p>
-      </div>
-      <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-        <div id="scoreBadge" class="score-badge"></div>
-        <button class="btn-sec" onclick="downloadReport('html')">HTML-Export</button>
-        <button class="btn-sec" onclick="downloadReport('pdf')">Vektor-PDF</button>
-        <button class="btn-sec" onclick="downloadReport('sarif')">SARIF Export</button>
-      </div>
-    </div>
-    <div id="findingsContainer"></div>
-  </div>
-</div>
-
-<script>
-  let activeLicenseKey = localStorage.getItem('clauselens_license') || '';
-
-  window.addEventListener('DOMContentLoaded', () => {
-    checkLicense(activeLicenseKey);
-    setupDropZone();
-  });
-
-  function setupDropZone() {
-    const dz = document.getElementById('dropZone');
-    ['dragenter', 'dragover'].forEach(name => {
-      dz.addEventListener(name, (e) => { e.preventDefault(); dz.classList.add('dragover'); }, false);
-    });
-    ['dragleave', 'drop'].forEach(name => {
-      dz.addEventListener(name, (e) => { e.preventDefault(); dz.classList.remove('dragover'); }, false);
-    });
-    dz.addEventListener('drop', (e) => {
-      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-        handleFileUpload(e.dataTransfer.files[0]);
-      }
-    });
-  }
-
-  async function handleFileUpload(file) {
-    if (!file) return;
-    const dropText = document.getElementById('dropZoneText');
-    dropText.textContent = 'Lese Datei: ' + file.name + '...';
-
-    if (file.name.endsWith('.txt')) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        document.getElementById('contractInput').value = e.target.result;
-        dropText.textContent = 'Geladen: ' + file.name;
-        runAudit();
-      };
-      reader.readAsText(file);
-      return;
-    }
-
-    // Binary PDF or DOCX: Send Base64 to /api/v1/extract
-    const reader = new FileReader();
-    reader.onload = async (e) => {
-      const base64 = e.target.result.split(',')[1];
-      try {
-        const resp = await fetch('/api/v1/extract', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ fileBase64: base64, filename: file.name })
-        });
-        const data = await resp.json();
-        if (data.text) {
-          document.getElementById('contractInput').value = data.text;
-          dropText.textContent = 'Geladen: ' + file.name + ' (' + data.lineCount + ' Zeilen)';
-          runAudit();
-        } else {
-          dropText.textContent = 'Fehler: ' + (data.error || 'Extraktion fehlgeschlagen.');
-        }
-      } catch (err) {
-        dropText.textContent = 'Fehler: ' + err.message;
-      }
-    };
-    reader.readAsDataURL(file);
-  }
-
-  function openLicenseModal() {
-    document.getElementById('licenseModal').style.display = 'flex';
-    document.getElementById('licenseKeyInput').value = activeLicenseKey;
-  }
-  function closeLicenseModal() {
-    document.getElementById('licenseModal').style.display = 'none';
-  }
-
-  async function checkLicense(key) {
-    if (!key) {
-      document.getElementById('licenseBadge').textContent = 'Lizenz: Community (Kostenlos)';
-      return;
-    }
-    try {
-      const res = await fetch('/api/v1/license?key=' + encodeURIComponent(key));
-      const data = await res.json();
-      if (data.valid) {
-        document.getElementById('licenseBadge').textContent = 'Lizenz: ' + data.tier.toUpperCase() + ' (' + data.licensee + ')';
-        document.getElementById('licenseBadge').style.color = 'var(--green)';
-      } else {
-        document.getElementById('licenseBadge').textContent = 'Lizenz: Ungültig';
-        document.getElementById('licenseBadge').style.color = 'var(--red)';
-      }
-    } catch {
-      document.getElementById('licenseBadge').textContent = 'Lizenz: Offline';
-    }
-  }
-
-  async function activateLicense() {
-    const key = document.getElementById('licenseKeyInput').value.trim();
-    const fb = document.getElementById('licenseFeedback');
-    fb.textContent = 'Prüfe...';
-    try {
-      const res = await fetch('/api/v1/license?key=' + encodeURIComponent(key));
-      const data = await res.json();
-      if (data.valid) {
-        activeLicenseKey = key;
-        localStorage.setItem('clauselens_license', key);
-        fb.style.color = 'var(--green)';
-        fb.textContent = 'Gültig: ' + data.tier.toUpperCase() + ' bis ' + (data.expiresAt || 'unbegrenzt');
-        checkLicense(key);
-        setTimeout(closeLicenseModal, 1200);
-      } else {
-        fb.style.color = 'var(--red)';
-        fb.textContent = data.error || 'Ungültiger Lizenzschlüssel.';
-      }
-    } catch (err) {
-      fb.style.color = 'var(--red)';
-      fb.textContent = 'Fehler: ' + err.message;
-    }
-  }
-
-  function copyToClipboard(text) {
-    navigator.clipboard.writeText(text).then(() => {
-      alert('In Zwischenablage kopiert!');
-    });
-  }
-
-  async function runAudit() {
-    const text = document.getElementById('contractInput').value;
-    const profile = document.getElementById('profileSelect').value;
-    const resArea = document.getElementById('resultArea');
-    const badge = document.getElementById('scoreBadge');
-    const summary = document.getElementById('summaryText');
-    const list = document.getElementById('findingsContainer');
-
-    try {
-      const resp = await fetch('/api/v1/analyze', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-License-Key': activeLicenseKey
-        },
-        body: JSON.stringify({ text, profile })
-      });
-      const data = await resp.json();
-
-      resArea.style.display = 'block';
-      badge.textContent = 'Score: ' + data.riskScore + '/100 [' + data.riskLevel.toUpperCase() + ']';
-      badge.className = 'score-badge badge-' + data.riskLevel;
-      summary.textContent = data.summary;
-
-      list.innerHTML = data.findings.map((f, i) => \`
-        <div class="finding-item">
-          <div class="finding-title">
-            <span>\${i + 1}. \${f.titlePlainGerman} [\${f.severity.toUpperCase()}]</span>
-            <button class="copy-redline-btn" onclick="copyToClipboard('\${f.suggestion.replace(/'/g, "\\\\'")}')">Gegenentwurf kopieren</button>
-          </div>
-          <div class="finding-quote">&bdquo;\${f.excerpt}&ldquo;</div>
-          <div class="finding-why">\${f.why}</div>
-          <div class="finding-sugg"><strong>Gegenvorschlag:</strong> \${f.suggestion}</div>
-          <div class="redline-box">
-            <strong>Redline-Vergleich:</strong><br>
-            <del class="redline-del">\${f.excerpt}</del><br>
-            <ins class="redline-ins">\${f.suggestion}</ins>
-          </div>
-        </div>
-      \`).join('');
-    } catch (err) {
-      alert('Fehler bei der Analyse: ' + err.message);
-    }
-  }
-
-  async function downloadReport(fmt) {
-    const text = document.getElementById('contractInput').value;
-    const profile = document.getElementById('profileSelect').value;
-    const resp = await fetch('/api/v1/analyze', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-License-Key': activeLicenseKey
-      },
-      body: JSON.stringify({ text, profile, format: fmt })
-    });
-    const blob = await resp.blob();
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = fmt === 'pdf' ? 'clauselens-audit.pdf' : fmt === 'sarif' ? 'clauselens-audit.sarif' : 'clauselens-audit.html';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  }
-
-  function loadSampleDirty() {
-    document.getElementById('contractInput').value = \`§ 12 Verlängerung
-Der Vertrag verlängert sich nach Ablauf automatisch um weitere 24 Monate.
-
-§ 8 Haftung
-Die Haftung des Anbieters ist ausgeschlossen auch für grobe Fahrlässigkeit.
-
-§ 14 Gerichtsstand
-Ausschließlicher Gerichtsstand ist der Sitz des Anbieters.\`;
-  }
-</script>
-</body>
-</html>`;
-}
-
-export function startServer(port = (parseInt(process.env.PORT, 10) || 3000), rootDir = process.cwd(), host = process.env.HOST || "0.0.0.0") {
+export function startServer(port = (parseInt(process.env.PORT, 10) || 3000), rootDir = process.cwd(), host = process.env.HOST || "127.0.0.1") {
   const srv = createClauseLensServer({ rootDir });
   srv.listen(port, host, () => {
     const displayHost = host === "0.0.0.0" ? "localhost" : host;

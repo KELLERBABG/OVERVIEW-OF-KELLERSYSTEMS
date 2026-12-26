@@ -33,7 +33,8 @@ class TwilioWhatsAppClient:
         target_content_sid = content_sid or settings.TWILIO_ADVISORY_CONTENT_SID
 
         if not self.account_sid or not self.auth_token:
-            logger.info(f"[SIMULATED WHATSAPP] To: {formatted_to} | Body: {body[:60]}...")
+            masked_to = formatted_to[:11] + '***' + formatted_to[-3:] if len(formatted_to) > 15 else '***'
+            logger.info(f"[SIMULATED WHATSAPP] To: {masked_to} | Body: {body[:60]}...")
             return {
                 'status': 'simulated',
                 'to': formatted_to,
@@ -74,10 +75,12 @@ class TwilioWhatsAppClient:
         Sorts POST parameters alphabetically by key and computes HMAC.
         """
         auth_token = settings.TWILIO_AUTH_TOKEN
-        if not auth_token or not signature:
-            # If no auth token is configured and we are in dev/simulation, allow
-            if not settings.ENFORCE_WEBHOOK_AUTH and not settings.is_production:
-                return True
+        if not auth_token:
+            # No token means the caller could not have signed anything. Only an
+            # explicitly unverified (test) deployment may proceed.
+            return bool(settings.ALLOW_UNVERIFIED_WEBHOOKS and not settings.is_production)
+        if not signature:
+            # A configured token makes the signature mandatory, in every environment.
             return False
 
         # Build payload string: full_url + sorted param key-value pairs

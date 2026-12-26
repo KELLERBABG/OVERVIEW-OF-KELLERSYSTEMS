@@ -48,6 +48,7 @@ test("Austria (AT_W Wien) profile executes with Wiener Bauordnung citation", () 
       fahrradstellplaetze_ist: 12,
       zweiter_rettungsweg_vorhanden: true,
       treppenraum_vorhanden: true,
+      aufzug_vorhanden: true,
       aufenthaltsraeume: [
         { name: "Top 1 Wohnzimmer", flaeche_m2: 32, fensterflaeche_m2: 4.5, raumhoehe_m: 2.65, etage: 3 }
       ]

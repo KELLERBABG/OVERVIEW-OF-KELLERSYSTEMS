@@ -6,7 +6,7 @@
   <title>Short excerpts · Aureal Watermark Lexicon</title>
   <meta name="description" content="A frame is about one second. Sub-1 s excerpts never decoded; at 1.0–1.8 s recovery was partial and depended on the start offset in the named fixture.">
   <meta name="robots" content="index,follow">
-  <meta name="theme-color" content="#08040d">
+  <meta name="theme-color" content="#1c1d18">
   <link rel="canonical" href="https://aureal.kellersystems.dev/lexicon/short-excerpts">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Short excerpts · Aureal Watermark Lexicon">
@@ -17,20 +17,20 @@
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <style>
 :root {
-  --bg: #08040d;
-  --surface: #12091f;
-  --surface-raised: #1a0f2b;
-  --border: #301a52;
-  --border-bright: #4b2a78;
-  --text: #f0f6fc;
-  --soft: #d8d2e6;
-  --muted: #a8a2b8;
-  --dim: #7c7490;
-  --purple: #8b5cf6;
-  --cyan: #38bdf8;
-  --emerald: #10b981;
-  --rose: #f43f5e;
-  --amber: #f59e0b;
+  --bg: #1c1d18;
+  --surface: #23241e;
+  --surface-raised: #2b2c25;
+  --border: rgba(243, 239, 230, 0.11);
+  --border-bright: rgba(243, 239, 230, 0.22);
+  --text: #f3efe6;
+  --soft: #e2ddd2;
+  --muted: #bdb7a9;
+  --dim: #969082;
+  --purple: #d8a556;
+  --cyan: #d8a556;
+  --emerald: #8fb888;
+  --rose: #c9826c;
+  --amber: #d8a556;
   --font: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
@@ -40,7 +40,7 @@ body {
   margin: 0;
   min-height: 100vh;
   background:
-    radial-gradient(ellipse at 50% -10%, rgba(139, 92, 246, 0.22), transparent 55%),
+    radial-gradient(ellipse at 50% -10%, rgba(216, 165, 86, 0.08), transparent 55%),
     var(--bg);
   color: var(--text);
   font-family: var(--font);
@@ -208,7 +208,7 @@ footer.site { border-top: 1px solid var(--border); padding: 28px 0 40px; color: 
 .entry h2 a { color: var(--text); text-decoration: none; }
 .entry h2 a:hover { color: var(--cyan); }
 .entry p { margin: 8px 0 0; color: var(--muted); font-size: 0.9rem; }
-.badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(139, 92, 246, 0.14); color: #c4b5fd; font-family: var(--mono); font-size: 0.66rem; vertical-align: middle; text-transform: uppercase; letter-spacing: 0.06em; }
+.badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(216, 165, 86, 0.12); color: var(--amber); font-family: var(--mono); font-size: 0.66rem; vertical-align: middle; text-transform: uppercase; letter-spacing: 0.06em; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 :focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
 @media (max-width: 720px) {
@@ -221,7 +221,7 @@ footer.site { border-top: 1px solid var(--border); padding: 28px 0 40px; color: 
 }
 </style>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"How short a clip can still be detected?","description":"A frame is about one second. Sub-1 s excerpts never decoded; at 1.0–1.8 s recovery was partial and depended on the start offset in the named fixture.","dateModified":"2026-11-02","author":{"@type":"Organization","name":"Keller Systems"},"publisher":{"@type":"Organization","name":"Keller Systems"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://aureal.kellersystems.dev/lexicon/short-excerpts"}}</script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can I detect a 5 s clip?","acceptedAnswer":{"@type":"Answer","text":"Usually there are several frames to integrate, so the odds are better than at 1.8 s. It is still a test on the actual file: codec, noise and the cut offset all matter."}},{"@type":"Question","name":"Why did a 2 s clip fail when a 1.8 s clip passed?","acceptedAnswer":{"@type":"Answer","text":"Recovery depends on which fragments of the codeword the cut leaves and on the local signal, not on duration alone. The fixture's 49/93 result is a warning against treating any short duration as safe."}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can I detect a 5 s clip?","acceptedAnswer":{"@type":"Answer","text":"Usually there are several frames to integrate, so the odds are better than at 1.8 s. It is still a test on the actual file: codec, noise and the cut offset all matter."}},{"@type":"Question","name":"Why did a 2 s clip fail when a 1.8 s clip passed?","acceptedAnswer":{"@type":"Answer","text":"Recovery depends on which fragments of the codeword the cut leaves and on the local signal, not on duration alone. The fixture's 42/93 result is a warning against treating any short duration as safe."}}]}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://aureal.kellersystems.dev/"},{"@type":"ListItem","position":2,"name":"Audio Watermarking Lexicon","item":"https://aureal.kellersystems.dev/lexicon/"},{"@type":"ListItem","position":3,"name":"Short excerpts","item":"https://aureal.kellersystems.dev/lexicon/short-excerpts"}]}</script>
 </head>
 <body>
@@ -236,7 +236,6 @@ footer.site { border-top: 1px solid var(--border); padding: 28px 0 40px; color: 
       <a href="/studio">Studio</a>
       <a href="/docs">Docs</a>
       <a href="/pricing">Pricing</a>
-      <a href="/verifier">Verifier</a>
       <a href="/lexicon/">Lexicon</a>
       <a class="nav-cta" href="/studio">Open Studio →</a>
     </nav>
@@ -253,14 +252,14 @@ footer.site { border-top: 1px solid var(--border); padding: 28px 0 40px; color: 
   <article>
     <span class="eyebrow">Robustness</span>
     <h1>How short a clip can still be detected?</h1>
-    <p class="lead">Aureal repeats a frame about once per second, and detection needs enough of that frame to rebuild the codeword. On the named 12 s fixture, 1.8 s excerpts recovered at 49 of 93 start offsets and 1.0 s excerpts at about half; anything shorter than one frame (about 1 s at 44.1 kHz) never decoded. A short clip is not reliably traceable.</p>
+    <p class="lead">Aureal repeats a frame about once per second, and detection needs enough of that frame to rebuild the codeword. On the named 12 s fixture, 1.8 s excerpts recovered at 42 of 93 start offsets and 1.0 s excerpts at about half; anything shorter than one frame (about 1 s at 44.1 kHz) never decoded. A short clip is not reliably traceable.</p>
     <div class="meta">
-      <span><strong>Technical basis:</strong> ~1 s repeated frame; circular folding; 49/93 offsets at 1.8 s</span>
+      <span><strong>Technical basis:</strong> ~1 s repeated frame; circular folding; 42/93 offsets at 1.8 s</span>
       <span><strong>Reviewed:</strong> 2026-11-02</span>
     </div>
 
     <h2>How Aureal handles it</h2>
-    <p>More repetitions generally mean more integration and a steadier decision, which is why a full track is easier than a snippet. The circular folding path is what gives sub-2-second crops a chance: fragments on either side of a frame boundary are wrapped into their symbol slots instead of being discarded. That helps only when a complete 48-symbol codeword can be assembled. Below one frame there is not enough material, and around 1.8 s the result depends on where the cut falls, so an offset sweep is the honest test.</p>
+    <p>More repetitions generally mean more integration and a steadier decision, which is why a full track is easier than a snippet. The circular folding path is what gives sub-2-second crops a chance: fragments on either side of a frame boundary are wrapped into their symbol slots instead of being discarded. That helps only when a complete 80-symbol frame can be assembled. Below one frame there is not enough material, and around 1.8 s the result depends on where the cut falls, so an offset sweep is the honest test.</p>
 
     <h2>Common failure mode</h2>
     <div class="card trap">
@@ -284,7 +283,7 @@ Record each duration and offset. A single pass is not evidence that short clips 
     <div class="card limits">
       <ul class="limits">
         <li>Anything shorter than one frame (~1 s at 44.1 kHz) is never recovered.</li>
-        <li>At 1.8 s, about half the offsets recovered on the named fixture (49/93).</li>
+        <li>At 1.8 s, about half the offsets recovered on the named fixture (42/93).</li>
         <li>The result depends on the start offset, source audio and codec.</li>
         <li>More frames help, but do not guarantee a specific clip.</li>
       </ul>
@@ -292,7 +291,7 @@ Record each duration and offset. A single pass is not evidence that short clips 
 
     <h2>Frequently asked questions</h2>
     <details><summary>Can I detect a 5 s clip?</summary><p>Usually there are several frames to integrate, so the odds are better than at 1.8 s. It is still a test on the actual file: codec, noise and the cut offset all matter.</p></details>
-    <details><summary>Why did a 2 s clip fail when a 1.8 s clip passed?</summary><p>Recovery depends on which fragments of the codeword the cut leaves and on the local signal, not on duration alone. The fixture&#39;s 49/93 result is a warning against treating any short duration as safe.</p></details>
+    <details><summary>Why did a 2 s clip fail when a 1.8 s clip passed?</summary><p>Recovery depends on which fragments of the codeword the cut leaves and on the local signal, not on duration alone. The fixture&#39;s 42/93 result is a warning against treating any short duration as safe.</p></details>
 
     <section aria-labelledby="related">
       <h2 id="related">Related topics</h2>
@@ -317,13 +316,12 @@ Record each duration and offset. A single pass is not evidence that short clips 
       <a href="/studio">Studio</a>
       <a href="/pricing">Pricing</a>
       <a href="/docs">Docs</a>
-      <a href="/verifier">Verifier</a>
       <a href="/lexicon/">Lexicon</a>
-      <a href="https://kellersystems.dev/legal/" target="_blank" rel="noopener noreferrer">Terms</a>
-      <a href="https://kellersystems.dev/privacy/" target="_blank" rel="noopener noreferrer">Privacy</a>
+      <a href="/legal/terms">Terms</a>
+      <a href="/legal/privacy">Privacy</a>
       <a href="https://kellersystems.dev/impressum/" target="_blank" rel="noopener noreferrer">Imprint</a>
     </div>
-    <p class="disclaimer">A watermark match is not proof of authorship or ownership. Detection depends on source audio, codec and processing. © 2026 Keller Systems.</p>
+    <p class="disclaimer">A watermark match is not proof of authorship or ownership. Detection depends on source audio, codec and processing. © 2026 Aureal Watermark Software Development.</p>
   </div>
 </footer>
 

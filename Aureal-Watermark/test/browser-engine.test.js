@@ -26,7 +26,7 @@ test("the generated engine loads as a classic script and exposes the API", () =>
 });
 
 test("the web pages do not carry their own copy of the DSP engine", () => {
-  for (const file of ["site/studio.html", "site/verifier.html"]) {
+  for (const file of ["site/studio.html"]) {
     const html = readFileSync(file, "utf8");
     assert.ok(html.includes('<script src="/assets/aureal-engine.js"></script>'), `${file} loads the engine`);
     assert.doesNotMatch(html, /MAX_AMPLITUDE|MID_BAND_PERCEPTUAL_WEIGHT|function buildTemplate/, `${file} has no engine copy`);
@@ -63,7 +63,7 @@ test("the generated engine and src/ are bit-identical at embed time", () => {
 });
 
 test("every inline page script parses (no dead pages)", () => {
-  for (const file of ["site/studio.html", "site/verifier.html", "site/index.html", "site/docs.html", "site/pricing.html"]) {
+  for (const file of ["site/studio.html", "site/index.html", "site/docs.html", "site/pricing.html"]) {
     const html = readFileSync(file, "utf8");
     const re = /<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/g;
     let m, i = 0;

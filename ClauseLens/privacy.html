@@ -5,9 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Datenschutzerklärung &mdash; ClauseLens</title>
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+  <link href="assets/fonts.css" rel="stylesheet">
   <style>
     :root {
       --paper: #f6f3ec;
@@ -190,7 +188,9 @@
       <ul>
         <li><strong>Keine Vertragsdaten-Übertragung:</strong> Wenn Sie ein Dokument (PDF, DOCX, TXT) im ClauseLens Studio analysieren, wird dieses ausschließlich in Ihrem Browser verarbeitet. Unser Webserver erhält zu keinem Zeitpunkt Kenntnis vom Inhalt Ihrer Verträge.</li>
         <li><strong>Keine Tracking-Cookies &amp; kein Profiling:</strong> Unsere Website verwendet keine Marketing-Cookies, Werbe-Pixel oder Analyse-Dienste (wie Google Analytics).</li>
-        <li><strong>Lokale Speicherung (localStorage):</strong> Für Ihren Nutzungskomfort werden Ihr Test-Zähler und Ihr aktivierter Lizenzschlüssel verschlüsselt im lokalen Speicher Ihres Browsers abgelegt. Diese Daten verbleiben auf Ihrem Rechner.</li>
+        <li><strong>Lokale Speicherung (localStorage):</strong> Für Ihren Nutzungskomfort werden Ihr Test-Zähler sowie Lizenzschlüssel und Sitzungstoken im lokalen Speicher Ihres Browsers abgelegt. Diese Einträge sind <strong>nicht verschlüsselt</strong> (JSON im Klartext) und verbleiben auf Ihrem Rechner. Wer Zugriff auf Ihr Browserprofil hat, kann sie lesen; nutzen Sie deshalb ein eigenes Betriebssystem-Konto mit Festplattenverschlüsselung.</li>
+        <li><strong>Lizenz- und Seat-Prüfung (Cloudflare Workers):</strong> Bei der Aktivierung und der Erneuerung Ihrer Lizenzsitzung sendet Ihr Gerät an unseren Lizenzendpunkt <em>license.kellersystems.dev</em> (betrieben auf Cloudflare Workers, Cloudflare, Inc., USA) die zur Prüfung nötigen Daten: E-Mail-Adresse Ihres Accounts, Lizenzschlüssel, Geräte-Fingerprint, Betriebssystem-Plattform, Zeitstempel und die technisch anfallende IP-Adresse. Vertragsinhalte werden dabei nicht übertragen. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Vertragserfüllung).</li>
+        <li><strong>Transaktions-E-Mails (Resend):</strong> Beim Kauf versenden wir Ihren Lizenzschlüssel per E-Mail über Resend (Resend, Inc., USA). Übermittelt werden dabei E-Mail-Adresse, Name und Lizenzschlüssel. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO.</li>
       </ul>
 
       <h2>3. Zahlungsabwicklung über Polar.sh (Merchant of Record)</h2>

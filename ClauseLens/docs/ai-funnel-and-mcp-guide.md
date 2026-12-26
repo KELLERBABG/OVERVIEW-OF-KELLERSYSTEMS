@@ -103,5 +103,5 @@ Reiche ClauseLens bei Verzeichnissen wie **There's An AI For That**, **Futureped
 * **Pricing:** `Freemium / One-time License`
 * **Short Tagline:** `100% Offline German Contract & AGB Risk Engine (BGB §§ 305–310)`
 * **Description:**
-  `ClauseLens is an autonomous, privacy-first contract review engine tailored for German commercial law (BGB §§ 305–310). It audits PDF, DOCX, and text contracts across 47 legal detector types completely offline on your local machine—zero cloud uploads, zero API costs, full GDPR compliance. Includes instant BGB-compliant redlines, portfolio batch auditing, sealed PDF inspection reports, and an integrated Model Context Protocol (MCP) server for Claude Desktop and Cursor.`
+  `ClauseLens is an autonomous, privacy-first contract review engine tailored for German commercial law (BGB §§ 305–310). It audits PDF, DOCX, and text contracts across 124 legal detector types completely offline on your local machine—zero cloud uploads, zero API costs, full GDPR compliance. Includes instant BGB-compliant redlines, portfolio batch auditing, sealed PDF inspection reports, and an integrated Model Context Protocol (MCP) server for Claude Desktop and Cursor.`
 * **Tags:** `LegalTech`, `Contract Review`, `German Law`, `Privacy`, `GDPR`, `MCP Server`, `Developer Tools`

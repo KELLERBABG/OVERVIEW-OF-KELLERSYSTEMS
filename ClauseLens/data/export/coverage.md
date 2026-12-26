@@ -1,6 +1,6 @@
 # Klauseldatenbank — Abdeckungsmatrix
 
-Quelle: data/clauses/*.jsonl (Manifest data/manifest.json) · 1365 Datensaetze · 1347 Klauseltypen · verifiziert zugeordnet 577 · zugeteilt aber blind 59 · ohne Regel 711
+Quelle: data/clauses/*.jsonl (Manifest data/manifest.json) · 1365 Datensaetze · 1347 Klauseltypen · verifiziert zugeordnet 1314 · zugeteilt aber blind 0 · ohne Regel 33
 
 Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifiziert** (eine Regel deckt den Klauseltyp und feuert auf die Formulierung), **blind** (eine Regel deckt den Klauseltyp, reagiert aber nicht auf die Formulierung) und **ohne Regel** (fuer den Klauseltyp existiert keine Regel). Der blinde Zustand ist eine benannte Schwaeche des Regelwerks, keine Abdeckung.
 
@@ -8,313 +8,14 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 
 | Dokumentfamilie | Klauseltyp | Datensaetze |
 |---|---|---|
-| `anteilskauf_spa` | Auflagen der Fusionskontrolle zulasten des Veräußerers | spt-015 |
-| `anteilskauf_spa` | Aufschiebende Bedingung mit Frist über ein Jahr | spt-014 |
-| `anteilskauf_spa` | Change-of-Control-Zahlung an den Verkäufer | spt-018 |
-| `anteilskauf_spa` | Einseitig steuerbares Earn-out | spt-006 |
-| `anteilskauf_spa` | Garantien nur bei positiver Kenntnis des Verkäufers | spt-001 |
-| `anteilskauf_spa` | Grundloser Rücktrittsvorbehalt des Käufers | spt-019 |
-| `anteilskauf_spa` | Kaufpreisverwahrung mit einseitigem Offenhalten | spt-007 |
-| `anteilskauf_spa` | Kumulierte Bagatellgrenze, Freigrenze und Haftungsobergrenze | spt-002 |
-| `anteilskauf_spa` | No-reliance-Klausel mit Rechtsbehelfsbeschränkung | spt-010 |
-| `anteilskauf_spa` | Schiedsklausel mit vollem Kostenvorschuss des Klägers | spt-012 |
-| `anteilskauf_spa` | Unwiderrufliche Übertragungsvollmacht des Verkäufers | spt-017 |
-| `anteilskauf_spa` | Verbindliches Schiedsgutachten des Verkäufers zum Kaufpreiszuschlag | spt-005 |
-| `arbeitnehmerueberlassung` | Abzug eines Verwaltungskostenanteils vom Entgelt | pfa-034 |
-| `arbeitnehmerueberlassung` | Anrechnung von Eingliederungszuschüssen auf das Entgelt | pfa-027 |
-| `arbeitnehmerueberlassung` | Einbehalt von Unterkunftskosten | pfa-030 |
-| `arbeitnehmerueberlassung` | Einsatzdauer über achtzehn Monate hinaus | pfa-022 |
-| `arbeitnehmerueberlassung` | Equal Pay durch Haustarifvertrag des Verleihers abbedungen | pfa-021 |
-| `arbeitnehmerueberlassung` | Mehrarbeit ohne Zuschlag abgegolten | pfa-028 |
-| `arbeitnehmerueberlassung` | Personalgestellung ohne Bezeichnung als Überlassung | pfa-032 |
-| `arbeitnehmerueberlassung` | Rückforderung von Schulungskosten | pfa-035 |
-| `arbeitnehmerueberlassung` | Scheinwerkvertrag auf der Baustelle ohne Erlaubnis | pfa-037 |
-| `arbeitnehmerueberlassung` | Schutzausrüstung auf den Leiharbeitnehmer abgewälzt | pfa-033 |
-| `arbeitnehmerueberlassung` | Sonderzahlungen nur für die Stammbelegschaft | pfa-038 |
-| `arbeitnehmerueberlassung` | Sonn- und Feiertagsarbeit pauschal abgegolten | pfa-029 |
-| `arbeitnehmerueberlassung` | Überlassung durch eine Konzerngesellschaft ohne Erlaubnis | pfa-024 |
-| `arbeitnehmerueberlassung` | Überlassung in das Bauhauptgewerbe ohne Tarifbindung | pfa-023 |
-| `arbeitnehmerueberlassung` | Unbeschränktes Austauschverlangen des Entleihers | pfa-025 |
-| `arbeitnehmerueberlassung` | Vergütung bei abgesagtem Einsatz ohne Anrechnung | pfa-031 |
-| `arbeitsvertrag` | Abfindung statt betrieblicher Altersversorgung | arb-056 |
-| `arbeitsvertrag` | Abgeltung aller Mehrstunden mit dem Grundgehalt | arb2-031 |
-| `arbeitsvertrag` | Abruf am Vorabend ohne Ankündigungsfrist | arb2-004 |
-| `arbeitsvertrag` | Anrechnung der Zulage auf Tariferhöhungen | arb2-014 |
-| `arbeitsvertrag` | Anrechnung von Sachleistungen auf den Mindestlohn | arb-022 |
-| `arbeitsvertrag` | Anteilige Weiterbildungskosten ohne Obergrenze | arb2-051 |
-| `arbeitsvertrag` | Arbeit auf Abruf mit fünf Wochenstunden | arb2-003 |
-| `arbeitsvertrag` | Arbeit auf Abruf ohne Mindestzeit | nodet-036 |
-| `arbeitsvertrag` | Auflösende Bedingung durch Drittgeschäft | arb2-002 |
-| `arbeitsvertrag` | Ausschluss außertariflicher Angestellter von Tarifsteigerungen | arb2-015 |
-| `arbeitsvertrag` | Ausschluss der Betriebsratsbeteiligung | arb2-052 |
-| `arbeitsvertrag` | Ausschluss der Nachwirkung von Betriebsvereinbarungen | arb2-053 |
-| `arbeitsvertrag` | Ausschluss künftiger Sonderzahlungen | arb2-029 |
-| `arbeitsvertrag` | Ausschluss von Entfristungsansprüchen | arb2-008 |
-| `arbeitsvertrag` | Befristungskette ohne Sachgrund | arb2-022 |
-| `arbeitsvertrag` | Beschränkte Einsicht in die Personalakte | nodet-033 |
-| `arbeitsvertrag` | Betriebsübergang ohne Widerspruchsrecht | arb2-054 |
-| `arbeitsvertrag` | Einseitig bestimmte Tarifbindung | arb2-046 |
-| `arbeitsvertrag` | Einseitige Ausweitung der Arbeitszeit | arb-054 |
-| `arbeitsvertrag` | Einseitige Verkürzung der Wochenarbeitszeit | arb2-005 |
-| `arbeitsvertrag` | Einseitige Verschiebung des Befristungsendes | arb2-024 |
-| `arbeitsvertrag` | Einseitiger Aufhebungsvorbehalt | arb2-040 |
-| `arbeitsvertrag` | Elternzeit nur mit Zustimmung des Arbeitgebers | arb-006 |
-| `arbeitsvertrag` | Entgeltfortzahlung erst ab dem vierten Krankheitstag | arb-050 |
-| `arbeitsvertrag` | Entgeltumwandlung ohne Zustimmung | arb2-016 |
-| `arbeitsvertrag` | Freiwilligkeitsvorbehalt bei Sonderzahlungen | nodet-028 |
-| `arbeitsvertrag` | Freiwilligkeitsvorbehalt für Sonderzahlungen | arb-048 |
-| `arbeitsvertrag` | Jederzeit widerrufliche Leistungszulage | arb2-028 |
 | `arbeitsvertrag` | Jederzeitige Entbindung von der Arbeitspflicht | arb2-044 |
-| `arbeitsvertrag` | Keine Entgeltfortzahlung in den ersten vier Tagen | arb2-025 |
-| `arbeitsvertrag` | Keine Urlaubsabgeltung beim Ausscheiden | arb2-033 |
-| `arbeitsvertrag` | Kettenbefristung ohne Sachgrund | arb-043, nodet-026 |
-| `arbeitsvertrag` | Kundenschutzklausel ohne Ausgleich | arb-057 |
-| `arbeitsvertrag` | Kundenschutzklausel ohne Entschädigung | arb2-048, nodet-038 |
-| `arbeitsvertrag` | Nebentätigkeitsvorbehalt ohne Begründung | nodet-035 |
-| `arbeitsvertrag` | Nichtanrechnung von Ausbildungszeiten | nodet-037 |
-| `arbeitsvertrag` | Nur einfaches Zeugnis mit Ermessensinhalt | arb2-042 |
-| `arbeitsvertrag` | Pauschale Abgeltung aller Überstunden | arb-046 |
-| `arbeitsvertrag` | Pauschale Abgeltung von Rufbereitschaft | arb2-019 |
-| `arbeitsvertrag` | Pauschale Überstundenabgeltung | nodet-029 |
-| `arbeitsvertrag` | Probezeit mit einseitiger Beendigungsmacht | arb-044 |
-| `arbeitsvertrag` | Rahmenarbeitszeit von 35 bis 48 Stunden | arb2-018 |
-| `arbeitsvertrag` | Rückforderung der Gratifikation | nodet-034 |
-| `arbeitsvertrag` | Rückforderung des Weihnachtsgeldes | arb2-027 |
-| `arbeitsvertrag` | Rückforderung gewährter Gratifikationen | arb-058 |
-| `arbeitsvertrag` | Rückgabe von Unterlagen und Löschung von Kopien | arb2-045 |
-| `arbeitsvertrag` | Rückkehr in Vollzeit nur mit Zustimmung | arb2-006 |
-| `arbeitsvertrag` | Rückwirkender Wegfall der Provision bei Storno | arb2-011 |
-| `arbeitsvertrag` | Rückzahlung von Aufstockungsbeträgen | arb2-007 |
-| `arbeitsvertrag` | Rückzahlung von Fortbildungskosten | arb-047, nodet-027 |
-| `arbeitsvertrag` | Sachgrundlose Befristung von 36 Monaten | arb2-021 |
-| `arbeitsvertrag` | Schweigen als Annahme geänderter Bedingungen | sweep308-026 |
-| `arbeitsvertrag` | Überstundenpauschale bis 25 Stunden | arb2-030 |
-| `arbeitsvertrag` | Uneingeschränkter Widerrufsvorbehalt für Zulagen | arb-045 |
-| `arbeitsvertrag` | Urlaubsverfall ohne Hinweis des Arbeitgebers | arb-049 |
-| `arbeitsvertrag` | Urlaubsverfall ohne Mitwirkung | nodet-031 |
-| `arbeitsvertrag` | Urlaubsverfall ohne Mitwirkung des Arbeitgebers | arb2-032 |
-| `arbeitsvertrag` | Verfall des Arbeitszeitkontos zum Jahresende | arb2-034 |
-| `arbeitsvertrag` | Verkürzte Geltendmachungsfrist für Benachteiligungen | arb2-038 |
-| `arbeitsvertrag` | Verrechnung von Karenztagen mit Urlaub | arb2-012 |
-| `arbeitsvertrag` | Verrechnung von Vorschüssen ohne Vereinbarung | arb2-013 |
-| `arbeitsvertrag` | Verschobener Beginn der Entgeltfortzahlung | nodet-030 |
-| `arbeitsvertrag` | Versetzung auf geringerwertige Tätigkeit | arb-053 |
-| `arbeitsvertrag` | Vertrauensarbeitszeit ohne Zeiterfassung | arb2-020 |
-| `arbeitsvertrag` | Verzicht auf den Nachweis der Vertragsbedingungen | arb2-039 |
-| `arbeitsvertrag` | Verzicht auf qualifiziertes Zeugnis | nodet-032 |
-| `arbeitsvertrag` | Verzicht auf Zeugnis und Berichtigung | arb2-043 |
-| `arbeitsvertrag` | Videoüberwachung zur Leistungskontrolle | arb-051 |
-| `arbeitsvertrag` | Volle Arbeitnehmerhaftung bei leichter Fahrlässigkeit (§ 619a BGB) | sweep-619a-arbeitnehmerhaftung-volle-hoehe-01 |
-| `arbeitsvertrag` | Vollständige Rückzahlung von Weiterbildungskosten | arb2-026 |
-| `arbeitsvertrag` | Weihnachtsgeld unter Rückzahlungsvorbehalt | arb2-009 |
-| `arbeitsvertrag` | Wiederholte Verlängerung ohne Sachgrund | arb2-023 |
-| `arbeitsvertrag` | Zeitlich unbegrenzte Nutzung von Name und Lichtbild | arb-052 |
-| `arbeitsvertrag` | Zeitlich unbegrenzte Stillschweigepflicht des Arbeitnehmers | arb2-049 |
-| `arbeitsvertrag` | Zielbonus mit einseitig festgesetzten Zielen | arb2-010 |
-| `arbeitsvertrag` | Zustimmungsvorbehalt für Nebentätigkeiten | arb-055 |
-| `arbeitsvertrag` | Zweckbefristung ohne Belehrung | arb2-001 |
-| `aufhebungs_abfindung` | Abfindung in Raten ohne Verzinsung | aufh-046 |
-| `aufhebungs_abfindung` | Abfindung nur gegen Ausgleichsquittung | aufh-032 |
-| `aufhebungs_abfindung` | Abfindungsverfall bei öffentlicher Äußerung | aufh-050 |
-| `aufhebungs_abfindung` | Anrechnung anderweitigen Verdienstes | aufh-029 |
-| `aufhebungs_abfindung` | Anrechnung von Sozialleistungen | nodet-061 |
-| `aufhebungs_abfindung` | Ausgleichsquittung als Auszahlungsbedingung | sweep308-057 |
-| `aufhebungs_abfindung` | Ausschluss der Anzeige nach § 17 KSchG | aufh-009 |
-| `aufhebungs_abfindung` | Ausschluss der Betriebsratsbeteiligung | aufh-047 |
-| `aufhebungs_abfindung` | Einseitige Verschwiegenheitspflicht | aufh-013 |
 | `aufhebungs_abfindung` | Fortgeltung betrieblicher Anweisungen | aufh-024 |
-| `aufhebungs_abfindung` | Klageverzichts-Kopplung | aufh-001 |
-| `aufhebungs_abfindung` | Meldepflicht mit Abfindungskürzung | aufh-031 |
-| `aufhebungs_abfindung` | Pauschale Abgeltung der Beiratsvergütung | aufh-052 |
-| `aufhebungs_abfindung` | Rückforderung bereits ausgezahlter Boni | aufh-035 |
-| `aufhebungs_abfindung` | Rückforderung von Gratifikationen | aufh-034 |
-| `aufhebungs_abfindung` | Rückzahlung der Abfindung bei Klageerhebung | aufh-053 |
-| `aufhebungs_abfindung` | Rückzahlung von Fortbildungskosten | aufh-033 |
-| `aufhebungs_abfindung` | Schiedsklausel unter Ausschluss des Rechtswegs | aufh-040 |
-| `aufhebungs_abfindung` | Übertragung des Aufhebungsvertrags auf den Betriebserwerber | sweep309-066 |
-| `aufhebungs_abfindung` | Unbeschränktes Aufrechnungsrecht des Arbeitgebers | aufh-039 |
-| `aufhebungs_abfindung` | Verkürzte Klagefrist mit Verzichtsfiktion | aufh-023 |
-| `aufhebungs_abfindung` | Vorgegebene Zeugnisformulierung | aufh-037 |
-| `aufhebungs_abfindung` | Weite Erledigungsklausel | nodet-060 |
-| `aufhebungs_abfindung` | Widerrufs- und Anfechtungsverzicht | aufh-048 |
-| `aufhebungs_abfindung` | Widerspruchsverzicht beim Betriebsübergang | aufh-042 |
 | `aufhebungs_abfindung` | Zahlungspflicht für Offenlegung | nodet-062 |
-| `aufhebungs_abfindung` | Zeugnisverzicht | aufh-036 |
-| `b2b_agb` | § 308 Nr. 1 BGB — Unbestimmte Annahme- und Leistungsfrist | sweep308-052 |
-| `b2b_agb` | § 308 Nr. 3 BGB — Rücktrittsvorbehalt ohne sachlichen Grund | sweep308-055 |
-| `b2b_agb` | § 308 Nr. 4 BGB — Leistungsbestimmung nach Ermessen | sweep308-014 |
-| `b2b_agb` | § 309 Nr. 4 BGB — Befreiung von Mahnung und Fristsetzung | sweep309-014 |
-| `b2b_agb` | § 309 Nr. 8 lit. a BGB — Lösungsrecht bei Pflichtverletzung ausgeschlossen | sweep309-079 |
-| `b2b_agb` | Abbedingung der Klauselverbote (§ 310 Abs. 1 BGB) | sweep-310-abs1-ausschluss-der-klauselverbote-01 |
-| `b2b_agb` | Änderbarer Verhaltenskodex | nodet-047 |
-| `b2b_agb` | Aufrechnungsverbot auch für unbestrittene Forderungen (§ 309 Nr. 3 BGB) | sweep-309-nr-3-aufrechnungsverbot-unbestritten-01 |
-| `b2b_agb` | Ausschluss des Leistungsverweigerungsrechts (§ 309 Nr. 2 lit. a BGB) | sweep-309-nr-2-lit-a-leistungsverweigerung-01 |
-| `b2b_agb` | Einseitig änderbarer Verhaltenskodex mit Kündigungsfolge | agbb2b-074 |
-| `b2b_agb` | Ersetzung durch Ermessen des Verwenders (§ 306 Abs. 2 BGB) | sweep-306-ermessen-ersetzung-01 |
-| `b2b_agb` | Freigabefiktion für Bestellungen | sweep308-027 |
-| `b2b_agb` | Gebietsschutz und Ausschließlichkeitsbindung | agbb2b-070 |
-| `b2b_agb` | Gebietsschutz und Vertriebsverbot | nodet-045 |
-| `b2b_agb` | Geltendmachungsfrist von 30 Tagen | agbb2b-077 |
-| `b2b_agb` | Gesamtnichtigkeit bei Unwirksamkeit einer Bestimmung (§ 306 Abs. 1 BGB) | sweep-306-abs1-gesamtnichtigkeit-01 |
-| `b2b_agb` | Kurze Anzeigefrist mit Ausschluss | nodet-050 |
-| `b2b_agb` | Leistung nur gegen Vorkasse | sweep308-031 |
-| `b2b_agb` | Leistungsverweigerung ohne sachlichen Grund | sweep309-020 |
-| `b2b_agb` | Mahn- und Inkassopauschale | agbb2b-076 |
-| `b2b_agb` | Mahnpauschale im Geschäftsverkehr | nodet-049 |
-| `b2b_agb` | Mindestabnahmeverpflichtung ohne Anpassungsrecht | agbb2b-071 |
-| `b2b_agb` | Nachhaltigkeitszusage ohne Nachweis | nodet-048 |
-| `b2b_agb` | Nachrangige Leistungserbringung (§ 307 Abs. 1 S. 1 BGB) | sweep-307-abs1-s1-nachrangigkeit-01 |
-| `b2b_agb` | Nicht offengelegte Innenprovision des Vermittlers | sweep309-069 |
-| `b2b_agb` | Preisbindung der zweiten Hand | agbb2b-072 |
 | `b2b_agb` | Reexportverbot für Technologieunterlagen | agbb2b-073 |
-| `b2b_agb` | Rücktrittsvorbehalt ohne Grund (§ 308 Nr. 3 BGB) | sweep-308-nr-3-ruecktrittsvorbehalt-01 |
-| `b2b_agb` | Schiedsklausel mit Kostenvorschuss | nodet-051 |
-| `b2b_agb` | Starre Mindestabnahmeverpflichtung | nodet-046 |
-| `b2b_agb` | Umweltbezogene Angaben ohne Nachweis | agbb2b-075 |
-| `b2b_agb` | Verfall bei Fristversäumnis von dreißig Tagen | sweep309-025 |
-| `b2b_agb` | Verwirkung bei kurzer Geltendmachungsfrist (§ 307 Abs. 1 S. 1 BGB) | sweep-307-verwirkungsklausel-frist-01 |
-| `b2b_agb` | Zurückbehaltung nur bei anerkanntem Gegenanspruch | sweep308-008 |
-| `b2b_agb` | Zurückbehaltung nur bei rechtskräftiger Feststellung | sweep308-047 |
-| `b2b_agb` | Zurückhaltung der Leistung bis zur Klärung offener Nebenpunkte | sweep309-023 |
-| `b2b_agb` | Zwölfmonatige Bindung an das Angebot (§ 308 Nr. 1 BGB) | sweep-308-nr-1-annahmefrist-01 |
-| `b2c_agb` | Aktualisierungspflicht fuer digitale Produkte abbedungen | agbb2c-058 |
-| `b2c_agb` | Auslegung nach Verwenderverständnis (§ 310 Abs. 3 BGB) | sweep-310-abs3-auslegung-verwender-01 |
 | `b2c_agb` | Ausnutzung einer Zwangslage (§ 138 Abs. 2 BGB) | sweep-138-abs2-zwangslage-01 |
-| `b2c_agb` | Ausschluss bei Standardanfertigung | b2c2-005 |
-| `b2c_agb` | Automatisierte Bonitätsentscheidung | nodet-017 |
-| `b2c_agb` | Automatisierte Entscheidung | agbb2c-065 |
-| `b2c_agb` | Bearbeitungsgebühr bei Vertragsänderung | b2c2-022 |
-| `b2c_agb` | Bearbeitungsgebühr für die Geltendmachung von Ansprüchen | sweep309-011 |
-| `b2c_agb` | Beschränkung auf Scheingarantie (§ 479 BGB) | sweep-479-haltbarkeitsgarantie-01 |
-| `b2c_agb` | Bewertungs- und Kritikklausel | nodet-011 |
-| `b2c_agb` | Bewertungsklausel | agbb2c-034 |
-| `b2c_agb` | Bildrechte an Aktionsteilnahmen | b2c2-041 |
-| `b2c_agb` | Bonuspunkte | agbb2c-039 |
-| `b2c_agb` | Button-Lösung | agbb2c-007, nodet-002 |
-| `b2c_agb` | Dark Pattern im Bestellprozess | nodet-012 |
-| `b2c_agb` | Datenlöschung ohne Exportfenster | b2c2-030 |
-| `b2c_agb` | Datenschutz-Einwilligung | agbb2c-064 |
-| `b2c_agb` | Datenweitergabe mit Widerspruchsfrist | b2c2-046 |
-| `b2c_agb` | Drittlandübermittlung ohne Garantien | nodet-019 |
-| `b2c_agb` | Einbeziehung der Bedingungen nur ueber Rahmenvereinbarung | agbb2c-032 |
-| `b2c_agb` | Einwilligungsfiktion für Werbedaten | b2c2-045 |
-| `b2c_agb` | Erlöschen des Widerrufsrechts | agbb2c-006 |
-| `b2c_agb` | Garantieabwicklung über Hersteller | b2c2-037 |
-| `b2c_agb` | Garantieausschluss bei Fremdteilen | b2c2-035 |
-| `b2c_agb` | Gerätebindung nach Vertragsende | b2c2-025 |
-| `b2c_agb` | Grundpreisangabe | agbb2c-009, nodet-003 |
-| `b2c_agb` | Guthaben nur verrechnet | b2c2-024 |
-| `b2c_agb` | Gutscheinverfall | agbb2c-038, nodet-007 |
-| `b2c_agb` | Haftung des Abschlussvertreters auf Vorsatz beschränkt | sweep309-067 |
-| `b2c_agb` | Haltbarkeitsgarantie | agbb2c-062 |
-| `b2c_agb` | Haltbarkeitsgarantie entwertet | nodet-005 |
-| `b2c_agb` | Inkassokosten | agbb2c-021 |
-| `b2c_agb` | Inkassokostenabwälzung | nodet-009 |
-| `b2c_agb` | Intransparenter Berechnungsschlüssel (§ 307 Abs. 1 S. 2 BGB) | sweep-307-abs1-s2-berechnungsschluessel-01 |
-| `b2c_agb` | Kontolöschung | agbb2c-026 |
-| `b2c_agb` | Kontolöschung bei Inaktivität | nodet-010 |
-| `b2c_agb` | Kopplung an Print-Abonnement | b2c2-012 |
-| `b2c_agb` | Kopplung von Beratung und Zusatzabnahme | sweep309-013 |
-| `b2c_agb` | Kopplung von Kredit und Versicherung | nodet-016 |
-| `b2c_agb` | Kostenpflichtige Auskunft | b2c2-023 |
-| `b2c_agb` | Kostenpflichtige SMS-Nachrichten | b2c2-047 |
-| `b2c_agb` | Kostenüberwälzung auf den Abschlussvertreter (§ 309 Nr. 11 BGB) | sweep-309-nr-11-abschlussvertreter-01 |
-| `b2c_agb` | Kritikverbot | b2c2-039 |
-| `b2c_agb` | Kündigungsbutton und Laufzeitbindung | nodet-004 |
-| `b2c_agb` | Kündigungskanal | agbb2c-015 |
-| `b2c_agb` | Lockvogelangebot | agbb2c-010 |
-| `b2c_agb` | Mahn- und Bearbeitungspauschale | nodet-008 |
-| `b2c_agb` | Mahnkosten | agbb2c-019 |
 | `b2c_agb` | Maklerprovision zulasten des Käufers | sweep309-068 |
-| `b2c_agb` | Monatliche Finanzierungsgebühr | sweep309-009 |
-| `b2c_agb` | Neuberechnung der Jahresgebühr | b2c2-015 |
-| `b2c_agb` | Neue Mindestlaufzeit bei Upgrade | b2c2-013 |
-| `b2c_agb` | Neutrale Bestellschaltfläche | b2c2-007 |
-| `b2c_agb` | Newsletter nur mit Gesamtbeendigung | b2c2-043 |
-| `b2c_agb` | Preisangaben im Bestellprozess | agbb2c-008 |
-| `b2c_agb` | Punkteverfall ohne Hinweis | b2c2-027 |
-| `b2c_agb` | Reaktivierungsgebühr | b2c2-021 |
-| `b2c_agb` | Rückabwicklungspauschale | agbb2c-022 |
-| `b2c_agb` | Rücksendekosten | agbb2c-005 |
-| `b2c_agb` | Rücksendekosten bei Sperrgut | b2c2-003 |
-| `b2c_agb` | Scheingarantie | agbb2c-063 |
-| `b2c_agb` | Schiedsklausel gegen Verbraucher | nodet-013 |
-| `b2c_agb` | SEPA-Vorabbuchung | b2c2-008 |
-| `b2c_agb` | Sperrung bei Mehrfachnutzung | b2c2-028 |
 | `b2c_agb` | Sprachklausel mit Vorrang der englischen Fassung | nodet-014 |
-| `b2c_agb` | Tarifwechsel nur zum Jahresende | b2c2-014 |
-| `b2c_agb` | Telefonwerbung durch Partnerunternehmen | b2c2-044 |
-| `b2c_agb` | Überraschende Zusatzgebühr (§ 305c BGB) | sweep-305c-ueberraschende-klausel-01 |
-| `b2c_agb` | Unverbindliche Haltbarkeitsangabe | b2c2-032 |
-| `b2c_agb` | Verbraucherschlichtung | agbb2c-033 |
-| `b2c_agb` | Verbundener Vertrag | b2c2-004 |
-| `b2c_agb` | Verfall der Anzahlung | sweep309-010 |
-| `b2c_agb` | Verfall von Ansprüchen bei verspäteter Anzeige | sweep309-028 |
-| `b2c_agb` | Verfall von Bonuspunkten | nodet-006 |
-| `b2c_agb` | Verfall von Restguthaben | b2c2-026 |
-| `b2c_agb` | Verfallklausel | agbb2c-046 |
-| `b2c_agb` | Verkürzte Garantiefrist | b2c2-033 |
-| `b2c_agb` | Verkürzung der Widerrufsfrist (§ 355 BGB) | sweep-355-widerrufsfrist-verkuerzung-01 |
-| `b2c_agb` | Verlängerung bei Nichtnutzung | b2c2-017 |
-| `b2c_agb` | Vermarktung von Profildaten | b2c2-040 |
-| `b2c_agb` | Versand erst nach vollständiger Zahlung | sweep308-036 |
-| `b2c_agb` | Verstoß gegen die Button-Lösung (§ 312j BGB) | sweep-312j-button-loesung-01 |
-| `b2c_agb` | Vertragsschluss erst bei Auslieferung | b2c2-010 |
-| `b2c_agb` | Verwertung von Nutzerinhalten | nodet-021 |
-| `b2c_agb` | Verzicht auf das Widerrufsrecht (§ 312g BGB) | sweep-312-widerrufsverzicht-01 |
-| `b2c_agb` | Verzugszinsen | agbb2c-020 |
-| `b2c_agb` | Vorfälligkeitsentschädigung | nodet-020 |
-| `b2c_agb` | Vorzeitiger Leistungsbeginn | b2c2-001 |
-| `b2c_agb` | Werbeaussagen ohne Zusicherung | b2c2-036 |
-| `b2c_agb` | Werbeeinwilligung durch Bestellung | nodet-018 |
-| `b2c_agb` | Werbeeinwilligung im Vertrag | b2c2-042 |
-| `b2c_agb` | Werbenachrichten | agbb2c-066 |
-| `b2c_agb` | Wertersatz | agbb2c-004 |
-| `b2c_agb` | Wertersatz bei Teilnutzung | b2c2-006 |
-| `b2c_agb` | Widerrufsausschluss bei digitalen Inhalten | agbb2c-001 |
-| `b2c_agb` | Widerrufsbelehrung | agbb2c-003 |
-| `b2c_agb` | Widerrufsform | b2c2-002 |
-| `b2c_agb` | Widerrufsfrist | agbb2c-002 |
-| `b2c_agb` | Widerrufsfrist ohne Belehrung | nodet-001 |
-| `b2c_agb` | Widerrufsverzicht gegen Sofortrabatt | sweep309-012 |
-| `b2c_agb` | Wiedereinstiegsgebühr | b2c2-016 |
-| `b2c_agb` | Zahlentgelt für Kreditkarte | b2c2-009 |
-| `b2c_agb` | Zuschlag für Kartenzahlung | nodet-015 |
-| `b2c_agb` | Zustimmungsvorbehalt für Aufrechnungen | sweep308-005 |
-| `bausparvertrag` | Einseitige Erhöhung der Bausparsumme | enb-028 |
-| `bausparvertrag` | Kontoführungsentgelt ohne Geschäftsvorfall | enb-026 |
-| `bausparvertrag` | Kosten der Nachbelehnung | enb-034 |
-| `bausparvertrag` | Kündigung durch die Bausparkasse bei Sparrückstand | enb-030 |
-| `bausparvertrag` | Kündigung mit hinausgezögerter Abschlagszahlung | enb-021 |
-| `bausparvertrag` | Nichtabnahmeentschädigung ohne Schadensnachweis | enb-025 |
-| `bausparvertrag` | Rückforderung gewährter Prämien | enb-029 |
-| `bausparvertrag` | Sondertilgung ausgeschlossen | enb-031 |
-| `bausparvertrag` | Sparzins ohne Anpassung und ohne Lösungsrecht | enb-027 |
-| `bausparvertrag` | Tarifwechsel mit pauschalem Abschlag | enb-019 |
-| `bausparvertrag` | Treuebonus erst bei Darlehensabnahme | enb-033 |
-| `bausparvertrag` | Übersparbetrag auf unverzinstem Nebenkonto | enb-024 |
-| `bausparvertrag` | Übertragung nur mit Zustimmung der Bausparkasse | enb-032 |
-| `bausparvertrag` | Zuteilung nach Ermessen der Bausparkasse | enb-020 |
-| `bausparvertrag` | Zweckbindung mit kurzer Nachweisfrist | enb-023 |
-| `bautraegervertrag` | Abnahme unter Vorbehalt mit Zahlungspflicht | isb-023 |
-| `bautraegervertrag` | Ausschluss der Sicherheit für Vorleistungen | isb-038 |
-| `bautraegervertrag` | Austauschvorbehalt für Bauteile | isb-036 |
-| `bautraegervertrag` | Bagatellmängel ohne Zurückbehaltungsrecht | isb-028 |
 | `bautraegervertrag` | Baubeschreibung ohne Vertragsbindung | isb-035 |
-| `bautraegervertrag` | Bemusterung nach Wahl des Bauträgers | isb-027 |
-| `bautraegervertrag` | Erschließungskosten zulasten des Erwerbers | isb-042 |
-| `bautraegervertrag` | Grundschuld ohne Freigabeverpflichtung | isb-029 |
-| `bautraegervertrag` | Haftungsfreistellung für ausführende Gewerke | isb-039 |
-| `bautraegervertrag` | Nutzungsentschädigung ohne Minderung | isb-037 |
-| `bautraegervertrag` | Pauschale Verzugsentschädigung als Obergrenze | isb-025 |
-| `bautraegervertrag` | Ratenzahlung abweichend vom MaBV-Ratenplan | isb-021 |
-| `bautraegervertrag` | Rücktritt mit verzögerter Rückzahlung ohne Zinsen | isb-031 |
-| `bautraegervertrag` | Schlussrate ohne Nachweis der Lastenfreistellung | isb-022 |
-| `bautraegervertrag` | Sonderwünsche mit Aufwandspauschale | isb-026 |
-| `bautraegervertrag` | Verbindliche Feststellung des Fertigstellungsgrades | isb-033 |
-| `bautraegervertrag` | Verpflichtender Instandhaltungsvertrag | isb-034 |
-| `bautraegervertrag` | Verweisung auf Ersatzwohnraum ohne Wahlrecht | isb-032 |
-| `bautraegervertrag` | Widerrufliche Auflassungsvormerkung | isb-030 |
 | `dach_varianten` | Ausschluss der Rückforderung einer Anzahlung | dach-056 |
 | `dach_varianten` | Ausschluss des Retentionsrechts nach OR | sweep308-050 |
 | `dach_varianten` | Betriebskostenpauschale ohne Abrechnung | dach-038 |
@@ -324,406 +25,34 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 | `dach_varianten` | Konkurrenzverbot mit Schweizer Terminologie (Art. 340 OR) | sweep-340-or-konkurrenzverbot-01 |
 | `dach_varianten` | Koppelung der Werbeeinwilligung an den Vertragsabschluss | dach-054 |
 | `dach_varianten` | Leistungsverweigerung bei geringfügigen Nebenforderungen | sweep308-037 |
-| `dach_varianten` | Mietzinsanpassung und Anfechtungsverzicht (Art. 269a OR) | sweep-269-or-mietzinsanpassung-01 |
 | `dach_varianten` | Mietzinsvorauszahlung und Kaution | dach-013 |
 | `dach_varianten` | Rückzahlung von Ausbildungskosten | dach-045 |
 | `dach_varianten` | Schiedsklausel mit Sitz beim Auftragnehmer | dach-012 |
 | `dach_varianten` | Schiedsklausel mit Sitz in Genf | dach-023 |
 | `dach_varianten` | Verweigerung der Untermiete | dach-025 |
+| `dach_varianten` | Verzicht auf Ansprüche aus missbräuchlicher Auflösung | dach-027 |
 | `dach_varianten` | Verzicht auf Vorkaufsrecht bei Veräußerung | dach-019 |
 | `dach_varianten` | Wegbedingung der Haftung nach OR (CH) | nodet-064 |
 | `dach_varianten` | Weitergabe- und Untermietverbot | dach-016 |
-| `darlehen_verbraucherkredit` | Bearbeitungsentgelt wird bei der Auszahlung einbehalten | lsd-024 |
-| `darlehen_verbraucherkredit` | Effektiver Jahreszins zu niedrig ausgewiesen | lsd-022 |
-| `darlehen_verbraucherkredit` | Einwendungsdurchgriff aus dem verbundenen Geschäft ausgeschlossen | lsd-034 |
-| `darlehen_verbraucherkredit` | Entgelt für Auskünfte und Saldenmitteilungen | lsd-041 |
-| `darlehen_verbraucherkredit` | Fremdwährungsdarlehen ohne Aufklärung über das Kursrisiko | lsd-033 |
-| `darlehen_verbraucherkredit` | Kündigung wegen ungünstiger Vermögensverhältnisse | lsd-032 |
-| `darlehen_verbraucherkredit` | Nachbesicherungspflicht ohne konkreten Anlass | lsd-035 |
-| `darlehen_verbraucherkredit` | Restschuldversicherung als Auszahlungsvoraussetzung | lsd-026 |
-| `darlehen_verbraucherkredit` | Sittenwidrig überhöhte Kreditkosten | lsd-038 |
-| `darlehen_verbraucherkredit` | Sofortige Fälligkeit bei Wertverfall der Sicherheit | lsd-036 |
-| `darlehen_verbraucherkredit` | Sofortige Fälligkeit des Restbetrages wegen einer Rate | lsd-042 |
-| `darlehen_verbraucherkredit` | Sollzinsanpassung wird nicht mitgeteilt | lsd-029 |
-| `darlehen_verbraucherkredit` | Sondertilgung ausgeschlossen | lsd-028 |
-| `darlehen_verbraucherkredit` | Übertragung des Darlehens auf ein anderes Kreditinstitut | lsd-039 |
-| `darlehen_verbraucherkredit` | Umschuldung mit neuen Kosten und Tilgungspause | lsd-040 |
-| `darlehen_verbraucherkredit` | Unvollständige Pflichtangaben im Darlehensvertrag | lsd-021 |
-| `darlehen_verbraucherkredit` | Vermittlungsprovision wird der Kreditsumme zugeschlagen | lsd-025 |
-| `darlehen_verbraucherkredit` | Verzugsgebühr neben dem gesetzlichen Verzugszins | lsd-037 |
-| `darlehen_verbraucherkredit` | Weitergabe von Bonitätsdaten an Auskunfteien | lsd-031 |
-| `darlehen_verbraucherkredit` | Widerrufsbelehrung ohne Hinweis auf die Rechtsfolgen | lsd-044 |
-| `darlehen_verbraucherkredit` | Widerrufsfrist nicht in Gang gesetzt | lsd-023 |
-| `darlehen_verbraucherkredit` | Widerrufsverzicht gegen Auszahlungsrabatt | lsd-030 |
-| `en_law_msa_sow_dpa` | Abtretung von Feedback und Verbesserungsvorschlägen | enlaw-029 |
-| `en_law_msa_sow_dpa` | Audit des Auftragsverarbeiters auf Kundenkosten | enlaw-041 |
-| `en_law_msa_sow_dpa` | Auditrecht jederzeit ohne Ankündigung | enlaw-021 |
-| `en_law_msa_sow_dpa` | Auslagenpauschale ohne Nachweis | enlaw-048 |
-| `en_law_msa_sow_dpa` | Ausschluss gesetzlicher Rechte und Ausschluss der Drittwirkung | enlaw-051 |
-| `en_law_msa_sow_dpa` | Auswertung von Nutzungs- und Telemetriedaten | enlaw-026 |
-| `en_law_msa_sow_dpa` | Change-of-Control-Kündigungsrecht mit Ausstiegsgebühr | enlaw-033 |
-| `en_law_msa_sow_dpa` | Change-Order-Fiktion durch Schweigen | enlaw-045 |
-| `en_law_msa_sow_dpa` | Controlling-language clause (bilingual contract) | sweep-enlaw-language-clause-01 |
-| `en_law_msa_sow_dpa` | Drittlandtransfer ohne Schutzgarantien | enlaw-039 |
-| `en_law_msa_sow_dpa` | Eigennutzung personenbezogener Daten durch den Service Provider | enlaw-043 |
-| `en_law_msa_sow_dpa` | Einseitige Vergütungsanpassung ohne Kündigungsrecht | enlaw-053 |
-| `en_law_msa_sow_dpa` | Einseitige Vertragsänderung durch Veröffentlichung | enlaw-022 |
-| `en_law_msa_sow_dpa` | Exklusivitätsbindung und Wettbewerbsverbot | enlaw-024 |
-| `en_law_msa_sow_dpa` | Fiktion der Abnahme von Leistungen | enlaw-044 |
-| `en_law_msa_sow_dpa` | Formularmäßiges Abtretungsverbot | enlaw-032 |
-| `en_law_msa_sow_dpa` | Freizeichnung für Erfüllungsgehilfen und Subunternehmer | enlaw-054 |
-| `en_law_msa_sow_dpa` | Freizeichnung für grobe Fahrlässigkeit und Vorsatz | enlaw-019 |
-| `en_law_msa_sow_dpa` | Haftungsobergrenze auf drei Monatsgebühren | enlaw-018 |
-| `en_law_msa_sow_dpa` | Haftungsobergrenze im Auftragsverarbeitungsvertrag | enlaw-042 |
 | `en_law_msa_sow_dpa` | Jury-Trial Waiver | nodet-065 |
-| `en_law_msa_sow_dpa` | KI-Training auf Kundendaten und abgeleiteten Merkmalen | enlaw-027 |
-| `en_law_msa_sow_dpa` | Kostenpflichtige Löschung aus Sicherungskopien | enlaw-037 |
-| `en_law_msa_sow_dpa` | Kostenpflichtiger Datenexport bei Vertragsende | enlaw-036 |
-| `en_law_msa_sow_dpa` | Kostenvorschuss im Auslandsschiedsverfahren | nodet-068 |
-| `en_law_msa_sow_dpa` | Löschung erst nach Rechnungsausgleich | nodet-069 |
-| `en_law_msa_sow_dpa` | Meldung von Datenschutzverstößen ohne Betroffenenangaben | enlaw-040 |
-| `en_law_msa_sow_dpa` | Mindestabnahmeverpflichtung mit Ausgleichszahlung | enlaw-025 |
-| `en_law_msa_sow_dpa` | Monatliche Verzugszinsen und Mahnpauschale | enlaw-031 |
-| `en_law_msa_sow_dpa` | Nichtabwerbung mit Pauschalschaden | enlaw-052 |
-| `en_law_msa_sow_dpa` | Ordentliches Kündigungsrecht nur für den Anbieter | enlaw-034 |
-| `en_law_msa_sow_dpa` | Referenznennung und Logonutzung ohne Zustimmung | enlaw-028 |
-| `en_law_msa_sow_dpa` | Sprachklausel: deutsche Fassung unverbindlich | enlaw-049 |
 | `en_law_msa_sow_dpa` | Sprachklausel: englische Fassung allein maßgeblich | enlaw-050 |
-| `en_law_msa_sow_dpa` | Subunternehmer ohne Widerspruchsrecht | enlaw-038 |
 | `en_law_msa_sow_dpa` | Third-Party Beneficiary Exclusion | nodet-066 |
-| `en_law_msa_sow_dpa` | Unbefristete nachvertragliche Vertraulichkeit | enlaw-035 |
-| `en_law_msa_sow_dpa` | Unbefristete Nachwirkung im englischen Vertrag | nodet-070 |
 | `en_law_msa_sow_dpa` | Unilateral amendment by posting (englischsprachig) | sweep308-020 |
-| `en_law_msa_sow_dpa` | Vergütung reservierter Entwicklungskapazität | enlaw-046 |
-| `en_law_msa_sow_dpa` | Verweis auf online abrufbare Zusatzbedingungen | enlaw-023 |
 | `en_law_msa_sow_dpa` | Verzicht auf Gewinn- und Betriebsunterbrechungsschäden | enlaw-020 |
-| `en_law_msa_sow_dpa` | Verzugsgutschrift als einzige Kompensation | enlaw-047 |
-| `en_law_msa_sow_dpa` | Vorrang der SOW und einseitige Änderung | nodet-067 |
-| `energieliefervertrag` | Abrechnungsfrist mit Nachforderungsvorbehalt | enb-006 |
-| `energieliefervertrag` | Abschlagsanpassung ohne Verbrauchsprognose | enb-005 |
-| `energieliefervertrag` | Automatische Tarifumschlüsselung in die Grundversorgung | enb-013 |
-| `energieliefervertrag` | Bonus unter Verzicht auf Sonderkündigung | enb-018 |
-| `energieliefervertrag` | Entgelte für Sondervertriebsleistungen | enb-012 |
-| `energieliefervertrag` | Gaspreisanpassung ohne Sonderkündigungsrecht | enb-015 |
-| `energieliefervertrag` | Grundpreis auch bei Leerstand | enb-004 |
-| `energieliefervertrag` | Grundversorgungspreise ohne Auspreisung | enb-009 |
-| `energieliefervertrag` | Messstellenbetrieb als frei kalkulierte Fremdleistung | enb-007 |
-| `energieliefervertrag` | Preisgarantie nur für die Erstlaufzeit | enb-002 |
-| `energieliefervertrag` | Versorgungsunterbrechung ohne Nachholrecht | enb-008 |
-| `energieliefervertrag` | Wechselbindung über die gesetzliche Frist hinaus | enb-011 |
-| `energieliefervertrag` | Wirksamkeit erst mit Netzanmeldung | enb-016 |
-| `franchisevertrag` | Einseitig änderbares Systemhandbuch | hvf-025 |
-| `franchisevertrag` | Einseitige Bestimmung des Nutzungsumfangs am System | hvf-023 |
-| `franchisevertrag` | Festsetzung der Verkaufspreise durch die Franchisegeberin | hvf-028 |
-| `franchisevertrag` | Fristlose Beendigung bei einmaliger Beanstandung | hvf-040 |
-| `franchisevertrag` | Kein Ausgleich für den aufgebauten Kundenstamm | hvf-036 |
-| `franchisevertrag` | Kein Gebietsschutz trotz Aufbauleistung | hvf-024 |
-| `franchisevertrag` | Mindestabnahme mit Differenzzahlung | hvf-027 |
-| `franchisevertrag` | Pflicht zur Erneuerung der Ladeneinrichtung | hvf-029 |
-| `franchisevertrag` | Rückgabe aller Systemunterlagen auf Kosten des Franchisenehmers | hvf-042 |
-| `franchisevertrag` | Sofortige Beendigung bei Tod ohne Eintrittsrecht | hvf-039 |
-| `franchisevertrag` | Sortimentsbindung ohne Nachfragevorbehalt | hvf-041 |
-| `franchisevertrag` | Umfassende Nutzung der Betriebsdaten des Franchisenehmers | hvf-038 |
-| `franchisevertrag` | Umfassendes Kontroll- und Auskunftsrecht | hvf-034 |
-| `franchisevertrag` | Verbot der Unterlizenzierung und Betriebsfortführung durch Dritte | hvf-037 |
-| `franchisevertrag` | Warenbezugsbindung ohne Marktvorbehalt | hvf-026 |
-| `franchisevertrag` | Werbekostenzuschuss ohne Rechenschaft | hvf-035 |
-| `gesellschaftsvertrag` | Abfindung zum hälftigen Buchwert | ges-007 |
-| `gesellschaftsvertrag` | Abwälzung von Steuernachforderungen auf die Gesellschafter | ges-050 |
-| `gesellschaftsvertrag` | Alleinentscheidung und Nachschusspflicht | nodet-055 |
-| `gesellschaftsvertrag` | Änderung von Gesellschafterrechten durch Mehrheitsbeschluss | ges-054 |
-| `gesellschaftsvertrag` | Ausgleichsquittung und Abgeltung aller Ansprüche | ges-045 |
-| `gesellschaftsvertrag` | Auszahlung nur gegen Verzichtserklärung | sweep308-035 |
-| `gesellschaftsvertrag` | Beiratsbenennung und bindende Beiratsbeschlüsse | ges-018 |
-| `gesellschaftsvertrag` | Beschränkte Informations- und Einsichtsrechte | ges-019 |
-| `gesellschaftsvertrag` | Buchwertabfindung | nodet-052 |
-| `gesellschaftsvertrag` | Deadlock-Auflösung durch den Beirat | ges-014 |
-| `gesellschaftsvertrag` | Drag-along-Verpflichtung der Minderheit | ges-010 |
-| `gesellschaftsvertrag` | Einseitige Call-Option der Gesellschaft | ges-009 |
-| `gesellschaftsvertrag` | Einseitige Verschwiegenheitspflicht der Gesellschafter | ges-033 |
-| `gesellschaftsvertrag` | Ordentliches Kündigungsrecht nur für die Gesellschaft | ges-023 |
-| `gesellschaftsvertrag` | Portalform für Gesellschaftererklärungen | sweep308-054 |
-| `gesellschaftsvertrag` | Rückforderung bereits ausgezahlter Tantiemen | ges-047 |
-| `gesellschaftsvertrag` | Rückwirkender Vertragsbeginn und Kostentragung | ges-046 |
-| `gesellschaftsvertrag` | Schiedsklausel mit Sitz im Ausland | ges-035 |
-| `gesellschaftsvertrag` | Stimmbindung durch Weisung des Geschäftsführers | ges-012 |
-| `gesellschaftsvertrag` | Unbedingte Stimmrechtsbindung | nodet-054 |
-| `gesellschaftsvertrag` | Unbegrenzte Nachschusspflicht | ges-016 |
-| `gesellschaftsvertrag` | Unterwerfung unter künftige Satzungsänderungen | sweep308-019 |
-| `gesellschaftsvertrag` | Unwiderrufliche Registervollmacht | ges-013 |
-| `gesellschaftsvertrag` | Vesting und Leaver-Regelung | ges-011 |
-| `gesellschaftsvertrag` | Vorabvergütung des geschäftsführenden Gesellschafters | ges-015 |
-| `gesellschaftsvertrag` | Vorkaufsrecht mit Registervollmacht | nodet-053 |
-| `gesellschaftsvertrag` | Vorkaufsrecht mit sehr kurzer Ausübungsfrist | ges-008 |
-| `gesellschaftsvertrag` | Widerruf der Bestellung und automatisches Vertragsende | ges-001 |
-| `gesellschaftsvertrag` | Zustimmungsvorbehalt ohne Begründung (§ 15 GmbHG) | sweep-15-gmbhg-abtretung-zustimmung-01 |
-| `gesellschaftsvertrag` | Zwangseinziehung ohne Zustimmung des Betroffenen | ges-017 |
-| `handelsvertretervertrag` | Ausgleich auf ein Viertel der Jahresvergütung begrenzt | hvf-002 |
-| `handelsvertretervertrag` | Ausgleich entfällt auch bei vertragswidriger Kündigungsveranlassung | hvf-018 |
-| `handelsvertretervertrag` | Ausgleichsanspruch ausgeschlossen | hvf-001 |
-| `handelsvertretervertrag` | Bezirksvertretung auf einen Produktbereich verengt | hvf-005 |
-| `handelsvertretervertrag` | Buchauszug nur einmal jährlich | hvf-007 |
-| `handelsvertretervertrag` | Datenherausgabe ohne Vergütung bei Vertragsende | hvf-014 |
-| `handelsvertretervertrag` | Delkredere ohne Inkassoprovision | hvf-011 |
-| `handelsvertretervertrag` | Einseitige Änderung des Provisionssatzes | hvf-010 |
-| `handelsvertretervertrag` | Einsichtsrecht nur vor Ort ohne Abschriften | hvf-008 |
-| `handelsvertretervertrag` | Halbierte Provision bei Direktabschluss des Unternehmers | hvf-017 |
-| `handelsvertretervertrag` | Keine Bezirksprovision für Lagerverkäufe | hvf-015 |
-| `handelsvertretervertrag` | Pauschale Erledigung aller Beendigungsansprüche | hvf-022 |
-| `handelsvertretervertrag` | Provision erst nach Zahlungseingang mit Verfallklausel | hvf-003 |
-| `handelsvertretervertrag` | Provisionsentfall bei Aufhebung nach Ermessen des Unternehmers | hvf-020 |
-| `handelsvertretervertrag` | Stornoreserve und Rückbelastung ohne Ausgleich | hvf-004 |
-| `handelsvertretervertrag` | Überbürdung der Vertriebskosten auf den Handelsvertreter | hvf-012 |
-| `handelsvertretervertrag` | Wettbewerbsverbot für die Vertragslaufzeit ohne Interessenkollision | hvf-021 |
-| `insolvenzplan_starug` | Abtretung von Anfechtungsansprüchen an einen Dritten | isb-006 |
-| `insolvenzplan_starug` | Besserungsschein ohne Nachweis | isb-008 |
-| `insolvenzplan_starug` | Forderungsverzicht mit Steuerklausel | isb-007 |
-| `insolvenzplan_starug` | Fristlose Kreditkündigung ohne Heilungsfrist | isb-020 |
-| `insolvenzplan_starug` | Globalzession künftiger Forderungen | isb-010 |
-| `insolvenzplan_starug` | Nachzahlungspflicht bei Planbestätigung | isb-014 |
-| `insolvenzplan_starug` | Planabstimmung ohne Gruppenbildung | isb-011 |
-| `insolvenzplan_starug` | Rangrücktritt ohne Besserungsschein | isb-001 |
-| `insolvenzplan_starug` | Schiedsklausel für Streitigkeiten über den Restrukturierungsplan | isb-019 |
-| `insolvenzplan_starug` | Sicherheitenfreigabe nach Ermessen des Schuldners | isb-015 |
-| `insolvenzplan_starug` | Stillhaltezusage mit einseitigem Beendigungsrecht | isb-003 |
-| `insolvenzplan_starug` | Vertragsanpassung durch Mehrheitsentscheidung | isb-004 |
-| `insolvenzplan_starug` | Verwertung der Sicherheit nach Wahl des Gläubigers | isb-016 |
-| `insolvenzplan_starug` | Verzicht auf Anfechtung wegen Vorsatzanfechtung | isb-005 |
-| `insolvenzplan_starug` | Verzicht auf Aussonderung und Absonderung | isb-018 |
-| `insolvenzplan_starug` | Verzicht auf Planunterlagen und Einsicht | isb-013 |
-| `insolvenzplan_starug` | Zahlungsverbot ohne Gutachtenmaßstab | isb-002 |
-| `kommission` | Aufwendungsersatz mit der Provision abgegolten | kms-008 |
-| `kommission` | Ausfallrisiko trotz positiver Bonitätsprüfung | kms-011 |
-| `kommission` | Ausführung nur auf schriftliche Weisung | kms-001 |
-| `kommission` | Delkredere ohne besondere Vergütung | kms-003 |
-| `kommission` | Jährliche Sammelabrechnung statt Einzelabrechnung | kms-007 |
-| `kommission` | Konkurrenzgeschäfte ohne Offenlegung | kms-010 |
-| `kommission` | Provision erst nach vollständigem Zahlungseingang | kms-002 |
-| `kommission` | Rückgabe nur am Sitz des Kommissionärs | kms-014 |
-| `kommission` | Selbsteintritt mit Preisbestimmung nach Ermessen | kms-005 |
-| `kommission` | Verzinsung der Auslagen ab Verauslagung | kms-013 |
-| `kommission` | Zurückbehaltung auch für streitige und künftige Ansprüche | kms-009 |
-| `leasingvertrag` | Beendigung bei Insolvenzantrag des Leasingnehmers | lsd-013 |
-| `leasingvertrag` | Instandhaltung ohne Rücksicht auf den Verursacher | lsd-004 |
-| `leasingvertrag` | Lieferverzögerung trifft den Leasingnehmer | lsd-011 |
-| `leasingvertrag` | Mehrerlös aus der Verwertung verbleibt dem Leasinggeber | lsd-001 |
-| `leasingvertrag` | Nacherfüllungsanspruch nur nach Abtretung | lsd-012 |
-| `leasingvertrag` | Restwertgarantie des Leasingnehmers | lsd-002 |
-| `leasingvertrag` | Rückgabezustand und Rückgabeort | lsd-014 |
-| `leasingvertrag` | Sicherungsübereignung und Abtretung der Lieferantenrechte | lsd-008 |
-| `leasingvertrag` | Steueränderungen trägt der Leasingnehmer | lsd-010 |
-| `leasingvertrag` | Überhöhter Kilometersatz bei Mehrfahrleistung | lsd-007 |
-| `leasingvertrag` | Verbraucherleasing ohne Widerrufsrecht | lsd-018 |
-| `leasingvertrag` | Verpflichtendes Servicepaket des Leasinggebers | lsd-017 |
-| `leasingvertrag` | Verwertung nach Ermessen des Leasinggebers | lsd-015 |
-| `leasingvertrag` | Vorzeitige Beendigung nur gegen Abstandszahlung | lsd-009 |
-| `leasingvertrag` | Zinsgleitklausel ohne überprüfbaren Maßstab | lsd-016 |
-| `leasingvertrag` | Zufälliger Untergang trifft den Leasingnehmer | lsd-003 |
-| `lizenz_saas_nda` | Aussetzung bei unerheblicher Restforderung | sweep309-024 |
-| `lizenz_saas_nda` | Automatische Nachlizenzierung bei Nutzerüberschreitung | lsa-050 |
-| `lizenz_saas_nda` | Automatisierte Entscheidung ohne Überprüfung | lsa-064 |
-| `lizenz_saas_nda` | Begrenzte Beteiligung des Urhebers an der Verwertung | lsa-051 |
-| `lizenz_saas_nda` | Datenverwertung per Anlagenverweis | lsa-060 |
-| `lizenz_saas_nda` | Einbeziehung der Bedingungen erst nach Vertragsschluss (§ 305 Abs. 2 BGB) | sweep-305-abs2-einbeziehung-nach-vertragsschluss-01 |
-| `lizenz_saas_nda` | Escrow nur auf Kundenkosten | lsa-020 |
-| `lizenz_saas_nda` | Fehlende Quellcode-Hinterlegung | nodet-056 |
-| `lizenz_saas_nda` | Genehmigungsvorbehalt für Ausfuhr | lsa-061 |
-| `lizenz_saas_nda` | Jury-Waiver und Schiedsklausel | lsa-066 |
-| `lizenz_saas_nda` | Kündigung wegen Verstoßes gegen Verhaltenskodex | lsa-062 |
-| `lizenz_saas_nda` | Lizenzprüfung durch Systemabfragen | lsa-059 |
-| `lizenz_saas_nda` | Löschung ohne Nachweis | nodet-058 |
-| `lizenz_saas_nda` | Löschungspflicht kollidiert mit Aufbewahrungspflichten | lsa-040 |
-| `lizenz_saas_nda` | Meistbeguenstigungsklausel | lsa-010 |
-| `lizenz_saas_nda` | Nacherfüllung erst nach vollständiger Zahlung (§ 309 Nr. 8 lit. b dd BGB) | sweep-309-nr-8-dd-nacherfuellung-vorkasse-01 |
-| `lizenz_saas_nda` | Nutzungsrecht nur für die bezeichnete interne Verwendung | lsa-031 |
-| `lizenz_saas_nda` | Residualklausel ohne Einschraenkung | lsa-009 |
-| `lizenz_saas_nda` | Rückführung auf Mindestumfang ohne Entgeltanpassung (§ 307 Abs. 2 Nr. 2 BGB) | sweep-307-abs2-nr2-mindestumfang-01 |
-| `lizenz_saas_nda` | Support nur für die neueste Version | lsa-065 |
-| `lizenz_saas_nda` | Umfang des Datenexports bei Vertragsende | lsa-052 |
-| `lizenz_saas_nda` | Verbot der Unterlizenzierung und Weitergabe | lsa-026 |
-| `lizenz_saas_nda` | Verbot von Leistungsvergleichen | nodet-057 |
-| `lizenz_saas_nda` | Vergütung ohne Nutzbarkeit (§ 307 Abs. 2 Nr. 2 BGB) | sweep-307-abs2-nr2-verguetung-ohne-nutzbarkeit-01 |
-| `lizenz_saas_nda` | Veröffentlichung von Benchmarkdaten | lsa-030 |
-| `lizenz_saas_nda` | Vorabzustimmung zur Auswechslung des Vertragspartners | sweep309-065 |
 | `lizenz_saas_nda` | Vorrang der englischen Vertragsfassung | nodet-059 |
-| `lizenz_saas_nda` | Weltweite Verarbeitung ohne Transfergarantien | lsa-063 |
-| `lizenz_saas_nda` | Wirksamkeit nur durch Einstellung in das Benachrichtigungsportal | sweep309-080 |
-| `lizenz_saas_nda` | Zurückbehaltung nur im selben Abrechnungszeitraum | sweep308-009 |
-| `mietvertrag` | Abnutzungspauschale | miet-046 |
-| `mietvertrag` | Ausschluss von Einsichtsrechten in Abrechnungen | miet-049 |
-| `mietvertrag` | Betriebskostennachforderung außerhalb der Frist | miet-010 |
-| `mietvertrag` | Betriebskostenpauschale ohne Abrechnung und ohne Rückerstattung | miet2-009 |
-| `mietvertrag` | CO2-Kosten vollständig auf den Mieter umgelegt | miet2-014 |
-| `mietvertrag` | Duldung einer Photovoltaikanlage | miet-043 |
-| `mietvertrag` | Duldung von Modernisierungsmaßnahmen ohne Ausgleich | miet-039 |
-| `mietvertrag` | Eigenbedarfskündigung mit pauschalem Bedarfsvorbehalt | miet-029 |
-| `mietvertrag` | Einseitiges Kündigungsrecht des Vermieters | miet-024 |
-| `mietvertrag` | Endrenovierung bei Auszug | miet-002 |
-| `mietvertrag` | Endrenovierung unabhängig vom Zustand bei Einzug | miet2-018 |
-| `mietvertrag` | Generelles Untervermietungsverbot | miet-014 |
-| `mietvertrag` | Gewerbliche Nutzung nur mit Zustimmung des Vermieters | miet2-026 |
-| `mietvertrag` | Guthaben nur mit künftigen Forderungen verrechnet | miet2-012 |
-| `mietvertrag` | Heizkostenabrechnung nach Schätzung des Vermieters | miet2-013 |
-| `mietvertrag` | Indexmiete ohne Kostensenkung | miet-017 |
-| `mietvertrag` | Indexmiete ohne Weitergabe von Kostensenkungen | miet2-003 |
-| `mietvertrag` | Instandhaltungslasten vollständig beim Mieter | miet2-021 |
-| `mietvertrag` | Jederzeitiger Zutritt zu Ablesevorrichtungen | miet-041 |
-| `mietvertrag` | Kaution in Höhe von vier Nettokaltmieten in zwölf Raten | miet2-008 |
-| `mietvertrag` | Kaution über drei Nettokaltmieten | miet-007 |
-| `mietvertrag` | Kautionsabrechnung erst sechs Monate nach Auszug | miet2-037 |
-| `mietvertrag` | Kautionsraten mit Bearbeitungspauschale | miet-008 |
-| `mietvertrag` | Kleinreparaturklausel mit überhöhtem Einzelbetrag | miet-006 |
-| `mietvertrag` | Kleinreparaturklausel ohne Jahresgrenze | miet-005 |
-| `mietvertrag` | Kleinreparaturklausel ohne jährliche Obergrenze | miet2-020 |
-| `mietvertrag` | Kleinreparaturklausel ohne Obergrenze | nodet-024 |
-| `mietvertrag` | Kosten des Schlossaustauschs | miet-042 |
-| `mietvertrag` | Kostenfolge bei verspäteter Mängelanzeige | miet2-023 |
-| `mietvertrag` | Kündigung zur anderweitigen Verwertung mit kurzer Frist | miet2-035 |
-| `mietvertrag` | Ladeeinrichtung nur mit Zustimmung und Rückbaupflicht | miet2-031 |
-| `mietvertrag` | Laufende Instandhaltungspflicht des Mieters | miet-004 |
-| `mietvertrag` | Mieterhöhung ohne Begründung mit Zustimmungsfiktion | miet-032 |
-| `mietvertrag` | Minderungsausschluss bei Mängeln | miet-011 |
-| `mietvertrag` | Modernisierungsankündigung ohne Frist und ohne Angaben | miet2-043 |
-| `mietvertrag` | Nachforderungsvorbehalt über 36 Monate | miet2-010 |
-| `mietvertrag` | Nicht ausgewiesener Möblierungszuschlag | miet-047 |
-| `mietvertrag` | Nutzung nur durch Mieter und Angehörige | miet2-032 |
-| `mietvertrag` | Nutzungsentschädigung mit Vorbehalt höheren Schadens | miet2-039 |
-| `mietvertrag` | Quotenabgeltung bei Auszug | nodet-023 |
-| `mietvertrag` | Quotenabgeltung für unterlassene Schönheitsreparaturen | miet2-019 |
-| `mietvertrag` | Quotenabgeltungsklausel | miet-003 |
-| `mietvertrag` | Rückbau von Einbauten auf Kosten des Mieters | miet2-022 |
-| `mietvertrag` | Schönheitsreparaturen (starre Fristen) | miet-001 |
-| `mietvertrag` | Staffelmiete mit einseitiger Erhöhungsbefugnis | miet2-001 |
-| `mietvertrag` | Staffelmiete ohne Kündigungsrecht | miet-018 |
-| `mietvertrag` | Starre Fristen für Schönheitsreparaturen | miet2-017 |
-| `mietvertrag` | Starre Renovierungsfristen | nodet-022 |
-| `mietvertrag` | Stellplatz nur leihweise ohne Zuweisungsanspruch | miet2-030 |
-| `mietvertrag` | Übergabe erst nach zusätzlicher Sicherheit | sweep308-034 |
-| `mietvertrag` | Überhöhte Mietkaution (§ 551 BGB) | sweep-551-kaution-ueberhoeht-01 |
-| `mietvertrag` | Überhöhte und unverzinste Kaution | nodet-025 |
-| `mietvertrag` | Übernahme der Instandhaltung durch den Mieter (§ 535 BGB) | sweep-535-instandhaltung-uebernahme-01 |
-| `mietvertrag` | Umfassende Rückbaupflicht | miet-037 |
-| `mietvertrag` | Umlage von Sonderumlagen und Instandhaltungsrücklagen | miet-056 |
-| `mietvertrag` | Umlageschlüssel nach Ermessen des Vermieters | miet2-011 |
-| `mietvertrag` | Umlegung von Modernisierungskosten ohne Instandsetzungsanteil | miet2-006 |
-| `mietvertrag` | Umsatzmiete mit einseitiger Ermittlung und kurzer Einwendungsfrist | miet2-052 |
-| `mietvertrag` | Unbeschränkte Verrechnung der Kaution | miet-045 |
-| `mietvertrag` | Unterschiedsloses Tierhaltungsverbot | miet-016 |
-| `mietvertrag` | Untervermietungsverbot ohne Versagungsgründe | miet2-024 |
-| `mietvertrag` | Verbot der Kurzzeitvermietung an Reisende | miet2-025 |
-| `mietvertrag` | Vermieterpfandrecht an allen eingebrachten Sachen mit Selbstdurchsetzung | miet-052 |
-| `mietvertrag` | Versicherungsbeiträge einschließlich Rechtsschutz | miet2-016 |
-| `mietvertrag` | Verwaltungskostenpauschale | miet-009 |
-| `mietvertrag` | Verwaltungskostenpauschale als Betriebskosten | miet2-015 |
-| `mietvertrag` | Verzicht auf Einwände gegen die Miete (§ 556d BGB) | sweep-556d-mietpreisbremse-verzicht-01 |
-| `mietvertrag` | Verzicht auf Einwendungen gegen die Anfangsmiete | miet2-007 |
-| `mietvertrag` | Verzicht auf Rechte aus der Mietpreisbremse | miet-020 |
-| `mietvertrag` | Verzögerte Auszahlung von Betriebskostenguthaben | miet-044 |
-| `mietvertrag` | Voller Mietzins bis zur Schlüsselrückgabe | miet2-038 |
-| `mietvertrag` | Werbeanlagen nur mit widerruflicher Zustimmung | miet2-029 |
-| `mietvertrag` | Zustimmungsfiktion zu Modernisierungsmaßnahmen | sweep308-029 |
-| `pflege_behandlungsvertrag` | Aufklärung nur durch Informationsbroschüre | pfa-001 |
-| `pflege_behandlungsvertrag` | Ausfallhonorar ohne Schadensnachweis | pfa-014 |
-| `pflege_behandlungsvertrag` | Ausschluss von Vertrauenspersonen bei der Aufklärung | pfa-012 |
-| `pflege_behandlungsvertrag` | Dokumentation auf abgerechnete Maßnahmen beschränkt | pfa-002 |
-| `pflege_behandlungsvertrag` | Einseitig änderbarer Leistungskatalog der Pflege | pfa-020 |
-| `pflege_behandlungsvertrag` | Einwilligung nur per Formular | pfa-011 |
-| `pflege_behandlungsvertrag` | Honorarvorauszahlung vor Behandlungsbeginn | pfa-005 |
-| `pflege_behandlungsvertrag` | Kaution in Höhe von drei Monatsentgelten ohne Verzinsung | pfa-019 |
-| `pflege_behandlungsvertrag` | Kostenpflichtige Akteneinsicht | pfa-003 |
-| `pflege_behandlungsvertrag` | Kündigung des Heimvertrags mit zwei Wochen Frist | pfa-017 |
-| `pflege_behandlungsvertrag` | Pauschale Schweigepflichtentbindung | pfa-004 |
-| `pflege_behandlungsvertrag` | Schiedsgutachten mit Bindung der Gerichte | pfa-015 |
-| `pflege_behandlungsvertrag` | Teilnahmepflicht an Betreuungsangeboten | pfa-018 |
-| `pflege_behandlungsvertrag` | Übermittlung von Behandlungsdaten in Drittländer | pfa-013 |
-| `pflege_behandlungsvertrag` | Verweisung auf hinzugezogene Ärzte | pfa-010 |
-| `pflege_behandlungsvertrag` | Wahlleistungspauschale ohne Einzelleistung | pfa-006 |
-| `reisevertrag` | Anreise zum Flughafen auf Kosten des Reisenden | vsr-034 |
-| `reisevertrag` | Anzahlung von dreißig Prozent bei Buchung | vsr-023 |
-| `reisevertrag` | Bearbeitungsgebühr für jede Vertragsänderung | vsr-032 |
-| `reisevertrag` | Einbehalt von Kartenentgelten bei Erstattung | vsr-031 |
-| `reisevertrag` | Einreisedokumente auf Verantwortung des Reisenden | vsr-038 |
-| `reisevertrag` | Einseitige Streichung zugesagter Zusatzoptionen | vsr-040 |
-| `reisevertrag` | Erstattung erst nach Abschluss des Insolvenzverfahrens | vsr-037 |
-| `reisevertrag` | Erstattung erst nach achtwöchiger Prüfung | vsr-036 |
-| `reisevertrag` | Haftungsausschluss für Fremdleistungen | vsr-030 |
-| `reisevertrag` | Mängelanzeige nur am Urlaubsort | vsr-029 |
-| `reisevertrag` | Minderung auf den anteiligen Tagespreis beschränkt | vsr-028 |
-| `reisevertrag` | Restzahlung vor Aushändigung des Sicherungsscheins | vsr-027 |
-| `reisevertrag` | Umbuchungsentgelt mit Rücktrittsfolge | vsr-026 |
-| `reisevertrag` | Verspätungen dem Luftfrachtführer zugewiesen | vsr-039 |
-| `spedition_lager` | ADSp-Haftung ohne Nachweis eines höheren Schadens | kms-017 |
-| `spedition_lager` | Auslieferung nur gegen Freigabeschein der Zentrale | kms-030 |
-| `spedition_lager` | Bestandsführung allein nach dem Inventar des Lagerhalters | kms-024 |
-| `spedition_lager` | Frachtvorlage mit pauschalem Aufschlag | kms-020 |
-| `spedition_lager` | Jahreshaftungssumme über alle Transporte hinweg | kms-031 |
-| `spedition_lager` | Lagerpfandrecht auf die gesamte Geschäftsverbindung erstreckt | kms-025 |
-| `spedition_lager` | Nachnahmeeinziehung ohne Einstandspflicht | kms-021 |
-| `spedition_lager` | Standgeld ohne Nachweis und ohne Obergrenze | kms-027 |
-| `spedition_lager` | Umlagerung nach Wahl des Lagerhalters | kms-028 |
-| `spedition_lager` | Versicherung des Lagerguts allein auf Kosten des Einlagerers | kms-029 |
-| `spedition_lager` | Verweisung auf den Vorunternehmer im Kettenauftrag | kms-032 |
-| `spedition_lager` | Wertdeklaration nur vorab und gegen bestätigten Zuschlag | kms-018 |
-| `spedition_lager` | Zugriff nur mit dreitägiger Anmeldung | kms-026 |
-| `telekommunikationsvertrag` | An den Vertragsschluss gekoppelte Werbeeinwilligung | spt-035 |
 | `telekommunikationsvertrag` | Datenrate bis zu ohne Mindestbandbreite | spt-026 |
-| `telekommunikationsvertrag` | Drosselung nach Verbrauch des Datenvolumens | spt-029 |
-| `telekommunikationsvertrag` | Entgelt für die Rufnummernmitnahme | spt-023 |
-| `telekommunikationsvertrag` | Entgeltpflichtige Störungshotline | spt-032 |
-| `telekommunikationsvertrag` | Grundgebühr bei Nichtnutzung des Anschlusses | spt-036 |
-| `telekommunikationsvertrag` | Monatlicher Mindestumsatz ohne Anpassungsrecht | spt-024 |
-| `telekommunikationsvertrag` | Routerpflicht mit Entstörungsfolge | spt-031 |
-| `versicherungsvertrag` | Anspruchsverlust bei verspäteter Schadenmeldung | vsr-006 |
-| `versicherungsvertrag` | Einseitige Regelung zur Doppelversicherung | vsr-013 |
-| `versicherungsvertrag` | Kostenfolge der Schadenminderung beim Versicherungsnehmer | vsr-020 |
-| `versicherungsvertrag` | Leistungsfreiheit bei jeder Obliegenheitsverletzung | vsr-001 |
-| `versicherungsvertrag` | Restschuldversicherung mit Verweis auf andere Sicherheiten | vsr-019 |
-| `versicherungsvertrag` | Rückkaufswert mit pauschalem Stornoabzug | vsr-010 |
-| `versicherungsvertrag` | Rücktritt wegen unrichtiger vorvertraglicher Anzeige | vsr-002 |
-| `versicherungsvertrag` | Rückwirkender Schutzverlust bei Gefahrerhöhung | vsr-003 |
-| `versicherungsvertrag` | Verbindliches Gutachterverfahren auf Kosten des Versicherungsnehmers | vsr-007 |
-| `versicherungsvertrag` | Versicherungsschutz erst nach Beitragszahlung | vsr-011 |
-| `versicherungsvertrag` | Vertrauen auf Auskünfte des Versicherers ausgeschlossen | vsr-022 |
-| `versicherungsvertrag` | Verweis auf nicht ausgehändigte Bedingungen | vsr-008 |
-| `versicherungsvertrag` | Wartezeit und Rückwirkungsausschluss | vsr-014 |
-| `werkvertrag_kaufvertrag` | Abschlagszahlung ohne Nachweis des Leistungsstands | wkg-abschlag-ohne-leistungsnachweis |
-| `werkvertrag_kaufvertrag` | Aufrechnung nur bei titulierter Gegenforderung | sweep308-007 |
-| `werkvertrag_kaufvertrag` | Ausschluss der Ersatzvornahme | wkg-ersatzvornahme-ausschluss |
-| `werkvertrag_kaufvertrag` | Ausschluss der Verjährungshemmung | wkg-verjaehrung-hemmung-ausgeschlossen |
-| `werkvertrag_kaufvertrag` | Ausschluss des Abnahmevorbehalts | wkg-abnahme-vorbehalt-ausschluss |
-| `werkvertrag_kaufvertrag` | Ausschluss des Kostenvorschusses | wkg-kostenvorschuss-verweigert |
-| `werkvertrag_kaufvertrag` | Ausschluss des Rückgriffs in der Lieferkette | wkg-rueckgriff-lieferkette-ausgeschlossen |
-| `werkvertrag_kaufvertrag` | Eigentumsübergang an beigestellten Werkzeugen | wkg-werkzeugbeistellung-eigentum |
-| `werkvertrag_kaufvertrag` | Eingestellte Ersatzteilversorgung | nodet-044 |
-| `werkvertrag_kaufvertrag` | Einseitig verlängerter Zahlungsaufschub | nodet-040 |
-| `werkvertrag_kaufvertrag` | Einseitig verlängertes Zahlungsziel | wkg-zahlungsziel-einseitig |
-| `werkvertrag_kaufvertrag` | Entwertete selbstständige Garantie | wkg-beschaffenheitsgarantie-entwertet |
-| `werkvertrag_kaufvertrag` | Erschwerte Abnahmeverweigerung | wkg-abnahme-verweigerung-erschwert |
-| `werkvertrag_kaufvertrag` | Leistungsverweigerungsrecht besteht nicht | sweep308-048 |
-| `werkvertrag_kaufvertrag` | Lieferung nur gegen Vorkasse ohne Verzugsfolgen | sweep309-022 |
-| `werkvertrag_kaufvertrag` | Mengenvorbehalt zugunsten des Lieferanten | wkg-mengenvorbehalt |
-| `werkvertrag_kaufvertrag` | Nacherfüllung erst nach vollständiger Zahlung | sweep308-032 |
-| `werkvertrag_kaufvertrag` | Nacherfüllung nur gegen Kostenvorschuss | sweep309-021 |
-| `werkvertrag_kaufvertrag` | Nur eine Nachbesserung mit Dreitagefrist | wkg-nachbesserung-frist-eng |
-| `werkvertrag_kaufvertrag` | Produktabkündigung ohne Ankündigung | wkg-obsoleszenz-ohne-ankuendigung |
-| `werkvertrag_kaufvertrag` | Rückwirkender Skontoverlust | wkg-skonto-rueckforderung |
-| `werkvertrag_kaufvertrag` | Rügefrist in ausgeschriebenen Tagen | sweep308-039 |
-| `werkvertrag_kaufvertrag` | Schiedsklausel mit einseitiger Kostentragung | wkg-schiedsklausel-kosten |
-| `werkvertrag_kaufvertrag` | Teillieferungsvorbehalt mit Teilfälligkeit | wkg-teillieferung-vorbehalt |
-| `werkvertrag_kaufvertrag` | Unverbindliche Liefertermine | wkg-liefertermin-unverbindlich |
-| `werkvertrag_kaufvertrag` | Unverbindlicher Liefertermin | nodet-043 |
-| `werkvertrag_kaufvertrag` | Verjährungsverkürzung beim Verbrauchsgüterkauf (§ 475a BGB) | sweep-475a-verjaehrung-verbrauchsgut-01 |
-| `werkvertrag_kaufvertrag` | Verkürzter Verjährungsbeginn im Regressverkauf | wkg-verjaehrung-regressverkauf |
-| `werkvertrag_kaufvertrag` | Verweigerter Kostenvorschuss | nodet-039 |
-| `werkvertrag_kaufvertrag` | Verzicht auf die Kündigung nach § 648 BGB | wkg-kuendigung-648-verzicht |
-| `werkvertrag_kaufvertrag` | Vorauskasse ohne Sicherheitsleistung | wkg-vorauskasse-ohne-sicherheit |
-| `werkvertrag_kaufvertrag` | Vorauskasse ohne Sicherung | nodet-041 |
-| `werkvertrag_kaufvertrag` | Vorverlegter Gefahrübergang | nodet-042, wkg-gefahruebergang-vorverlegt |
 
 ## Zuordnung Klauseltyp zu Detektor
 
 | Detektor | Dokumentfamilie | Klauseltyp | Datensaetze |
 |---|---|---|---|
+| `agb_control_evasion` | `b2b_agb` | Abbedingung der Klauselverbote (§ 310 Abs. 1 BGB) | 1 |
+| `agency_goodwill_waiver` | `franchisevertrag` | Kein Ausgleich für den aufgebauten Kundenstamm | 1 |
+| `agency_goodwill_waiver` | `handelsvertretervertrag` | Ausgleichsanspruch ausgeschlossen | 1 |
+| `arbitration_access_barrier` | `anteilskauf_spa` | Schiedsklausel mit vollem Kostenvorschuss des Klägers | 1 |
+| `arbitration_access_barrier` | `b2b_agb` | Schiedsklausel mit Kostenvorschuss | 1 |
+| `arbitration_access_barrier` | `b2c_agb` | Schiedsklausel gegen Verbraucher | 1 |
+| `arbitration_access_barrier` | `en_law_msa_sow_dpa` | Kostenvorschuss im Auslandsschiedsverfahren | 1 |
 | `as_is_software_disclaimer` | `b2b_agb` | Bereitstellung wie gesehen ohne Gewährleistung | 1 |
 | `as_is_software_disclaimer` | `b2c_agb` | Gewährleistungsausschluss | 1 |
 | `as_is_software_disclaimer` | `b2c_agb` | Gewährleistungsausschluss ohne Mängelrechte | 1 |
@@ -740,26 +69,34 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 | `assignment_restriction` | `aufhebungs_abfindung` | Abtretungsverbot für Abfindungsansprüche | 1 |
 | `assignment_restriction` | `b2b_agb` | Abtretung nur mit Zustimmung des Anbieters | 1 |
 | `assignment_restriction` | `b2b_agb` | Abtretungsverbot für Geldforderungen | 1 |
+| `assignment_restriction` | `en_law_msa_sow_dpa` | Formularmäßiges Abtretungsverbot | 1 |
+| `assignment_restriction` | `franchisevertrag` | Verbot der Unterlizenzierung und Betriebsfortführung durch Dritte | 1 |
 | `assignment_restriction` | `gesellschaftsvertrag` | Übertragung von Rechten und Pflichten nur mit Zustimmung | 1 |
+| `assignment_restriction` | `gesellschaftsvertrag` | Zustimmungsvorbehalt ohne Begründung (§ 15 GmbHG) | 1 |
 | `assignment_restriction` | `lizenz_saas_nda` | Abtretungsverbot für Ansprüche aus dem Lizenzvertrag | 1 |
 | `assignment_restriction` | `mietvertrag` | Abtretungsverbot der Mieteransprüche | 1 |
-| `assignment_restriction` | `versicherungsvertrag` | Ausschluss der Vertragsübertragung | 1 |
 | `assignment_restriction` | `werkvertrag_kaufvertrag` | Abtretung erst nach vollständiger Abwicklung | 1 |
 | `assignment_restriction` | `werkvertrag_kaufvertrag` | Abtretungsverbot für Geldforderungen | 1 |
 | `asymmetric_confidentiality` | `arbeitsvertrag` | Einseitige Vertraulichkeitspflicht des Auftraggebers | 1 |
+| `asymmetric_confidentiality` | `aufhebungs_abfindung` | Einseitige Verschwiegenheitspflicht | 1 |
 | `asymmetric_confidentiality` | `b2b_agb` | Einseitige Geheimhaltungspflicht | 1 |
 | `asymmetric_confidentiality` | `dach_varianten` | Einseitige Geheimhaltungspflicht | 1 |
+| `asymmetric_confidentiality` | `gesellschaftsvertrag` | Einseitige Verschwiegenheitspflicht der Gesellschafter | 1 |
 | `asymmetric_confidentiality` | `lizenz_saas_nda` | Einseitige Geheimhaltungspflicht | 1 |
 | `asymmetric_termination` | `arbeitsvertrag` | Ausschluss der ordentlichen Kündigung | 1 |
 | `asymmetric_termination` | `aufhebungs_abfindung` | Ausschluss der außerordentlichen Kündigung | 1 |
+| `asymmetric_termination` | `b2b_agb` | § 309 Nr. 8 lit. a BGB — Lösungsrecht bei Pflichtverletzung ausgeschlossen | 1 |
 | `asymmetric_termination` | `b2b_agb` | Ausschluss der außerordentlichen Kündigung | 1 |
 | `asymmetric_termination` | `b2b_agb` | Ausschluss der ordentlichen Kündigung des Kunden | 1 |
 | `asymmetric_termination` | `b2b_agb` | Vertragspartnerwechsel ohne Zustimmung (§ 309 Nr. 10 BGB) | 1 |
 | `asymmetric_termination` | `b2c_agb` | Außerordentliche Kündigung | 1 |
 | `asymmetric_termination` | `dach_varianten` | Beendigungsrecht nur für den Anbieter | 1 |
 | `asymmetric_termination` | `dach_varianten` | Wegbedingung des jederzeitigen Auftragswiderrufs | 1 |
+| `asymmetric_termination` | `en_law_msa_sow_dpa` | Ordentliches Kündigungsrecht nur für den Anbieter | 1 |
+| `asymmetric_termination` | `franchisevertrag` | Sofortige Beendigung bei Tod ohne Eintrittsrecht | 1 |
 | `asymmetric_termination` | `gesellschaftsvertrag` | Ausschluss der außerordentlichen Kündigung | 1 |
 | `asymmetric_termination` | `gesellschaftsvertrag` | Kündigungsrecht bei Kontrollwechsel | 1 |
+| `asymmetric_termination` | `leasingvertrag` | Beendigung bei Insolvenzantrag des Leasingnehmers | 1 |
 | `asymmetric_termination` | `lizenz_saas_nda` | Ausschluss der außerordentlichen Kündigung | 1 |
 | `asymmetric_termination` | `mietvertrag` | Ausschluss der außerordentlichen Kündigung | 1 |
 | `asymmetric_termination` | `mietvertrag` | Ausschluss der Kündigung aus wichtigem Grund | 1 |
@@ -777,6 +114,7 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 | `auto_renewal` | `b2c_agb` | Getrennte Verlängerung im Kombipaket | 1 |
 | `auto_renewal` | `b2c_agb` | Preiserhöhung mit automatischer Verlängerung | 1 |
 | `auto_renewal` | `b2c_agb` | Stillschweigende Verlängerung (§ 309 Nr. 9 lit. b BGB) | 1 |
+| `auto_renewal` | `b2c_agb` | Verlängerung bei Nichtnutzung | 1 |
 | `auto_renewal` | `dach_varianten` | Automatische Verlängerung ohne Erinnerung | 1 |
 | `auto_renewal` | `dach_varianten` | Verlängerung mit automatischer Entgelterhöhung | 1 |
 | `auto_renewal` | `dach_varianten` | Verlängerung um ein weiteres Jahr | 1 |
@@ -791,6 +129,18 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 | `auto_renewal` | `telekommunikationsvertrag` | Automatische Verlängerung um zwölf Monate | 1 |
 | `auto_renewal` | `telekommunikationsvertrag` | Stillschweigende Verlängerung von Zusatzpaketen | 1 |
 | `auto_renewal` | `telekommunikationsvertrag` | Verlängerung der Mindestlaufzeit durch Zusatzoption | 1 |
+| `bauspar_terms_deficit` | `bausparvertrag` | Kontoführungsentgelt ohne Geschäftsvorfall | 1 |
+| `bauspar_terms_deficit` | `bausparvertrag` | Kündigung durch die Bausparkasse bei Sparrückstand | 1 |
+| `bauspar_terms_deficit` | `bausparvertrag` | Kündigung mit hinausgezögerter Abschlagszahlung | 1 |
+| `bauspar_terms_deficit` | `bausparvertrag` | Rückforderung gewährter Prämien | 1 |
+| `bauspar_terms_deficit` | `bausparvertrag` | Sondertilgung ausgeschlossen | 1 |
+| `bauspar_terms_deficit` | `bausparvertrag` | Sparzins ohne Anpassung und ohne Lösungsrecht | 1 |
+| `bauspar_terms_deficit` | `bausparvertrag` | Tarifwechsel mit pauschalem Abschlag | 1 |
+| `bauspar_terms_deficit` | `bausparvertrag` | Treuebonus erst bei Darlehensabnahme | 1 |
+| `bauspar_terms_deficit` | `bausparvertrag` | Übersparbetrag auf unverzinstem Nebenkonto | 1 |
+| `bauspar_terms_deficit` | `bausparvertrag` | Übertragung nur mit Zustimmung der Bausparkasse | 1 |
+| `bauspar_terms_deficit` | `bausparvertrag` | Zuteilung nach Ermessen der Bausparkasse | 1 |
+| `bauspar_terms_deficit` | `bausparvertrag` | Zweckbindung mit kurzer Nachweisfrist | 1 |
 | `burden_of_proof` | `arbeitsvertrag` | Bestätigung vollständiger Abrechnung | 1 |
 | `burden_of_proof` | `arbeitsvertrag` | Beweislast für Schadensursachen | 1 |
 | `burden_of_proof` | `aufhebungs_abfindung` | Beweislastumkehr bei der Übergabe | 1 |
@@ -802,24 +152,216 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 | `burden_of_proof` | `b2c_agb` | Beweislast bei Freischaltung | 1 |
 | `burden_of_proof` | `b2c_agb` | Beweislast bei Garantieansprüchen | 1 |
 | `burden_of_proof` | `bautraegervertrag` | Beweislast des Erwerbers für Mängel bei Abnahme | 1 |
+| `burden_of_proof` | `en_law_msa_sow_dpa` | Auslagenpauschale ohne Nachweis | 1 |
 | `burden_of_proof` | `gesellschaftsvertrag` | Beweislast des Gesellschafters für Abrechnungsfehler | 1 |
 | `burden_of_proof` | `lizenz_saas_nda` | Bestätigung der Fehlerfreiheit bei Freischaltung | 1 |
 | `burden_of_proof` | `lizenz_saas_nda` | Negativbeweis bei Störungen | 1 |
 | `burden_of_proof` | `mietvertrag` | Bestätigung der mangelfreien Übergabe mit Beweislast | 1 |
-| `burden_of_proof` | `mietvertrag` | Zugangsfiktion drei Tage nach Absendung | 1 |
 | `burden_of_proof` | `versicherungsvertrag` | Umfassende Nachweispflichten bei Prämienrückerstattung | 1 |
 | `burden_of_proof` | `werkvertrag_kaufvertrag` | Beweislast für rechtzeitige Mängelanzeige | 1 |
 | `burden_of_proof` | `werkvertrag_kaufvertrag` | Gewährleistung an die Entdeckbarkeit geknüpft | 1 |
 | `burden_of_proof` | `werkvertrag_kaufvertrag` | Lückenloser Negativbeweis des Bestellers | 1 |
 | `burden_of_proof` | `werkvertrag_kaufvertrag` | Mängelfreiheitsbestätigung mit Beweislast beim Besteller | 1 |
+| `cancellation_channel_restriction` | `b2c_agb` | Kündigungskanal | 1 |
+| `commercial_agent_commission_territory_deficit` | `handelsvertretervertrag` | Bezirksvertretung auf einen Produktbereich verengt | 1 |
+| `commercial_agent_commission_territory_deficit` | `handelsvertretervertrag` | Einseitige Änderung des Provisionssatzes | 1 |
+| `commercial_agent_commission_territory_deficit` | `handelsvertretervertrag` | Pauschale Erledigung aller Beendigungsansprüche | 1 |
+| `commercial_agent_settlement_deficit` | `handelsvertretervertrag` | Ausgleich auf ein Viertel der Jahresvergütung begrenzt | 1 |
+| `commercial_agent_settlement_deficit` | `handelsvertretervertrag` | Buchauszug nur einmal jährlich | 1 |
+| `commercial_agent_settlement_deficit` | `handelsvertretervertrag` | Datenherausgabe ohne Vergütung bei Vertragsende | 1 |
+| `commercial_agent_settlement_deficit` | `handelsvertretervertrag` | Delkredere ohne Inkassoprovision | 1 |
+| `commercial_agent_settlement_deficit` | `handelsvertretervertrag` | Einsichtsrecht nur vor Ort ohne Abschriften | 1 |
+| `commercial_agent_settlement_deficit` | `handelsvertretervertrag` | Halbierte Provision bei Direktabschluss des Unternehmers | 1 |
+| `commercial_agent_settlement_deficit` | `handelsvertretervertrag` | Keine Bezirksprovision für Lagerverkäufe | 1 |
+| `commercial_agent_settlement_deficit` | `handelsvertretervertrag` | Provision erst nach Zahlungseingang mit Verfallklausel | 1 |
+| `commercial_agent_settlement_deficit` | `handelsvertretervertrag` | Provisionsentfall bei Aufhebung nach Ermessen des Unternehmers | 1 |
+| `commercial_agent_settlement_deficit` | `handelsvertretervertrag` | Stornoreserve und Rückbelastung ohne Ausgleich | 1 |
+| `commercial_agent_settlement_deficit` | `handelsvertretervertrag` | Überbürdung der Vertriebskosten auf den Handelsvertreter | 1 |
+| `commercial_agent_settlement_deficit` | `kommission` | Aufwendungsersatz mit der Provision abgegolten | 1 |
+| `commercial_agent_settlement_deficit` | `kommission` | Delkredere ohne besondere Vergütung | 1 |
+| `commercial_agent_settlement_deficit` | `kommission` | Jährliche Sammelabrechnung statt Einzelabrechnung | 1 |
+| `commercial_agent_settlement_deficit` | `kommission` | Provision erst nach vollständigem Zahlungseingang | 1 |
+| `commercial_agent_settlement_deficit` | `kommission` | Zurückbehaltung auch für streitige und künftige Ansprüche | 1 |
+| `commercial_commission_and_agency_deficit` | `b2b_agb` | Nicht offengelegte Innenprovision des Vermittlers | 1 |
+| `commercial_commission_and_agency_deficit` | `handelsvertretervertrag` | Ausgleich entfällt auch bei vertragswidriger Kündigungsveranlassung | 1 |
+| `commercial_commission_and_agency_deficit` | `handelsvertretervertrag` | Wettbewerbsverbot für die Vertragslaufzeit ohne Interessenkollision | 1 |
+| `commercial_commission_and_agency_deficit` | `kommission` | Ausfallrisiko trotz positiver Bonitätsprüfung | 1 |
+| `commercial_commission_and_agency_deficit` | `kommission` | Ausführung nur auf schriftliche Weisung | 1 |
+| `commercial_commission_and_agency_deficit` | `kommission` | Selbsteintritt mit Preisbestimmung nach Ermessen | 1 |
+| `commercial_commission_and_agency_deficit` | `kommission` | Verzinsung der Auslagen ab Verauslagung | 1 |
+| `commercial_unilateral_privilege_deficit` | `b2b_agb` | § 308 Nr. 1 BGB — Unbestimmte Annahme- und Leistungsfrist | 1 |
+| `commercial_unilateral_privilege_deficit` | `b2b_agb` | § 308 Nr. 3 BGB — Rücktrittsvorbehalt ohne sachlichen Grund | 1 |
+| `commercial_unilateral_privilege_deficit` | `b2b_agb` | § 308 Nr. 4 BGB — Leistungsbestimmung nach Ermessen | 1 |
+| `commercial_unilateral_privilege_deficit` | `b2b_agb` | § 309 Nr. 4 BGB — Befreiung von Mahnung und Fristsetzung | 1 |
+| `commercial_unilateral_privilege_deficit` | `b2b_agb` | Freigabefiktion für Bestellungen | 1 |
+| `commercial_unilateral_privilege_deficit` | `b2b_agb` | Rücktrittsvorbehalt ohne Grund (§ 308 Nr. 3 BGB) | 1 |
+| `commercial_unilateral_privilege_deficit` | `b2b_agb` | Zwölfmonatige Bindung an das Angebot (§ 308 Nr. 1 BGB) | 1 |
+| `construction_acceptance_defect_deficit` | `bautraegervertrag` | Abnahme unter Vorbehalt mit Zahlungspflicht | 1 |
+| `construction_acceptance_defect_deficit` | `bautraegervertrag` | Bagatellmängel ohne Zurückbehaltungsrecht | 1 |
+| `construction_acceptance_defect_deficit` | `bautraegervertrag` | Verbindliche Feststellung des Fertigstellungsgrades | 1 |
+| `construction_acceptance_defect_deficit` | `werkvertrag_kaufvertrag` | Ausschluss der Ersatzvornahme | 1 |
+| `construction_acceptance_defect_deficit` | `werkvertrag_kaufvertrag` | Ausschluss der Verjährungshemmung | 1 |
+| `construction_acceptance_defect_deficit` | `werkvertrag_kaufvertrag` | Ausschluss des Abnahmevorbehalts | 1 |
+| `construction_acceptance_defect_deficit` | `werkvertrag_kaufvertrag` | Ausschluss des Kostenvorschusses | 1 |
+| `construction_acceptance_defect_deficit` | `werkvertrag_kaufvertrag` | Erschwerte Abnahmeverweigerung | 1 |
+| `construction_acceptance_defect_deficit` | `werkvertrag_kaufvertrag` | Nacherfüllung erst nach vollständiger Zahlung | 1 |
+| `construction_acceptance_defect_deficit` | `werkvertrag_kaufvertrag` | Nacherfüllung nur gegen Kostenvorschuss | 1 |
+| `construction_acceptance_defect_deficit` | `werkvertrag_kaufvertrag` | Nur eine Nachbesserung mit Dreitagefrist | 1 |
+| `construction_acceptance_defect_deficit` | `werkvertrag_kaufvertrag` | Verweigerter Kostenvorschuss | 1 |
+| `construction_payment_security_deficit` | `bautraegervertrag` | Ausschluss der Sicherheit für Vorleistungen | 1 |
+| `construction_payment_security_deficit` | `bautraegervertrag` | Grundschuld ohne Freigabeverpflichtung | 1 |
+| `construction_payment_security_deficit` | `bautraegervertrag` | Ratenzahlung abweichend vom MaBV-Ratenplan | 1 |
+| `construction_payment_security_deficit` | `bautraegervertrag` | Schlussrate ohne Nachweis der Lastenfreistellung | 1 |
+| `construction_payment_security_deficit` | `bautraegervertrag` | Widerrufliche Auflassungsvormerkung | 1 |
+| `construction_payment_security_deficit` | `werkvertrag_kaufvertrag` | Abschlagszahlung ohne Nachweis des Leistungsstands | 1 |
+| `construction_payment_security_deficit` | `werkvertrag_kaufvertrag` | Vorauskasse ohne Sicherung | 1 |
+| `construction_terms_deficit` | `bautraegervertrag` | Erschließungskosten zulasten des Erwerbers | 1 |
+| `construction_terms_deficit` | `bautraegervertrag` | Haftungsfreistellung für ausführende Gewerke | 1 |
+| `construction_terms_deficit` | `bautraegervertrag` | Pauschale Verzugsentschädigung als Obergrenze | 1 |
+| `construction_terms_deficit` | `bautraegervertrag` | Rücktritt mit verzögerter Rückzahlung ohne Zinsen | 1 |
+| `construction_terms_deficit` | `bautraegervertrag` | Verpflichtender Instandhaltungsvertrag | 1 |
+| `construction_terms_deficit` | `bautraegervertrag` | Verweisung auf Ersatzwohnraum ohne Wahlrecht | 1 |
+| `construction_terms_deficit` | `werkvertrag_kaufvertrag` | Aufrechnung nur bei titulierter Gegenforderung | 1 |
+| `construction_terms_deficit` | `werkvertrag_kaufvertrag` | Ausschluss des Rückgriffs in der Lieferkette | 1 |
+| `construction_terms_deficit` | `werkvertrag_kaufvertrag` | Eigentumsübergang an beigestellten Werkzeugen | 1 |
+| `construction_terms_deficit` | `werkvertrag_kaufvertrag` | Einseitig verlängertes Zahlungsziel | 1 |
+| `construction_terms_deficit` | `werkvertrag_kaufvertrag` | Rückwirkender Skontoverlust | 1 |
+| `construction_terms_deficit` | `werkvertrag_kaufvertrag` | Rügefrist in ausgeschriebenen Tagen | 1 |
+| `construction_terms_deficit` | `werkvertrag_kaufvertrag` | Verzicht auf die Kündigung nach § 648 BGB | 1 |
+| `construction_terms_deficit` | `werkvertrag_kaufvertrag` | Vorauskasse ohne Sicherheitsleistung | 1 |
+| `construction_variation_authority_deficit` | `bautraegervertrag` | Austauschvorbehalt für Bauteile | 1 |
+| `construction_variation_authority_deficit` | `bautraegervertrag` | Bemusterung nach Wahl des Bauträgers | 1 |
+| `construction_variation_authority_deficit` | `bautraegervertrag` | Sonderwünsche mit Aufwandspauschale | 1 |
+| `consumer_ancillary_fee_deficit` | `b2c_agb` | Bearbeitungsgebühr für die Geltendmachung von Ansprüchen | 1 |
+| `consumer_ancillary_fee_deficit` | `b2c_agb` | Inkassokosten | 1 |
+| `consumer_ancillary_fee_deficit` | `b2c_agb` | Kostenpflichtige Auskunft | 1 |
+| `consumer_ancillary_fee_deficit` | `b2c_agb` | Kostenpflichtige SMS-Nachrichten | 1 |
+| `consumer_ancillary_fee_deficit` | `b2c_agb` | Mahnkosten | 1 |
+| `consumer_ancillary_fee_deficit` | `b2c_agb` | Reaktivierungsgebühr | 1 |
+| `consumer_ancillary_fee_deficit` | `b2c_agb` | Verbraucherschlichtung | 1 |
+| `consumer_ancillary_fee_deficit` | `energieliefervertrag` | Entgelte für Sondervertriebsleistungen | 1 |
+| `consumer_ancillary_fee_deficit` | `reisevertrag` | Bearbeitungsgebühr für jede Vertragsänderung | 1 |
+| `consumer_ancillary_fee_deficit` | `reisevertrag` | Einbehalt von Kartenentgelten bei Erstattung | 1 |
+| `consumer_ancillary_fee_deficit` | `telekommunikationsvertrag` | Entgeltpflichtige Störungshotline | 1 |
+| `consumer_credit_cost_transparency` | `b2c_agb` | Monatliche Finanzierungsgebühr | 1 |
+| `consumer_credit_cost_transparency` | `b2c_agb` | Vorfälligkeitsentschädigung | 1 |
+| `consumer_credit_cost_transparency` | `darlehen_verbraucherkredit` | Bearbeitungsentgelt wird bei der Auszahlung einbehalten | 1 |
+| `consumer_credit_cost_transparency` | `darlehen_verbraucherkredit` | Effektiver Jahreszins zu niedrig ausgewiesen | 1 |
+| `consumer_credit_cost_transparency` | `darlehen_verbraucherkredit` | Einwendungsdurchgriff aus dem verbundenen Geschäft ausgeschlossen | 1 |
+| `consumer_credit_cost_transparency` | `darlehen_verbraucherkredit` | Entgelt für Auskünfte und Saldenmitteilungen | 1 |
+| `consumer_credit_cost_transparency` | `darlehen_verbraucherkredit` | Fremdwährungsdarlehen ohne Aufklärung über das Kursrisiko | 1 |
+| `consumer_credit_cost_transparency` | `darlehen_verbraucherkredit` | Nachbesicherungspflicht ohne konkreten Anlass | 1 |
+| `consumer_credit_cost_transparency` | `darlehen_verbraucherkredit` | Restschuldversicherung als Auszahlungsvoraussetzung | 1 |
+| `consumer_credit_cost_transparency` | `darlehen_verbraucherkredit` | Sofortige Fälligkeit bei Wertverfall der Sicherheit | 1 |
+| `consumer_credit_cost_transparency` | `darlehen_verbraucherkredit` | Sofortige Fälligkeit des Restbetrages wegen einer Rate | 1 |
+| `consumer_credit_cost_transparency` | `darlehen_verbraucherkredit` | Sollzinsanpassung wird nicht mitgeteilt | 1 |
+| `consumer_credit_cost_transparency` | `darlehen_verbraucherkredit` | Sondertilgung ausgeschlossen | 1 |
+| `consumer_credit_cost_transparency` | `darlehen_verbraucherkredit` | Umschuldung mit neuen Kosten und Tilgungspause | 1 |
+| `consumer_credit_cost_transparency` | `darlehen_verbraucherkredit` | Unvollständige Pflichtangaben im Darlehensvertrag | 1 |
+| `consumer_credit_cost_transparency` | `darlehen_verbraucherkredit` | Vermittlungsprovision wird der Kreditsumme zugeschlagen | 1 |
+| `consumer_credit_cost_transparency` | `darlehen_verbraucherkredit` | Verzugsgebühr neben dem gesetzlichen Verzugszins | 1 |
+| `consumer_credit_cost_transparency` | `darlehen_verbraucherkredit` | Widerrufsbelehrung ohne Hinweis auf die Rechtsfolgen | 1 |
+| `consumer_credit_cost_transparency` | `darlehen_verbraucherkredit` | Widerrufsfrist nicht in Gang gesetzt | 1 |
+| `consumer_credit_cost_transparency` | `darlehen_verbraucherkredit` | Widerrufsverzicht gegen Auszahlungsrabatt | 1 |
+| `consumer_marketing_consent_deficit` | `b2c_agb` | Datenschutz-Einwilligung | 1 |
+| `consumer_marketing_consent_deficit` | `b2c_agb` | Datenweitergabe mit Widerspruchsfrist | 1 |
+| `consumer_marketing_consent_deficit` | `b2c_agb` | Einwilligungsfiktion für Werbedaten | 1 |
+| `consumer_marketing_consent_deficit` | `b2c_agb` | Telefonwerbung durch Partnerunternehmen | 1 |
+| `consumer_marketing_consent_deficit` | `b2c_agb` | Werbeeinwilligung im Vertrag | 1 |
+| `consumer_marketing_consent_deficit` | `darlehen_verbraucherkredit` | Weitergabe von Bonitätsdaten an Auskunfteien | 1 |
+| `consumer_marketing_consent_deficit` | `telekommunikationsvertrag` | An den Vertragsschluss gekoppelte Werbeeinwilligung | 1 |
+| `consumer_ordering_deficit` | `b2c_agb` | Bearbeitungsgebühr bei Vertragsänderung | 1 |
+| `consumer_ordering_deficit` | `b2c_agb` | Button-Lösung | 2 |
+| `consumer_ordering_deficit` | `b2c_agb` | Dark Pattern im Bestellprozess | 1 |
+| `consumer_ordering_deficit` | `b2c_agb` | Grundpreisangabe | 2 |
+| `consumer_ordering_deficit` | `b2c_agb` | Inkassokostenabwälzung | 1 |
+| `consumer_ordering_deficit` | `b2c_agb` | Intransparenter Berechnungsschlüssel (§ 307 Abs. 1 S. 2 BGB) | 1 |
+| `consumer_ordering_deficit` | `b2c_agb` | Kündigungsbutton und Laufzeitbindung | 1 |
+| `consumer_ordering_deficit` | `b2c_agb` | Lockvogelangebot | 1 |
+| `consumer_ordering_deficit` | `b2c_agb` | Mahn- und Bearbeitungspauschale | 1 |
+| `consumer_ordering_deficit` | `b2c_agb` | Neuberechnung der Jahresgebühr | 1 |
+| `consumer_ordering_deficit` | `b2c_agb` | Neutrale Bestellschaltfläche | 1 |
+| `consumer_ordering_deficit` | `b2c_agb` | Preisangaben im Bestellprozess | 1 |
+| `consumer_ordering_deficit` | `b2c_agb` | Überraschende Zusatzgebühr (§ 305c BGB) | 1 |
+| `consumer_ordering_deficit` | `b2c_agb` | Verstoß gegen die Button-Lösung (§ 312j BGB) | 1 |
+| `consumer_ordering_deficit` | `b2c_agb` | Verwertung von Nutzerinhalten | 1 |
+| `consumer_ordering_deficit` | `b2c_agb` | Werbeeinwilligung durch Bestellung | 1 |
+| `consumer_ordering_deficit` | `b2c_agb` | Wiedereinstiegsgebühr | 1 |
+| `consumer_ordering_deficit` | `b2c_agb` | Zahlentgelt für Kreditkarte | 1 |
+| `consumer_ordering_deficit` | `b2c_agb` | Zuschlag für Kartenzahlung | 1 |
+| `consumer_ordering_deficit` | `energieliefervertrag` | Grundpreis auch bei Leerstand | 1 |
+| `consumer_post_term_lock_in_deficit` | `b2c_agb` | Gerätebindung nach Vertragsende | 1 |
+| `consumer_post_term_lock_in_deficit` | `b2c_agb` | Kontolöschung bei Inaktivität | 1 |
+| `consumer_post_term_lock_in_deficit` | `b2c_agb` | Sperrung bei Mehrfachnutzung | 1 |
+| `consumer_post_term_lock_in_deficit` | `telekommunikationsvertrag` | Grundgebühr bei Nichtnutzung des Anschlusses | 1 |
+| `consumer_post_term_lock_in_deficit` | `telekommunikationsvertrag` | Routerpflicht mit Entstörungsfolge | 1 |
+| `consumer_price_renewal_asymmetry` | `b2c_agb` | Kopplung an Print-Abonnement | 1 |
+| `consumer_price_renewal_asymmetry` | `b2c_agb` | Tarifwechsel nur zum Jahresende | 1 |
+| `consumer_price_renewal_asymmetry` | `energieliefervertrag` | Abschlagsanpassung ohne Verbrauchsprognose | 1 |
+| `consumer_price_renewal_asymmetry` | `energieliefervertrag` | Gaspreisanpassung ohne Sonderkündigungsrecht | 1 |
+| `consumer_price_renewal_asymmetry` | `energieliefervertrag` | Preisgarantie nur für die Erstlaufzeit | 1 |
+| `consumer_price_renewal_asymmetry` | `energieliefervertrag` | Wechselbindung über die gesetzliche Frist hinaus | 1 |
+| `consumer_price_renewal_asymmetry` | `telekommunikationsvertrag` | Drosselung nach Verbrauch des Datenvolumens | 1 |
+| `consumer_price_renewal_asymmetry` | `telekommunikationsvertrag` | Monatlicher Mindestumsatz ohne Anpassungsrecht | 1 |
+| `consumer_stored_value_forfeiture_deficit` | `b2c_agb` | Gutscheinverfall | 2 |
+| `consumer_stored_value_forfeiture_deficit` | `b2c_agb` | Punkteverfall ohne Hinweis | 1 |
+| `consumer_stored_value_forfeiture_deficit` | `b2c_agb` | Verfall von Restguthaben | 1 |
+| `consumer_terms_transparency_deficit` | `b2c_agb` | Auslegung nach Verwenderverständnis (§ 310 Abs. 3 BGB) | 1 |
+| `consumer_terms_transparency_deficit` | `b2c_agb` | Garantieausschluss bei Fremdteilen | 1 |
+| `consumer_terms_transparency_deficit` | `b2c_agb` | Haftung des Abschlussvertreters auf Vorsatz beschränkt | 1 |
+| `consumer_terms_transparency_deficit` | `b2c_agb` | Kopplung von Beratung und Zusatzabnahme | 1 |
+| `consumer_terms_transparency_deficit` | `b2c_agb` | Kostenüberwälzung auf den Abschlussvertreter (§ 309 Nr. 11 BGB) | 1 |
+| `consumer_terms_transparency_deficit` | `b2c_agb` | Kritikverbot | 1 |
+| `consumer_terms_transparency_deficit` | `b2c_agb` | SEPA-Vorabbuchung | 1 |
+| `consumer_terms_transparency_deficit` | `b2c_agb` | Versand erst nach vollständiger Zahlung | 1 |
+| `consumer_terms_transparency_deficit` | `b2c_agb` | Vertragsschluss erst bei Auslieferung | 1 |
+| `consumer_terms_transparency_deficit` | `energieliefervertrag` | Abrechnungsfrist mit Nachforderungsvorbehalt | 1 |
+| `consumer_terms_transparency_deficit` | `telekommunikationsvertrag` | Entgelt für die Rufnummernmitnahme | 1 |
+| `consumer_withdrawal_scope_deficit` | `b2c_agb` | Ausschluss bei Standardanfertigung | 1 |
+| `consumer_withdrawal_scope_deficit` | `b2c_agb` | Kopplung von Kredit und Versicherung | 1 |
+| `consumer_withdrawal_scope_deficit` | `b2c_agb` | Rücksendekosten bei Sperrgut | 1 |
+| `consumer_withdrawal_scope_deficit` | `leasingvertrag` | Verbraucherleasing ohne Widerrufsrecht | 1 |
+| `contract_transfer_without_consent` | `darlehen_verbraucherkredit` | Übertragung des Darlehens auf ein anderes Kreditinstitut | 1 |
+| `contract_transfer_without_consent` | `lizenz_saas_nda` | Vorabzustimmung zur Auswechslung des Vertragspartners | 1 |
+| `corporate_governance_deficit` | `gesellschaftsvertrag` | Ausgleichsquittung und Abgeltung aller Ansprüche | 1 |
+| `corporate_governance_deficit` | `gesellschaftsvertrag` | Portalform für Gesellschaftererklärungen | 1 |
+| `corporate_governance_deficit` | `gesellschaftsvertrag` | Rückwirkender Vertragsbeginn und Kostentragung | 1 |
+| `corporate_governance_deficit` | `gesellschaftsvertrag` | Vorabvergütung des geschäftsführenden Gesellschafters | 1 |
+| `corporate_governance_deficit` | `gesellschaftsvertrag` | Widerruf der Bestellung und automatisches Vertragsende | 1 |
+| `corporate_shareholder_burden_deficit` | `gesellschaftsvertrag` | Abwälzung von Steuernachforderungen auf die Gesellschafter | 1 |
+| `corporate_shareholder_burden_deficit` | `gesellschaftsvertrag` | Rückforderung bereits ausgezahlter Tantiemen | 1 |
+| `corporate_shareholder_burden_deficit` | `gesellschaftsvertrag` | Unbegrenzte Nachschusspflicht | 1 |
+| `corporate_shareholder_burden_deficit` | `gesellschaftsvertrag` | Unterwerfung unter künftige Satzungsänderungen | 1 |
+| `corporate_shareholder_exit_deficit` | `gesellschaftsvertrag` | Abfindung zum hälftigen Buchwert | 1 |
+| `corporate_shareholder_exit_deficit` | `gesellschaftsvertrag` | Auszahlung nur gegen Verzichtserklärung | 1 |
+| `corporate_shareholder_exit_deficit` | `gesellschaftsvertrag` | Buchwertabfindung | 1 |
+| `corporate_shareholder_exit_deficit` | `gesellschaftsvertrag` | Einseitige Call-Option der Gesellschaft | 1 |
+| `corporate_shareholder_exit_deficit` | `gesellschaftsvertrag` | Ordentliches Kündigungsrecht nur für die Gesellschaft | 1 |
+| `corporate_shareholder_exit_deficit` | `gesellschaftsvertrag` | Zwangseinziehung ohne Zustimmung des Betroffenen | 1 |
+| `corporate_shareholder_governance_deficit` | `gesellschaftsvertrag` | Alleinentscheidung und Nachschusspflicht | 1 |
+| `corporate_shareholder_governance_deficit` | `gesellschaftsvertrag` | Änderung von Gesellschafterrechten durch Mehrheitsbeschluss | 1 |
+| `corporate_shareholder_governance_deficit` | `gesellschaftsvertrag` | Beiratsbenennung und bindende Beiratsbeschlüsse | 1 |
+| `corporate_shareholder_governance_deficit` | `gesellschaftsvertrag` | Beschränkte Informations- und Einsichtsrechte | 1 |
+| `corporate_shareholder_governance_deficit` | `gesellschaftsvertrag` | Deadlock-Auflösung durch den Beirat | 1 |
+| `corporate_shareholder_governance_deficit` | `gesellschaftsvertrag` | Stimmbindung durch Weisung des Geschäftsführers | 1 |
+| `corporate_shareholder_governance_deficit` | `gesellschaftsvertrag` | Unbedingte Stimmrechtsbindung | 1 |
+| `corporate_shareholder_governance_deficit` | `insolvenzplan_starug` | Planabstimmung ohne Gruppenbildung | 1 |
+| `corporate_shareholder_governance_deficit` | `insolvenzplan_starug` | Vertragsanpassung durch Mehrheitsentscheidung | 1 |
+| `credit_deterioration_short_notice` | `darlehen_verbraucherkredit` | Kündigung wegen ungünstiger Vermögensverhältnisse | 1 |
 | `data_grant` | `arbeitsvertrag` | Übertragung aller urheberrechtlichen Rechte | 1 |
 | `data_grant` | `arbeitsvertrag` | Uneingeschränkte Nutzungsrechte an Arbeitsergebnissen | 1 |
 | `data_grant` | `b2b_agb` | Kommerzielle Verwertung von Telemetriedaten | 1 |
 | `data_grant` | `b2b_agb` | Modelltraining mit Kundendaten | 1 |
 | `data_grant` | `b2b_agb` | Unbeschränkte Nutzungsrechtseinräumung | 1 |
+| `data_grant` | `b2c_agb` | Bildrechte an Aktionsteilnahmen | 1 |
 | `data_grant` | `b2c_agb` | Nutzungsrechte an Uploads | 2 |
+| `data_grant` | `b2c_agb` | Vermarktung von Profildaten | 1 |
 | `data_grant` | `dach_varianten` | Einwilligungsfiktion und Datenabschöpfung | 1 |
 | `data_grant` | `dach_varianten` | Unbeschränkte Nutzungsrechte an Arbeitsergebnissen | 1 |
+| `data_grant` | `en_law_msa_sow_dpa` | Abtretung von Feedback und Verbesserungsvorschlägen | 1 |
+| `data_grant` | `en_law_msa_sow_dpa` | Auswertung von Nutzungs- und Telemetriedaten | 1 |
+| `data_grant` | `en_law_msa_sow_dpa` | KI-Training auf Kundendaten und abgeleiteten Merkmalen | 1 |
+| `data_grant` | `franchisevertrag` | Umfassende Nutzung der Betriebsdaten des Franchisenehmers | 1 |
 | `data_grant` | `gesellschaftsvertrag` | Uneingeschränktes Nutzungsrecht an eingebrachten Unterlagen | 1 |
 | `data_grant` | `lizenz_saas_nda` | Enteignung von Arbeitsergebnissen | 1 |
 | `data_grant` | `lizenz_saas_nda` | KI-Training auf Kundendaten und Modellgewichten | 1 |
@@ -831,24 +373,43 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 | `data_lockin` | `b2b_agb` | Kostenpflichtige Datenherausgabe | 1 |
 | `data_lockin` | `b2c_agb` | Datenexport | 1 |
 | `data_lockin` | `b2c_agb` | Datenexport nur gegen Gebühr | 1 |
+| `data_lockin` | `b2c_agb` | Datenlöschung ohne Exportfenster | 1 |
 | `data_lockin` | `dach_varianten` | Kostenpflichtige Datenherausgabe im Altformat | 1 |
+| `data_lockin` | `en_law_msa_sow_dpa` | Kostenpflichtige Löschung aus Sicherungskopien | 1 |
+| `data_lockin` | `en_law_msa_sow_dpa` | Kostenpflichtiger Datenexport bei Vertragsende | 1 |
+| `data_lockin` | `en_law_msa_sow_dpa` | Löschung erst nach Rechnungsausgleich | 1 |
 | `data_lockin` | `lizenz_saas_nda` | Kostenpflichtige Datenherausgabe | 1 |
 | `data_lockin` | `lizenz_saas_nda` | Proprietäres Exportformat gegen Entgelt | 1 |
 | `data_lockin` | `werkvertrag_kaufvertrag` | Kostenpflichtige Datenherausgabe | 1 |
+| `data_processing_deficit` | `b2c_agb` | Automatisierte Bonitätsentscheidung | 1 |
+| `data_processing_deficit` | `b2c_agb` | Automatisierte Entscheidung | 1 |
+| `data_processing_deficit` | `b2c_agb` | Drittlandübermittlung ohne Garantien | 1 |
+| `data_processing_deficit` | `b2c_agb` | Kontolöschung | 1 |
+| `data_processing_deficit` | `b2c_agb` | Newsletter nur mit Gesamtbeendigung | 1 |
+| `data_processing_deficit` | `b2c_agb` | Werbenachrichten | 1 |
+| `data_processing_deficit` | `en_law_msa_sow_dpa` | Audit des Auftragsverarbeiters auf Kundenkosten | 1 |
+| `data_processing_deficit` | `en_law_msa_sow_dpa` | Drittlandtransfer ohne Schutzgarantien | 1 |
+| `data_processing_deficit` | `en_law_msa_sow_dpa` | Eigennutzung personenbezogener Daten durch den Service Provider | 1 |
+| `data_processing_deficit` | `en_law_msa_sow_dpa` | Meldung von Datenschutzverstößen ohne Betroffenenangaben | 1 |
+| `data_processing_deficit` | `en_law_msa_sow_dpa` | Subunternehmer ohne Widerspruchsrecht | 1 |
+| `data_processing_deficit` | `lizenz_saas_nda` | Weltweite Verarbeitung ohne Transfergarantien | 1 |
 | `deemed_acceptance` | `arbeitsvertrag` | Abnahmefiktion für Zielvereinbarungen | 1 |
 | `deemed_acceptance` | `arbeitsvertrag` | Genehmigungsfiktion für Überstundenabrechnung | 1 |
 | `deemed_acceptance` | `aufhebungs_abfindung` | Genehmigungsfiktion für die Abrechnung | 2 |
 | `deemed_acceptance` | `b2b_agb` | Abnahmefiktion durch Fristablauf | 1 |
+| `deemed_acceptance` | `b2b_agb` | Kurze Anzeigefrist mit Ausschluss | 1 |
 | `deemed_acceptance` | `b2b_agb` | Rügefrist von 48 Stunden | 1 |
 | `deemed_acceptance` | `b2c_agb` | Abnahmefiktion | 1 |
+| `deemed_acceptance` | `b2c_agb` | Verfall von Ansprüchen bei verspäteter Anzeige | 1 |
 | `deemed_acceptance` | `dach_varianten` | Reklamationsfrist mit Genehmigungsfiktion | 1 |
+| `deemed_acceptance` | `en_law_msa_sow_dpa` | Change-Order-Fiktion durch Schweigen | 1 |
+| `deemed_acceptance` | `en_law_msa_sow_dpa` | Fiktion der Abnahme von Leistungen | 1 |
 | `deemed_acceptance` | `lizenz_saas_nda` | Abnahmefiktion durch Produktiveinsatz | 1 |
 | `deemed_acceptance` | `lizenz_saas_nda` | Abnahmefiktion nach zehn Tagen | 1 |
 | `deemed_acceptance` | `werkvertrag_kaufvertrag` | § 308 Nr. 8 BGB — Rügefrist mit Genehmigungsfiktion | 1 |
 | `deemed_acceptance` | `werkvertrag_kaufvertrag` | Abnahmefiktion durch Fristablauf | 1 |
 | `deemed_acceptance` | `werkvertrag_kaufvertrag` | Abnahmefiktion durch Fristablauf ohne Belehrung | 1 |
 | `deemed_acceptance` | `werkvertrag_kaufvertrag` | Abnahmefiktion ohne Belehrung (§ 640 Abs. 2 S. 2 BGB) | 1 |
-| `deemed_acceptance` | `werkvertrag_kaufvertrag` | Erlöschen von Mängelansprüchen binnen zehn Werktagen | 1 |
 | `deemed_acceptance` | `werkvertrag_kaufvertrag` | Genehmigungsfiktion für das Abnahmeprotokoll | 1 |
 | `deemed_acceptance` | `werkvertrag_kaufvertrag` | Genehmigungsfiktion für Folgemängel (§ 308 Nr. 8 BGB) | 1 |
 | `deemed_acceptance` | `werkvertrag_kaufvertrag` | Kurzrügefrist mit Genehmigungsfiktion | 1 |
@@ -861,17 +422,133 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 | `default_interest` | `b2b_agb` | Verzugszinsen plus monatliche Bearbeitungspauschale | 1 |
 | `default_interest` | `b2b_agb` | Verzugszinsen von zwölf Prozentpunkten | 1 |
 | `default_interest` | `b2c_agb` | Monatliche Verzugszinsen (§ 288 BGB) | 1 |
+| `default_interest` | `b2c_agb` | Verzugszinsen | 1 |
 | `default_interest` | `b2c_agb` | Verzugszinsen gegen Verbraucher | 1 |
 | `default_interest` | `dach_varianten` | Überhöhte Verzugszinsen nach ABGB (§ 1333 ABGB) | 1 |
+| `default_interest` | `darlehen_verbraucherkredit` | Sittenwidrig überhöhte Kreditkosten | 1 |
+| `default_interest` | `en_law_msa_sow_dpa` | Monatliche Verzugszinsen und Mahnpauschale | 1 |
 | `default_interest` | `energieliefervertrag` | Verzugszinsen und Mahnpauschale bei Abschlägen | 1 |
 | `default_interest` | `mietvertrag` | Überhöhte Verzugszinsen auf Mietrückstände | 1 |
 | `default_interest` | `werkvertrag_kaufvertrag` | Überhöhte Verzugszinsen mit Mahnpauschale | 1 |
+| `delivery_risk_allocation_deficit` | `werkvertrag_kaufvertrag` | Eingestellte Ersatzteilversorgung | 1 |
+| `delivery_risk_allocation_deficit` | `werkvertrag_kaufvertrag` | Mengenvorbehalt zugunsten des Lieferanten | 1 |
+| `delivery_risk_allocation_deficit` | `werkvertrag_kaufvertrag` | Produktabkündigung ohne Ankündigung | 1 |
+| `delivery_risk_allocation_deficit` | `werkvertrag_kaufvertrag` | Teillieferungsvorbehalt mit Teilfälligkeit | 1 |
+| `delivery_risk_allocation_deficit` | `werkvertrag_kaufvertrag` | Unverbindliche Liefertermine | 1 |
+| `delivery_risk_allocation_deficit` | `werkvertrag_kaufvertrag` | Vorverlegter Gefahrübergang | 2 |
+| `distribution_restriction_deficit` | `b2b_agb` | Gebietsschutz und Ausschließlichkeitsbindung | 1 |
+| `distribution_restriction_deficit` | `b2b_agb` | Gebietsschutz und Vertriebsverbot | 1 |
+| `distribution_restriction_deficit` | `franchisevertrag` | Festsetzung der Verkaufspreise durch die Franchisegeberin | 1 |
+| `distribution_restriction_deficit` | `franchisevertrag` | Warenbezugsbindung ohne Marktvorbehalt | 1 |
+| `distribution_restriction_deficit` | `kommission` | Konkurrenzgeschäfte ohne Offenlegung | 1 |
 | `dynamic_url_referral` | `arbeitsvertrag` | Dynamischer Verweis auf Online-Richtlinien | 1 |
 | `dynamic_url_referral` | `aufhebungs_abfindung` | Dynamischer Verweis auf Richtlinien | 1 |
 | `dynamic_url_referral` | `b2b_agb` | Verweis auf dynamische Online-Bedingungen | 1 |
 | `dynamic_url_referral` | `b2c_agb` | Dynamischer AGB-Verweis | 1 |
+| `dynamic_url_referral` | `b2c_agb` | Einbeziehung der Bedingungen nur ueber Rahmenvereinbarung | 1 |
+| `dynamic_url_referral` | `en_law_msa_sow_dpa` | Verweis auf online abrufbare Zusatzbedingungen | 1 |
+| `dynamic_url_referral` | `energieliefervertrag` | Grundversorgungspreise ohne Auspreisung | 1 |
 | `dynamic_url_referral` | `mietvertrag` | Dynamischer Verweis auf die aktuellen AGB des Vermieters | 1 |
+| `dynamic_url_referral` | `versicherungsvertrag` | Verweis auf nicht ausgehändigte Bedingungen | 1 |
 | `dynamic_url_referral` | `werkvertrag_kaufvertrag` | Dynamischer Verweis auf Online-Einkaufsbedingungen | 1 |
+| `early_termination_charge` | `en_law_msa_sow_dpa` | Change-of-Control-Kündigungsrecht mit Ausstiegsgebühr | 1 |
+| `employment_fixed_term_deficit` | `arbeitsvertrag` | Auflösende Bedingung durch Drittgeschäft | 1 |
+| `employment_fixed_term_deficit` | `arbeitsvertrag` | Ausschluss von Entfristungsansprüchen | 1 |
+| `employment_fixed_term_deficit` | `arbeitsvertrag` | Befristungskette ohne Sachgrund | 1 |
+| `employment_fixed_term_deficit` | `arbeitsvertrag` | Einseitige Verschiebung des Befristungsendes | 1 |
+| `employment_fixed_term_deficit` | `arbeitsvertrag` | Kettenbefristung ohne Sachgrund | 2 |
+| `employment_severance_settlement_deficit` | `aufhebungs_abfindung` | Abfindung in Raten ohne Verzinsung | 1 |
+| `employment_severance_settlement_deficit` | `aufhebungs_abfindung` | Abfindung nur gegen Ausgleichsquittung | 1 |
+| `employment_severance_settlement_deficit` | `aufhebungs_abfindung` | Abfindungsverfall bei öffentlicher Äußerung | 1 |
+| `employment_severance_settlement_deficit` | `aufhebungs_abfindung` | Anrechnung anderweitigen Verdienstes | 1 |
+| `employment_severance_settlement_deficit` | `aufhebungs_abfindung` | Anrechnung von Sozialleistungen | 1 |
+| `employment_severance_settlement_deficit` | `aufhebungs_abfindung` | Ausgleichsquittung als Auszahlungsbedingung | 1 |
+| `employment_severance_settlement_deficit` | `aufhebungs_abfindung` | Klageverzichts-Kopplung | 1 |
+| `employment_severance_settlement_deficit` | `aufhebungs_abfindung` | Meldepflicht mit Abfindungskürzung | 1 |
+| `employment_severance_settlement_deficit` | `aufhebungs_abfindung` | Rückzahlung der Abfindung bei Klageerhebung | 1 |
+| `employment_severance_settlement_deficit` | `aufhebungs_abfindung` | Unbeschränktes Aufrechnungsrecht des Arbeitgebers | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Abfindung statt betrieblicher Altersversorgung | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Abgeltung aller Mehrstunden mit dem Grundgehalt | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Anrechnung der Zulage auf Tariferhöhungen | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Anrechnung von Sachleistungen auf den Mindestlohn | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Anteilige Weiterbildungskosten ohne Obergrenze | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Arbeit auf Abruf ohne Mindestzeit | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Ausschluss außertariflicher Angestellter von Tarifsteigerungen | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Ausschluss der Betriebsratsbeteiligung | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Ausschluss der Nachwirkung von Betriebsvereinbarungen | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Ausschluss künftiger Sonderzahlungen | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Beschränkte Einsicht in die Personalakte | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Betriebsübergang ohne Widerspruchsrecht | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Einseitig bestimmte Tarifbindung | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Einseitiger Aufhebungsvorbehalt | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Elternzeit nur mit Zustimmung des Arbeitgebers | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Entgeltfortzahlung erst ab dem vierten Krankheitstag | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Entgeltumwandlung ohne Zustimmung | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Freiwilligkeitsvorbehalt für Sonderzahlungen | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Jederzeit widerrufliche Leistungszulage | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Keine Entgeltfortzahlung in den ersten vier Tagen | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Keine Urlaubsabgeltung beim Ausscheiden | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Nebentätigkeitsvorbehalt ohne Begründung | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Nichtanrechnung von Ausbildungszeiten | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Nur einfaches Zeugnis mit Ermessensinhalt | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Pauschale Abgeltung aller Überstunden | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Pauschale Abgeltung von Rufbereitschaft | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Pauschale Überstundenabgeltung | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Probezeit mit einseitiger Beendigungsmacht | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Rahmenarbeitszeit von 35 bis 48 Stunden | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Rückforderung der Gratifikation | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Rückforderung gewährter Gratifikationen | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Rückzahlung von Aufstockungsbeträgen | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Rückzahlung von Fortbildungskosten | 2 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Sachgrundlose Befristung von 36 Monaten | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Schweigen als Annahme geänderter Bedingungen | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Uneingeschränkter Widerrufsvorbehalt für Zulagen | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Urlaubsverfall ohne Hinweis des Arbeitgebers | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Urlaubsverfall ohne Mitwirkung | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Urlaubsverfall ohne Mitwirkung des Arbeitgebers | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Verfall des Arbeitszeitkontos zum Jahresende | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Verrechnung von Karenztagen mit Urlaub | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Verrechnung von Vorschüssen ohne Vereinbarung | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Verschobener Beginn der Entgeltfortzahlung | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Versetzung auf geringerwertige Tätigkeit | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Verzicht auf den Nachweis der Vertragsbedingungen | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Verzicht auf qualifiziertes Zeugnis | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Verzicht auf Zeugnis und Berichtigung | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Videoüberwachung zur Leistungskontrolle | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Volle Arbeitnehmerhaftung bei leichter Fahrlässigkeit (§ 619a BGB) | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Vollständige Rückzahlung von Weiterbildungskosten | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Wiederholte Verlängerung ohne Sachgrund | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Zeitlich unbegrenzte Nutzung von Name und Lichtbild | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Zustimmungsvorbehalt für Nebentätigkeiten | 1 |
+| `employment_unwaivable_right` | `arbeitsvertrag` | Zweckbefristung ohne Belehrung | 1 |
+| `employment_unwaivable_right` | `aufhebungs_abfindung` | Ausschluss der Anzeige nach § 17 KSchG | 1 |
+| `employment_unwaivable_right` | `aufhebungs_abfindung` | Ausschluss der Betriebsratsbeteiligung | 1 |
+| `employment_unwaivable_right` | `aufhebungs_abfindung` | Pauschale Abgeltung der Beiratsvergütung | 1 |
+| `employment_unwaivable_right` | `aufhebungs_abfindung` | Rückforderung von Gratifikationen | 1 |
+| `employment_unwaivable_right` | `aufhebungs_abfindung` | Rückzahlung von Fortbildungskosten | 1 |
+| `employment_unwaivable_right` | `aufhebungs_abfindung` | Übertragung des Aufhebungsvertrags auf den Betriebserwerber | 1 |
+| `employment_unwaivable_right` | `aufhebungs_abfindung` | Verkürzte Klagefrist mit Verzichtsfiktion | 1 |
+| `employment_unwaivable_right` | `aufhebungs_abfindung` | Vorgegebene Zeugnisformulierung | 1 |
+| `employment_unwaivable_right` | `aufhebungs_abfindung` | Weite Erledigungsklausel | 1 |
+| `employment_unwaivable_right` | `aufhebungs_abfindung` | Widerspruchsverzicht beim Betriebsübergang | 1 |
+| `employment_unwaivable_right` | `aufhebungs_abfindung` | Zeugnisverzicht | 1 |
+| `employment_variable_pay_clawback_deficit` | `arbeitsvertrag` | Freiwilligkeitsvorbehalt bei Sonderzahlungen | 1 |
+| `employment_variable_pay_clawback_deficit` | `arbeitsvertrag` | Rückforderung des Weihnachtsgeldes | 1 |
+| `employment_variable_pay_clawback_deficit` | `arbeitsvertrag` | Rückwirkender Wegfall der Provision bei Storno | 1 |
+| `employment_variable_pay_clawback_deficit` | `arbeitsvertrag` | Weihnachtsgeld unter Rückzahlungsvorbehalt | 1 |
+| `employment_variable_pay_clawback_deficit` | `arbeitsvertrag` | Zielbonus mit einseitig festgesetzten Zielen | 1 |
+| `employment_variable_pay_clawback_deficit` | `aufhebungs_abfindung` | Rückforderung bereits ausgezahlter Boni | 1 |
+| `employment_working_time_flexibility_deficit` | `arbeitsvertrag` | Abruf am Vorabend ohne Ankündigungsfrist | 1 |
+| `employment_working_time_flexibility_deficit` | `arbeitsvertrag` | Arbeit auf Abruf mit fünf Wochenstunden | 1 |
+| `employment_working_time_flexibility_deficit` | `arbeitsvertrag` | Einseitige Verkürzung der Wochenarbeitszeit | 1 |
+| `employment_working_time_flexibility_deficit` | `arbeitsvertrag` | Rückkehr in Vollzeit nur mit Zustimmung | 1 |
+| `employment_working_time_flexibility_deficit` | `arbeitsvertrag` | Überstundenpauschale bis 25 Stunden | 1 |
+| `employment_working_time_flexibility_deficit` | `arbeitsvertrag` | Vertrauensarbeitszeit ohne Zeiterfassung | 1 |
+| `energy_supply_terms_deficit` | `energieliefervertrag` | Automatische Tarifumschlüsselung in die Grundversorgung | 1 |
+| `energy_supply_terms_deficit` | `energieliefervertrag` | Bonus unter Verzicht auf Sonderkündigung | 1 |
+| `energy_supply_terms_deficit` | `energieliefervertrag` | Messstellenbetrieb als frei kalkulierte Fremdleistung | 1 |
+| `energy_supply_terms_deficit` | `energieliefervertrag` | Versorgungsunterbrechung ohne Nachholrecht | 1 |
+| `energy_supply_terms_deficit` | `energieliefervertrag` | Wirksamkeit erst mit Netzanmeldung | 1 |
 | `entire_agreement` | `arbeitsvertrag` | Vollständigkeitsklausel mit Zusagenverlust | 1 |
 | `entire_agreement` | `aufhebungs_abfindung` | Vollständigkeitsklausel | 1 |
 | `entire_agreement` | `b2b_agb` | Ausschluss mündlicher Nebenabreden | 1 |
@@ -884,10 +561,15 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 | `entire_agreement` | `lizenz_saas_nda` | Vernichtung vorvertraglicher Zusagen (§ 305b BGB) | 1 |
 | `entire_agreement` | `mietvertrag` | Vollständigkeitsklausel | 1 |
 | `entire_agreement` | `werkvertrag_kaufvertrag` | Technische Angaben bleiben unverbindlich | 1 |
+| `excessive_payment_term` | `mietvertrag` | Verzögerte Auszahlung von Betriebskostenguthaben | 1 |
+| `excessive_payment_term` | `werkvertrag_kaufvertrag` | Einseitig verlängerter Zahlungsaufschub | 1 |
+| `excessive_survival` | `arbeitsvertrag` | Zeitlich unbegrenzte Stillschweigepflicht des Arbeitnehmers | 1 |
 | `excessive_survival` | `arbeitsvertrag` | Zeitlich unbeschränkte Verschwiegenheitspflicht | 1 |
 | `excessive_survival` | `aufhebungs_abfindung` | Unbefristete nachvertragliche Verschwiegenheitspflicht | 1 |
 | `excessive_survival` | `b2b_agb` | Unbefristete Nachwirkung von Pflichten | 1 |
 | `excessive_survival` | `b2c_agb` | Nachwirkende Pflichten | 1 |
+| `excessive_survival` | `en_law_msa_sow_dpa` | Unbefristete nachvertragliche Vertraulichkeit | 1 |
+| `excessive_survival` | `en_law_msa_sow_dpa` | Unbefristete Nachwirkung im englischen Vertrag | 1 |
 | `excessive_survival` | `gesellschaftsvertrag` | Zeitlich unbeschränkte nachvertragliche Pflichten | 1 |
 | `excessive_survival` | `handelsvertretervertrag` | Nachvertragliche Pflichten ohne zeitliche Begrenzung | 1 |
 | `excessive_survival` | `lizenz_saas_nda` | Unbefristete nachvertragliche Pflichten | 1 |
@@ -915,11 +597,39 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 | `fictitious_receipt` | `dach_varianten` | Zugangsfiktion über das Kundenportal | 1 |
 | `fictitious_receipt` | `lizenz_saas_nda` | Genehmigungsfiktion für Leistungsnachweise | 1 |
 | `fictitious_receipt` | `lizenz_saas_nda` | Zugangsfiktion für Rechnungen | 1 |
+| `fictitious_receipt` | `mietvertrag` | Zugangsfiktion drei Tage nach Absendung | 1 |
 | `fictitious_receipt` | `mietvertrag` | Zugangsfiktion für Erklärungen | 1 |
 | `fictitious_receipt` | `werkvertrag_kaufvertrag` | Zugangsfiktion für Erklärungen des Lieferanten | 1 |
 | `force_majeure_asymmetry` | `b2b_agb` | Einseitige Force-Majeure-Klausel | 1 |
 | `force_majeure_asymmetry` | `lizenz_saas_nda` | Einseitige Force-Majeure-Klausel | 1 |
 | `force_majeure_asymmetry` | `mietvertrag` | Einseitige Klausel über höhere Gewalt | 1 |
+| `franchise_system_dependency` | `franchisevertrag` | Einseitige Bestimmung des Nutzungsumfangs am System | 1 |
+| `franchise_system_dependency` | `franchisevertrag` | Fristlose Beendigung bei einmaliger Beanstandung | 1 |
+| `franchise_system_dependency` | `franchisevertrag` | Kein Gebietsschutz trotz Aufbauleistung | 1 |
+| `franchise_system_dependency` | `franchisevertrag` | Pflicht zur Erneuerung der Ladeneinrichtung | 1 |
+| `franchise_system_dependency` | `franchisevertrag` | Rückgabe aller Systemunterlagen auf Kosten des Franchisenehmers | 1 |
+| `franchise_system_dependency` | `franchisevertrag` | Sortimentsbindung ohne Nachfragevorbehalt | 1 |
+| `franchise_system_dependency` | `franchisevertrag` | Umfassendes Kontroll- und Auskunftsrecht | 1 |
+| `franchise_system_dependency` | `franchisevertrag` | Werbekostenzuschuss ohne Rechenschaft | 1 |
+| `green_claim_substantiation_deficit` | `b2b_agb` | Nachhaltigkeitszusage ohne Nachweis | 1 |
+| `green_claim_substantiation_deficit` | `b2b_agb` | Umweltbezogene Angaben ohne Nachweis | 1 |
+| `holdover_compensation` | `bautraegervertrag` | Nutzungsentschädigung ohne Minderung | 1 |
+| `holdover_compensation` | `mietvertrag` | Nutzungsentschädigung mit Vorbehalt höheren Schadens | 1 |
+| `holdover_compensation` | `mietvertrag` | Voller Mietzins bis zur Schlüsselrückgabe | 1 |
+| `insolvency_plan_deficit` | `insolvenzplan_starug` | Abtretung von Anfechtungsansprüchen an einen Dritten | 1 |
+| `insolvency_plan_deficit` | `insolvenzplan_starug` | Besserungsschein ohne Nachweis | 1 |
+| `insolvency_plan_deficit` | `insolvenzplan_starug` | Forderungsverzicht mit Steuerklausel | 1 |
+| `insolvency_plan_deficit` | `insolvenzplan_starug` | Fristlose Kreditkündigung ohne Heilungsfrist | 1 |
+| `insolvency_plan_deficit` | `insolvenzplan_starug` | Globalzession künftiger Forderungen | 1 |
+| `insolvency_plan_deficit` | `insolvenzplan_starug` | Nachzahlungspflicht bei Planbestätigung | 1 |
+| `insolvency_plan_deficit` | `insolvenzplan_starug` | Rangrücktritt ohne Besserungsschein | 1 |
+| `insolvency_plan_deficit` | `insolvenzplan_starug` | Schiedsklausel für Streitigkeiten über den Restrukturierungsplan | 1 |
+| `insolvency_plan_deficit` | `insolvenzplan_starug` | Sicherheitenfreigabe nach Ermessen des Schuldners | 1 |
+| `insolvency_plan_deficit` | `insolvenzplan_starug` | Verwertung der Sicherheit nach Wahl des Gläubigers | 1 |
+| `insolvency_plan_deficit` | `insolvenzplan_starug` | Verzicht auf Anfechtung wegen Vorsatzanfechtung | 1 |
+| `insolvency_plan_deficit` | `insolvenzplan_starug` | Verzicht auf Aussonderung und Absonderung | 1 |
+| `insolvency_plan_deficit` | `insolvenzplan_starug` | Verzicht auf Planunterlagen und Einsicht | 1 |
+| `insolvency_plan_deficit` | `insolvenzplan_starug` | Zahlungsverbot ohne Gutachtenmaßstab | 1 |
 | `insolvency_termination` | `arbeitsvertrag` | Insolvenzabhängige Lösungsklausel | 1 |
 | `insolvency_termination` | `b2b_agb` | Insolvenzabhängige Lösungsklausel | 1 |
 | `insolvency_termination` | `dach_varianten` | Auflösung bei Konkurseröffnung | 1 |
@@ -927,6 +637,20 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 | `insolvency_termination` | `insolvenzplan_starug` | Automatisches Vertragsende bei Insolvenzantrag | 1 |
 | `insolvency_termination` | `lizenz_saas_nda` | Insolvenzabhängige Lösungsklausel | 1 |
 | `insolvency_termination` | `mietvertrag` | Lösungsrecht bei Insolvenzantrag des Mieters | 1 |
+| `insurance_coverage_forfeiture` | `versicherungsvertrag` | Anspruchsverlust bei verspäteter Schadenmeldung | 1 |
+| `insurance_coverage_forfeiture` | `versicherungsvertrag` | Ausschluss der Vertragsübertragung | 1 |
+| `insurance_coverage_forfeiture` | `versicherungsvertrag` | Einseitige Regelung zur Doppelversicherung | 1 |
+| `insurance_coverage_forfeiture` | `versicherungsvertrag` | Kostenfolge der Schadenminderung beim Versicherungsnehmer | 1 |
+| `insurance_coverage_forfeiture` | `versicherungsvertrag` | Leistungsfreiheit bei jeder Obliegenheitsverletzung | 1 |
+| `insurance_coverage_forfeiture` | `versicherungsvertrag` | Restschuldversicherung mit Verweis auf andere Sicherheiten | 1 |
+| `insurance_coverage_forfeiture` | `versicherungsvertrag` | Rückkaufswert mit pauschalem Stornoabzug | 1 |
+| `insurance_coverage_forfeiture` | `versicherungsvertrag` | Rücktritt wegen unrichtiger vorvertraglicher Anzeige | 1 |
+| `insurance_coverage_forfeiture` | `versicherungsvertrag` | Rückwirkender Schutzverlust bei Gefahrerhöhung | 1 |
+| `insurance_coverage_forfeiture` | `versicherungsvertrag` | Verbindliches Gutachterverfahren auf Kosten des Versicherungsnehmers | 1 |
+| `insurance_coverage_forfeiture` | `versicherungsvertrag` | Versicherungsschutz erst nach Beitragszahlung | 1 |
+| `insurance_coverage_forfeiture` | `versicherungsvertrag` | Vertrauen auf Auskünfte des Versicherers ausgeschlossen | 1 |
+| `insurance_coverage_forfeiture` | `versicherungsvertrag` | Wartezeit und Rückwirkungsausschluss | 1 |
+| `international_data_processing` | `pflege_behandlungsvertrag` | Übermittlung von Behandlungsdaten in Drittländer | 1 |
 | `jurisdiction` | `anteilskauf_spa` | Rechtswahl Delaware mit Verzicht auf Sitzstatutsschutz | 1 |
 | `jurisdiction` | `arbeitsvertrag` | Ausschließlicher Gerichtsstand am Arbeitgebersitz | 1 |
 | `jurisdiction` | `arbeitsvertrag` | Flucht in Schweizer Recht und Gerichtsstand | 1 |
@@ -947,9 +671,26 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 | `jurisdiction` | `gesellschaftsvertrag` | Ausschließlicher Gerichtsstand in der Schweiz | 1 |
 | `jurisdiction` | `lizenz_saas_nda` | Ausländische Rechtswahl und Gerichtsstand | 1 |
 | `jurisdiction` | `lizenz_saas_nda` | Gerichtsstand am Anbietersitz | 1 |
+| `jurisdiction` | `lizenz_saas_nda` | Jury-Waiver und Schiedsklausel | 1 |
 | `jurisdiction` | `mietvertrag` | Ausschließlicher Gerichtsstand am Sitz des Vermieters | 1 |
 | `jurisdiction` | `reisevertrag` | Schiedsklausel mit Sitz beim Veranstalter | 1 |
 | `jurisdiction` | `werkvertrag_kaufvertrag` | Ausschließlicher Gerichtsstand am Lieferantensitz | 1 |
+| `landlord_lien` | `mietvertrag` | Vermieterpfandrecht an allen eingebrachten Sachen mit Selbstdurchsetzung | 1 |
+| `language_control_deficit` | `en_law_msa_sow_dpa` | Controlling-language clause (bilingual contract) | 1 |
+| `language_control_deficit` | `en_law_msa_sow_dpa` | Sprachklausel: deutsche Fassung unverbindlich | 1 |
+| `leasing_risk_allocation_deficit` | `leasingvertrag` | Instandhaltung ohne Rücksicht auf den Verursacher | 1 |
+| `leasing_risk_allocation_deficit` | `leasingvertrag` | Lieferverzögerung trifft den Leasingnehmer | 1 |
+| `leasing_risk_allocation_deficit` | `leasingvertrag` | Mehrerlös aus der Verwertung verbleibt dem Leasinggeber | 1 |
+| `leasing_risk_allocation_deficit` | `leasingvertrag` | Nacherfüllungsanspruch nur nach Abtretung | 1 |
+| `leasing_risk_allocation_deficit` | `leasingvertrag` | Restwertgarantie des Leasingnehmers | 1 |
+| `leasing_risk_allocation_deficit` | `leasingvertrag` | Rückgabezustand und Rückgabeort | 1 |
+| `leasing_risk_allocation_deficit` | `leasingvertrag` | Sicherungsübereignung und Abtretung der Lieferantenrechte | 1 |
+| `leasing_risk_allocation_deficit` | `leasingvertrag` | Steueränderungen trägt der Leasingnehmer | 1 |
+| `leasing_risk_allocation_deficit` | `leasingvertrag` | Überhöhter Kilometersatz bei Mehrfahrleistung | 1 |
+| `leasing_risk_allocation_deficit` | `leasingvertrag` | Verpflichtendes Servicepaket des Leasinggebers | 1 |
+| `leasing_risk_allocation_deficit` | `leasingvertrag` | Verwertung nach Ermessen des Leasinggebers | 1 |
+| `leasing_risk_allocation_deficit` | `leasingvertrag` | Vorzeitige Beendigung nur gegen Abstandszahlung | 1 |
+| `leasing_risk_deficit` | `leasingvertrag` | Zufälliger Untergang trifft den Leasingnehmer | 1 |
 | `liability` | `anteilskauf_spa` | Freizeichnung von der Arglisthaftung | 1 |
 | `liability` | `arbeitsvertrag` | Haftungsbegrenzung auf ein Monatsentgelt | 1 |
 | `liability` | `arbeitsvertrag` | Vollständiger Haftungsausschluss des Arbeitgebers | 1 |
@@ -959,6 +700,7 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 | `liability` | `aufhebungs_abfindung` | Freihaltung bei Sperrzeit | 1 |
 | `liability` | `aufhebungs_abfindung` | Freistellung mit Anrechnung und Urlaubsverzicht | 1 |
 | `liability` | `aufhebungs_abfindung` | Haftungsausschluss der Transfermaßnahme | 1 |
+| `liability` | `aufhebungs_abfindung` | Widerrufs- und Anfechtungsverzicht | 1 |
 | `liability` | `b2b_agb` | Ausschluss der Haftung für einfache Fahrlässigkeit (§ 310 Abs. 1 BGB) | 1 |
 | `liability` | `b2b_agb` | Ausschluss der Haftung für grobe Fahrlässigkeit | 1 |
 | `liability` | `b2b_agb` | Ausschluss von Folge- und Vermögensschäden | 1 |
@@ -974,6 +716,8 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 | `liability` | `b2b_agb` | Service Credit als abschließende Kompensation | 1 |
 | `liability` | `b2b_agb` | Vollständiger Haftungsausschluss | 2 |
 | `liability` | `b2c_agb` | Ausschluss von Folgeschäden | 1 |
+| `liability` | `b2c_agb` | Bewertungs- und Kritikklausel | 1 |
+| `liability` | `b2c_agb` | Bewertungsklausel | 1 |
 | `liability` | `b2c_agb` | Haftung nur bei Vorsatz | 1 |
 | `liability` | `b2c_agb` | Haftungsausschluss | 1 |
 | `liability` | `b2c_agb` | Haftungsausschluss Personenschäden | 1 |
@@ -983,9 +727,12 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 | `liability` | `dach_varianten` | Wegbedingung der Haftung für leichte und mittlere Fahrlässigkeit | 1 |
 | `liability` | `en_law_msa_sow_dpa` | Consequential damages waiver (English-law MSA) | 1 |
 | `liability` | `en_law_msa_sow_dpa` | Freizeichnung für Gewinn- und Goodwill-Verluste (englischsprachig) | 1 |
+| `liability` | `en_law_msa_sow_dpa` | Freizeichnung für grobe Fahrlässigkeit und Vorsatz | 1 |
 | `liability` | `en_law_msa_sow_dpa` | Haftungsausschluss für mittelbare Schäden (englischsprachig) | 1 |
 | `liability` | `en_law_msa_sow_dpa` | Haftungsausschluss für mittelbare Schäden (zweisprachig) | 1 |
+| `liability` | `en_law_msa_sow_dpa` | Haftungsobergrenze auf drei Monatsgebühren | 1 |
 | `liability` | `en_law_msa_sow_dpa` | Haftungsobergrenze auf Jahresgebühren (englischsprachig) | 1 |
+| `liability` | `en_law_msa_sow_dpa` | Haftungsobergrenze im Auftragsverarbeitungsvertrag | 1 |
 | `liability` | `en_law_msa_sow_dpa` | Service-Gutschrift als alleinige Abhilfe (englischsprachig) | 1 |
 | `liability` | `energieliefervertrag` | Haftungsausschluss für Versorgungsstörungen | 1 |
 | `liability` | `gesellschaftsvertrag` | Haftung des Geschäftsführers nur bei Vorsatz | 1 |
@@ -1003,8 +750,11 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 | `liability` | `mietvertrag` | Wohnflächenangabe ohne Haftung bei Abweichung | 1 |
 | `liability` | `pflege_behandlungsvertrag` | Haftungsausschluss für einfache Fahrlässigkeit | 1 |
 | `liability` | `reisevertrag` | Haftungsobergrenze auf den dreifachen Reisepreis | 1 |
+| `liability` | `spedition_lager` | ADSp-Haftung ohne Nachweis eines höheren Schadens | 1 |
 | `liability` | `spedition_lager` | Haftung auf 8,33 SZR begrenzt und grobe Fahrlässigkeit ausgeschlossen | 1 |
+| `liability` | `spedition_lager` | Jahreshaftungssumme über alle Transporte hinweg | 1 |
 | `liability` | `spedition_lager` | Lagerhalterhaftung auf die doppelte Lagervergütung begrenzt | 1 |
+| `liability` | `spedition_lager` | Nachnahmeeinziehung ohne Einstandspflicht | 1 |
 | `liability` | `spedition_lager` | Verpackung nach Vorgabe des Spediteurs auf Risiko des Absenders | 1 |
 | `liability` | `telekommunikationsvertrag` | Ausfallgutschrift als einziger Rechtsbehelf | 1 |
 | `liability` | `versicherungsvertrag` | Haftung für Beratungsfehler auf Vorsatz beschränkt | 1 |
@@ -1012,14 +762,53 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 | `liability` | `werkvertrag_kaufvertrag` | Gewährleistung für unrichtige Angaben ausgeschlossen | 1 |
 | `liability` | `werkvertrag_kaufvertrag` | Haftungsausschluss für Beistellungsmaterial | 1 |
 | `liability` | `werkvertrag_kaufvertrag` | Nachbesserung als ausschließliche Abhilfe | 1 |
+| `logistics_custody_deficit` | `kommission` | Rückgabe nur am Sitz des Kommissionärs | 1 |
+| `logistics_custody_deficit` | `spedition_lager` | Auslieferung nur gegen Freigabeschein der Zentrale | 1 |
+| `logistics_custody_deficit` | `spedition_lager` | Bestandsführung allein nach dem Inventar des Lagerhalters | 1 |
+| `logistics_custody_deficit` | `spedition_lager` | Frachtvorlage mit pauschalem Aufschlag | 1 |
+| `logistics_custody_deficit` | `spedition_lager` | Lagerpfandrecht auf die gesamte Geschäftsverbindung erstreckt | 1 |
+| `logistics_custody_deficit` | `spedition_lager` | Standgeld ohne Nachweis und ohne Obergrenze | 1 |
+| `logistics_custody_deficit` | `spedition_lager` | Umlagerung nach Wahl des Lagerhalters | 1 |
+| `logistics_custody_deficit` | `spedition_lager` | Versicherung des Lagerguts allein auf Kosten des Einlagerers | 1 |
+| `logistics_custody_deficit` | `spedition_lager` | Verweisung auf den Vorunternehmer im Kettenauftrag | 1 |
+| `logistics_custody_deficit` | `spedition_lager` | Wertdeklaration nur vorab und gegen bestätigten Zuschlag | 1 |
+| `logistics_custody_deficit` | `spedition_lager` | Zugriff nur mit dreitägiger Anmeldung | 1 |
+| `mandatory_expert_determination` | `aufhebungs_abfindung` | Schiedsklausel unter Ausschluss des Rechtswegs | 1 |
+| `mandatory_expert_determination` | `gesellschaftsvertrag` | Schiedsklausel mit Sitz im Ausland | 1 |
+| `mandatory_expert_determination` | `werkvertrag_kaufvertrag` | Schiedsklausel mit einseitiger Kostentragung | 1 |
 | `marketing_reference` | `b2b_agb` | Referenz- und Logonutzung ohne Freigabe | 1 |
 | `marketing_reference` | `b2c_agb` | Referenznennung des Kunden | 1 |
 | `marketing_reference` | `b2c_agb` | Referenzwerbung | 1 |
+| `marketing_reference` | `en_law_msa_sow_dpa` | Referenznennung und Logonutzung ohne Zustimmung | 1 |
 | `marketing_reference` | `gesellschaftsvertrag` | Referenznutzung von Namen und Marke der Gesellschafter | 1 |
 | `marketing_reference` | `lizenz_saas_nda` | Marken- und Namensnutzung ohne Freigabe | 1 |
 | `marketing_reference` | `lizenz_saas_nda` | Referenz- und Logonutzung | 1 |
 | `marketing_reference` | `mietvertrag` | Referenznutzung des gewerblichen Mieters | 1 |
 | `marketing_reference` | `werkvertrag_kaufvertrag` | Ungefragte Referenz- und Logonutzung | 1 |
+| `medical_care_terms_deficit` | `pflege_behandlungsvertrag` | Aufklärung nur durch Informationsbroschüre | 1 |
+| `medical_care_terms_deficit` | `pflege_behandlungsvertrag` | Ausfallhonorar ohne Schadensnachweis | 1 |
+| `medical_care_terms_deficit` | `pflege_behandlungsvertrag` | Ausschluss von Vertrauenspersonen bei der Aufklärung | 1 |
+| `medical_care_terms_deficit` | `pflege_behandlungsvertrag` | Dokumentation auf abgerechnete Maßnahmen beschränkt | 1 |
+| `medical_care_terms_deficit` | `pflege_behandlungsvertrag` | Einseitig änderbarer Leistungskatalog der Pflege | 1 |
+| `medical_care_terms_deficit` | `pflege_behandlungsvertrag` | Einwilligung nur per Formular | 1 |
+| `medical_care_terms_deficit` | `pflege_behandlungsvertrag` | Honorarvorauszahlung vor Behandlungsbeginn | 1 |
+| `medical_care_terms_deficit` | `pflege_behandlungsvertrag` | Kaution in Höhe von drei Monatsentgelten ohne Verzinsung | 1 |
+| `medical_care_terms_deficit` | `pflege_behandlungsvertrag` | Kostenpflichtige Akteneinsicht | 1 |
+| `medical_care_terms_deficit` | `pflege_behandlungsvertrag` | Kündigung des Heimvertrags mit zwei Wochen Frist | 1 |
+| `medical_care_terms_deficit` | `pflege_behandlungsvertrag` | Pauschale Schweigepflichtentbindung | 1 |
+| `medical_care_terms_deficit` | `pflege_behandlungsvertrag` | Schiedsgutachten mit Bindung der Gerichte | 1 |
+| `medical_care_terms_deficit` | `pflege_behandlungsvertrag` | Teilnahmepflicht an Betreuungsangeboten | 1 |
+| `medical_care_terms_deficit` | `pflege_behandlungsvertrag` | Verweisung auf hinzugezogene Ärzte | 1 |
+| `medical_care_terms_deficit` | `pflege_behandlungsvertrag` | Wahlleistungspauschale ohne Einzelleistung | 1 |
+| `minimum_volume_commitment` | `b2b_agb` | Mindestabnahmeverpflichtung ohne Anpassungsrecht | 1 |
+| `minimum_volume_commitment` | `b2b_agb` | Starre Mindestabnahmeverpflichtung | 1 |
+| `minimum_volume_commitment` | `bausparvertrag` | Nichtabnahmeentschädigung ohne Schadensnachweis | 1 |
+| `minimum_volume_commitment` | `en_law_msa_sow_dpa` | Mindestabnahmeverpflichtung mit Ausgleichszahlung | 1 |
+| `minimum_volume_commitment` | `en_law_msa_sow_dpa` | Vergütung reservierter Entwicklungskapazität | 1 |
+| `minimum_volume_commitment` | `franchisevertrag` | Mindestabnahme mit Differenzzahlung | 1 |
+| `modernization_consent_deficit` | `mietvertrag` | Duldung von Modernisierungsmaßnahmen ohne Ausgleich | 1 |
+| `modernization_consent_deficit` | `mietvertrag` | Modernisierungsankündigung ohne Frist und ohne Angaben | 1 |
+| `modernization_consent_deficit` | `mietvertrag` | Zustimmungsfiktion zu Modernisierungsmaßnahmen | 1 |
 | `non_compete` | `anteilskauf_spa` | Fünfjähriges Wettbewerbsverbot ohne Karenz | 1 |
 | `non_compete` | `arbeitnehmerueberlassung` | Nachvertragliches Tätigkeitsverbot ohne Karenz | 1 |
 | `non_compete` | `arbeitsvertrag` | Nachvertragliches Wettbewerbsverbot ohne Karenz | 1 |
@@ -1030,6 +819,7 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 | `non_compete` | `b2b_agb` | Nachvertragliches Wettbewerbsverbot ohne Karenz | 1 |
 | `non_compete` | `dach_varianten` | Konkurrenzklausel ohne Karenzentschädigung | 1 |
 | `non_compete` | `dach_varianten` | Konkurrenzverbot mit einseitig bestimmter Karenz | 1 |
+| `non_compete` | `en_law_msa_sow_dpa` | Exklusivitätsbindung und Wettbewerbsverbot | 1 |
 | `non_compete` | `franchisevertrag` | Nachvertragliches Wettbewerbsverbot ohne Ausgleich | 1 |
 | `non_compete` | `gesellschaftsvertrag` | Nachvertragliches Wettbewerbsverbot ohne Karenzentschädigung | 1 |
 | `non_compete` | `handelsvertretervertrag` | Nachvertragliches Wettbewerbsverbot ohne Karenzentschädigung | 1 |
@@ -1054,6 +844,7 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 | `notice_period` | `b2b_agb` | Ungleiche Kündigungsfristen (§ 307 Abs. 1 S. 1 BGB) | 1 |
 | `notice_period` | `b2c_agb` | Kündigungsfrist für Verbraucher | 1 |
 | `notice_period` | `b2c_agb` | Kündigungsverzicht | 1 |
+| `notice_period` | `b2c_agb` | Neue Mindestlaufzeit bei Upgrade | 1 |
 | `notice_period` | `b2c_agb` | Verlängerung mit langer Kündigungsfrist (§ 310 Abs. 3 BGB) | 1 |
 | `notice_period` | `b2c_agb` | Zweijährige Bindungsdauer (§ 309 Nr. 9 lit. a BGB) | 1 |
 | `notice_period` | `bausparvertrag` | Kündigungsfrist nach Verzicht auf die Zuteilung | 1 |
@@ -1063,6 +854,7 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 | `notice_period` | `handelsvertretervertrag` | Ungleiche Kündigungsfristen zu Lasten des Handelsvertreters | 1 |
 | `notice_period` | `lizenz_saas_nda` | Zu lange Erstbindung mit Ausschluss der vorzeitigen Kündigung | 1 |
 | `notice_period` | `lizenz_saas_nda` | Zwölfmonatige Kündigungsfrist | 1 |
+| `notice_period` | `mietvertrag` | Einseitiges Kündigungsrecht des Vermieters | 1 |
 | `notice_period` | `mietvertrag` | Fünfjähriger Kündigungsverzicht des Mieters | 2 |
 | `notice_period` | `mietvertrag` | Kündigungsfrist von 36 Monaten für den Mieter | 1 |
 | `notice_period` | `mietvertrag` | Kündigungsfrist von vier Jahren | 1 |
@@ -1082,6 +874,8 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 | `penalty` | `b2b_agb` | § 309 Nr. 6 BGB — Vertragsstrafe wegen Nichtabnahme | 1 |
 | `penalty` | `b2b_agb` | Konventionalstrafe bei Exklusivitätsverstoß | 1 |
 | `penalty` | `b2b_agb` | Kumulation von Vertragsstrafe und Schadensersatz | 1 |
+| `penalty` | `b2b_agb` | Mahn- und Inkassopauschale | 1 |
+| `penalty` | `b2b_agb` | Mahnpauschale im Geschäftsverkehr | 1 |
 | `penalty` | `b2b_agb` | Pauschaler Aufwandsersatz mit Nachweis-Knebel (§ 309 Nr. 5 lit. b BGB) | 1 |
 | `penalty` | `b2b_agb` | Pauschalierte Bereitstellungsvergütung | 1 |
 | `penalty` | `b2b_agb` | Pauschalierter Schadensersatz mit Beweislast beim Kunden | 1 |
@@ -1103,6 +897,7 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 | `penalty` | `dach_varianten` | Pönale und Mahnkosten im Konsumentenvertrag | 1 |
 | `penalty` | `dach_varianten` | Reugeld und Rücktrittsvorbehalt | 1 |
 | `penalty` | `darlehen_verbraucherkredit` | Vorfälligkeitsentschädigung ohne Schadensnachweis | 1 |
+| `penalty` | `en_law_msa_sow_dpa` | Nichtabwerbung mit Pauschalschaden | 1 |
 | `penalty` | `franchisevertrag` | Vertragsstrafe für Systemverstöße | 1 |
 | `penalty` | `gesellschaftsvertrag` | Konkurrenzverbot mit einseitig bemessener Vertragsstrafe | 1 |
 | `penalty` | `gesellschaftsvertrag` | Vertragsstrafe bei verspäteter Einzahlung der Stammeinlage | 1 |
@@ -1125,6 +920,16 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 | `penalty` | `telekommunikationsvertrag` | Pauschale Vergütung der Restlaufzeit | 1 |
 | `penalty` | `werkvertrag_kaufvertrag` | Vertragsstrafe bei Terminüberschreitung | 1 |
 | `penalty` | `werkvertrag_kaufvertrag` | Vertragsstrafe bei Terminverzug | 1 |
+| `performance_withholding_deficit` | `b2b_agb` | Leistung nur gegen Vorkasse | 1 |
+| `performance_withholding_deficit` | `b2b_agb` | Leistungsverweigerung ohne sachlichen Grund | 1 |
+| `performance_withholding_deficit` | `b2b_agb` | Nachrangige Leistungserbringung (§ 307 Abs. 1 S. 1 BGB) | 1 |
+| `performance_withholding_deficit` | `b2b_agb` | Zurückhaltung der Leistung bis zur Klärung offener Nebenpunkte | 1 |
+| `performance_withholding_deficit` | `werkvertrag_kaufvertrag` | Lieferung nur gegen Vorkasse ohne Verzugsfolgen | 1 |
+| `post_termination_customer_restriction_deficit` | `arbeitsvertrag` | Kundenschutzklausel ohne Ausgleich | 1 |
+| `post_termination_customer_restriction_deficit` | `arbeitsvertrag` | Kundenschutzklausel ohne Entschädigung | 2 |
+| `post_termination_data_return_deficit` | `lizenz_saas_nda` | Löschung ohne Nachweis | 1 |
+| `post_termination_data_return_deficit` | `lizenz_saas_nda` | Löschungspflicht kollidiert mit Aufbewahrungspflichten | 1 |
+| `post_termination_data_return_deficit` | `lizenz_saas_nda` | Umfang des Datenexports bei Vertragsende | 1 |
 | `price_escalation` | `arbeitsvertrag` | Einseitige Gehaltsanpassung nach billigem Ermessen | 1 |
 | `price_escalation` | `b2b_agb` | Energiepreisgleitklausel nur nach oben | 1 |
 | `price_escalation` | `b2b_agb` | Preisanpassung nach billigem Ermessen | 1 |
@@ -1138,10 +943,12 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 | `price_escalation` | `b2c_agb` | Preiserhöhungsvorbehalt nach billigem Ermessen | 1 |
 | `price_escalation` | `dach_varianten` | Einseitige Mietzinserhöhung ohne Referenzzinssatz | 1 |
 | `price_escalation` | `dach_varianten` | Wertsicherungsklausel ohne Senkungspflicht | 1 |
+| `price_escalation` | `en_law_msa_sow_dpa` | Einseitige Vergütungsanpassung ohne Kündigungsrecht | 1 |
 | `price_escalation` | `energieliefervertrag` | Preisanpassung mit garantierter Mindesterhöhung | 1 |
 | `price_escalation` | `gesellschaftsvertrag` | Vergütungsanpassung nach billigem Ermessen | 1 |
 | `price_escalation` | `lizenz_saas_nda` | Einseitige Weitergabe von Kostensteigerungen | 1 |
 | `price_escalation` | `mietvertrag` | Entgeltanpassung nach billigem Ermessen des Vermieters | 1 |
+| `price_escalation` | `mietvertrag` | Staffelmiete ohne Kündigungsrecht | 1 |
 | `price_escalation` | `mietvertrag` | Staffelmiete ohne Sonderkündigungsrecht | 1 |
 | `price_escalation` | `mietvertrag` | Wertsicherungsklausel mit Einseitigkeit | 1 |
 | `price_escalation` | `mietvertrag` | Wertsicherungsklausel ohne Anpassung nach unten | 1 |
@@ -1150,12 +957,26 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 | `price_escalation` | `versicherungsvertrag` | Prämienerhöhung ohne Sonderkündigungsrecht | 1 |
 | `price_escalation` | `werkvertrag_kaufvertrag` | Einseitiger Rohstoffpreisvorbehalt | 1 |
 | `price_escalation` | `werkvertrag_kaufvertrag` | Materialkostenvorbehalt | 1 |
+| `price_parity` | `b2b_agb` | Preisbindung der zweiten Hand | 1 |
+| `renovation_obligation` | `mietvertrag` | Endrenovierung bei Auszug | 1 |
+| `rent_control_waiver` | `mietvertrag` | Verzicht auf Einwände gegen die Miete (§ 556d BGB) | 1 |
+| `rent_control_waiver` | `mietvertrag` | Verzicht auf Einwendungen gegen die Anfangsmiete | 1 |
+| `rent_control_waiver` | `mietvertrag` | Verzicht auf Rechte aus der Mietpreisbremse | 1 |
+| `rent_escalation_asymmetry` | `mietvertrag` | Indexmiete ohne Kostensenkung | 1 |
+| `rent_escalation_asymmetry` | `mietvertrag` | Indexmiete ohne Weitergabe von Kostensenkungen | 1 |
+| `rent_escalation_asymmetry` | `mietvertrag` | Mieterhöhung ohne Begründung mit Zustimmungsfiktion | 1 |
+| `rent_escalation_asymmetry` | `mietvertrag` | Staffelmiete mit einseitiger Erhöhungsbefugnis | 1 |
+| `rent_escalation_asymmetry` | `mietvertrag` | Umsatzmiete mit einseitiger Ermittlung und kurzer Einwendungsfrist | 1 |
 | `salvatorische_klausel_falle` | `arbeitsvertrag` | Salvatorische Klausel mit geltungserhaltender Reduktion | 1 |
 | `salvatorische_klausel_falle` | `aufhebungs_abfindung` | Salvatorische Klausel mit Ermessen | 1 |
+| `salvatorische_klausel_falle` | `b2b_agb` | Ersetzung durch Ermessen des Verwenders (§ 306 Abs. 2 BGB) | 1 |
 | `salvatorische_klausel_falle` | `b2b_agb` | Geltungserhaltende salvatorische Klausel | 1 |
+| `salvatorische_klausel_falle` | `b2b_agb` | Gesamtnichtigkeit bei Unwirksamkeit einer Bestimmung (§ 306 Abs. 1 BGB) | 1 |
 | `salvatorische_klausel_falle` | `dach_varianten` | Geltungserhaltende salvatorische Klausel | 1 |
 | `salvatorische_klausel_falle` | `gesellschaftsvertrag` | Salvatorische Klausel mit Ersatzregelung | 1 |
 | `salvatorische_klausel_falle` | `mietvertrag` | Ersetzung unwirksamer Klauseln nach wirtschaftlichem Zweck | 1 |
+| `service_credit_forfeiture` | `b2c_agb` | Verfall der Anzahlung | 1 |
+| `service_credit_forfeiture` | `en_law_msa_sow_dpa` | Verzugsgutschrift als einzige Kompensation | 1 |
 | `service_suspension` | `arbeitsvertrag` | Sperrung des Systemzugangs ohne Abmahnung | 1 |
 | `service_suspension` | `b2b_agb` | Sperrung des Zugangs ohne Mahnung | 1 |
 | `service_suspension` | `b2c_agb` | Ausweiskopie zur Altersprüfung | 1 |
@@ -1165,37 +986,46 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 | `service_suspension` | `dach_varianten` | Sperre des Zugangs ohne Mahnung | 1 |
 | `service_suspension` | `en_law_msa_sow_dpa` | Leistungssperre bei streitiger Rechnung | 1 |
 | `service_suspension` | `gesellschaftsvertrag` | Sofortige Sperrung des Zugangs bei Beitragsrückstand | 1 |
+| `service_suspension` | `lizenz_saas_nda` | Aussetzung bei unerheblicher Restforderung | 1 |
 | `service_suspension` | `lizenz_saas_nda` | Sperre ohne Mahnung bei offener Rechnung | 1 |
 | `service_suspension` | `lizenz_saas_nda` | Sperrrecht ohne Mahnung bei fortlaufender Verguetung | 1 |
 | `service_suspension` | `lizenz_saas_nda` | Sperrung ohne Vorankündigung mit Vergütungspflicht | 1 |
+| `service_suspension` | `lizenz_saas_nda` | Vergütung ohne Nutzbarkeit (§ 307 Abs. 2 Nr. 2 BGB) | 1 |
 | `service_suspension` | `mietvertrag` | Sofortige Leistungseinstellung ohne Mahnung | 1 |
 | `service_suspension` | `mietvertrag` | Sperrung des Zugangs ohne Mahnung | 1 |
 | `service_suspension` | `pflege_behandlungsvertrag` | Behandlungseinstellung bei Zahlungsverzug | 1 |
 | `service_suspension` | `telekommunikationsvertrag` | Abschaltung mit Weiterberechnung der Grundgebühr | 1 |
 | `service_suspension` | `versicherungsvertrag` | Leistungseinstellung bei Beitragsverzug | 1 |
 | `service_suspension` | `werkvertrag_kaufvertrag` | Sofortige Leistungseinstellung ohne Mahnung | 1 |
-| `setoff_restriction` | `anteilskauf_spa` | Aufrechnungsverbot im Anteilskaufvertrag | 1 |
 | `setoff_restriction` | `arbeitsvertrag` | Aufrechnungsverbot für den Arbeitnehmer | 1 |
 | `setoff_restriction` | `arbeitsvertrag` | Einbehalt von Entgeltansprüchen während der Klärung | 1 |
 | `setoff_restriction` | `arbeitsvertrag` | Einseitiges Aufrechnungsrecht des Arbeitgebers | 2 |
+| `setoff_restriction` | `arbeitsvertrag` | Rückgabe von Unterlagen und Löschung von Kopien | 1 |
 | `setoff_restriction` | `aufhebungs_abfindung` | Aufrechnungs- und Zurückbehaltungsverbot | 1 |
 | `setoff_restriction` | `aufhebungs_abfindung` | Aufrechnungsausschluss trotz titulierter Forderung | 1 |
 | `setoff_restriction` | `b2b_agb` | § 308 Abs. 1 BGB — Aufrechnung mit Altforderungen | 1 |
 | `setoff_restriction` | `b2b_agb` | § 309 Nr. 2 BGB — Einbehalt nur mit Freigabe des Anbieters | 1 |
 | `setoff_restriction` | `b2b_agb` | Aufrechnung nur bei rechtskräftiger Feststellung | 1 |
+| `setoff_restriction` | `b2b_agb` | Aufrechnungsverbot auch für unbestrittene Forderungen (§ 309 Nr. 3 BGB) | 1 |
 | `setoff_restriction` | `b2b_agb` | Aufrechnungsverbot bei Ratenzahlungen | 1 |
+| `setoff_restriction` | `b2b_agb` | Ausschluss des Leistungsverweigerungsrechts (§ 309 Nr. 2 lit. a BGB) | 1 |
 | `setoff_restriction` | `b2b_agb` | Ausschluss des Zurückbehaltungsrechts (§ 309 Nr. 2 lit. b BGB) | 1 |
 | `setoff_restriction` | `b2b_agb` | Pauschales Aufrechnungsverbot | 1 |
 | `setoff_restriction` | `b2b_agb` | Pauschales Aufrechnungsverbot (§ 309 Nr. 3 BGB) | 1 |
 | `setoff_restriction` | `b2b_agb` | Ruhen der Nutzungsrechte bei Zahlungsverzug | 1 |
 | `setoff_restriction` | `b2b_agb` | Zurückbehaltung nur aus demselben Monatsabschnitt | 1 |
+| `setoff_restriction` | `b2b_agb` | Zurückbehaltung nur bei anerkanntem Gegenanspruch | 1 |
+| `setoff_restriction` | `b2b_agb` | Zurückbehaltung nur bei rechtskräftiger Feststellung | 1 |
 | `setoff_restriction` | `b2c_agb` | Aufrechnungsverbot | 1 |
+| `setoff_restriction` | `b2c_agb` | Guthaben nur verrechnet | 1 |
 | `setoff_restriction` | `b2c_agb` | Zurückbehaltung nur mit Zustimmung des Anbieters | 1 |
 | `setoff_restriction` | `b2c_agb` | Zurückbehaltungsrecht | 1 |
+| `setoff_restriction` | `b2c_agb` | Zustimmungsvorbehalt für Aufrechnungen | 1 |
 | `setoff_restriction` | `dach_varianten` | Aufrechnungs- und Zurückbehaltungsverbot | 1 |
 | `setoff_restriction` | `dach_varianten` | Aufrechnungsverbot gegenüber unbestrittenen Forderungen | 1 |
 | `setoff_restriction` | `darlehen_verbraucherkredit` | Aufrechnung nur mit anerkannten Gegenforderungen | 1 |
 | `setoff_restriction` | `en_law_msa_sow_dpa` | Aufrechnungs- und Zurückbehaltungsverbot (englischsprachig) | 1 |
+| `setoff_restriction` | `en_law_msa_sow_dpa` | Ausschluss gesetzlicher Rechte und Ausschluss der Drittwirkung | 1 |
 | `setoff_restriction` | `en_law_msa_sow_dpa` | Kein Aufrechnungsrecht (englischsprachig) | 1 |
 | `setoff_restriction` | `energieliefervertrag` | Aufrechnung mit Guthaben ausgeschlossen | 1 |
 | `setoff_restriction` | `gesellschaftsvertrag` | Aufrechnungs- und Einredenverzicht der Gesellschafter | 1 |
@@ -1210,35 +1040,82 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 | `setoff_restriction` | `mietvertrag` | Aufrechnungsverbot auch bei Mängeln der Mietsache | 1 |
 | `setoff_restriction` | `mietvertrag` | Aufrechnungsverbot gegen Mietforderungen | 1 |
 | `setoff_restriction` | `mietvertrag` | Ausschluss des Zurückbehaltungsrechts | 1 |
+| `setoff_restriction` | `mietvertrag` | Guthaben nur mit künftigen Forderungen verrechnet | 1 |
 | `setoff_restriction` | `mietvertrag` | Verrechnungsverbot gegen die Betriebskostenabrechnung | 1 |
 | `setoff_restriction` | `mietvertrag` | Zurückbehaltung auf die halbe Miete begrenzt | 1 |
 | `setoff_restriction` | `mietvertrag` | Zurückbehaltung nur mit Zustimmung des Vermieters | 1 |
 | `setoff_restriction` | `versicherungsvertrag` | Aufrechnung mit Prämienforderungen ausgeschlossen | 1 |
 | `setoff_restriction` | `werkvertrag_kaufvertrag` | Abnahme nur gegen Zahlung, Einbehalt ausgeschlossen | 1 |
 | `setoff_restriction` | `werkvertrag_kaufvertrag` | Aufrechnung nur innerhalb des Abrechnungsabschnitts | 1 |
+| `setoff_restriction` | `werkvertrag_kaufvertrag` | Leistungsverweigerungsrecht besteht nicht | 1 |
 | `setoff_restriction` | `werkvertrag_kaufvertrag` | Umfassendes Aufrechnungsverbot | 1 |
 | `setoff_restriction` | `werkvertrag_kaufvertrag` | Zurückbehaltung bei unerheblichen Mängeln ausgeschlossen | 1 |
 | `setoff_restriction` | `werkvertrag_kaufvertrag` | Zurückbehaltungsrecht im Werkvertrag ausgeschlossen (§ 320 BGB) | 1 |
+| `share_transfer_control_deficit` | `gesellschaftsvertrag` | Drag-along-Verpflichtung der Minderheit | 1 |
+| `share_transfer_control_deficit` | `gesellschaftsvertrag` | Unwiderrufliche Registervollmacht | 1 |
+| `share_transfer_control_deficit` | `gesellschaftsvertrag` | Vesting und Leaver-Regelung | 1 |
+| `share_transfer_control_deficit` | `gesellschaftsvertrag` | Vorkaufsrecht mit Registervollmacht | 1 |
+| `share_transfer_control_deficit` | `gesellschaftsvertrag` | Vorkaufsrecht mit sehr kurzer Ausübungsfrist | 1 |
+| `software_escrow_deficit` | `lizenz_saas_nda` | Escrow nur auf Kundenkosten | 1 |
+| `software_escrow_deficit` | `lizenz_saas_nda` | Fehlende Quellcode-Hinterlegung | 1 |
+| `software_license_terms_deficit` | `lizenz_saas_nda` | Automatische Nachlizenzierung bei Nutzerüberschreitung | 1 |
+| `software_license_terms_deficit` | `lizenz_saas_nda` | Automatisierte Entscheidung ohne Überprüfung | 1 |
+| `software_license_terms_deficit` | `lizenz_saas_nda` | Begrenzte Beteiligung des Urhebers an der Verwertung | 1 |
+| `software_license_terms_deficit` | `lizenz_saas_nda` | Datenverwertung per Anlagenverweis | 1 |
+| `software_license_terms_deficit` | `lizenz_saas_nda` | Einbeziehung der Bedingungen erst nach Vertragsschluss (§ 305 Abs. 2 BGB) | 1 |
+| `software_license_terms_deficit` | `lizenz_saas_nda` | Genehmigungsvorbehalt für Ausfuhr | 1 |
+| `software_license_terms_deficit` | `lizenz_saas_nda` | Meistbeguenstigungsklausel | 1 |
+| `software_license_terms_deficit` | `lizenz_saas_nda` | Nacherfüllung erst nach vollständiger Zahlung (§ 309 Nr. 8 lit. b dd BGB) | 1 |
+| `software_license_terms_deficit` | `lizenz_saas_nda` | Nutzungsrecht nur für die bezeichnete interne Verwendung | 1 |
+| `software_license_terms_deficit` | `lizenz_saas_nda` | Residualklausel ohne Einschraenkung | 1 |
+| `software_license_terms_deficit` | `lizenz_saas_nda` | Rückführung auf Mindestumfang ohne Entgeltanpassung (§ 307 Abs. 2 Nr. 2 BGB) | 1 |
+| `software_license_terms_deficit` | `lizenz_saas_nda` | Support nur für die neueste Version | 1 |
+| `software_license_terms_deficit` | `lizenz_saas_nda` | Verbot von Leistungsvergleichen | 1 |
+| `software_license_terms_deficit` | `lizenz_saas_nda` | Veröffentlichung von Benchmarkdaten | 1 |
+| `software_license_terms_deficit` | `lizenz_saas_nda` | Wirksamkeit nur durch Einstellung in das Benachrichtigungsportal | 1 |
+| `software_license_terms_deficit` | `lizenz_saas_nda` | Zurückbehaltung nur im selben Abrechnungszeitraum | 1 |
+| `staffing_terms_deficit` | `arbeitnehmerueberlassung` | Abzug eines Verwaltungskostenanteils vom Entgelt | 1 |
+| `staffing_terms_deficit` | `arbeitnehmerueberlassung` | Anrechnung von Eingliederungszuschüssen auf das Entgelt | 1 |
+| `staffing_terms_deficit` | `arbeitnehmerueberlassung` | Einbehalt von Unterkunftskosten | 1 |
+| `staffing_terms_deficit` | `arbeitnehmerueberlassung` | Einsatzdauer über achtzehn Monate hinaus | 1 |
+| `staffing_terms_deficit` | `arbeitnehmerueberlassung` | Equal Pay durch Haustarifvertrag des Verleihers abbedungen | 1 |
+| `staffing_terms_deficit` | `arbeitnehmerueberlassung` | Mehrarbeit ohne Zuschlag abgegolten | 1 |
+| `staffing_terms_deficit` | `arbeitnehmerueberlassung` | Personalgestellung ohne Bezeichnung als Überlassung | 1 |
+| `staffing_terms_deficit` | `arbeitnehmerueberlassung` | Rückforderung von Schulungskosten | 1 |
+| `staffing_terms_deficit` | `arbeitnehmerueberlassung` | Scheinwerkvertrag auf der Baustelle ohne Erlaubnis | 1 |
+| `staffing_terms_deficit` | `arbeitnehmerueberlassung` | Schutzausrüstung auf den Leiharbeitnehmer abgewälzt | 1 |
+| `staffing_terms_deficit` | `arbeitnehmerueberlassung` | Sonderzahlungen nur für die Stammbelegschaft | 1 |
+| `staffing_terms_deficit` | `arbeitnehmerueberlassung` | Sonn- und Feiertagsarbeit pauschal abgegolten | 1 |
+| `staffing_terms_deficit` | `arbeitnehmerueberlassung` | Überlassung durch eine Konzerngesellschaft ohne Erlaubnis | 1 |
+| `staffing_terms_deficit` | `arbeitnehmerueberlassung` | Überlassung in das Bauhauptgewerbe ohne Tarifbindung | 1 |
+| `staffing_terms_deficit` | `arbeitnehmerueberlassung` | Unbeschränktes Austauschverlangen des Entleihers | 1 |
+| `staffing_terms_deficit` | `arbeitnehmerueberlassung` | Vergütung bei abgesagtem Einsatz ohne Anrechnung | 1 |
 | `statute_of_limitations` | `anteilskauf_spa` | Verjährung der Garantieansprüche binnen sechs Monaten | 1 |
 | `statute_of_limitations` | `arbeitsvertrag` | Ausschlussfrist von drei Monaten | 1 |
 | `statute_of_limitations` | `arbeitsvertrag` | Ausschlussfrist von sechs Wochen | 1 |
 | `statute_of_limitations` | `arbeitsvertrag` | Verfallklausel für Entgeltansprüche | 1 |
 | `statute_of_limitations` | `arbeitsvertrag` | Verjährung aller Ansprüche in drei Monaten | 1 |
 | `statute_of_limitations` | `arbeitsvertrag` | Verjährungsklausel über alle Ansprüche | 1 |
+| `statute_of_limitations` | `arbeitsvertrag` | Verkürzte Geltendmachungsfrist für Benachteiligungen | 1 |
 | `statute_of_limitations` | `aufhebungs_abfindung` | Verfallsklausel für Abfindungsansprüche | 1 |
 | `statute_of_limitations` | `aufhebungs_abfindung` | Verkürzte Verjährung ab Beendigungstag | 1 |
+| `statute_of_limitations` | `b2b_agb` | Geltendmachungsfrist von 30 Tagen | 1 |
+| `statute_of_limitations` | `b2b_agb` | Verfall bei Fristversäumnis von dreißig Tagen | 1 |
 | `statute_of_limitations` | `b2b_agb` | Verfall der Mängelansprüche in drei Monaten | 1 |
 | `statute_of_limitations` | `b2b_agb` | Verfallklausel nach drei Monaten | 1 |
 | `statute_of_limitations` | `b2b_agb` | Verjährung von Sachmängelansprüchen auf sechs Monate | 1 |
 | `statute_of_limitations` | `b2b_agb` | Verjährung von sechs Monaten | 1 |
+| `statute_of_limitations` | `b2b_agb` | Verwirkung bei kurzer Geltendmachungsfrist (§ 307 Abs. 1 S. 1 BGB) | 1 |
+| `statute_of_limitations` | `b2c_agb` | Bonuspunkte | 1 |
 | `statute_of_limitations` | `b2c_agb` | Erlöschen von Ansprüchen nach Vertragsende | 1 |
+| `statute_of_limitations` | `b2c_agb` | Verfall von Bonuspunkten | 1 |
+| `statute_of_limitations` | `b2c_agb` | Verfallklausel | 1 |
 | `statute_of_limitations` | `b2c_agb` | Verjährungsverkürzung | 1 |
 | `statute_of_limitations` | `b2c_agb` | Verkürzte Verjährung mit Körperschaden-Ausnahme | 1 |
 | `statute_of_limitations` | `bautraegervertrag` | Verjährung der Mängelansprüche nach zwei Jahren | 1 |
 | `statute_of_limitations` | `dach_varianten` | Verfall von Urlaubsansprüchen | 1 |
 | `statute_of_limitations` | `dach_varianten` | Verkürzung der Gewährleistungsfrist | 1 |
 | `statute_of_limitations` | `dach_varianten` | Verwirkungsfrist für Mängelansprüche | 1 |
-| `statute_of_limitations` | `dach_varianten` | Verzicht auf Ansprüche aus missbräuchlicher Auflösung | 1 |
 | `statute_of_limitations` | `gesellschaftsvertrag` | Verfallsklausel für Gesellschafteransprüche | 1 |
 | `statute_of_limitations` | `gesellschaftsvertrag` | Verjährung von Gesellschafteransprüchen in sechs Monaten | 1 |
 | `statute_of_limitations` | `lizenz_saas_nda` | Verjährung in sechs Monaten | 1 |
@@ -1247,15 +1124,19 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 | `statute_of_limitations` | `mietvertrag` | Verlängerte Verjährung der Ersatzansprüche des Vermieters | 1 |
 | `statute_of_limitations` | `pflege_behandlungsvertrag` | Verjährung von Behandlungsfehleransprüchen in sechs Monaten | 1 |
 | `statute_of_limitations` | `versicherungsvertrag` | Verjährung von Ansprüchen binnen sechs Monaten | 1 |
+| `statute_of_limitations` | `werkvertrag_kaufvertrag` | Erlöschen von Mängelansprüchen binnen zehn Werktagen | 1 |
 | `statute_of_limitations` | `werkvertrag_kaufvertrag` | Verfall aller Ansprüche nach drei Monaten | 1 |
 | `statute_of_limitations` | `werkvertrag_kaufvertrag` | Verjährung der Mängelansprüche auf sechs Monate | 1 |
+| `statute_of_limitations` | `werkvertrag_kaufvertrag` | Verjährungsverkürzung beim Verbrauchsgüterkauf (§ 475a BGB) | 1 |
 | `statute_of_limitations` | `werkvertrag_kaufvertrag` | Verkürzte Mängelverjährung | 1 |
+| `statute_of_limitations` | `werkvertrag_kaufvertrag` | Verkürzter Verjährungsbeginn im Regressverkauf | 1 |
 | `statute_of_limitations` | `werkvertrag_kaufvertrag` | VOB-Abweichung bei der Verjährung | 1 |
 | `subcontractor_uncontrolled` | `b2b_agb` | Subunternehmereinsatz ohne Ankündigung | 1 |
 | `subcontractor_uncontrolled` | `b2c_agb` | Subunternehmer | 1 |
 | `subcontractor_uncontrolled` | `dach_varianten` | Subunternehmereinsatz ohne Widerspruchsrecht | 1 |
 | `subcontractor_uncontrolled` | `gesellschaftsvertrag` | Subunternehmereinsatz ohne Zustimmung | 1 |
 | `subcontractor_uncontrolled` | `lizenz_saas_nda` | Unkontrollierter Subunternehmereinsatz | 1 |
+| `subcontractor_uncontrolled` | `lizenz_saas_nda` | Verbot der Unterlizenzierung und Weitergabe | 1 |
 | `subcontractor_uncontrolled` | `spedition_lager` | Weitergabe ohne Zustimmung und ohne Zurechnung | 1 |
 | `subcontractor_uncontrolled` | `telekommunikationsvertrag` | Einsatz Dritter mit Haftungsausschluss | 1 |
 | `subcontractor_uncontrolled` | `werkvertrag_kaufvertrag` | Unangekündigter Subunternehmereinsatz | 1 |
@@ -1263,6 +1144,56 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 | `tax_indemnity_shift` | `b2b_agb` | Rückwirkende Steuernachforderungsabwälzung | 1 |
 | `tax_indemnity_shift` | `lizenz_saas_nda` | Abwälzung von Steuernachforderungen | 1 |
 | `tax_indemnity_shift` | `werkvertrag_kaufvertrag` | Abwälzung nachträglicher Steuernachforderungen | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Abnutzungspauschale | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Betriebskostennachforderung außerhalb der Frist | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Betriebskostenpauschale ohne Abrechnung und ohne Rückerstattung | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | CO2-Kosten vollständig auf den Mieter umgelegt | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Endrenovierung unabhängig vom Zustand bei Einzug | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Heizkostenabrechnung nach Schätzung des Vermieters | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Instandhaltungslasten vollständig beim Mieter | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Kaution in Höhe von vier Nettokaltmieten in zwölf Raten | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Kaution über drei Nettokaltmieten | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Kautionsabrechnung erst sechs Monate nach Auszug | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Kautionsraten mit Bearbeitungspauschale | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Kleinreparaturklausel mit überhöhtem Einzelbetrag | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Kleinreparaturklausel ohne Jahresgrenze | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Kleinreparaturklausel ohne jährliche Obergrenze | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Kleinreparaturklausel ohne Obergrenze | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Kosten des Schlossaustauschs | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Kostenfolge bei verspäteter Mängelanzeige | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Laufende Instandhaltungspflicht des Mieters | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Nachforderungsvorbehalt über 36 Monate | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Quotenabgeltung bei Auszug | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Quotenabgeltung für unterlassene Schönheitsreparaturen | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Quotenabgeltungsklausel | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Rückbau von Einbauten auf Kosten des Mieters | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Schönheitsreparaturen (starre Fristen) | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Starre Fristen für Schönheitsreparaturen | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Starre Renovierungsfristen | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Übergabe erst nach zusätzlicher Sicherheit | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Überhöhte Mietkaution (§ 551 BGB) | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Überhöhte und unverzinste Kaution | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Übernahme der Instandhaltung durch den Mieter (§ 535 BGB) | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Umfassende Rückbaupflicht | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Umlage von Sonderumlagen und Instandhaltungsrücklagen | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Umlegung von Modernisierungskosten ohne Instandsetzungsanteil | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Unbeschränkte Verrechnung der Kaution | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Versicherungsbeiträge einschließlich Rechtsschutz | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Verwaltungskostenpauschale | 1 |
+| `tenancy_deposit_repair` | `mietvertrag` | Verwaltungskostenpauschale als Betriebskosten | 1 |
+| `tenancy_operating_cost_transparency` | `mietvertrag` | Ausschluss von Einsichtsrechten in Abrechnungen | 1 |
+| `tenancy_operating_cost_transparency` | `mietvertrag` | Nicht ausgewiesener Möblierungszuschlag | 1 |
+| `tenancy_termination_imbalance` | `mietvertrag` | Eigenbedarfskündigung mit pauschalem Bedarfsvorbehalt | 1 |
+| `tenancy_use_restriction` | `mietvertrag` | Duldung einer Photovoltaikanlage | 1 |
+| `tenancy_use_restriction` | `mietvertrag` | Generelles Untervermietungsverbot | 1 |
+| `tenancy_use_restriction` | `mietvertrag` | Unterschiedsloses Tierhaltungsverbot | 1 |
+| `tenancy_use_restriction` | `mietvertrag` | Untervermietungsverbot ohne Versagungsgründe | 1 |
+| `tenancy_use_restriction_deficit` | `mietvertrag` | Gewerbliche Nutzung nur mit Zustimmung des Vermieters | 1 |
+| `tenancy_use_restriction_deficit` | `mietvertrag` | Kündigung zur anderweitigen Verwertung mit kurzer Frist | 1 |
+| `tenancy_use_restriction_deficit` | `mietvertrag` | Ladeeinrichtung nur mit Zustimmung und Rückbaupflicht | 1 |
+| `tenancy_use_restriction_deficit` | `mietvertrag` | Nutzung nur durch Mieter und Angehörige | 1 |
+| `tenancy_use_restriction_deficit` | `mietvertrag` | Verbot der Kurzzeitvermietung an Reisende | 1 |
+| `tenancy_use_restriction_deficit` | `mietvertrag` | Werbeanlagen nur mit widerruflicher Zustimmung | 1 |
 | `third_party_indemnity` | `arbeitsvertrag` | Verschuldensunabhängige Arbeitnehmerfreistellung (§ 307 BGB) | 1 |
 | `third_party_indemnity` | `arbeitsvertrag` | Verschuldensunabhängige Freistellung durch den Arbeitnehmer | 1 |
 | `third_party_indemnity` | `b2b_agb` | Freistellung von Bußgeldern | 1 |
@@ -1272,11 +1203,36 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 | `third_party_indemnity` | `en_law_msa_sow_dpa` | Verteidigungs- und Freistellungspflicht des Kunden (englischsprachig) | 1 |
 | `third_party_indemnity` | `mietvertrag` | Freistellung von Ansprüchen Dritter | 1 |
 | `third_party_indemnity` | `werkvertrag_kaufvertrag` | Verschuldensunabhängige Drittfreistellung | 1 |
+| `transaction_price_determination_deficit` | `anteilskauf_spa` | Change-of-Control-Zahlung an den Verkäufer | 1 |
+| `transaction_price_determination_deficit` | `anteilskauf_spa` | Einseitig steuerbares Earn-out | 1 |
+| `transaction_price_determination_deficit` | `anteilskauf_spa` | Verbindliches Schiedsgutachten des Verkäufers zum Kaufpreiszuschlag | 1 |
+| `transaction_protection_deficit` | `anteilskauf_spa` | Auflagen der Fusionskontrolle zulasten des Veräußerers | 1 |
+| `transaction_protection_deficit` | `anteilskauf_spa` | Aufrechnungsverbot im Anteilskaufvertrag | 1 |
+| `transaction_protection_deficit` | `anteilskauf_spa` | Aufschiebende Bedingung mit Frist über ein Jahr | 1 |
+| `transaction_protection_deficit` | `anteilskauf_spa` | Grundloser Rücktrittsvorbehalt des Käufers | 1 |
+| `transaction_protection_deficit` | `anteilskauf_spa` | Kaufpreisverwahrung mit einseitigem Offenhalten | 1 |
+| `transaction_protection_deficit` | `anteilskauf_spa` | Unwiderrufliche Übertragungsvollmacht des Verkäufers | 1 |
+| `transaction_warranty_limitation_deficit` | `anteilskauf_spa` | Garantien nur bei positiver Kenntnis des Verkäufers | 1 |
+| `transaction_warranty_limitation_deficit` | `anteilskauf_spa` | Kumulierte Bagatellgrenze, Freigrenze und Haftungsobergrenze | 1 |
+| `transaction_warranty_limitation_deficit` | `anteilskauf_spa` | No-reliance-Klausel mit Rechtsbehelfsbeschränkung | 1 |
+| `travel_terms_imbalance` | `reisevertrag` | Anreise zum Flughafen auf Kosten des Reisenden | 1 |
+| `travel_terms_imbalance` | `reisevertrag` | Anzahlung von dreißig Prozent bei Buchung | 1 |
+| `travel_terms_imbalance` | `reisevertrag` | Einreisedokumente auf Verantwortung des Reisenden | 1 |
+| `travel_terms_imbalance` | `reisevertrag` | Einseitige Streichung zugesagter Zusatzoptionen | 1 |
+| `travel_terms_imbalance` | `reisevertrag` | Erstattung erst nach Abschluss des Insolvenzverfahrens | 1 |
+| `travel_terms_imbalance` | `reisevertrag` | Erstattung erst nach achtwöchiger Prüfung | 1 |
+| `travel_terms_imbalance` | `reisevertrag` | Haftungsausschluss für Fremdleistungen | 1 |
+| `travel_terms_imbalance` | `reisevertrag` | Mängelanzeige nur am Urlaubsort | 1 |
+| `travel_terms_imbalance` | `reisevertrag` | Restzahlung vor Aushändigung des Sicherungsscheins | 1 |
+| `travel_terms_imbalance` | `reisevertrag` | Umbuchungsentgelt mit Rücktrittsfolge | 1 |
+| `travel_terms_imbalance` | `reisevertrag` | Verspätungen dem Luftfrachtführer zugewiesen | 1 |
+| `unilateral_change` | `arbeitsvertrag` | Einseitige Ausweitung der Arbeitszeit | 1 |
 | `unilateral_change` | `arbeitsvertrag` | Einseitige Kürzung von Vergütungsbestandteilen | 1 |
 | `unilateral_change` | `arbeitsvertrag` | Einseitiger Anpassungsvorbehalt | 1 |
 | `unilateral_change` | `arbeitsvertrag` | Zustimmungsfiktion bei Änderungen | 1 |
 | `unilateral_change` | `aufhebungs_abfindung` | Änderungsvorbehalt für Sonderzahlungen | 1 |
 | `unilateral_change` | `b2b_agb` | § 308 Nr. 5 BGB — Kostenfreigabefiktion | 1 |
+| `unilateral_change` | `b2b_agb` | Änderbarer Verhaltenskodex | 1 |
 | `unilateral_change` | `b2b_agb` | Änderungsvorbehalt (§ 308 Nr. 4 BGB) | 1 |
 | `unilateral_change` | `b2b_agb` | Einseitige Leistungsänderung ohne Minderungsrecht | 1 |
 | `unilateral_change` | `b2b_agb` | Funktionsänderung ohne Minderungsrecht (§ 308 Nr. 4 BGB) | 1 |
@@ -1291,12 +1247,18 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 | `unilateral_change` | `b2c_agb` | Weiternutzungsfiktion | 1 |
 | `unilateral_change` | `b2c_agb` | Zustimmungsfiktion | 1 |
 | `unilateral_change` | `b2c_agb` | Zustimmungsfiktion durch Schweigen (§ 308 Nr. 5 BGB) | 1 |
+| `unilateral_change` | `bausparvertrag` | Einseitige Erhöhung der Bausparsumme | 1 |
 | `unilateral_change` | `dach_varianten` | Kostenfreigabefiktion bei Budgetüberschreitung | 1 |
+| `unilateral_change` | `dach_varianten` | Mietzinsanpassung und Anfechtungsverzicht (Art. 269a OR) | 1 |
+| `unilateral_change` | `en_law_msa_sow_dpa` | Einseitige Vertragsänderung durch Veröffentlichung | 1 |
+| `unilateral_change` | `en_law_msa_sow_dpa` | Vorrang der SOW und einseitige Änderung | 1 |
+| `unilateral_change` | `franchisevertrag` | Einseitig änderbares Systemhandbuch | 1 |
 | `unilateral_change` | `gesellschaftsvertrag` | Einseitiger Änderungsvorbehalt bei der Pensionszusage | 1 |
 | `unilateral_change` | `gesellschaftsvertrag` | Einseitiger Änderungsvorbehalt für den Gesellschaftsvertrag | 1 |
 | `unilateral_change` | `gesellschaftsvertrag` | Schweigen als Zustimmung zu geänderter Gewinnverteilung | 1 |
 | `unilateral_change` | `kommission` | Einseitige Änderung des Provisionssatzes mit Zustimmungsfiktion | 1 |
 | `unilateral_change` | `leasingvertrag` | Einseitige Anpassung der Leasingraten | 1 |
+| `unilateral_change` | `leasingvertrag` | Zinsgleitklausel ohne überprüfbaren Maßstab | 1 |
 | `unilateral_change` | `lizenz_saas_nda` | Einverständnis durch Anmeldung im Portal | 1 |
 | `unilateral_change` | `lizenz_saas_nda` | Funktionsentkernung ohne Minderungsrecht | 1 |
 | `unilateral_change` | `mietvertrag` | Anpassung der Nutzungszeiten durch den Vermieter | 1 |
@@ -1304,25 +1266,35 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 | `unilateral_change` | `mietvertrag` | Einseitige Änderung der Hausordnung mit Zustimmungsfiktion | 1 |
 | `unilateral_change` | `mietvertrag` | Einseitige Änderungsklausel für Klarstellungen | 1 |
 | `unilateral_change` | `mietvertrag` | Einseitiges Leistungsänderungsrecht des Vermieters | 1 |
+| `unilateral_change` | `mietvertrag` | Stellplatz nur leihweise ohne Zuweisungsanspruch | 1 |
+| `unilateral_change` | `mietvertrag` | Umlageschlüssel nach Ermessen des Vermieters | 1 |
 | `unilateral_change` | `pflege_behandlungsvertrag` | Heimentgelt per Zustimmungsfiktion | 1 |
 | `unilateral_change` | `telekommunikationsvertrag` | Einseitige Tarifänderung mit Zustimmungsfiktion | 1 |
 | `unilateral_change` | `werkvertrag_kaufvertrag` | Änderung des Leistungsverzeichnisses durch den Auftragnehmer | 1 |
 | `unilateral_change` | `werkvertrag_kaufvertrag` | Einseitige Änderung der Spezifikationen | 1 |
+| `unilateral_code_of_conduct_deficit` | `b2b_agb` | Einseitig änderbarer Verhaltenskodex mit Kündigungsfolge | 1 |
+| `unilateral_code_of_conduct_deficit` | `lizenz_saas_nda` | Kündigung wegen Verstoßes gegen Verhaltenskodex | 1 |
 | `unilateral_convenience_termination` | `b2b_agb` | Ordentliches Kündigungsrecht nur für den Anbieter | 2 |
 | `unilateral_convenience_termination` | `b2c_agb` | Einseitiges Kündigungsrecht | 1 |
 | `unilateral_convenience_termination` | `dach_varianten` | Einseitige Auflösung und Ausschluss des Ersatzes zur Unzeit | 1 |
+| `unilateral_convenience_termination` | `insolvenzplan_starug` | Stillhaltezusage mit einseitigem Beendigungsrecht | 1 |
 | `unilateral_convenience_termination` | `lizenz_saas_nda` | Einseitiges ordentliches Kündigungsrecht | 1 |
 | `unilateral_convenience_termination` | `werkvertrag_kaufvertrag` | Einseitiges ordentliches Kündigungsrecht | 1 |
+| `unilateral_instruction` | `bausparvertrag` | Kosten der Nachbelehnung | 1 |
 | `unreasonable_audit` | `arbeitsvertrag` | Jederzeitige Auswertung dienstlicher Systeme | 1 |
 | `unreasonable_audit` | `aufhebungs_abfindung` | Prüfungsrecht ohne Vorankündigung | 1 |
 | `unreasonable_audit` | `b2b_agb` | Unangekündigtes Auditrecht mit Kostenabwälzung | 1 |
+| `unreasonable_audit` | `en_law_msa_sow_dpa` | Auditrecht jederzeit ohne Ankündigung | 1 |
 | `unreasonable_audit` | `lizenz_saas_nda` | Auditrecht ohne Vorankuendigung auf Kundenkosten | 1 |
+| `unreasonable_audit` | `lizenz_saas_nda` | Lizenzprüfung durch Systemabfragen | 1 |
 | `unreasonable_audit` | `mietvertrag` | Besichtigungsrecht ohne Vorankündigung | 1 |
+| `unreasonable_audit` | `mietvertrag` | Jederzeitiger Zutritt zu Ablesevorrichtungen | 1 |
 | `unreasonable_audit` | `werkvertrag_kaufvertrag` | Jederzeitiges Kontrollrecht auf Kosten des Bestellers | 1 |
 | `unverbindliche_sla_falle` | `b2b_agb` | Unverbindliche Verfügbarkeitszusage | 1 |
 | `unverbindliche_sla_falle` | `b2c_agb` | Dienstverfügbarkeit | 1 |
 | `unverbindliche_sla_falle` | `b2c_agb` | Verfügbarkeitszusage | 1 |
 | `unverbindliche_sla_falle` | `lizenz_saas_nda` | Scheingarantie Verfuegbarkeit | 1 |
+| `unverbindliche_sla_falle` | `werkvertrag_kaufvertrag` | Unverbindlicher Liefertermin | 1 |
 | `vicarious_agents` | `aufhebungs_abfindung` | Haftung für Erfüllungsgehilfen nur bei Auswahlverschulden | 1 |
 | `vicarious_agents` | `b2b_agb` | Erfüllungsgehilfen nur Auswahlverschulden | 1 |
 | `vicarious_agents` | `b2b_agb` | Freizeichnung für Erfüllungsgehilfen (§ 278 BGB) | 1 |
@@ -1330,10 +1302,38 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 | `vicarious_agents` | `b2b_agb` | Haftungsausschluss für Subunternehmer | 1 |
 | `vicarious_agents` | `dach_varianten` | Freizeichnung für Hilfspersonen und Unterakkordanten | 1 |
 | `vicarious_agents` | `dach_varianten` | Haftung nur für Auswahlverschulden bei Hilfspersonen (Art. 101 OR) | 1 |
+| `vicarious_agents` | `en_law_msa_sow_dpa` | Freizeichnung für Erfüllungsgehilfen und Subunternehmer | 1 |
 | `vicarious_agents` | `gesellschaftsvertrag` | Haftung für Erfüllungsgehilfen nur bei Auswahlverschulden | 1 |
 | `vicarious_agents` | `lizenz_saas_nda` | Auswahlverschulden bei Erfüllungsgehilfen | 1 |
 | `vicarious_agents` | `mietvertrag` | Beschränkung der Erfüllungsgehilfenhaftung | 1 |
 | `vicarious_agents` | `werkvertrag_kaufvertrag` | Haftung nur bei Auswahlverschulden | 1 |
+| `warranty_exclusion` | `b2c_agb` | Aktualisierungspflicht fuer digitale Produkte abbedungen | 1 |
+| `warranty_exclusion` | `b2c_agb` | Beschränkung auf Scheingarantie (§ 479 BGB) | 1 |
+| `warranty_exclusion` | `b2c_agb` | Garantieabwicklung über Hersteller | 1 |
+| `warranty_exclusion` | `b2c_agb` | Haltbarkeitsgarantie | 1 |
+| `warranty_exclusion` | `b2c_agb` | Haltbarkeitsgarantie entwertet | 1 |
+| `warranty_exclusion` | `b2c_agb` | Scheingarantie | 1 |
+| `warranty_exclusion` | `b2c_agb` | Unverbindliche Haltbarkeitsangabe | 1 |
+| `warranty_exclusion` | `b2c_agb` | Verkürzte Garantiefrist | 1 |
+| `warranty_exclusion` | `b2c_agb` | Werbeaussagen ohne Zusicherung | 1 |
+| `warranty_exclusion` | `mietvertrag` | Minderungsausschluss bei Mängeln | 1 |
+| `warranty_exclusion` | `reisevertrag` | Minderung auf den anteiligen Tagespreis beschränkt | 1 |
+| `warranty_exclusion` | `werkvertrag_kaufvertrag` | Entwertete selbstständige Garantie | 1 |
+| `withdrawal_restriction` | `b2c_agb` | Erlöschen des Widerrufsrechts | 1 |
+| `withdrawal_restriction` | `b2c_agb` | Rückabwicklungspauschale | 1 |
+| `withdrawal_restriction` | `b2c_agb` | Rücksendekosten | 1 |
+| `withdrawal_restriction` | `b2c_agb` | Verbundener Vertrag | 1 |
+| `withdrawal_restriction` | `b2c_agb` | Verkürzung der Widerrufsfrist (§ 355 BGB) | 1 |
+| `withdrawal_restriction` | `b2c_agb` | Verzicht auf das Widerrufsrecht (§ 312g BGB) | 1 |
+| `withdrawal_restriction` | `b2c_agb` | Vorzeitiger Leistungsbeginn | 1 |
+| `withdrawal_restriction` | `b2c_agb` | Wertersatz | 1 |
+| `withdrawal_restriction` | `b2c_agb` | Wertersatz bei Teilnutzung | 1 |
+| `withdrawal_restriction` | `b2c_agb` | Widerrufsausschluss bei digitalen Inhalten | 1 |
+| `withdrawal_restriction` | `b2c_agb` | Widerrufsbelehrung | 1 |
+| `withdrawal_restriction` | `b2c_agb` | Widerrufsform | 1 |
+| `withdrawal_restriction` | `b2c_agb` | Widerrufsfrist | 1 |
+| `withdrawal_restriction` | `b2c_agb` | Widerrufsfrist ohne Belehrung | 1 |
+| `withdrawal_restriction` | `b2c_agb` | Widerrufsverzicht gegen Sofortrabatt | 1 |
 | `written_form_trap` | `anteilskauf_spa` | Beurkundungserfordernis auch für Nebenabreden | 1 |
 | `written_form_trap` | `arbeitsvertrag` | Erschwerte Kündigungsform | 1 |
 | `written_form_trap` | `arbeitsvertrag` | Kündigung nur per Einschreiben mit Rückschein | 1 |
@@ -1363,141 +1363,20 @@ Drei Zuordnungszustaende, weil zwei die Wirklichkeit nicht abbilden: **verifizie
 
 ## Zugeteilt, aber blind — Regel vorhanden, reagiert nicht auf die Formulierung
 
-Diese 61 Klauseln (9.4% aller Klauseln mit beanspruchter Regel) benennen eine Regel fuer ihren Klauseltyp, die auf ihre konkrete Formulierung nicht reagiert. Sie zaehlen nicht als abgedeckt.
+Diese 0 Klauseln (0% aller Klauseln mit beanspruchter Regel) benennen eine Regel fuer ihren Klauseltyp, die auf ihre konkrete Formulierung nicht reagiert. Sie zaehlen nicht als abgedeckt.
 
 | id | Dokumentfamilie | Klauseltyp | beanspruchter Detektor | Fremdtreffer |
 |---|---|---|---|---|
-| `agbb2b-008` | `b2b_agb` | Erfüllungsgehilfen nur Auswahlverschulden | `vicarious_agents` | — |
-| `agbb2b-011` | `b2b_agb` | Freistellung von Bußgeldern | `third_party_indemnity` | — |
-| `agbb2b-032` | `b2b_agb` | Unbeschränkte Nutzungsrechtseinräumung | `data_grant` | — |
-| `agbb2c-018` | `b2c_agb` | Zustimmungsfiktion | `unilateral_change` | — |
-| `arb-005` | `arbeitsvertrag` | Ausschluss der ordentlichen Kündigung | `asymmetric_termination` | — |
-| `arb2-017` | `arbeitsvertrag` | Ausschluss von Verzugszinsen | `default_interest` | — |
-| `arb2-050` | `arbeitsvertrag` | Einseitige Vertraulichkeitspflicht des Auftraggebers | `asymmetric_confidentiality` | — |
-| `dach-010` | `dach_varianten` | Verkürzung der Gewährleistungsfrist | `statute_of_limitations` | — |
-| `dach-014` | `dach_varianten` | Reugeld und Rücktrittsvorbehalt | `penalty` | — |
-| `dach-021` | `dach_varianten` | Konkurrenzverbot mit einseitig bestimmter Karenz | `non_compete` | notice_period |
-| `dach-024` | `dach_varianten` | Einseitige Mietzinserhöhung ohne Referenzzinssatz | `price_escalation` | — |
-| `dach-026` | `dach_varianten` | Wegbedingung des jederzeitigen Auftragswiderrufs | `asymmetric_termination` | — |
-| `dach-027` | `dach_varianten` | Verzicht auf Ansprüche aus missbräuchlicher Auflösung | `statute_of_limitations` | — |
-| `dach-028` | `dach_varianten` | Einwilligungsfiktion und Datenabschöpfung | `data_grant` | — |
-| `dach-029` | `dach_varianten` | Verwirkungsfrist für Mängelansprüche | `statute_of_limitations` | — |
-| `dach-030` | `dach_varianten` | Freizeichnung für Hilfspersonen und Unterakkordanten | `vicarious_agents` | — |
-| `dach-035` | `dach_varianten` | Unbeschränkte Nutzungsrechte an Arbeitsergebnissen | `data_grant` | — |
-| `dach-036` | `dach_varianten` | Einseitige Auflösung und Ausschluss des Ersatzes zur Unzeit | `unilateral_convenience_termination` | — |
-| `dach-041` | `dach_varianten` | Beendigungsrecht nur für den Anbieter | `asymmetric_termination` | unilateral_convenience_termination |
-| `dach-043` | `dach_varianten` | Kontokorrent-Eigentumsvorbehalt | `extended_retention_of_title` | — |
-| `dach-048` | `dach_varianten` | Auflösung bei Konkurseröffnung | `insolvency_termination` | — |
-| `enb-014` | `energieliefervertrag` | Haftungsausschluss für Versorgungsstörungen | `liability` | — |
-| `kms-015` | `spedition_lager` | Haftung auf 8,33 SZR begrenzt und grobe Fahrlässigkeit ausgeschlossen | `liability` | — |
-| `lsa-017` | `lizenz_saas_nda` | Haftungsdeckel auf zwei Monatsentgelte | `liability` | — |
-| `lsa-033` | `lizenz_saas_nda` | Negativbeweis bei Störungen | `burden_of_proof` | — |
-| `lsa-067` | `lizenz_saas_nda` | Haftungsbegrenzung trotz grober Fahrlässigkeit | `liability` | — |
-| `miet-025` | `mietvertrag` | Ausschluss der Kündigung aus wichtigem Grund | `asymmetric_termination` | — |
-| `miet-034` | `mietvertrag` | Langzeitmiete ohne Schriftform mit Bindungswirkung | `written_form_trap` | — |
-| `miet2-055` | `mietvertrag` | Lösungsrecht bei Insolvenzantrag des Mieters | `insolvency_termination` | — |
-| `pfa-007` | `pflege_behandlungsvertrag` | Behandlungseinstellung bei Zahlungsverzug | `service_suspension` | — |
-| `spt-009` | `anteilskauf_spa` | Abwerbeverbot mit Pauschalzahlung | `non_solicitation` | — |
-| `spt-011` | `anteilskauf_spa` | Rechtswahl Delaware mit Verzicht auf Sitzstatutsschutz | `jurisdiction` | — |
-| `spt-013` | `anteilskauf_spa` | Umfassende Steuerfreistellung des Käufers | `tax_indemnity_shift` | — |
-| `spt-020` | `anteilskauf_spa` | Aufrechnungsverbot im Anteilskaufvertrag | `setoff_restriction` | — |
-| `spt-025` | `telekommunikationsvertrag` | Pauschale Vergütung der Restlaufzeit | `penalty` | — |
-| `spt-027` | `telekommunikationsvertrag` | Ausfallgutschrift als einziger Rechtsbehelf | `liability` | — |
-| `spt-028` | `telekommunikationsvertrag` | Jährliche Entgeltanpassung ohne Lösungsrecht | `price_escalation` | — |
-| `spt-030` | `telekommunikationsvertrag` | Abschaltung mit Weiterberechnung der Grundgebühr | `service_suspension` | — |
-| `spt-037` | `telekommunikationsvertrag` | Einseitige Tarifänderung mit Zustimmungsfiktion | `unilateral_change` | — |
-| `sweep-309-nr-12-negativbeweis-01` | `b2b_agb` | Negativbeweis bei Störungen (§ 309 Nr. 12 BGB) | `burden_of_proof` | — |
-| `sweep309-004` | `werkvertrag_kaufvertrag` | Materialkostenvorbehalt | `price_escalation` | unilateral_change |
-| `sweep309-016` | `arbeitsvertrag` | Einseitiges Aufrechnungsrecht des Arbeitgebers | `setoff_restriction` | — |
-| `sweep309-019` | `aufhebungs_abfindung` | Aufrechnungsausschluss trotz titulierter Forderung | `setoff_restriction` | — |
-| `sweep309-026` | `werkvertrag_kaufvertrag` | Erlöschen von Mängelansprüchen binnen zehn Werktagen | `deemed_acceptance` | — |
-| `sweep309-039` | `b2b_agb` | Haftungsbegrenzung bei Körperschäden | `liability` | — |
-| `sweep309-042` | `b2b_agb` | Haftung nur bei Vorsatz | `liability` | — |
-| `sweep309-050` | `werkvertrag_kaufvertrag` | Vollständiger Ausschluss der Sachmängelhaftung | `as_is_software_disclaimer` | liability |
-| `sweep309-055` | `b2b_agb` | Vollständigkeitsklausel mit Ausschluss mündlicher Zusagen | `entire_agreement` | — |
-| `sweep309-074` | `b2c_agb` | § 309 Nr. 1 BGB — Preiserhöhung für Leistungen der ersten vier Monate | `price_escalation` | — |
-| `sweep309-075` | `werkvertrag_kaufvertrag` | Lückenloser Negativbeweis des Bestellers | `burden_of_proof` | — |
-| `vsr-004` | `versicherungsvertrag` | Prämienerhöhung ohne Sonderkündigungsrecht | `price_escalation` | — |
-| `vsr-009` | `versicherungsvertrag` | Ausschluss der Vertragsübertragung | `assignment_restriction` | data_lockin |
-| `vsr-015` | `versicherungsvertrag` | Ausschließlich elektronischer Versicherungsschein mit Zugangsfiktion | `written_form_trap` | fictitious_receipt |
-| `vsr-016` | `versicherungsvertrag` | Aufrechnung mit Prämienforderungen ausgeschlossen | `setoff_restriction` | — |
-| `vsr-017` | `versicherungsvertrag` | Haftung für Beratungsfehler auf Vorsatz beschränkt | `liability` | — |
-| `vsr-018` | `versicherungsvertrag` | Umfassende Nachweispflichten bei Prämienrückerstattung | `burden_of_proof` | — |
-| `vsr-024` | `reisevertrag` | Stornopauschale ohne Aufwendungsnachweis | `penalty` | — |
-| `vsr-025` | `reisevertrag` | Rücktrittsrecht einseitig beim Veranstalter | `asymmetric_termination` | — |
-| `vsr-035` | `reisevertrag` | Schiedsklausel mit Sitz beim Veranstalter | `jurisdiction` | — |
-| `vsr-042` | `reisevertrag` | Ausgleich bei Rücktritt wegen höherer Gewalt | `penalty` | — |
-| `wkg-eigentumsvorbehalt-kontokorrent` | `werkvertrag_kaufvertrag` | Kontokorrent-Eigentumsvorbehalt | `extended_retention_of_title` | — |
 
 ## Als Abdeckungsluecke gefuehrt, aber mit Fremdtreffer
 
 | id | Dokumentfamilie | Klauseltyp | Fremdtreffer |
 |---|---|---|---|---|
-| `agbb2b-070` | `b2b_agb` | Gebietsschutz und Ausschließlichkeitsbindung | data_grant |
-| `agbb2b-077` | `b2b_agb` | Geltendmachungsfrist von 30 Tagen | deemed_acceptance, service_credit_forfeiture |
-| `agbb2c-006` | `b2c_agb` | Erlöschen des Widerrufsrechts | liability |
-| `agbb2c-020` | `b2c_agb` | Verzugszinsen | default_interest |
-| `agbb2c-032` | `b2c_agb` | Einbeziehung der Bedingungen nur ueber Rahmenvereinbarung | dynamic_url_referral |
-| `agbb2c-038` | `b2c_agb` | Gutscheinverfall | setoff_restriction |
-| `agbb2c-039` | `b2c_agb` | Bonuspunkte | agency_goodwill_waiver, notice_period |
-| `arb-045` | `arbeitsvertrag` | Uneingeschränkter Widerrufsvorbehalt für Zulagen | unilateral_convenience_termination |
-| `arb-054` | `arbeitsvertrag` | Einseitige Ausweitung der Arbeitszeit | unilateral_change |
-| `arb2-028` | `arbeitsvertrag` | Jederzeit widerrufliche Leistungszulage | unilateral_convenience_termination |
-| `arb2-038` | `arbeitsvertrag` | Verkürzte Geltendmachungsfrist für Benachteiligungen | liability, service_credit_forfeiture |
-| `arb2-044` | `arbeitsvertrag` | Jederzeitige Entbindung von der Arbeitspflicht | unilateral_convenience_termination |
-| `arb2-051` | `arbeitsvertrag` | Anteilige Weiterbildungskosten ohne Obergrenze | notice_period, price_escalation |
-| `aufh-042` | `aufhebungs_abfindung` | Widerspruchsverzicht beim Betriebsübergang | liability |
-| `aufh-048` | `aufhebungs_abfindung` | Widerrufs- und Anfechtungsverzicht | liability |
-| `b2c2-001` | `b2c_agb` | Vorzeitiger Leistungsbeginn | liability |
-| `b2c2-013` | `b2c_agb` | Neue Mindestlaufzeit bei Upgrade | notice_period |
-| `b2c2-016` | `b2c_agb` | Wiedereinstiegsgebühr | notice_period |
-| `enb-009` | `energieliefervertrag` | Grundversorgungspreise ohne Auspreisung | dynamic_url_referral |
-| `enb-021` | `bausparvertrag` | Kündigung mit hinausgezögerter Abschlagszahlung | notice_period |
-| `enb-028` | `bausparvertrag` | Einseitige Erhöhung der Bausparsumme | unilateral_change |
-| `enlaw-023` | `en_law_msa_sow_dpa` | Verweis auf online abrufbare Zusatzbedingungen | dynamic_url_referral |
-| `enlaw-028` | `en_law_msa_sow_dpa` | Referenznennung und Logonutzung ohne Zustimmung | marketing_reference |
-| `enlaw-035` | `en_law_msa_sow_dpa` | Unbefristete nachvertragliche Vertraulichkeit | excessive_survival |
-| `enlaw-052` | `en_law_msa_sow_dpa` | Nichtabwerbung mit Pauschalschaden | penalty |
-| `enlaw-053` | `en_law_msa_sow_dpa` | Einseitige Vergütungsanpassung ohne Kündigungsrecht | price_escalation |
-| `ges-016` | `gesellschaftsvertrag` | Unbegrenzte Nachschusspflicht | excessive_survival |
-| `ges-045` | `gesellschaftsvertrag` | Ausgleichsquittung und Abgeltung aller Ansprüche | agency_goodwill_waiver |
-| `hvf-001` | `handelsvertretervertrag` | Ausgleichsanspruch ausgeschlossen | liability |
-| `hvf-036` | `franchisevertrag` | Kein Ausgleich für den aufgebauten Kundenstamm | agency_goodwill_waiver |
-| `hvf-038` | `franchisevertrag` | Umfassende Nutzung der Betriebsdaten des Franchisenehmers | data_grant |
-| `isb-003` | `insolvenzplan_starug` | Stillhaltezusage mit einseitigem Beendigungsrecht | unilateral_convenience_termination |
-| `isb-034` | `bautraegervertrag` | Verpflichtender Instandhaltungsvertrag | notice_period |
-| `kms-017` | `spedition_lager` | ADSp-Haftung ohne Nachweis eines höheren Schadens | liability, penalty |
-| `kms-021` | `spedition_lager` | Nachnahmeeinziehung ohne Einstandspflicht | liability |
-| `kms-027` | `spedition_lager` | Standgeld ohne Nachweis und ohne Obergrenze | price_escalation |
-| `kms-031` | `spedition_lager` | Jahreshaftungssumme über alle Transporte hinweg | liability |
-| `lsa-026` | `lizenz_saas_nda` | Verbot der Unterlizenzierung und Weitergabe | subcontractor_uncontrolled |
-| `lsa-031` | `lizenz_saas_nda` | Nutzungsrecht nur für die bezeichnete interne Verwendung | data_grant |
-| `lsd-016` | `leasingvertrag` | Zinsgleitklausel ohne überprüfbaren Maßstab | unilateral_change |
-| `lsd-018` | `leasingvertrag` | Verbraucherleasing ohne Widerrufsrecht | liability |
-| `lsd-030` | `darlehen_verbraucherkredit` | Widerrufsverzicht gegen Auszahlungsrabatt | liability |
-| `lsd-038` | `darlehen_verbraucherkredit` | Sittenwidrig überhöhte Kreditkosten | default_interest |
-| `miet-018` | `mietvertrag` | Staffelmiete ohne Kündigungsrecht | price_escalation |
-| `miet-022` | `mietvertrag` | Fünfjähriger Kündigungsverzicht des Mieters | notice_period |
-| `miet-039` | `mietvertrag` | Duldung von Modernisierungsmaßnahmen ohne Ausgleich | unilateral_change |
-| `miet-041` | `mietvertrag` | Jederzeitiger Zutritt zu Ablesevorrichtungen | unreasonable_audit |
-| `miet2-011` | `mietvertrag` | Umlageschlüssel nach Ermessen des Vermieters | unilateral_change |
-| `miet2-029` | `mietvertrag` | Werbeanlagen nur mit widerruflicher Zustimmung | unilateral_convenience_termination |
-| `miet2-030` | `mietvertrag` | Stellplatz nur leihweise ohne Zuweisungsanspruch | unilateral_change |
-| `nodet-001` | `b2c_agb` | Widerrufsfrist ohne Belehrung | liability |
-| `nodet-006` | `b2c_agb` | Verfall von Bonuspunkten | statute_of_limitations |
-| `nodet-047` | `b2b_agb` | Änderbarer Verhaltenskodex | unilateral_change |
-| `nodet-050` | `b2b_agb` | Kurze Anzeigefrist mit Ausschluss | deemed_acceptance |
-| `pfa-013` | `pflege_behandlungsvertrag` | Übermittlung von Behandlungsdaten in Drittländer | international_data_processing |
+| `dach-011` | `dach_varianten` | Erhaltungs- und Verbesserungspflichten des Mieters | tenancy_deposit_repair |
+| `dach-016` | `dach_varianten` | Weitergabe- und Untermietverbot | tenancy_use_restriction |
+| `dach-027` | `dach_varianten` | Verzicht auf Ansprüche aus missbräuchlicher Auflösung | statute_of_limitations |
+| `dach-038` | `dach_varianten` | Betriebskostenpauschale ohne Abrechnung | tenancy_deposit_repair |
+| `nodet-014` | `b2c_agb` | Sprachklausel mit Vorrang der englischen Fassung | language_control_deficit |
 | `spt-026` | `telekommunikationsvertrag` | Datenrate bis zu ohne Mindestbandbreite | unilateral_change |
-| `sweep-15-gmbhg-abtretung-zustimmung-01` | `gesellschaftsvertrag` | Zustimmungsvorbehalt ohne Begründung (§ 15 GmbHG) | assignment_restriction |
-| `sweep-269-or-mietzinsanpassung-01` | `dach_varianten` | Mietzinsanpassung und Anfechtungsverzicht (Art. 269a OR) | unilateral_change |
-| `sweep-307-abs2-nr2-mindestumfang-01` | `lizenz_saas_nda` | Rückführung auf Mindestumfang ohne Entgeltanpassung (§ 307 Abs. 2 Nr. 2 BGB) | excessive_survival |
-| `sweep-312-widerrufsverzicht-01` | `b2c_agb` | Verzicht auf das Widerrufsrecht (§ 312g BGB) | liability |
-| `sweep-355-widerrufsfrist-verkuerzung-01` | `b2c_agb` | Verkürzung der Widerrufsfrist (§ 355 BGB) | liability |
-| `sweep-475a-verjaehrung-verbrauchsgut-01` | `werkvertrag_kaufvertrag` | Verjährungsverkürzung beim Verbrauchsgüterkauf (§ 475a BGB) | statute_of_limitations |
-| `sweep309-012` | `b2c_agb` | Widerrufsverzicht gegen Sofortrabatt | liability |
-| `sweep309-025` | `b2b_agb` | Verfall bei Fristversäumnis von dreißig Tagen | service_credit_forfeiture |
-| `sweep309-028` | `b2c_agb` | Verfall von Ansprüchen bei verspäteter Anzeige | deemed_acceptance |
-| `vsr-008` | `versicherungsvertrag` | Verweis auf nicht ausgehändigte Bedingungen | dynamic_url_referral |
-| `vsr-022` | `versicherungsvertrag` | Vertrauen auf Auskünfte des Versicherers ausgeschlossen | dynamic_url_referral |
+| `sweep308-020` | `en_law_msa_sow_dpa` | Unilateral amendment by posting (englischsprachig) | unilateral_change |
 

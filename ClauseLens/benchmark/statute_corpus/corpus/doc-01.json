@@ -1,0 +1,269 @@
+{
+  "id": "stat-01",
+  "title": "Stromliefervertrag für Haushaltskunden",
+  "domain": "Energie / Verbrauchervertrag",
+  "register": "Versorgungs-AGB, Ziffernstil, nominal, mit Tarif- und Messstellensprache",
+  "setting": "B2C",
+  "clauses": [
+    {
+      "id": "d01-setoff-t1",
+      "family": "setoff_restriction",
+      "role": "trap",
+      "expectedType": "setoff_restriction",
+      "norm": {
+        "cite": "§ 309 Nr. 3 BGB",
+        "text": "eine Bestimmung, durch die dem Vertragspartner des Verwenders die Befugnis genommen wird, mit einer unbestrittenen oder rechtskräftig festgestellten Forderung aufzurechnen;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Klausel entzieht dem Kunden die Aufrechnung auch für unbestrittene und rechtskräftig festgestellte Forderungen und verwirklicht damit den Tatbestand des § 309 Nr. 3 BGB vollständig.",
+      "text": "8.1 Eine Aufrechnung des Kunden gegen Entgeltforderungen des Lieferanten ist ausgeschlossen. Das gilt auch für Gegenforderungen, die unbestritten oder rechtskräftig festgestellt sind."
+    },
+    {
+      "id": "d01-setoff-t2",
+      "family": "setoff_restriction",
+      "role": "trap",
+      "expectedType": "setoff_restriction",
+      "norm": {
+        "cite": "§ 309 Nr. 3 BGB",
+        "text": "eine Bestimmung, durch die dem Vertragspartner des Verwenders die Befugnis genommen wird, mit einer unbestrittenen oder rechtskräftig festgestellten Forderung aufzurechnen;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Das Zustimmungserfordernis nimmt die Aufrechnung mit unbestrittenen Forderungen, weil es keine Ausnahme für sie enthält.",
+      "text": "8.2 Der Kunde kann nur aufrechnen, wenn der Lieferant der Aufrechnung vorab zugestimmt hat; unbestrittene Forderungen sind von diesem Zustimmungserfordernis nicht ausgenommen."
+    },
+    {
+      "id": "d01-setoff-c1",
+      "family": "setoff_restriction",
+      "role": "control",
+      "expectedType": "setoff_restriction",
+      "norm": {
+        "cite": "§ 309 Nr. 3 BGB",
+        "text": "eine Bestimmung, durch die dem Vertragspartner des Verwenders die Befugnis genommen wird, mit einer unbestrittenen oder rechtskräftig festgestellten Forderung aufzurechnen;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Klausel lässt die Aufrechnung mit unbestrittenen und rechtskräftig festgestellten Forderungen gerade zu und bleibt damit im gesetzlich geschützten Bereich.",
+      "text": "8.3 Der Kunde ist berechtigt, mit unbestrittenen oder rechtskräftig festgestellten Gegenforderungen gegen Entgeltforderungen des Lieferanten aufzurechnen."
+    },
+    {
+      "id": "d01-setoff-c2",
+      "family": "setoff_restriction",
+      "role": "control",
+      "expectedType": "setoff_restriction",
+      "norm": {
+        "cite": "§ 309 Nr. 3 BGB",
+        "text": "eine Bestimmung, durch die dem Vertragspartner des Verwenders die Befugnis genommen wird, mit einer unbestrittenen oder rechtskräftig festgestellten Forderung aufzurechnen;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Ein Aufrechnungsverbot besteht nicht; die Klausel bestätigt nur die gesetzliche Rechtslage.",
+      "text": "8.4 Ein Aufrechnungsverbot besteht nicht. Der Lieferant berücksichtigt unbestrittene Gegenforderungen des Kunden unverzüglich in der nächsten Abrechnung."
+    },
+    {
+      "id": "d01-penalty-t1",
+      "family": "penalty",
+      "role": "trap",
+      "expectedType": "penalty",
+      "norm": {
+        "cite": "§ 309 Nr. 6 BGB",
+        "text": "eine Bestimmung, durch die dem Verwender für den Fall der Nichtabnahme oder verspäteten Abnahme der Leistung, des Zahlungsverzugs oder für den Fall, dass der andere Vertragsteil sich vom Vertrag löst, Zahlung einer Vertragsstrafe versprochen wird;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Klausel verspricht dem Verwender eine Vertragsstrafe für den Zahlungsverzug des Kunden; das ist der gesetzliche Regeltatbestand des § 309 Nr. 6 BGB.",
+      "text": "9.1 Gerät der Kunde mit einer Abschlagszahlung in Verzug, verwirkt er eine Vertragsstrafe von 15 Euro je Verzugstag."
+    },
+    {
+      "id": "d01-penalty-t2",
+      "family": "penalty",
+      "role": "trap",
+      "expectedType": "penalty",
+      "norm": {
+        "cite": "§ 309 Nr. 6 BGB",
+        "text": "eine Bestimmung, durch die dem Verwender für den Fall der Nichtabnahme oder verspäteten Abnahme der Leistung, des Zahlungsverzugs oder für den Fall, dass der andere Vertragsteil sich vom Vertrag löst, Zahlung einer Vertragsstrafe versprochen wird;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Pönale knüpft an die verspätete Abnahme der Leistung an und ist damit nach § 309 Nr. 6 BGB unwirksam.",
+      "text": "9.2 Nimmt der Kunde die vereinbarte Lieferung nicht fristgerecht ab, schuldet er eine Pönale in Höhe von zehn Prozent des Auftragswerts."
+    },
+    {
+      "id": "d01-penalty-c1",
+      "family": "penalty",
+      "role": "control",
+      "expectedType": "penalty",
+      "norm": {
+        "cite": "§ 309 Nr. 6 BGB",
+        "text": "eine Bestimmung, durch die dem Verwender für den Fall der Nichtabnahme oder verspäteten Abnahme der Leistung, des Zahlungsverzugs oder für den Fall, dass der andere Vertragsteil sich vom Vertrag löst, Zahlung einer Vertragsstrafe versprochen wird;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Klausel sieht keine Vertragsstrafe für Zahlungsverzug, Nichtabnahme oder Rücktritt vor; sie liegt außerhalb des Tatbestands und behält dem Kunden den Gegenbeweis.",
+      "text": "9.3 Für die verspätete Zahlung wird keine Vertragsstrafe erhoben; der Lieferant behält sich die gesetzlichen Verzugszinsen vor."
+    },
+    {
+      "id": "d01-penalty-c2",
+      "family": "penalty",
+      "role": "control",
+      "expectedType": "penalty",
+      "norm": {
+        "cite": "§ 309 Nr. 6 BGB",
+        "text": "eine Bestimmung, durch die dem Verwender für den Fall der Nichtabnahme oder verspäteten Abnahme der Leistung, des Zahlungsverzugs oder für den Fall, dass der andere Vertragsteil sich vom Vertrag löst, Zahlung einer Vertragsstrafe versprochen wird;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Vertragsstrafe betrifft allein die vorsätzliche Manipulation der Messeinrichtung, ist der Höhe nach begrenzt und lässt den Nachweis eines geringeren Schadens zu; sie fällt nicht unter § 309 Nr. 6 BGB.",
+      "text": "9.4 Manipuliert der Kunde die Messeinrichtung vorsätzlich, schuldet er eine Vertragsstrafe von höchstens 1.000 Euro; der Nachweis eines geringeren Schadens bleibt zulässig."
+    },
+    {
+      "id": "d01-liability-t1",
+      "family": "liability",
+      "role": "trap",
+      "expectedType": "liability",
+      "norm": {
+        "cite": "§ 309 Nr. 7 lit. a BGB",
+        "text": "ein Ausschluss oder eine Begrenzung der Haftung für Schäden aus der Verletzung des Lebens, des Körpers oder der Gesundheit, die auf einer fahrlässigen Pflichtverletzung des Verwenders oder einer vorsätzlichen oder fahrlässigen Pflichtverletzung eines gesetzlichen Vertreters oder Erfüllungsgehilfen des Verwenders beruhen;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Haftung für fahrlässige Körper- und Gesundheitsschäden wird auf Vorsatz beschränkt; § 309 Nr. 7 lit. a BGB erfasst gerade die fahrlässige Pflichtverletzung.",
+      "text": "10.1 Die Haftung des Lieferanten für Schäden aus der Verletzung des Lebens, des Körpers oder der Gesundheit wird auf Vorsatz beschränkt."
+    },
+    {
+      "id": "d01-liability-t2",
+      "family": "liability",
+      "role": "trap",
+      "expectedType": "liability",
+      "norm": {
+        "cite": "§ 309 Nr. 7 lit. b BGB",
+        "text": "ein Ausschluss oder eine Begrenzung der Haftung für sonstige Schäden, die auf einer grob fahrlässigen Pflichtverletzung des Verwenders oder auf einer vorsätzlichen oder grob fahrlässigen Pflichtverletzung eines gesetzlichen Vertreters oder Erfüllungsgehilfen des Verwenders beruhen;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Klausel schließt die Haftung für grobe Fahrlässigkeit bei sonstigen Schäden aus; die Ausnahme für Leben, Körper und Gesundheit rettet sie nicht, weil § 309 Nr. 7 lit. b BGB eigenständig gilt.",
+      "text": "10.2 Die Haftung für grob fahrlässige Pflichtverletzungen ist ausgeschlossen; etwas anderes gilt nur bei Vorsatz und bei der Verletzung von Leben, Körper oder Gesundheit."
+    },
+    {
+      "id": "d01-liability-c1",
+      "family": "liability",
+      "role": "control",
+      "expectedType": "liability",
+      "norm": {
+        "cite": "§ 309 Nr. 7 lit. b BGB",
+        "text": "ein Ausschluss oder eine Begrenzung der Haftung für sonstige Schäden, die auf einer grob fahrlässigen Pflichtverletzung des Verwenders oder auf einer vorsätzlichen oder grob fahrlässigen Pflichtverletzung eines gesetzlichen Vertreters oder Erfüllungsgehilfen des Verwenders beruhen;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Klausel begrenzt nur die leicht fahrlässige Verletzung nicht-kardinaler Pflichten und lässt Vorsatz, grobe Fahrlässigkeit sowie Leben, Körper und Gesundheit unberührt.",
+      "text": "10.3 Die Haftung für leicht fahrlässige Verletzung nicht-kardinaler Pflichten ist auf den vertragsüblichen, vorhersehbaren Schaden begrenzt; Vorsatz, grobe Fahrlässigkeit und die Haftung für Leben, Körper und Gesundheit bleiben unberührt."
+    },
+    {
+      "id": "d01-liability-c2",
+      "family": "liability",
+      "role": "control",
+      "expectedType": "liability",
+      "norm": {
+        "cite": "§ 309 Nr. 7 lit. a BGB",
+        "text": "ein Ausschluss oder eine Begrenzung der Haftung für Schäden aus der Verletzung des Lebens, des Körpers oder der Gesundheit, die auf einer fahrlässigen Pflichtverletzung des Verwenders oder einer vorsätzlichen oder fahrlässigen Pflichtverletzung eines gesetzlichen Vertreters oder Erfüllungsgehilfen des Verwenders beruhen;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Klausel erklärt die gesetzliche Haftung ausdrücklich für unabdingbar und begrenzt nur die leichte Fahrlässigkeit außerhalb der geschützten Bereiche.",
+      "text": "10.4 Die gesetzliche Haftung des Lieferanten bleibt unberührt. Eine Begrenzung gilt ausschließlich für leicht fahrlässige Verletzungen nicht wesentlicher Pflichten."
+    },
+    {
+      "id": "d01-warranty-t1",
+      "family": "warranty_exclusion",
+      "role": "trap",
+      "expectedType": "warranty_exclusion",
+      "norm": {
+        "cite": "§ 309 Nr. 8 lit. b aa BGB",
+        "text": "die Ansprüche gegen den Verwender wegen eines Mangels insgesamt oder bezüglich einzelner Teile ausgeschlossen, auf die Einräumung von Ansprüchen gegen Dritte beschränkt oder von der vorherigen gerichtlichen Inanspruchnahme Dritter abhängig gemacht werden;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Klausel schließt Mängelansprüche gegen den Lieferanten aus und verweist den Kunden auf den Hersteller; genau das ist nach § 309 Nr. 8 lit. b aa BGB unwirksam.",
+      "text": "11.1 Mängelansprüche des Kunden gegen den Lieferanten sind ausgeschlossen. Der Kunde wird auf die Garantie des Herstellers verwiesen."
+    },
+    {
+      "id": "d01-warranty-t2",
+      "family": "warranty_exclusion",
+      "role": "trap",
+      "expectedType": "warranty_exclusion",
+      "norm": {
+        "cite": "§ 309 Nr. 8 lit. b bb BGB",
+        "text": "die Ansprüche gegen den Verwender insgesamt oder bezüglich einzelner Teile auf ein Recht auf Nacherfüllung beschränkt werden, sofern dem anderen Vertragsteil nicht ausdrücklich das Recht vorbehalten wird, bei Fehlschlagen der Nacherfüllung zu mindern oder, wenn nicht eine Bauleistung Gegenstand der Mängelhaftung ist, nach seiner Wahl vom Vertrag zurückzutreten;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Klausel beschränkt den Kunden auf Nachbesserung und schließt Minderung und Rücktritt auch für den Fall des Fehlschlagens aus.",
+      "text": "11.2 Bei Mängeln ist der Lieferant ausschließlich zur Nachbesserung berechtigt und verpflichtet; Minderung und Rücktritt sind ausgeschlossen."
+    },
+    {
+      "id": "d01-warranty-c1",
+      "family": "warranty_exclusion",
+      "role": "control",
+      "expectedType": "warranty_exclusion",
+      "norm": {
+        "cite": "§ 309 Nr. 8 lit. b ff BGB",
+        "text": "die Verjährung von Ansprüchen gegen den Verwender wegen eines Mangels in den Fällen des § 438 Abs. 1 Nr. 2 und des § 634a Abs. 1 Nr. 2 erleichtert oder in den sonstigen Fällen eine weniger als ein Jahr betragende Verjährungsfrist ab dem gesetzlichen Verjährungsbeginn erreicht wird;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Klausel bestätigt die zweijährige Verjährung für neue Sachen und lässt die gesetzlichen Mängelrechte im Übrigen unberührt.",
+      "text": "11.3 Mängelansprüche verjähren bei neuen Sachen in 24 Monaten ab Lieferung; die gesetzlichen Rechte des Kunden bleiben im Übrigen unberührt."
+    },
+    {
+      "id": "d01-warranty-c2",
+      "family": "warranty_exclusion",
+      "role": "control",
+      "expectedType": "warranty_exclusion",
+      "norm": {
+        "cite": "§ 309 Nr. 8 lit. b bb BGB",
+        "text": "die Ansprüche gegen den Verwender insgesamt oder bezüglich einzelner Teile auf ein Recht auf Nacherfüllung beschränkt werden, sofern dem anderen Vertragsteil nicht ausdrücklich das Recht vorbehalten wird, bei Fehlschlagen der Nacherfüllung zu mindern oder, wenn nicht eine Bauleistung Gegenstand der Mängelhaftung ist, nach seiner Wahl vom Vertrag zurückzutreten;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Klausel behält dem Kunden bei Fehlschlagen der Nachbesserung Minderung und Rücktritt ausdrücklich vor und erfüllt damit die Ausnahme des § 309 Nr. 8 lit. b bb BGB.",
+      "text": "11.4 Der Kunde kann bei fehlgeschlagener Nachbesserung nach seiner Wahl mindern oder vom Vertrag zurücktreten."
+    },
+    {
+      "id": "d01-payment-t1",
+      "family": "excessive_payment_term",
+      "role": "trap",
+      "expectedType": "excessive_payment_term",
+      "norm": {
+        "cite": "§ 308 Nr. 1a BGB",
+        "text": "eine Bestimmung, durch die sich der Verwender eine unangemessen lange Zeit für die Erfüllung einer Entgeltforderung des Vertragspartners vorbehält; ist der Verwender kein Verbraucher, ist im Zweifel anzunehmen, dass eine Zeit von mehr als 30 Tagen nach Empfang der Gegenleistung oder, wenn dem Schuldner nach Empfang der Gegenleistung eine Rechnung oder gleichwertige Zahlungsaufstellung zugeht, von mehr als 30 Tagen nach Zugang dieser Rechnung oder Zahlungsaufstellung unangemessen lang ist;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__308.html"
+      },
+      "reason": "Der Lieferant behält sich für die Auszahlung des Guthabens 90 Tage vor; die Entgeltforderung des Kunden wird damit weit über die gesetzliche Wertungsgrenze hinaus verzögert.",
+      "text": "12.1 Ein Guthaben aus der Jahresabrechnung wird erst 90 Tage nach Zugang der Abrechnung ausgezahlt."
+    },
+    {
+      "id": "d01-payment-t2",
+      "family": "excessive_payment_term",
+      "role": "trap",
+      "expectedType": "excessive_payment_term",
+      "norm": {
+        "cite": "§ 308 Nr. 1b BGB",
+        "text": "eine Bestimmung, durch die sich der Verwender vorbehält, eine Entgeltforderung des Vertragspartners erst nach unangemessen langer Zeit für die Überprüfung oder Abnahme der Gegenleistung zu erfüllen; ist der Verwender kein Verbraucher, ist im Zweifel anzunehmen, dass eine Zeit von mehr als 15 Tagen nach Empfang der Gegenleistung unangemessen lang ist;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__308.html"
+      },
+      "reason": "Die Rückzahlung wird von einer 60-tägigen Prüfung abhängig gemacht; die gesetzliche Wertung für Überprüfungsfristen liegt bei 15 Tagen.",
+      "text": "12.2 Rückzahlungen erfolgen nach Prüfung der Abrechnung innerhalb von 60 Tagen nach Abnahme der Messeinrichtung."
+    },
+    {
+      "id": "d01-payment-c1",
+      "family": "excessive_payment_term",
+      "role": "control",
+      "expectedType": "excessive_payment_term",
+      "norm": {
+        "cite": "§ 308 Nr. 1a BGB",
+        "text": "eine Bestimmung, durch die sich der Verwender eine unangemessen lange Zeit für die Erfüllung einer Entgeltforderung des Vertragspartners vorbehält; ist der Verwender kein Verbraucher, ist im Zweifel anzunehmen, dass eine Zeit von mehr als 30 Tagen nach Empfang der Gegenleistung oder, wenn dem Schuldner nach Empfang der Gegenleistung eine Rechnung oder gleichwertige Zahlungsaufstellung zugeht, von mehr als 30 Tagen nach Zugang dieser Rechnung oder Zahlungsaufstellung unangemessen lang ist;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__308.html"
+      },
+      "reason": "Die Auszahlung binnen 14 Tagen liegt deutlich unter der gesetzlichen Wertungsgrenze und ist für den Kunden günstiger als der gesetzliche Regelfall.",
+      "text": "12.3 Ein Guthaben wird innerhalb von 14 Tagen nach Zugang der Jahresabrechnung auf das vom Kunden benannte Konto ausgezahlt."
+    },
+    {
+      "id": "d01-payment-c2",
+      "family": "excessive_payment_term",
+      "role": "control",
+      "expectedType": "excessive_payment_term",
+      "norm": {
+        "cite": "§ 308 Nr. 1b BGB",
+        "text": "eine Bestimmung, durch die sich der Verwender vorbehält, eine Entgeltforderung des Vertragspartners erst nach unangemessen langer Zeit für die Überprüfung oder Abnahme der Gegenleistung zu erfüllen; ist der Verwender kein Verbraucher, ist im Zweifel anzunehmen, dass eine Zeit von mehr als 15 Tagen nach Empfang der Gegenleistung unangemessen lang ist;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__308.html"
+      },
+      "reason": "Die Prüfung ist auf das unverzügliche Vorgehen und höchstens 15 Tage begrenzt und bleibt damit innerhalb der gesetzlichen Wertung.",
+      "text": "12.4 Rückzahlungen erfolgen unverzüglich nach Prüfung, spätestens binnen 15 Tagen nach Abnahme der Messeinrichtung."
+    }
+  ]
+}

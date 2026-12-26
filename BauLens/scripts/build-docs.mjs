@@ -28,14 +28,8 @@ const read = (file) => readFileSync(file, "utf8").replace(/\r\n/g, "\n");
 /* The @font-face rules are inlined rather than linked, so docs.html renders with
    no network at all and needs no stylesheet request under the desktop app's
    asset protocol. The comment header is dropped to keep the payload tight. */
-const FONT_STYLE = (() => {
-  const css = readFileSync("assets/fonts/fonts.css", "utf8")
-    .split("\n")
-    .filter((line) => !/^\s*(\/\*|\*)/.test(line))
-    .join("\n")
-    .trim();
-  return `/* Self-hosted IBM Plex; see assets/fonts/OFL.txt */\n${css}\n`;
-})();
+import { fontStyleFor } from "./font-css.mjs";
+const FONT_STYLE = fontStyleFor(0);
 
 function assert(condition, message) {
   if (!condition) {
@@ -73,14 +67,14 @@ const template = String.raw`<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BauLens &mdash; Dokumentation</title>
-<meta name="description" content="BauLens-Dokumentation im Browser: Regelkatalog mit allen 15 Prüfmodulen, technisches Whitepaper, README und Änderungsverlauf.">
+<title>BauVisier &mdash; Dokumentation</title>
+<meta name="description" content="BauVisier-Dokumentation im Browser: Regelkatalog mit allen 15 Prüfmodulen, technisches Whitepaper, README und Änderungsverlauf.">
 <meta name="color-scheme" content="dark">
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
 <style>
 ${FONT_STYLE}
   /* ==========================================================================
-     BauLens documentation viewer — same token system as index.html.
+     BauVisier documentation viewer — same token system as index.html.
      ========================================================================== */
   :root {
     --ink-900: #05070c;
@@ -384,7 +378,7 @@ ${FONT_STYLE}
     <a class="brand" href="index.html">
       <span class="brand-mark"><img src="assets/icon.svg" alt="" width="22" height="22"></span>
       <span class="brand-text">
-        <span class="brand-name">BauLens</span>
+        <span class="brand-name">BauVisier</span>
         <span class="brand-owner">Dokumentation</span>
       </span>
     </a>
@@ -401,7 +395,7 @@ ${mobileOptions}
       <a class="header-link" href="downloads/">Downloads</a>
       <a class="header-link" href="pricing/">Preise</a>
       <a class="header-link" href="legal/impressum/">Impressum</a>
-      <a class="header-cta" href="downloads/">BauLens herunterladen</a>
+      <a class="header-cta" href="downloads/">BauVisier herunterladen</a>
     </div>
   </div>
 </header>
@@ -772,7 +766,7 @@ __DOC_SOURCES__
 
     if (doc) {
       docPath.textContent = doc.file;
-      document.title = doc.title + " — BauLens Dokumentation";
+      document.title = doc.title + " — BauVisier Dokumentation";
       if (picker) picker.value = slug;
     }
   }

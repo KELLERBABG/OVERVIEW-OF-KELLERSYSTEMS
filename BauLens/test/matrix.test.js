@@ -17,18 +17,18 @@ test("runAllLandsMatrix executes across all 34 profiles (16 Bundesländer + MBO,
   assert.equal(result.totalStates, 34);
   assert.equal(result.matrix.length, 34);
 
-  // good_spec has 4m setbacks, which is >= 3.5m required in MBO/BY/NW/etc, but fails in BW (5m required)
+  // good_spec: 7 m Höhe, 4 m Grenzabstand. BW verlangt 0,4 H = 2,8 m, mind. 2,5 m.
   const bwEntry = result.matrix.find((m) => m.code === "BW");
   assert.ok(bwEntry);
-  assert.equal(bwEntry.verdict, VERDICT.NICHT_BESTANDEN);
-  assert.equal(bwEntry.requiredSetbackM, 5.0);
+  assert.equal(bwEntry.verdict, VERDICT.BESTANDEN);
+  assert.ok(Math.abs(bwEntry.requiredSetbackM - 2.8) < 1e-9);
 
-  // In Bayern, BayBO Grenzbebauung is active (Abstandsflächen deactivated, Grenzbebauung warning)
+  // Bayern regelt die Abstandsflächen in Art. 6 BayBO (0,4 H, mind. 3,0 m).
   const byEntry = result.matrix.find((m) => m.code === "BY");
   assert.ok(byEntry);
   assert.equal(byEntry.hasBayBOGrenz, true);
-  assert.equal(byEntry.requiredSetbackM, null);
-  assert.equal(byEntry.verdict, VERDICT.AUFLAGEN);
+  assert.equal(byEntry.requiredSetbackM, 3);
+  assert.equal(byEntry.verdict, VERDICT.BESTANDEN);
 
   // In MBO, it passes cleanly
   const mboEntry = result.matrix.find((m) => m.code === "MBO");

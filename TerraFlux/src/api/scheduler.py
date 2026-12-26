@@ -1,15 +1,19 @@
-﻿"""Automated Background Scheduler for Daily Agronomic Advisory Dispatches."""
+"""Automated Background Scheduler for Daily Agronomic Advisory Dispatches."""
 import asyncio
 import os
 import socket
 import uuid
-from typing import Optional
+from typing import Optional, Callable
 from datetime import datetime, timezone, timedelta
-from sqlmodel import Session, select
+from sqlalchemy import update as sa_update
+from sqlmodel import Session, select, func
 from .database import engine
 from ..core.models import FieldModel, SensorModel, AdvisoryAlertModel, SchedulerLockModel
 from ..core.models import DispatchLogModel, IrrigationEventModel
-from ..core.advisor import AgronomicAdvisor, hours_since_reading
+from ..core.advisor import (
+    AgronomicAdvisor, assess_sensor_data, select_primary_sensor, usable_moisture,
+)
+from ..core.metrics import inc, gauge, mark_event
 from ..core.time_utils import as_utc, hours_between
 from ..core.water_balance import WaterBalanceEngine
 from ..ingestion.weather import WeatherService
@@ -22,8 +26,22 @@ from ..bot.telegram_client import TelegramBotClient
 from ..core.logger import logger
 from ..core.config import settings
 
+def _mask_contact(value: Optional[str]) -> str:
+    """Never write a full phone number or chat id to the application log."""
+    if not value:
+        return 'none'
+    text = str(value)
+    if len(text) <= 6:
+        return '***'
+    return f"{text[:3]}***{text[-2:]}"
+
+
 DISPATCH_LOCK_NAME = 'daily_advisory_dispatch'
+DIGEST_LOCK_NAME = 'weekly_digest'
+ESCALATION_LOCK_NAME = 'escalation_check'
 DISPATCH_LOCK_TTL_SECONDS = 300
+MAINTENANCE_LOCK_TTL_SECONDS = 120
+
 
 class DailyAdvisoryScheduler:
     """Runs a background loop that evaluates fields and dispatches daily advisories."""
@@ -70,7 +88,8 @@ class DailyAdvisoryScheduler:
                     # The dispatch does blocking DB work and outbound HTTP calls, so it must
                     # not run on the event loop - otherwise every API request waits for it.
                     await asyncio.to_thread(cls.run_hourly_dispatch, target_hour=None)
-                    # Weekly digest and escalation check run once per hour as well.
+                    # Digest and escalation are maintenance jobs. They run under their own
+                    # leases, so two workers cannot send the same summary twice.
                     await asyncio.to_thread(cls.run_weekly_digest)
                     await asyncio.to_thread(cls.run_escalation_check)
                     last_checked_hour = current_hour
@@ -83,55 +102,56 @@ class DailyAdvisoryScheduler:
                 await asyncio.sleep(60)
 
     @classmethod
-    def _acquire_dispatch_lock(cls, session: Session, ttl_seconds: int = DISPATCH_LOCK_TTL_SECONDS) -> bool:
-        """Acquire the cross-process dispatch lease.
+    def _acquire_lock(cls, session: Session, name: str, ttl_seconds: int) -> bool:
+        """Acquire a cross-process lease with a conditional update.
 
-        Only one API worker may send grower notifications per tick. The lease is
-        stored in the database so it works across processes and containers.
+        Only one API worker may send grower notifications per tick. The update is
+        conditional on the lease being expired, so two workers cannot both take an
+        expired lease (the previous read-then-write could).
         """
         now = datetime.now(timezone.utc)
         lock = session.exec(
-            select(SchedulerLockModel).where(SchedulerLockModel.name == DISPATCH_LOCK_NAME)
+            select(SchedulerLockModel).where(SchedulerLockModel.name == name)
         ).first()
 
         if lock is None:
-            lock = SchedulerLockModel(
-                name=DISPATCH_LOCK_NAME,
+            session.add(SchedulerLockModel(
+                name=name,
                 holder=cls._holder_id,
                 acquired_at=now,
                 expires_at=now + timedelta(seconds=ttl_seconds)
-            )
-            session.add(lock)
+            ))
             try:
                 session.commit()
                 return True
             except Exception:
-                # Another worker inserted the lock first.
                 session.rollback()
                 return False
 
-        expires_at = lock.expires_at
-        if expires_at.tzinfo is None:
-            expires_at = expires_at.replace(tzinfo=timezone.utc)
-        if expires_at > now:
-            return False  # a live lease is held by another worker
-
-        lock.holder = cls._holder_id
-        lock.acquired_at = now
-        lock.expires_at = now + timedelta(seconds=ttl_seconds)
-        session.add(lock)
-        try:
-            session.commit()
-            return True
-        except Exception:
-            session.rollback()
-            return False
+        # ``synchronize_session=False`` matters on SQLite: the ORM would otherwise
+        # evaluate the WHERE clause in Python against the loaded row and compare a
+        # naive stored timestamp with an aware parameter (TypeError).
+        result = session.exec(
+            sa_update(SchedulerLockModel)
+            .where(
+                SchedulerLockModel.name == name,
+                SchedulerLockModel.expires_at <= now,
+            )
+            .values(
+                holder=cls._holder_id,
+                acquired_at=now,
+                expires_at=now + timedelta(seconds=ttl_seconds),
+            )
+            .execution_options(synchronize_session=False)
+        )
+        session.commit()
+        return bool(getattr(result, 'rowcount', 0) == 1)
 
     @classmethod
-    def _release_dispatch_lock(cls, session: Session) -> None:
-        """Release the lease so the next worker can dispatch."""
+    def _release_lock(cls, session: Session, name: str = DISPATCH_LOCK_NAME) -> None:
+        """Release the lease so the next worker can run."""
         lock = session.exec(
-            select(SchedulerLockModel).where(SchedulerLockModel.name == DISPATCH_LOCK_NAME)
+            select(SchedulerLockModel).where(SchedulerLockModel.name == name)
         ).first()
         if lock and lock.holder == cls._holder_id:
             lock.expires_at = datetime.now(timezone.utc)
@@ -142,9 +162,29 @@ class DailyAdvisoryScheduler:
                 session.rollback()
 
     @classmethod
+    def _acquire_dispatch_lock(cls, session: Session, ttl_seconds: int = DISPATCH_LOCK_TTL_SECONDS) -> bool:
+        return cls._acquire_lock(session, DISPATCH_LOCK_NAME, ttl_seconds)
+
+    @classmethod
+    def _release_dispatch_lock(cls, session: Session) -> None:
+        cls._release_lock(session, DISPATCH_LOCK_NAME)
+
+    @classmethod
+    def _under_lock(cls, name: str, ttl: int, operation: Callable[[], int]) -> int:
+        """Run a maintenance operation only when this worker wins the lease."""
+        with Session(engine) as session:
+            if not cls._acquire_lock(session, name, ttl):
+                logger.info(f"[SCHEDULER SKIPPED] Another worker holds the '{name}' lease")
+                return 0
+            try:
+                return operation()
+            finally:
+                cls._release_lock(session, name)
+
+    @classmethod
     def run_hourly_dispatch(cls, target_hour: Optional[int] = None, force: bool = False) -> int:
         """Evaluate and dispatch alerts for all active fields in their local farm timezones.
-        
+
         If target_hour is provided (e.g. testing), evaluates fields configured for that hour.
         If target_hour is None (live background scheduler), evaluates each field against its local wall-clock hour.
         """
@@ -198,6 +238,10 @@ class DailyAdvisoryScheduler:
     @classmethod
     def run_weekly_digest(cls) -> int:
         """Send the weekly summary to every block that enabled the digest."""
+        return cls._under_lock(DIGEST_LOCK_NAME, MAINTENANCE_LOCK_TTL_SECONDS, cls._send_weekly_digests)
+
+    @classmethod
+    def _send_weekly_digests(cls) -> int:
         from zoneinfo import ZoneInfo
 
         sent_count = 0
@@ -216,16 +260,20 @@ class DailyAdvisoryScheduler:
                     except Exception:
                         tz = ZoneInfo('Europe/Berlin')
                     local_now = datetime.now(tz)
-                    if local_now.weekday() != int(field.digest_day or 0) or local_now.hour != int(field.digest_hour or 8):
+                    digest_hour = field.digest_hour if field.digest_hour is not None else 8
+                    if local_now.weekday() != int(field.digest_day or 0) or local_now.hour != int(digest_hour):
                         continue
 
-                    # One digest per week - guard with the dispatch log
                     today_start = local_now.replace(hour=0, minute=0, second=0, microsecond=0)
+                    cutoff_utc = as_utc(today_start).replace(tzinfo=None)
                     already_sent = session.exec(
                         select(DispatchLogModel)
                         .where(DispatchLogModel.field_id == field.id)
                         .where(DispatchLogModel.channel == 'digest')
-                        .where(DispatchLogModel.created_at >= today_start)
+                        .where(DispatchLogModel.created_at >= cutoff_utc)
+                        # A failed attempt must be retried; a simulated one has no
+                        # configured channel to retry and would just spam the log.
+                        .where(DispatchLogModel.status.in_(('sent', 'simulated')))
                     ).first()
                     if already_sent:
                         continue
@@ -233,19 +281,31 @@ class DailyAdvisoryScheduler:
                     summary = cls._build_digest_summary(session, field)
                     message = WhatsAppFormatter.format_digest(field, summary)
 
+                    outcomes = []
                     if field.farmer_chat_id:
-                        tg_text = to_telegram_html(message)
-                        telegram.send_message(field.farmer_chat_id, tg_text)
+                        outcomes.append(('telegram', telegram.send_message(
+                            field.farmer_chat_id, to_telegram_html(message)
+                        )))
                     if field.farmer_phone:
-                        twilio.send_message(field.farmer_phone, message)
+                        outcomes.append(('whatsapp', twilio.send_message(field.farmer_phone, message)))
+
+                    delivered = any(o.get('status') == 'sent' for _, o in outcomes)
+                    simulated = any(o.get('status') == 'simulated' for _, o in outcomes)
+                    status = 'sent' if delivered else ('simulated' if simulated else 'failed')
+                    detail = f'weekly digest {today_start.date()} | ' + ', '.join(
+                        f"{channel}:{outcome.get('status', 'unknown')}" for channel, outcome in outcomes
+                    )
 
                     session.add(DispatchLogModel(
                         field_id=field.id, channel='digest', target=field.farmer_phone or '',
-                        status='sent', attempts=1, detail=f'weekly digest {today_start.date()}'
+                        status=status, attempts=1, detail=detail[:500]
                     ))
                     session.commit()
-                    sent_count += 1
-                    logger.info(f"[DIGEST] Weekly summary sent for '{field.name}'")
+                    if delivered:
+                        sent_count += 1
+                        logger.info(f"[DIGEST] Weekly summary sent for '{field.name}'")
+                    else:
+                        logger.error(f"[DIGEST NOT DELIVERED] '{field.name}': {detail}")
                 except Exception as e:
                     logger.exception(f"[DIGEST FAILED] Field: {field.name} | Error: {e}")
                     session.rollback()
@@ -266,8 +326,11 @@ class DailyAdvisoryScheduler:
             .where(AdvisoryAlertModel.field_id == field.id)
             .where(AdvisoryAlertModel.timestamp >= since)
         ).all()
-        sensor = session.exec(select(SensorModel).where(SensorModel.field_id == field.id)).first()
-        moisture = sensor.last_moisture_pct if sensor else 0.0
+        sensors = session.exec(select(SensorModel).where(SensorModel.field_id == field.id)).all()
+        sensor = select_primary_sensor(sensors)
+        # No reading is not 0 %, and a stale reading is not "now". The digest says
+        # "n/a" rather than presenting old data as the current soil state.
+        moisture = usable_moisture(sensor)
         status = WaterBalanceEngine.analyze_soil_status(
             current_moisture_pct=moisture,
             crop_key=field.crop_key,
@@ -279,6 +342,8 @@ class DailyAdvisoryScheduler:
             'threshold_pct': status.threshold_moisture_pct,
             'applied_net_depth_mm': round(sum(e.depth_applied_mm for e in events), 1),
             'irrigations': len(events),
+            # These two are sums of forecast values attached to advisories, not measured
+            # weather totals. The message labels them as forecast sums.
             'et0_mm': round(sum(a.forecast_et0_mm for a in alerts), 1),
             'rain_mm': round(sum(a.forecast_rain_mm for a in alerts), 1)
         }
@@ -286,6 +351,10 @@ class DailyAdvisoryScheduler:
     @classmethod
     def run_escalation_check(cls) -> int:
         """Notify the escalation contact about critical advisories that stay unconfirmed."""
+        return cls._under_lock(ESCALATION_LOCK_NAME, MAINTENANCE_LOCK_TTL_SECONDS, cls._escalate)
+
+    @classmethod
+    def _escalate(cls) -> int:
         escalated_count = 0
         twilio = TwilioWhatsAppClient()
 
@@ -293,7 +362,10 @@ class DailyAdvisoryScheduler:
             fields = session.exec(
                 select(FieldModel)
                 .where(FieldModel.active)
-                .where(FieldModel.escalation_phone.is_not(None))
+                .where(
+                    (FieldModel.escalation_phone.is_not(None))
+                    | (FieldModel.farmer_chat_id.is_not(None))
+                )
             ).all()
 
             now = datetime.now(timezone.utc)
@@ -314,12 +386,18 @@ class DailyAdvisoryScheduler:
                             select(DispatchLogModel)
                             .where(DispatchLogModel.alert_id == alert.id)
                             .where(DispatchLogModel.channel == 'escalation')
+                            # Only a real delivery closes the escalation. A prior
+                            # failed attempt must be retried on the next tick.
+                            .where(DispatchLogModel.status == 'sent')
                         ).first()
                         if already:
                             continue
 
-                        sensor = session.exec(select(SensorModel).where(SensorModel.field_id == field.id)).first()
-                        moisture = sensor.last_moisture_pct if sensor else 0.0
+                        sensors = session.exec(
+                            select(SensorModel).where(SensorModel.field_id == field.id)
+                        ).all()
+                        sensor = select_primary_sensor(sensors)
+                        moisture = usable_moisture(sensor)
                         status = WaterBalanceEngine.analyze_soil_status(
                             current_moisture_pct=moisture,
                             crop_key=field.crop_key,
@@ -335,26 +413,97 @@ class DailyAdvisoryScheduler:
                             'action': f'Water {alert.recommended_gross_mm:.1f} mm at {alert.recommended_start_time}'
                         }
                         message = WhatsAppFormatter.format_escalation(field, summary)
-                        outcome = twilio.send_message(field.escalation_phone, message)
+                        # Telegram-first deployments have no second phone identity. Prefer
+                        # the block's own Telegram chat when Twilio is not configured, so
+                        # escalation is not silently Twilio-only. The phone (when present)
+                        # stays the second-contact channel.
+                        if field.escalation_phone and settings.TWILIO_ACCOUNT_SID and settings.TWILIO_AUTH_TOKEN:
+                            outcome = twilio.send_message(field.escalation_phone, message)
+                            target = field.escalation_phone
+                            via = 'whatsapp'
+                        elif field.farmer_chat_id:
+                            outcome = TelegramBotClient().send_message(
+                                field.farmer_chat_id, to_telegram_html(message)
+                            )
+                            target = field.farmer_chat_id
+                            via = 'telegram'
+                        elif field.escalation_phone:
+                            outcome = twilio.send_message(field.escalation_phone, message)
+                            target = field.escalation_phone
+                            via = 'whatsapp'
+                        else:
+                            continue
 
-                        alert.status = 'ESCALATED'
-                        session.add(alert)
+                        delivered = outcome.get('status') == 'sent'
+                        target_label = target[:11] + '***' + target[-3:] if len(target) > 15 else '***'
                         session.add(DispatchLogModel(
                             field_id=field.id, alert_id=alert.id, channel='escalation',
-                            target=field.escalation_phone, status=outcome.get('status', 'sent'),
-                            attempts=1, detail=f'escalated after {age_hours} h'
+                            target=target, status=outcome.get('status', 'failed'),
+                            attempts=1,
+                            detail=(f'escalated via {via} after {age_hours} h' if delivered
+                                    else f'escalation via {via} not delivered: {outcome.get("status")}')
                         ))
+                        if delivered:
+                            # Only a real delivery closes the escalation. A simulated or
+                            # failed send must stay pending so the next tick retries.
+                            alert.status = 'ESCALATED'
+                            session.add(alert)
+                            escalated_count += 1
+                            logger.info(
+                                f"[ESCALATION] Field '{field.name}' escalated via {via} to "
+                                f"{target_label} after {age_hours} h"
+                            )
+                        else:
+                            logger.error(
+                                f"[ESCALATION NOT DELIVERED] Field '{field.name}' "
+                                f"({outcome.get('status')}); alert stays pending"
+                            )
                         session.commit()
-                        escalated_count += 1
-                        logger.info(
-                            f"[ESCALATION] Field '{field.name}' escalated to {field.escalation_phone} "
-                            f"after {age_hours} h"
-                        )
                 except Exception as e:
                     logger.exception(f"[ESCALATION FAILED] Field: {field.name} | Error: {e}")
                     session.rollback()
 
         return escalated_count
+
+    @classmethod
+    def _recent_data_notice(cls, session: Session, field: FieldModel) -> bool:
+        """True when the grower already received a no-data notice today."""
+        cutoff = datetime.now(timezone.utc) - timedelta(hours=20)
+        return session.exec(
+            select(DispatchLogModel)
+            .where(DispatchLogModel.field_id == field.id)
+            .where(DispatchLogModel.channel == 'data_quality')
+            .where(DispatchLogModel.created_at >= cutoff)
+        ).first() is not None
+
+    @classmethod
+    def _notify_data_issue(cls, session: Session, field: FieldModel, decision, weather,
+                           telegram: TelegramBotClient, twilio: TwilioWhatsAppClient) -> None:
+        """Tell the grower that the block cannot be advised, once per day."""
+        if cls._recent_data_notice(session, field):
+            return
+        message = WhatsAppFormatter.format_daily_advisory(field, decision, weather)
+        outcomes = []
+        if field.farmer_chat_id:
+            outcomes.append(('telegram', telegram.send_message(
+                field.farmer_chat_id, to_telegram_html(message)
+            )))
+        if field.farmer_phone:
+            outcomes.append(('whatsapp', twilio.send_message(field.farmer_phone, message)))
+        delivered = any(o.get('status') == 'sent' for _, o in outcomes)
+        simulated = any(o.get('status') == 'simulated' for _, o in outcomes)
+        status = 'sent' if delivered else ('simulated' if simulated else 'failed')
+        session.add(DispatchLogModel(
+            field_id=field.id, channel='data_quality', target=field.farmer_phone or '',
+            status=status, attempts=1,
+            detail=(f'no irrigation advice: {decision.data_quality} - {decision.reason}')[:500]
+        ))
+        session.commit()
+        inc('terraflux_advisory_no_data_total', {'quality': decision.data_quality})
+        logger.warning(
+            f"[NO DATA] Field '{field.name}': {decision.data_quality} - no advisory issued "
+            f"({decision.reason})"
+        )
 
     @classmethod
     def _dispatch_fields(
@@ -386,7 +535,6 @@ class DailyAdvisoryScheduler:
                         local_now = now_utc
                     if local_now.hour != field.daily_alert_hour:
                         continue
-                    # Quiet hours: the grower asked for silence in this window.
                     if cls._in_quiet_hours(field, local_now):
                         logger.info(f"[SCHEDULER SKIPPED] Field '{field.name}' is in quiet hours")
                         continue
@@ -409,23 +557,32 @@ class DailyAdvisoryScheduler:
 
                 sensors = session.exec(select(SensorModel).where(SensorModel.field_id == field.id)).all()
                 sensor = sensors[0] if sensors else None
-                current_moisture = sensor.last_moisture_pct if sensor else 22.0
-                stale_hours = hours_since_reading(sensor)
                 zone = None
                 valve_id = None
+                current_moisture = sensor.last_moisture_pct if sensor else None
+                stale_hours = None
 
-                # Zone level advisory: the driest zone of the block decides.
+                # Zone level advisory: the driest zone that has data decides.
                 critical = AgronomicAdvisor.select_critical_zone(field, sensors)
                 if critical:
-                    _, zone, valve_id, current_moisture, stale_hours = critical
+                    sensor, zone, valve_id, current_moisture, stale_hours = critical
 
+                data = assess_sensor_data(sensor)
                 weather = WeatherService.get_forecast(field.latitude, field.longitude)
                 decision = AgronomicAdvisor.evaluate_field(
                     field, current_moisture, weather,
-                    hours_since_reading=stale_hours,
+                    hours_since_reading=stale_hours if stale_hours is not None else data.age_hours,
                     zone=zone,
-                    valve_id=valve_id
+                    valve_id=valve_id,
+                    data_quality=data.quality,
+                    data_source=data.source
                 )
+
+                # No measurement, or a stale one: never fabricate a recommendation.
+                if decision.data_quality in ('no_data', 'stale'):
+                    cls._notify_data_issue(session, field, decision, weather, telegram, twilio)
+                    continue
+
                 message_text = WhatsAppFormatter.format_daily_advisory(field, decision, weather)
 
                 alert = AdvisoryAlertModel(
@@ -447,6 +604,8 @@ class DailyAdvisoryScheduler:
                 session.add(alert)
                 session.commit()
                 session.refresh(alert)
+                inc('terraflux_advisory_total', {'urgency': decision.urgency})
+                mark_event('last_advisory_at')
 
                 # Deliver through every configured channel; every attempt is persisted
                 # and transient failures are retried.
@@ -464,13 +623,29 @@ class DailyAdvisoryScheduler:
                         logger.info(f"[SCHEDULER] No valve plan for '{field.name}' - nothing to actuate")
 
                 dispatched_count += 1
-                logger.info(
-                    f"[SCHEDULED DISPATCH] Field: {field.name} -> Phone: {field.farmer_phone} | "
-                    f"Chat: {field.farmer_chat_id} | attempts: {dispatch_result.attempts} | "
-                    f"failures: {dispatch_result.failures}"
+                level = logger.info if dispatch_result.delivered else logger.error
+                level(
+                    f"[SCHEDULED DISPATCH] Field: {field.name} -> "
+                    f"Phone: {_mask_contact(field.farmer_phone)} | "
+                    f"Chat: {_mask_contact(field.farmer_chat_id)} | "
+                    f"delivered: {dispatch_result.delivered} | "
+                    f"sent: {dispatch_result.sent} | simulated: {dispatch_result.simulated} | "
+                    f"attempts: {dispatch_result.attempts} | failures: {dispatch_result.failures}"
                 )
             except Exception as e:
                 logger.exception(f"[SCHEDULED DISPATCH FAILED] Field: {field.name} | Error: {e}")
 
-        return dispatched_count
+        # Publish freshness gauges for /healthz.
+        try:
+            cutoff = datetime.now(timezone.utc) - timedelta(hours=settings.MAX_READING_AGE_HOURS)
+            reading_at = func.coalesce(SensorModel.last_measurement_at, SensorModel.last_seen)
+            stale = session.exec(
+                select(SensorModel)
+                .where(SensorModel.last_moisture_pct.is_not(None))
+                .where(reading_at.is_(None) | (reading_at < cutoff))
+            ).all()
+            gauge('terraflux_stale_probes', len(stale))
+        except Exception:
+            pass
 
+        return dispatched_count

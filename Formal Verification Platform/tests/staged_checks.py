@@ -41,6 +41,58 @@ with tempfile.TemporaryDirectory(prefix='keller-staged-') as tmp:
     assert 'masked' not in failed, summary
     print('[PASS] staged: symbolic shift/cast failures remain visible while masked arithmetic is proved')
 
+    source.write_text("""pub fn stale_guard(mut value: u32, callback: fn(&mut u32)) -> Option<u32> {
+    if value == u32::MAX { return None; }
+    callback(&mut value);
+    Some(value + 1)
+}
+pub fn fresh_guard(mut value: u32, callback: fn(&mut u32)) -> Option<u32> {
+    callback(&mut value);
+    if value == u32::MAX { return None; }
+    Some(value + 1)
+}
+pub fn guard_between_calls(mut value: u32, callback: fn(&mut u32)) -> Option<u32> {
+    callback(&mut value);
+    if value == u32::MAX { return None; }
+    callback(&mut value);
+    Some(value + 1)
+}
+fn main() {}
+""")
+    _, summary, _, _ = command(cwd)
+    overflow = {(event['function'], event['status']) for event in summary['findings']
+                if event['kind'] == 'overflow'}
+    assert overflow == {('stale_guard', 'WARN'), ('guard_between_calls', 'WARN')}, summary
+    assert summary['coverage_summary']['proved_or_refuted'] == 1, summary
+    assert summary['coverage_summary']['external_boundaries'] == 0, summary
+    print('[PASS] staged: an indirect write invalidates the old guard and a fresh guard proves safety')
+
+    source.write_text("""pub fn loop_indirect(mut value: u32, callback: fn(&mut u32)) -> Option<u32> {
+    if value == u32::MAX { return None; }
+    let mut i = 0u32;
+    while i < 4 { callback(&mut value); i += 1; }
+    Some(value + 1)
+}
+pub fn loop_guard_before(value: u32) -> Option<u32> {
+    if value == u32::MAX { return None; }
+    let mut i = 0u32;
+    while i < 4 { i += 1; }
+    Some(value + 1)
+}
+fn main() {}
+""")
+    _, summary, _, _ = command(cwd)
+    overflow = {(event['function'], event['status']) for event in summary['findings']
+                if event['kind'] == 'overflow'}
+    # The guard names the value the loop was entered with, and the back edge is a
+    # real way for the loop body's unresolved call to have replaced it. The
+    # merged header state used to keep the entry value, which proved this safe.
+    assert overflow == {('loop_indirect', 'WARN')}, summary
+    assert summary['coverage_summary']['undecided'] >= 1, summary
+    assert 'loop_guard_before' not in {event['function'] for event in summary['findings']}, summary
+    assert summary['coverage_summary']['external_boundaries'] == 0, summary
+    print('[PASS] staged: an indirect write on a loop back edge is not replaced by the entry value')
+
     source.write_text('#![allow(unconditional_panic)]\nfn main() { let x:u8=128; let y=x << 1; let _z=1u8/y; }\n')
     p, summary, _, _ = command(cwd)
     assert any(e['kind'] == 'divzero' for e in summary['findings']), summary

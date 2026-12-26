@@ -122,7 +122,15 @@ def test_no_quiet_hours_configured():
 # Weekly digest
 # --------------------------------------------------------------------------------------
 
+def _sent(self, *args, **kwargs):
+    return {'status': 'sent'}
+
+
 def test_weekly_digest_is_sent_once_per_week(client, monkeypatch):
+    # Simulate configured channels: a simulated send is deliberately not counted as a
+    # delivered digest (see test_simulated_digest_is_not_reported_as_sent).
+    monkeypatch.setattr('src.bot.telegram_client.TelegramBotClient.send_message', _sent)
+    monkeypatch.setattr('src.bot.twilio_client.TwilioWhatsAppClient.send_message', _sent)
     # A block that is due for a digest right now
     tz = ZoneInfo('Europe/Berlin')
     now_local = datetime.now(tz)
@@ -161,7 +169,11 @@ def test_digest_summary_collects_the_week():
         session.add(field)
         session.commit()
         session.refresh(field)
-        session.add(SensorModel(deveui='DIGESTSUM01', field_id=field.id, last_moisture_pct=17.5))
+        session.add(SensorModel(
+            deveui='DIGESTSUM01', field_id=field.id, last_moisture_pct=17.5,
+            last_seen=datetime.now(timezone.utc),
+            last_measurement_at=datetime.now(timezone.utc),
+        ))
         session.add(IrrigationEventModel(field_id=field.id, timestamp=datetime.now(timezone.utc),
                                          depth_applied_mm=10.0, duration_minutes=60, source='whatsapp_reply'))
         session.add(AdvisoryAlertModel(field_id=field.id, timestamp=datetime.now(timezone.utc),
@@ -185,6 +197,7 @@ def test_digest_summary_collects_the_week():
 def test_unconfirmed_critical_advisory_is_escalated(client, monkeypatch):
     from src.core.config import settings
     monkeypatch.setattr(settings, 'ESCALATION_AFTER_HOURS', 6)
+    monkeypatch.setattr('src.bot.twilio_client.TwilioWhatsAppClient.send_message', _sent)
 
     with Session(engine) as session:
         field = FieldModel(name='Escalation Field', crop_key='grapevine', growth_stage='mid_season',

@@ -16,6 +16,36 @@ function escapeHtml(str) {
     .replace(/'/g, "&#039;");
 }
 
+const CONTRACT_EXTENSIONS = new Set([".txt", ".pdf", ".docx"]);
+const MAX_TRAVERSAL_DEPTH = 12;
+
+function walkDir(dir, files, depth) {
+  if (depth > MAX_TRAVERSAL_DEPTH) return;
+  let entries;
+  try {
+    entries = readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return;
+  }
+  for (const entry of entries) {
+    const name = entry.name;
+    // Skip hidden directories, dependency trees and archives: a data room tree
+    // is deep, but node_modules/.git would take minutes to walk.
+    if (name.startsWith(".") || name === "node_modules") continue;
+    const fullPath = path.join(dir, name);
+    if (entry.isDirectory()) {
+      walkDir(fullPath, files, depth + 1);
+    } else if (entry.isFile() && CONTRACT_EXTENSIONS.has(path.extname(name).toLowerCase())) {
+      files.push(fullPath);
+    }
+  }
+}
+
+/**
+ * Collects analysable contracts. Directories are walked recursively, so nested
+ * folders (M&A data rooms, per-matter subfolders) are included instead of only
+ * the files sitting directly in the given directory.
+ */
 export function collectFiles(pathsOrDir) {
   const targets = Array.isArray(pathsOrDir) ? pathsOrDir : [pathsOrDir];
   const files = [];
@@ -25,14 +55,7 @@ export function collectFiles(pathsOrDir) {
     try {
       const st = statSync(target);
       if (st.isDirectory()) {
-        const entries = readdirSync(target);
-        for (const entry of entries) {
-          const fullPath = path.join(target, entry);
-          const ext = path.extname(entry).toLowerCase();
-          if ([".txt", ".pdf", ".docx"].includes(ext)) {
-            files.push(fullPath);
-          }
-        }
+        walkDir(target, files, 0);
       } else if (st.isFile()) {
         files.push(target);
       }
@@ -48,7 +71,7 @@ export function collectFiles(pathsOrDir) {
  * Runs batch analysis across multiple contracts.
  */
 export function analyzeBatch(filePaths, options = {}) {
-  const config = options.config || loadConfig(options.configPath);
+  const config = options.config || loadConfig(options.configPath, options.profile);
   const files = collectFiles(filePaths);
 
   if (files.length === 0) {

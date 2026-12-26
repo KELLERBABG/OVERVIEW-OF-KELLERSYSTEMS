@@ -26,13 +26,13 @@ __pycache__/
 *.rlib
 .reasonix/
 *reasonix*
-.freebuff/
-*freebuff*
 .keller/
-DEV/
 *.bundle
 PROTOTYPE.md
 config.env
+.env
+*.env
+*.b64
 abos_config.json
 
 
@@ -43,12 +43,19 @@ dist/
 
 # Android build artifacts
 android/.gradle/
+android/build/
 android/app/build/
 android/app/src/main/jniLibs/
 android/local.properties
 android/.idea/
 *.apk
 *.so
+
+# Signing material must never be committed (WHITEPAPER §13 G11).
+# Release keys come from CI secrets; a key that was ever committed is burnt.
+*.keystore
+*.jks
+android/app/vantablack.keystore
 
 # Fuzzing local artifacts & corpora
 fuzz/artifacts/
@@ -70,8 +77,5 @@ Thumbs.db
 wintun-pkg/
 wintun.zip
 
-# Local developer scratch & architecture workspace (never committed)
-/DEV/
-DEV/
 
 

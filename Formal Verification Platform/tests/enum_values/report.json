@@ -1,0 +1,36 @@
+[
+  {
+    "crate": "enum_values",
+    "function": "from_map",
+    "block": "bb3",
+    "status": "WARN",
+    "kind": "overflow",
+    "file": "src/main.rs",
+    "line": 91,
+    "details": "Arithmetic Overflow Detection (Add) -> Undecided: the result of the call to `std::option::Option::<u32>::unwrap_or` is not modelled"
+  },
+  {
+    "crate": "enum_values",
+    "function": "incremented",
+    "block": "bb1",
+    "status": "FAIL",
+    "kind": "overflow",
+    "defect_class": "unguarded",
+    "file": "src/main.rs",
+    "line": 71,
+    "details": "Arithmetic Overflow Detection (Add) -> Exploit path found! [_2 = 255, 1_u8 = 1]",
+    "witness": [
+      {
+        "input": "_2",
+        "symbol": "overflow_l",
+        "value": "255"
+      },
+      {
+        "input": "1_u8",
+        "symbol": "overflow_r",
+        "value": "1"
+      }
+    ],
+    "witness_kind": "pinned"
+  }
+]

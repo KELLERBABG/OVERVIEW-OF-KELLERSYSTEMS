@@ -22,14 +22,21 @@
 /studio    /site/studio/    200
 /docs      /site/docs/      200
 /pricing   /site/pricing/   200
-/verifier  /site/verifier/  200
-/legal/*   https://kellersystems.dev/legal/ 301
+/verifier  /studio          301
+/verify    /studio          301
+
+# Legal documents ship with the product, so the terms shown at checkout are the terms
+# that bind. Specific pages first; the splat below is only a fallback for old links.
+/legal/terms       /site/legal/terms.html      200
+/legal/privacy     /site/legal/privacy.html    200
+/legal/impressum   /site/legal/impressum.html  200
+/legal/*           https://kellersystems.dev/legal/ 301
 
 # Legal routes.
 /impressum   https://kellersystems.dev/impressum/  301
-/privacy     https://kellersystems.dev/privacy/    301
-/terms       https://kellersystems.dev/legal/      301
-/datenschutz https://kellersystems.dev/privacy/    301
+/privacy     /legal/privacy                        301
+/terms       /legal/terms                          301
+/datenschutz /legal/privacy                        301
 
 # Root and historical root forms. "/" is served by the real index.html at the
 # output root, so only the explicit .html form needs redirecting; a "/" rewrite
@@ -41,13 +48,13 @@
 /demo/studio.html   /studio   301
 /demo/docs.html     /docs     301
 /demo/pricing.html  /pricing  301
-/demo/verifier.html /verifier 301
+/demo/verifier.html /studio   301
 
 # Canonical .html paths -> clean routes.
 /studio.html   /studio    301
 /docs.html     /docs      301
 /pricing.html  /pricing   301
-/verifier.html /verifier  301
+/verifier.html /studio    301
 
 # The old site/demo paths, and the .html forms of the /site directory.
 # Both the extensionless and .html forms are listed: an old tab or bookmark may
@@ -57,13 +64,13 @@
 /site/demo/studio    /studio    301
 /site/demo/docs      /docs      301
 /site/demo/pricing   /pricing   301
-/site/demo/verifier  /verifier  301
+/site/demo/verifier  /studio    301
 /site/demo/index.html    /         301
 /site/demo/studio.html   /studio   301
 /site/demo/docs.html     /docs     301
 /site/demo/pricing.html  /pricing  301
-/site/demo/verifier.html /verifier 301
+/site/demo/verifier.html /studio   301
 /site/studio.html   /studio    301
 /site/docs.html     /docs      301
 /site/pricing.html  /pricing   301
-/site/verifier.html /verifier  301
+/site/verifier.html /studio    301

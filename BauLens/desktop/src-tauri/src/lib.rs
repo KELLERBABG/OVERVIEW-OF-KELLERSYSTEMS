@@ -1,4 +1,4 @@
-//! Spawns the BauLens engine as a child process and talks to it over the
+//! Spawns the BauVisier engine as a child process and talks to it over the
 //! line-delimited JSON protocol implemented in src/ipc.js.
 //!
 //! Why a child process rather than embedded rules: the engine is the code under
@@ -9,7 +9,7 @@
 //!
 //! In development the CLI is launched through the system `node`. In a packaged
 //! build `scripts/build-desktop-sidecar.mjs` produces a single-file
-//! `baulens-sidecar.exe` next to the app binary, and that is preferred when it
+//! `bauvisier-sidecar.exe` next to the app binary, and that is preferred when it
 //! exists.
 //!
 //! Beyond the engine transport this shell owns what a browser cannot do for the
@@ -51,16 +51,46 @@ impl Drop for Sidecar {
 #[derive(Default)]
 struct EngineState(Mutex<Option<Sidecar>>);
 
+/// Decodes standard base64 (with padding), for the BCF archive the engine sends
+/// through the JSON line protocol. No dependency: the alphabet is fixed.
+fn decode_base64(input: &str) -> Result<Vec<u8>, String> {
+    fn value(byte: u8) -> Option<u8> {
+        match byte {
+            b'A'..=b'Z' => Some(byte - b'A'),
+            b'a'..=b'z' => Some(byte - b'a' + 26),
+            b'0'..=b'9' => Some(byte - b'0' + 52),
+            b'+' => Some(62),
+            b'/' => Some(63),
+            _ => None,
+        }
+    }
+
+    let clean = input.trim().trim_end_matches('=');
+    let mut out = Vec::with_capacity(clean.len() * 3 / 4);
+    let mut buffer = 0u32;
+    let mut bits = 0u8;
+    for byte in clean.bytes() {
+        let digit = value(byte).ok_or_else(|| "BCF-Archiv ist nicht gültig base64-kodiert.".to_string())?;
+        buffer = (buffer << 6) | digit as u32;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push((buffer >> bits) as u8);
+        }
+    }
+    Ok(out)
+}
+
 /// Locates the engine and the argument style needed to run it.
 ///
 /// Three shapes are supported, in order of preference:
-///   1. a standalone `baulens-sidecar` executable beside the app (no runtime
+///   1. a standalone `bauvisier-sidecar` executable beside the app (no runtime
 ///      needed; this is what a fully self-contained installer would ship),
-///   2. `baulens.cjs` in the resource directory, which is the same tested
+///   2. `bauvisier.cjs` in the resource directory, which is the same tested
 ///      single-file build the release already publishes, run through Node,
 ///   3. the repository CLI through the system Node, for development.
 fn resolve_engine(app: &tauri::AppHandle) -> Result<(PathBuf, Vec<String>, String), String> {
-    let exe_name = if cfg!(windows) { "baulens-sidecar.exe" } else { "baulens-sidecar" };
+    let exe_name = if cfg!(windows) { "bauvisier-sidecar.exe" } else { "bauvisier-sidecar" };
 
     // 1. Beside the app binary.
     if let Ok(exe) = std::env::current_exe() {
@@ -78,9 +108,32 @@ fn resolve_engine(app: &tauri::AppHandle) -> Result<(PathBuf, Vec<String>, Strin
         app.path().resource_dir().ok(),
         app.path().resource_dir().ok().map(|d| d.join("resources")),
         app.path().resource_dir().ok().map(|d| d.join("_up_").join("dist")),
+        app.path()
+            .resource_dir()
+            .ok()
+            .map(|d| d.join("_up_").join("desktop").join("src-tauri").join("resources")),
     ];
+
+    /* The self-contained sidecar is staged as a resource by
+       scripts/build-desktop-sidecar.mjs. Tauri keeps the file name, so it is
+       found by prefix rather than by an exact path that differs per platform. */
+    for dir in resource_dirs.iter().flatten() {
+        if let Ok(entries) = std::fs::read_dir(dir) {
+            for entry in entries.flatten() {
+                let name = entry.file_name();
+                let name = name.to_string_lossy();
+                if name.starts_with("bauvisier-sidecar") && entry.path().is_file() {
+                    return Ok((
+                        entry.path(),
+                        vec!["--rpc".into()],
+                        format!("bundled binary ({})", entry.path().display()),
+                    ));
+                }
+            }
+        }
+    }
     for dir in resource_dirs.into_iter().flatten() {
-        for candidate in ["baulens.cjs", "dist/baulens.cjs"] {
+        for candidate in ["bauvisier.cjs", "dist/bauvisier.cjs"] {
             let script = dir.join(candidate);
             if script.exists() {
                 return Ok((
@@ -108,7 +161,7 @@ fn resolve_engine(app: &tauri::AppHandle) -> Result<(PathBuf, Vec<String>, Strin
     }
 
     Err(
-        "no engine found. Expected a bundled baulens-sidecar, a staged baulens.cjs, \
+        "no engine found. Expected a bundled bauvisier-sidecar, a staged bauvisier.cjs, \
          or bin/baucheck.js in development."
             .into(),
     )
@@ -265,7 +318,7 @@ fn file_kind(path: &Path) -> &'static str {
         "dxf" => "dxf",
         "gml" | "xml" => "xplan",
         "geojson" => "bplan",
-        "bcf" | "bcfjson" => "bcf",
+        "bcf" | "bcfzip" | "bcfjson" => "bcf",
         "json" => "spec",
         "txt" | "md" => "text",
         _ => "other",
@@ -505,7 +558,7 @@ async fn pick_save_path(
             "svg" => ("SVG-Lageplan", &["svg"]),
             "dxf" => ("DXF-Lageplan", &["dxf"]),
             "xml" => ("XBau XML", &["xml"]),
-            "bcfjson" | "bcf" => ("BCF Issues", &["bcfjson", "bcf"]),
+            "bcfzip" | "bcfjson" | "bcf" => ("BCF Issues", &["bcfzip", "bcf", "bcfjson"]),
             "txt" => ("Textdokument", &["txt"]),
             _ => ("PDF-Dossier", &["pdf"]),
         };
@@ -524,21 +577,66 @@ async fn pick_save_path(
         .map(|p| p.display().to_string()))
 }
 
+/// The extensions the viewer and the exporters actually handle. The webview is
+/// not a file manager: without a list, `read_workspace_file` was a read
+/// primitive for any path the page asked for (SSH keys, browser profiles).
+const READABLE_EXTENSIONS: [&str; 16] = [
+    "dxf", "dwg", "ifc", "json", "geojson", "gml", "xml", "bcfzip", "bcf", "txt", "md",
+    "csv", "svg", "html", "pdf", "bcfjson",
+];
+const WRITABLE_EXTENSIONS: [&str; 10] = [
+    "json", "xml", "bcfzip", "bcfjson", "txt", "md", "html", "svg", "dxf", "pdf",
+];
+/// A plan file larger than this is not a plan file the viewer should pull into
+/// the webview as one string.
+const MAX_READ_BYTES: u64 = 32 * 1024 * 1024;
+
+fn check_extension(path: &Path, allowed: &[&str], action: &str) -> Result<(), String> {
+    let extension = path
+        .extension()
+        .and_then(|value| value.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    if !allowed.contains(&extension.as_str()) {
+        return Err(format!(
+            "\"{}\" kann nicht {action} werden: Dateityp .{extension} ist nicht vorgesehen.",
+            path.display()
+        ));
+    }
+    Ok(())
+}
+
 /// Reads a plan file as text for the viewer. The engine reads its own files for
-/// checks; this is for the explorer's preview pane.
+/// checks; this is for the explorer's preview pane, so it is limited to plan and
+/// document types and to a size the webview can hold.
 #[tauri::command]
 async fn read_workspace_file(path: String) -> Result<String, String> {
-    std::fs::read_to_string(&path)
+    let target = PathBuf::from(&path);
+    check_extension(&target, &READABLE_EXTENSIONS, "gelesen")?;
+
+    let metadata = std::fs::metadata(&target)
+        .map_err(|e| format!("\"{path}\" konnte nicht gelesen werden: {e}"))?;
+    if !metadata.is_file() {
+        return Err(format!("\"{path}\" ist keine Datei."));
+    }
+    if metadata.len() > MAX_READ_BYTES {
+        return Err(format!("\"{path}\" ist zu groß für die Vorschau ({} MiB).", metadata.len() / (1024 * 1024)));
+    }
+
+    std::fs::read_to_string(&target)
         .map_err(|e| format!("\"{path}\" konnte nicht gelesen werden: {e}"))
 }
 
-/// Writes an export (XBau XML, BCF JSON, dossier HTML) to the path the UI
+/// Writes an export (XBau XML, BCF archive, dossier HTML) to the path the UI
 /// passed. The caller chooses the path — deliberately, because only the UI knows
 /// which project's folder the export belongs in. The parent directory must
-/// already exist: an export should not silently create a folder tree.
+/// already exist: an export should not silently create a folder tree. The
+/// extension must be one this app exports, so the command cannot be used to
+/// drop a script somewhere and have it executed later.
 #[tauri::command]
 async fn write_workspace_file(path: String, contents: String) -> Result<(), String> {
     let target = PathBuf::from(&path);
+    check_extension(&target, &WRITABLE_EXTENSIONS, "geschrieben")?;
 
     if let Some(parent) = target.parent() {
         if !parent.as_os_str().is_empty() && !parent.is_dir() {
@@ -564,6 +662,7 @@ fn batch_check(
     files: Vec<String>,
     land: Option<String>,
     stadt: Option<String>,
+    overrides: Option<Value>,
 ) -> Result<Value, String> {
     let mut results: Vec<Value> = Vec::new();
     let mut passed = 0usize;
@@ -574,7 +673,13 @@ fn batch_check(
         let request = json!({
             "id": index + 1,
             "method": "check_file",
-            "params": { "path": path, "land": land, "stadt": stadt, "repair": true },
+            "params": {
+                "path": path,
+                "land": land,
+                "stadt": stadt,
+                "repair": true,
+                "overrides": overrides,
+            },
         });
 
         match exchange(&state, &app, request) {
@@ -712,10 +817,21 @@ fn export_file(
         .cloned()
         .ok_or_else(|| format!("Die Engine hat kein {flag}-Dokument geliefert."))?;
 
-    let contents = match document {
-        Value::String(text) => text,
-        other => serde_json::to_string_pretty(&other)
-            .map_err(|e| format!("Das {flag}-Dokument ließ sich nicht serialisieren: {e}"))?,
+    /* BCF is a ZIP archive, not text. The engine sends it base64-encoded so the
+       line protocol stays JSON; everything else is written as UTF-8. */
+    let bytes: Vec<u8> = if flag == "bcf" {
+        let encoded = response
+            .pointer("/result/bcfArchiveBase64")
+            .and_then(Value::as_str)
+            .ok_or("Die Engine hat kein BCF-Archiv geliefert.")?;
+        decode_base64(encoded)?
+    } else {
+        let contents = match document {
+            Value::String(text) => text,
+            other => serde_json::to_string_pretty(&other)
+                .map_err(|e| format!("Das {flag}-Dokument ließ sich nicht serialisieren: {e}"))?,
+        };
+        contents.into_bytes()
     };
 
     /* The UI passes a file name, because it is the UI that knows which project
@@ -726,10 +842,10 @@ fn export_file(
         _ => PathBuf::from(&target),
     };
 
-    std::fs::write(&out, contents.as_bytes())
+    std::fs::write(&out, &bytes)
         .map_err(|e| format!("\"{}\" konnte nicht geschrieben werden: {e}", out.display()))?;
 
-    Ok(json!({ "target": out.display().to_string(), "bytes": contents.len() }))
+    Ok(json!({ "target": out.display().to_string(), "bytes": bytes.len() }))
 }
 
 /// Sends one engine method and unwraps its answer — the one place where the
@@ -1071,9 +1187,12 @@ fn open_url(url: String) -> Result<(), String> {
         return Err(format!("Link \"{host}\" ist nicht freigegeben."));
     }
 
+    /* Kein `cmd /C start`: cmd parst die URL ein zweites Mal, und ein `&` oder
+       `|` darin wäre ein Befehl. Rundll32 bekommt die URL als eigenes Argument
+       und startet den Standardbrowser ohne Shell dazwischen. */
     let mut command = if cfg!(windows) {
-        let mut c = Command::new("cmd");
-        c.args(["/C", "start", "", trimmed]);
+        let mut c = Command::new("rundll32");
+        c.args(["url.dll,FileProtocolHandler", trimmed]);
         c
     } else if cfg!(target_os = "macos") {
         let mut c = Command::new("open");
@@ -1144,14 +1263,14 @@ pub fn run() {
         let err_str = err.to_string();
         let detail = if err_str.contains("Zugriff verweigert") || err_str.contains("os error 5") {
             format!(
-                "BauLens konnte nicht gestartet werden:\n\n{}\n\n\
+                "BauVisier konnte nicht gestartet werden:\n\n{}\n\n\
                 Ursache: Microsoft WebView2 hat in dieser Umgebung keine ausreichenden Ausführungsrechte.\n\
                 Tipp: Starten Sie die Anwendung direkt per Doppelklick in Ihrer normalen Windows-Benutzersitzung.",
                 err_str
             )
         } else {
-            format!("BauLens konnte nicht gestartet werden:\n\n{}", err_str)
+            format!("BauVisier konnte nicht gestartet werden:\n\n{}", err_str)
         };
-        show_fatal_error("BauLens – Startfehler", &detail);
+        show_fatal_error("BauVisier – Startfehler", &detail);
     }
 }

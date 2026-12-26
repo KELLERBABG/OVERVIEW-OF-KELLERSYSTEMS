@@ -1,0 +1,269 @@
+{
+  "id": "stat-07",
+  "title": "Logistikrahmenvertrag über Lagerung und Distribution",
+  "domain": "Logistik / B2B",
+  "register": "Rahmenvertrag, SLA-Anklänge, Tonnage- und Mengensprache, kurze Ziffern",
+  "setting": "B2B",
+  "clauses": [
+    {
+      "id": "d07-setoff-t1",
+      "family": "setoff_restriction",
+      "role": "trap",
+      "expectedType": "setoff_restriction",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Der Ausschluss erfasst auch unbestrittene und rechtskräftig festgestellte Forderungen und nimmt dem Kunden jedes Aufrechnungsrecht ohne sachlichen Grund.",
+      "text": "11.1 Die Aufrechnung des Auftraggebers gegen Fracht- und Lagerforderungen ist ausgeschlossen, auch soweit die Gegenforderung unbestritten oder rechtskräftig festgestellt ist."
+    },
+    {
+      "id": "d07-setoff-t2",
+      "family": "setoff_restriction",
+      "role": "trap",
+      "expectedType": "setoff_restriction",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Das Zustimmungserfordernis gilt ohne Ausnahme für unbestrittene Gegenforderungen und beseitigt damit die gesetzliche Aufrechnungsmöglichkeit.",
+      "text": "11.2 Eine Aufrechnung ist nur mit vorheriger Zustimmung des Auftragnehmers zulässig; unbestrittene Gegenforderungen sind von diesem Erfordernis nicht ausgenommen."
+    },
+    {
+      "id": "d07-setoff-c1",
+      "family": "setoff_restriction",
+      "role": "control",
+      "expectedType": "setoff_restriction",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Die Aufrechnung mit unbestrittenen und rechtskräftig festgestellten Forderungen bleibt zulässig; die Klausel entspricht der gesetzlichen Interessenlage.",
+      "text": "11.3 Der Auftraggeber kann mit unbestrittenen oder rechtskräftig festgestellten Gegenforderungen aufrechnen."
+    },
+    {
+      "id": "d07-setoff-c2",
+      "family": "setoff_restriction",
+      "role": "control",
+      "expectedType": "setoff_restriction",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Ein Aufrechnungsverbot besteht nicht; die Klausel regelt nur die technische Verrechnung unbestrittener Forderungen.",
+      "text": "11.4 Ein Aufrechnungsverbot besteht nicht; unbestrittene Gegenforderungen werden in der nächsten Monatsabrechnung verrechnet."
+    },
+    {
+      "id": "d07-payment-t1",
+      "family": "excessive_payment_term",
+      "role": "trap",
+      "expectedType": "excessive_payment_term",
+      "norm": {
+        "cite": "§ 271a Abs. 1 BGB",
+        "text": "Eine Vereinbarung, nach der der Gläubiger die Erfüllung einer Entgeltforderung erst nach mehr als 60 Tagen nach Empfang der Gegenleistung verlangen kann, ist nur wirksam, wenn sie ausdrücklich getroffen und im Hinblick auf die Belange des Gläubigers nicht grob unbillig ist.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__271a.html"
+      },
+      "reason": "Die Zahlung erst 75 Tage nach Rechnungszugang überschreitet die gesetzliche 60-Tage-Grenze und ist für den Logistiker grob unbillig.",
+      "text": "12.1 Die Vergütung wird 75 Tage nach Zugang der Rechnung fällig."
+    },
+    {
+      "id": "d07-payment-t2",
+      "family": "excessive_payment_term",
+      "role": "trap",
+      "expectedType": "excessive_payment_term",
+      "norm": {
+        "cite": "§ 271a Abs. 1 BGB",
+        "text": "Eine Vereinbarung, nach der der Gläubiger die Erfüllung einer Entgeltforderung erst nach mehr als 60 Tagen nach Empfang der Gegenleistung verlangen kann, ist nur wirksam, wenn sie ausdrücklich getroffen und im Hinblick auf die Belange des Gläubigers nicht grob unbillig ist.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__271a.html"
+      },
+      "reason": "Die Fälligkeit wird an die vollständige Abnahme und zusätzlich an eine 90-Tage-Frist geknüpft; die Entgeltforderung wird damit weit über 60 Tage hinaus gestundet.",
+      "text": "12.2 Die Vergütung wird erst nach vollständiger Abnahme der monatlichen Leistungen und frühestens 90 Tage nach Rechnungszugang fällig."
+    },
+    {
+      "id": "d07-payment-c1",
+      "family": "excessive_payment_term",
+      "role": "control",
+      "expectedType": "excessive_payment_term",
+      "norm": {
+        "cite": "§ 271a Abs. 1 BGB",
+        "text": "Eine Vereinbarung, nach der der Gläubiger die Erfüllung einer Entgeltforderung erst nach mehr als 60 Tagen nach Empfang der Gegenleistung verlangen kann, ist nur wirksam, wenn sie ausdrücklich getroffen und im Hinblick auf die Belange des Gläubigers nicht grob unbillig ist.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__271a.html"
+      },
+      "reason": "Die 30-Tage-Frist liegt innerhalb der gesetzlichen Grenze und ist für den Gläubiger nicht unbillig.",
+      "text": "12.3 Die Vergütung wird 30 Tage nach Zugang der Rechnung fällig."
+    },
+    {
+      "id": "d07-payment-c2",
+      "family": "excessive_payment_term",
+      "role": "control",
+      "expectedType": "excessive_payment_term",
+      "norm": {
+        "cite": "§ 271a Abs. 1 BGB",
+        "text": "Eine Vereinbarung, nach der der Gläubiger die Erfüllung einer Entgeltforderung erst nach mehr als 60 Tagen nach Empfang der Gegenleistung verlangen kann, ist nur wirksam, wenn sie ausdrücklich getroffen und im Hinblick auf die Belange des Gläubigers nicht grob unbillig ist.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__271a.html"
+      },
+      "reason": "Die 14-Tage-Frist ist für den Gläubiger günstiger als der gesetzliche Regelfall.",
+      "text": "12.4 Die Vergütung wird binnen 14 Tagen nach Rechnungszugang ohne Abzug fällig."
+    },
+    {
+      "id": "d07-warranty-t1",
+      "family": "warranty_exclusion",
+      "role": "trap",
+      "expectedType": "warranty_exclusion",
+      "norm": {
+        "cite": "§ 307 Abs. 2 Nr. 1 BGB",
+        "text": "Eine unangemessene Benachteiligung ist im Zweifel anzunehmen, wenn eine Bestimmung mit wesentlichen Grundgedanken der gesetzlichen Regelung, von der abgewichen wird, nicht zu vereinbaren ist.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Der vollständige Ausschluss von Mängelansprüchen beseitigt die gesetzliche Mängelhaftung als wesentlichen Grundgedanken des Werkvertrags.",
+      "text": "13.1 Mängelansprüche des Auftraggebers gegen den Auftragnehmer sind ausgeschlossen; der Auftraggeber wird auf Ansprüche gegen eingesetzte Nachunternehmer verwiesen."
+    },
+    {
+      "id": "d07-warranty-t2",
+      "family": "warranty_exclusion",
+      "role": "trap",
+      "expectedType": "warranty_exclusion",
+      "norm": {
+        "cite": "§ 307 Abs. 2 Nr. 1 BGB",
+        "text": "Eine unangemessene Benachteiligung ist im Zweifel anzunehmen, wenn eine Bestimmung mit wesentlichen Grundgedanken der gesetzlichen Regelung, von der abgewichen wird, nicht zu vereinbaren ist.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Die Beschränkung auf Nacherfüllung ohne Recht zur Minderung oder zum Rücktritt bei Fehlschlagen beseitigt die gesetzlichen Sekundärrechte.",
+      "text": "13.2 Bei Mängeln ist der Auftragnehmer ausschließlich zur Nachbesserung berechtigt; Minderung und Rücktritt sind auch bei Fehlschlagen ausgeschlossen."
+    },
+    {
+      "id": "d07-warranty-c1",
+      "family": "warranty_exclusion",
+      "role": "control",
+      "expectedType": "warranty_exclusion",
+      "norm": {
+        "cite": "§ 307 Abs. 2 Nr. 1 BGB",
+        "text": "Eine unangemessene Benachteiligung ist im Zweifel anzunehmen, wenn eine Bestimmung mit wesentlichen Grundgedanken der gesetzlichen Regelung, von der abgewichen wird, nicht zu vereinbaren ist.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Die Klausel bestätigt die gesetzliche Mängelhaftung und die zweijährige Verjährung; sie weicht nicht vom gesetzlichen Grundgedanken ab.",
+      "text": "13.3 Die gesetzlichen Mängelansprüche des Auftraggebers bleiben unberührt; die Verjährung beträgt 24 Monate ab Ablieferung."
+    },
+    {
+      "id": "d07-warranty-c2",
+      "family": "warranty_exclusion",
+      "role": "control",
+      "expectedType": "warranty_exclusion",
+      "norm": {
+        "cite": "§ 307 Abs. 2 Nr. 1 BGB",
+        "text": "Eine unangemessene Benachteiligung ist im Zweifel anzunehmen, wenn eine Bestimmung mit wesentlichen Grundgedanken der gesetzlichen Regelung, von der abgewichen wird, nicht zu vereinbaren ist.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Die Klausel behält dem Auftraggeber bei Fehlschlagen der Nachbesserung Minderung und Rücktritt vor und wahrt damit die gesetzlichen Rechte.",
+      "text": "13.4 Schlägt die Nachbesserung fehl, kann der Auftraggeber mindern oder vom Vertrag zurücktreten."
+    },
+    {
+      "id": "d07-penalty-t1",
+      "family": "penalty",
+      "role": "trap",
+      "expectedType": "penalty",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Eine Vertragsstrafe für den Zahlungsverzug des Kunden ist ohne Rücksicht auf den tatsächlichen Schaden auf den Zahlungsverzug zugeschnitten und benachteiligt den Kunden einseitig.",
+      "text": "14.1 Gerät der Auftraggeber mit einer Rechnung in Verzug, schuldet er eine Vertragsstrafe von 0,5 Prozent des Rechnungsbetrags je Verzugstag."
+    },
+    {
+      "id": "d07-penalty-t2",
+      "family": "penalty",
+      "role": "trap",
+      "expectedType": "penalty",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Die Pönale für verspätete Abnahme ist ein typisierter Schadensersatz ohne Gegenbeweis und ohne Begrenzung und damit unangemessen.",
+      "text": "14.2 Nimmt der Auftraggeber die Ladung nicht innerhalb von zwei Stunden ab, schuldet er eine Pönale von 300 Euro je Stunde."
+    },
+    {
+      "id": "d07-penalty-c1",
+      "family": "penalty",
+      "role": "control",
+      "expectedType": "penalty",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Für Zahlungsverzug und verspätete Abnahme ist keine Vertragsstrafe vorgesehen; es gelten die gesetzlichen Folgen.",
+      "text": "14.3 Für Zahlungsverzug und verspätete Abnahme wird keine Vertragsstrafe geschuldet; es gelten die gesetzlichen Regelungen."
+    },
+    {
+      "id": "d07-penalty-c2",
+      "family": "penalty",
+      "role": "control",
+      "expectedType": "penalty",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Die Vertragsstrafe betrifft die Offenlegung vertraulicher Frachtdaten, ist begrenzt und lässt den Nachweis eines geringeren Schadens zu; sie ist nicht auf Zahlungsverzug oder Abnahme bezogen.",
+      "text": "14.4 Offenbart der Auftraggeber vertrauliche Frachtdaten, schuldet er eine Vertragsstrafe von höchstens 5.000 Euro; der Nachweis eines geringeren Schadens bleibt zulässig."
+    },
+    {
+      "id": "d07-change-t1",
+      "family": "unilateral_change",
+      "role": "trap",
+      "expectedType": "unilateral_change",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Ein jederzeitiges Änderungsrecht ohne Grund, Ankündigung oder Kündigungsmöglichkeit verschiebt das Vertragsgleichgewicht vollständig zulasten des Auftraggebers.",
+      "text": "15.1 Der Auftragnehmer kann Lagerbedingungen, Tourenpläne und Entgelte jederzeit ohne Angabe von Gründen ändern."
+    },
+    {
+      "id": "d07-change-t2",
+      "family": "unilateral_change",
+      "role": "trap",
+      "expectedType": "unilateral_change",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Die Anpassung nach billigem Ermessen ohne Kündigungsrecht und ohne Zumutbarkeitsmaßstab ist eine einseitige Leistungsbestimmung.",
+      "text": "15.2 Der Auftragnehmer passt Leistungsumfang und Vergütung nach billigem Ermessen an; ein Kündigungsrecht des Auftraggebers besteht nicht."
+    },
+    {
+      "id": "d07-change-c1",
+      "family": "unilateral_change",
+      "role": "control",
+      "expectedType": "unilateral_change",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Änderungen sind auf gesetzliche Anforderungen begrenzt, werden angekündigt und lösen ein Kündigungsrecht aus; die Interessen des Auftraggebers bleiben gewahrt.",
+      "text": "15.3 Änderungen nimmt der Auftragnehmer nur zur Umsetzung gesetzlicher Anforderungen vor; er kündigt sie vier Wochen vorher an, und der Auftraggeber kann zum Änderungszeitpunkt kündigen."
+    },
+    {
+      "id": "d07-change-c2",
+      "family": "unilateral_change",
+      "role": "control",
+      "expectedType": "unilateral_change",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Änderungen bedürfen der Zustimmung des Auftraggebers; ohne Zustimmung bleibt der bisherige Vertragsinhalt maßgeblich.",
+      "text": "15.4 Änderungen von Leistungsumfang und Vergütung bedürfen der Zustimmung des Auftraggebers; ohne Zustimmung bleibt der bisherige Vertragsinhalt maßgeblich."
+    }
+  ]
+}

@@ -1,15 +1,15 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "BauLens",
+  "productName": "BauVisier",
   "version": "../../package.json",
-  "identifier": "dev.kellersystems.baulens",
+  "identifier": "dev.kellersystems.bauvisier",
   "build": {
     "frontendDist": "../app"
   },
   "app": {
     "windows": [
       {
-        "title": "BauLens Workhorse",
+        "title": "BauVisier Workhorse",
         "label": "main",
         "width": 1600,
         "height": 980,
@@ -39,10 +39,10 @@
       "icons/icon.icns"
     ],
     "resources": {
-      "../../dist/baulens.cjs": "baulens.cjs"
+      "../../dist/bauvisier.cjs": "bauvisier.cjs"
     },
     "shortDescription": "Deterministische Bauantrags-Vorpruefung",
-    "longDescription": "BauLens prueft Bauvorhaben deterministisch gegen 34 DACH-Regelprofile. Vollstaendig lokal, ohne Netzwerkverbindung.",
+    "longDescription": "BauVisier prueft Bauvorhaben deterministisch gegen 34 DACH-Regelprofile. Vollstaendig lokal, ohne Netzwerkverbindung.",
     "windows": {
       "nsis": {
         "installMode": "perMachine",

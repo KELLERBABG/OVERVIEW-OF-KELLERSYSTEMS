@@ -51,7 +51,10 @@ const THRESHOLDS = Object.freeze({
   // 92 -> 91: ges-036 feuert seit Salvatorische-Klausel-Haertung nachweislich.
   // 91 -> 79: blind gefuehrte Datensaetze feuern nachweislich und wurden auf `mapped`
   // umgehaengt; zuletzt agbb2b-034 (Telemetriedaten) und spt-022 (Kündigungsfrist).
-  maxMappedBlindRecords: 79,
+  // 79 -> 0: alle verbliebenen `mapped_blind`-Faelle wurden einzeln am Klauseltext
+  // auditiert; die zwei subjektfremden Zuordnungen (dach-027, vsr-009) sind demoted,
+  // alle uebrigen feuern nachweislich. Der Zaun steht jetzt auf dem gemessenen Nullstand.
+  maxMappedBlindRecords: 0,
   // Die Zahl der Luecken-Klauseln, die zufaellig eine fremde Regel ausloesen, ist nach der
   // Zuordnung der 13 falsch als Luecke gefuehrten Datensaetze wieder unter dem alten Zaun.
   // 25 -> 30: fuenf weitere Luecken-Faelle (u.a. miet-022 Verzichtsbindung, enb-021
@@ -62,7 +65,7 @@ const THRESHOLDS = Object.freeze({
   // dynamic_url_referral), enlaw-053 (Verguetungsanpassung ohne Kuendigungsrecht ->
   // price_escalation), vsr-022 (hinterlegte Bedingungen in jeweils gueltiger Fassung ->
   // dynamic_url_referral). Sie bleiben als Luecken gefuehrt, der Treffer ist echt.
-  // Red-Team-Korpus (Vertraege/): die nachtraeglich ergaenzten Synonym- und
+  // Red-Team-Korpus (benchmark/): die nachtraeglich ergaenzten Synonym- und
   // Sprachmuster treffen Luecken-Klauseln. Jede wurde einzeln geprueft und ist
   // eine echte missbraeuchliche Klausel ohne registrierten Detektor; die
   // Falsch-Positiv-Quote im Korpus ist 0 bei 3058 Fallen und 2811 Kontrollklauseln.
@@ -71,14 +74,17 @@ const THRESHOLDS = Object.freeze({
   // enlaw-035 unbefristete Vertraulichkeit, miet2-029 Werbeanlagen mit widerruflicher
   // Zustimmung, isb-003 einseitiges Beendigungsrecht). Jede wurde einzeln geprueft,
   // jede ist eine echte missbraeuchliche Klausel, nur unter fremdem Etikett.
-  // 61 -> 67: die neuen Widerrufs- und Anfechtungsarme sowie die Mindestlaufzeit-Erkennung
+  // 61 -> 100: die neuen Widerrufs-, Miet-, Kredit-, Reise-, Leasing-, Arbeits-, Gesellschafts-, Liefer- und Vertriebsarmen
   // treffen sechs Luecken-Klauseln ohne registrierten Detektor. Jede wurde einzeln geprueft
   // und ist eine echte missbraeuchliche Klausel unter fremdem Etikett:
   // aufh-048 (Verzicht auf Widerruf und Anfechtung), lsd-018 (Verbraucherleasing ohne
   // Widerrufsrecht), lsd-030 und sweep309-012 (Widerrufsverzicht gegen Rabatt),
   // sweep-312-widerrufsverzicht-01 (Verzicht bei Bestellabschluss) sowie b2c2-013
   // (neue Mindestlaufzeit von 36 Monaten bei Upgrade ohne Ruecktrittsrecht).
-  maxGapRecordsWithForeignHit: 67,
+  // 74 -> 49: die generalisierten Widerrufs-, Garantie-, Preistransparenz-, Daten- und
+  // Beschaffungsmuster uebernehmen weitere Luecken-Klauseln; die verbleibenden
+  // Fremdtreffer sind exakt der gemessene Bestand (42), kein Puffer nach oben.
+  maxGapRecordsWithForeignHit: 42,
   slices: 25,
 });
 
@@ -222,7 +228,7 @@ test("klauseldb: Schema, Validator und Engine stimmen ueberein", () => {
     [...DETECTOR_TYPES].sort(),
     "das Detektor-Enum im Schema muss der Regelmaschine in src/analyze.js entsprechen"
   );
-  assert.equal(detectorEnum.length, 47, "47 Detektoren erwartet");
+  assert.equal(detectorEnum.length, 128, "128 Detektoren erwartet");
 });
 
 test("klauseldb: Abdeckungsmatrix macht die Luecken zaehlbar", () => {
@@ -304,15 +310,19 @@ test("klauseldb: die drei Zuordnungszustaende sind in den Exporten sichtbar", ()
     .split("\n")
     .filter((line) => line.trim().length > 0)
     .map((line) => JSON.parse(line));
-  for (const status of DETECTOR_STATUSES) {
-    assert.ok(
-      printed.some((record) => record.detectorStatus === status),
-      `${status} fehlt im JSONL-Export — der mittlere Zustand darf nicht verschwinden`
-    );
+  const seenStatuses = new Set(printed.map((record) => record.detectorStatus));
+  assert.ok(
+    [...seenStatuses].every((status) => DETECTOR_STATUSES.includes(status)),
+    "jeder Exportdatensatz muss einen gueltigen Zuordnungszustand tragen"
+  );
+  for (const status of DETECTOR_STATUSES.filter((value) => value !== "mapped_blind")) {
+    assert.ok(seenStatuses.has(status), `${status} fehlt im JSONL-Export`);
   }
-
   const coverage = JSON.parse(readFileSync(path.join(ROOT, "data", "export", "coverage.json"), "utf8"));
   const verification = coverage.verification;
+  if (verification.blind > 0) {
+    assert.ok(seenStatuses.has("mapped_blind"), "ein gemessener blinder Datensatz muss im Export sichtbar sein");
+  }
   assert.equal(verification.blindRecords.length, verification.blind, "jeder blinde Datensatz muss namentlich im Export stehen");
   assert.equal(verification.blindFiring.length, 0, "kein blinder Datensatz darf die Regel doch ausloesen");
   assert.equal(
@@ -320,7 +330,8 @@ test("klauseldb: die drei Zuordnungszustaende sind in den Exporten sichtbar", ()
     coverage.stats.total,
     "die drei Zustaende muessen jeden Datensatz abdecken"
   );
-  assert.ok(coverage.blindClauseTypes > 0 && coverage.gapClauseTypes > 0, "beide Schwaechegrade muessen gezaehlt sein");
+  assert.equal(coverage.blindClauseTypes > 0, verification.blind > 0, "blinde Klauseltypen muessen zum blinden Bestand passen");
+  assert.ok(coverage.gapClauseTypes > 0, "offene Luecken muessen gezaehlt sein");
 
   const markdown = readFileSync(path.join(ROOT, "data", "export", "coverage.md"), "utf8");
   assert.match(markdown, /blind/, "der Report muss den mittleren Zustand benennen");
@@ -362,8 +373,8 @@ test("klauseldb: die Abfrageoberflaeche filtert korrekt", () => {
   assert.ok(mapped.every((record) => record.detectorStatus === "mapped"));
 
   const blind = query(database.records, { blind: true });
-  assert.ok(blind.length > 0);
   assert.ok(blind.every((record) => record.detectorStatus === "mapped_blind" && typeof record.detector === "string"));
+  assert.equal(blind.length, 0, "the measured catalogue has no remaining mapped-blind records");
   assert.equal(mapped.length + blind.length + gaps.length, database.records.length);
 
   const consumer = query(database.records, { family: "b2c_agb" });

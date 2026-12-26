@@ -1,5 +1,5 @@
 /**
- * One-shot codemod: move the BauLens Studio stylesheet onto the shared
+ * One-shot codemod: move the BauVisier Studio stylesheet onto the shared
  * design tokens used by index.html, without touching the class contract.
  *
  * Run from the repository root:  node scripts/restyle-studio.mjs
@@ -55,7 +55,7 @@ const OLD_ROOT = `    :root {
     }`;
 
 const NEW_ROOT = `    /* =====================================================================
-       BauLens design tokens — shared with index.html and docs.html.
+       BauVisier design tokens — shared with index.html and docs.html.
        One neutral surface ramp, one reserved accent. Legacy token names are
        aliased so existing markup and generated report strings keep working.
        ===================================================================== */

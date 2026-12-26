@@ -1,0 +1,51 @@
+{
+  "id": "avv_dsgvo",
+  "version": "1.0.0",
+  "title": "Auftragsverarbeitungsvertrag (AVV) nach Art. 28 DSGVO",
+  "jurisdiction": "EU",
+  "reviewStatus": "draft_pending_volljurist",
+  "context": {
+    "regime": "b2b",
+    "agbStatus": "agb",
+    "contractType": "dpa_avv",
+    "partyRole": "customer",
+    "jurisdiction": "DE"
+  },
+  "checklists": ["dsgvo_art28_avv"],
+  "clauses": [
+    {
+      "id": "weisungsrecht",
+      "title": "Weisungsrecht und Zweckbindung",
+      "detectorTypes": ["data_grant", "unilateral_change"],
+      "citation": "Art. 28 Abs. 3 lit. a DSGVO",
+      "preferred": "Der Auftragsverarbeiter verarbeitet personenbezogene Daten ausschließlich auf dokumentierte Weisung des Verantwortlichen und nur für den im AVV beschriebenen Zweck.",
+      "fallback": "Verarbeitung auf Weisung; gesetzliche Verpflichtungen zur Verarbeitung bleiben vorbehalten und sind dem Verantwortlichen vorher mitzuteilen.",
+      "walkAway": "Keine Verarbeitung für eigene Zwecke des Auftragsverarbeiters und keine Weitergabe ohne Rechtsgrundlage.",
+      "rationaleForCounterparty": "Die Weisungsbindung ist zwingender Bestandteil des Art. 28 Abs. 3 DSGVO und keine dispositive Verhandlungsposition.",
+      "tierOnMatch": "walkAway",
+      "walkAwayIf": [{ "excerptMatches": "eigene Zwecke|nach eigenem Ermessen|frei entscheiden" }]
+    },
+    {
+      "id": "unterauftrag",
+      "title": "Unterauftragsverhältnisse",
+      "detectorTypes": ["data_lockin", "subprocessor", "data_transfer"],
+      "citation": "Art. 28 Abs. 2, Abs. 4 DSGVO",
+      "preferred": "Unterauftragnehmer nur mit vorheriger ausdrücklicher schriftlicher Genehmigung; Wechsel nur nach Vorabinformation mit Widerspruchsrecht.",
+      "fallback": "Allgemeine Genehmigung mit Liste der Unterauftragnehmer, Vorabinformation bei Änderungen und Widerspruchsrecht des Verantwortlichen.",
+      "walkAway": "Keine Weitergabe an Unterauftragnehmer ohne Rechtsgrundlage und ohne Gleichstellung der Datenschutzpflichten.",
+      "rationaleForCounterparty": "Art. 28 Abs. 2 DSGVO verlangt eine Genehmigung; eine allgemeine Genehmigung ist zulässig, wenn Transparenz und Widerspruch gesichert sind.",
+      "tierOnMatch": "fallback"
+    },
+    {
+      "id": "loeschung",
+      "title": "Löschung und Rückgabe",
+      "detectorTypes": ["data_lockin"],
+      "citation": "Art. 28 Abs. 3 lit. g DSGVO",
+      "preferred": "Nach Vertragsende werden alle personenbezogenen Daten gelöscht oder nach Wahl des Verantwortlichen zurückgegeben; Nachweise werden auf Anforderung erbracht.",
+      "fallback": "Löschung innerhalb von 30 Tagen nach Vertragsende mit Ausnahme gesetzlicher Aufbewahrungspflichten.",
+      "walkAway": "Kein dauerhaftes Zurückbehalten von Daten ohne gesetzliche Aufbewahrungspflicht.",
+      "rationaleForCounterparty": "Die Löschung ist gesetzlich vorgeschrieben; Aufbewahrungspflichten sind eng und benannt zu halten.",
+      "tierOnMatch": "fallback"
+    }
+  ]
+}

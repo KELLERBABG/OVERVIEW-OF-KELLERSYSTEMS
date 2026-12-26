@@ -103,10 +103,12 @@ def run_bb84(num_bits: int = 256, noise: float = 0.0, rng: np.random.Generator |
 DECOY_PRESETS: dict[str, dict] = {
     "gobby-yuan-shields": {
         "description": "GYS 2004 122 km fibre demo (id Quantique id210-class)",
-        "pulse_rate_hz": 1e6,
+        "pulse_rate_hz": 2e6,
         "detector_efficiency": 0.045,
-        "dark_count_hz": 1.0e-5 * 1e6,  # 1e-5 per pulse at 1 MHz
-        "alpha_db_km": FIBER_ATTENUATION_1550,
+        "dark_count_hz": 1.7e-6 * 2e6,  # 1.7e-6 per pulse at 2 MHz
+        "alpha_db_km": 0.21,
+        "e_detector": 0.033,
+        "error_correction_inefficiency": 1.22,
         "mu": 0.5,
         "nu": 0.1,
     },
@@ -155,6 +157,82 @@ def binary_entropy(x: float) -> float:
     if x <= 0.0 or x >= 1.0:
         return 0.0
     return float(-x * np.log2(x) - (1.0 - x) * np.log2(1.0 - x))
+
+
+def plob_capacity_per_use(eta: float) -> float:
+    """Pirandola-Laurenza-Ottaviani-Banchi (2017) repeaterless capacity -log2(1 - eta)."""
+    e = float(np.clip(eta, 0.0, 1.0))
+    if e <= 0.0:
+        return 0.0
+    if e >= 1.0:
+        return float("inf")
+    return float(-np.log2(1.0 - e))
+
+
+def repeater_capacity_per_use(eta: float, segments_k: int = 2) -> float:
+    """Pirandola (2019) k-segment (k-1 equal-spaced repeaters) capacity -log2(1 - eta^(1/k))."""
+    if segments_k < 1:
+        raise ValueError("segments_k must be >= 1")
+    e = float(np.clip(eta, 0.0, 1.0))
+    if e <= 0.0:
+        return 0.0
+    if e >= 1.0:
+        return float("inf")
+    return float(-np.log2(1.0 - (e ** (1.0 / segments_k))))
+
+
+def mode_pairing_qkd_rate(
+    distance_km: float,
+    *,
+    mu: float = 0.4,
+    alpha_db_km: float = FIBER_ATTENUATION_1550,
+    detector_efficiency: float = 0.8,
+    dark_count_hz: float = 10.0,
+    pulse_rate_hz: float = 1e9,
+    l_max: int = 20_000,
+    laser_linewidth_hz: float = 2000.0,
+    e_misalignment: float = 0.015,
+    error_correction_inefficiency: float = 1.16,
+) -> dict:
+    """Asynchronous Mode-Pairing QKD (Zeng et al. Nat. Commun. 2022; Zhu et al. PRL 2023).
+
+    Pairs single clicks across up to l_max time bins to achieve O(sqrt(eta)) scaling
+    without global phase locking or quantum memories.
+    """
+    eta_half = fiber_transmissivity(distance_km / 2.0, alpha_db_km) * detector_efficiency
+    eta_full = fiber_transmissivity(distance_km, alpha_db_km) * detector_efficiency
+    p_d = 1.0 - np.exp(-dark_count_hz / pulse_rate_hz)
+
+    # Single-click probability at central untrusted relay Charlie scales as O(sqrt(eta))
+    p_click = float(1.0 - ((1.0 - p_d) ** 2) * np.exp(-2.0 * mu * eta_half))
+    # Pairing efficiency across window l_max (mean inter-click gap ~ 1/p_click)
+    p_pair = float(0.5 * p_click * (1.0 - (1.0 - p_click) ** max(1, int(l_max))))
+
+    # Single-photon paired fraction and phase drift over average separation E[|j-i|]
+    q1_fraction = float((2.0 * mu * eta_half * np.exp(-2.0 * mu * eta_half)) / max(p_click, 1e-30))
+    q1_fraction = float(np.clip(q1_fraction ** 2, 0.0, 1.0))
+    mean_gap_pulses = min(float(l_max) / 3.0, 1.0 / max(p_click, 1e-15))
+    sigma_phase = 2.0 * np.pi * laser_linewidth_hz * (mean_gap_pulses / pulse_rate_hz)
+    e_phase_drift = 0.5 * (1.0 - np.exp(-(sigma_phase ** 2) / 2.0))
+
+    e_z = float(np.clip((p_d + e_misalignment * mu * eta_half) / max(p_click, 1e-30), 0.0, 0.5))
+    e_1_ph = float(np.clip(e_misalignment + e_phase_drift + p_d / max(mu * eta_half, 1e-30), 0.0, 0.5))
+
+    sift = 0.25  # basis and post-selection factor
+    r_pulse = sift * p_pair * (q1_fraction * (1.0 - binary_entropy(e_1_ph)) - error_correction_inefficiency * binary_entropy(e_z))
+    r_pulse = float(max(0.0, r_pulse))
+
+    return {
+        "distance_km": float(distance_km),
+        "key_rate_per_pulse": r_pulse,
+        "key_rate_hz": float(r_pulse * pulse_rate_hz),
+        "plob_bound_per_use": plob_capacity_per_use(eta_full),
+        "k2_repeater_bound_per_use": repeater_capacity_per_use(eta_full, segments_k=2),
+        "beats_plob": bool(r_pulse > plob_capacity_per_use(eta_full)),
+        "p_click": p_click,
+        "p_pair": p_pair,
+        "e_1_ph": e_1_ph,
+    }
 
 
 def gain_and_qber(mu: float, eta: float, y0: float,
@@ -369,12 +447,13 @@ def finite_key_secret_length(
         n_x_signal, n_x_decoy, n_x_vacuum, n_x_block)
 
     # ``s_Z,1`` is a single-photon count from the raw Z detection counts; ``v_Z,1`` is a
-    # single-photon phase-error count, so its bracket uses the Z-basis error counts.
+    # single-photon phase-error count, so its bracket uses total Z error counts m_Z.
     _, s_z_1_lower = single_photon_bounds(
         n_z_signal, n_z_decoy, n_z_vacuum, n_z_block)
+    m_z = float((n_z_error_signal or 0.0) + n_z_error_decoy + (n_z_error_vacuum or 0.0))
     v_z_1_upper = max(0.0, tau_1 * (
-        bracket(n_z_error_decoy, n_z_block, p2, m2, +1.0)
-        - bracket(n_z_error_vacuum, n_z_block, p3, m3, -1.0)
+        bracket(n_z_error_decoy, m_z, p2, m2, +1.0)
+        - bracket(n_z_error_vacuum, m_z, p3, m3, -1.0)
     ) / (m2 - m3))
 
     # The phase-error RATE is ``v_Z1 / s_Z1``, both single-photon counts in the Z basis,
@@ -384,7 +463,7 @@ def finite_key_secret_length(
         gamma = 0.0
     else:
         ratio = min(1.0, v_z_1_upper / s_z_1_lower)
-        c, dd = s_z_1_lower, v_z_1_upper
+        c, dd = s_x_1_lower, s_z_1_lower
         if 0.0 < ratio < 1.0:
             # Fung et al. random-sampling correction (the gamma term), which needs
             # single-photon events in both bases to sample from.
@@ -409,7 +488,7 @@ def finite_key_secret_length(
         qber_z_observed = min(0.5, float(n_z_errors) / n_z_total)
     else:
         qber_z_observed = 0.0
-    leak_ec = error_correction_inefficiency * binary_entropy(qber_z_observed) * n_z_total
+    leak_ec = error_correction_inefficiency * binary_entropy(qber_z_observed) * n_x_block
 
     raw = (s_x_0 + s_x_1_lower
            - s_x_1_lower * binary_entropy(phi_x)
@@ -540,12 +619,19 @@ def run_bb84_decoy(
         # LCWX finite-key accounting: fluctuations go on observed counts and are pushed
         # through the decoy estimators; the secrecy cost is an absolute block cost, not
         # a per-pulse density; the counts below are X-basis, the gain split 50/50.
-        n_signal_x = _counts_for(q_mu, n_pulses) * q_basis
-        n_decoy_x = _counts_for(q_nu, n_pulses) * q_basis
-        n_vac_x = _counts_for(q_vac, n_pulses) * q_basis
-        n_signal_z = _counts_for(q_mu, n_pulses) * (1.0 - q_basis)
-        n_decoy_z = _counts_for(q_nu, n_pulses) * (1.0 - q_basis)
-        n_vac_z = _counts_for(q_vac, n_pulses) * (1.0 - q_basis)
+        p_signal, p_decoy, p_vacuum = 0.5, 0.25, 0.25
+        p_x_sift = 0.25
+        p_z_sift = 0.25
+        n_signal_x = _counts_for(q_mu, n_pulses) * p_signal * p_x_sift
+        n_decoy_x = _counts_for(q_nu, n_pulses) * p_decoy * p_x_sift
+        n_vac_x = _counts_for(q_vac, n_pulses) * p_vacuum * p_x_sift
+        n_signal_z = _counts_for(q_mu, n_pulses) * p_signal * p_z_sift
+        n_decoy_z = _counts_for(q_nu, n_pulses) * p_decoy * p_z_sift
+        n_vac_z = _counts_for(q_vac, n_pulses) * p_vacuum * p_z_sift
+
+        n_z_err_sig = n_signal_z * e_mu
+        n_z_err_dec = n_decoy_z * e_nu
+        n_z_err_vac = n_vac_z * 0.5
 
         finite_key = finite_key_secret_length(
             n_x_signal=n_signal_x,
@@ -556,7 +642,10 @@ def run_bb84_decoy(
             n_z_vacuum=n_vac_z,
             mu_signal=mu,
             mu_decoy=nu,
-            n_z_errors=e_mu * (n_signal_z + n_decoy_z + n_vac_z),
+            n_z_errors=n_z_err_sig + n_z_err_dec + n_z_err_vac,
+            n_z_error_signal=n_z_err_sig,
+            n_z_error_decoy=n_z_err_dec,
+            n_z_error_vacuum=n_z_err_vac,
             error_correction_inefficiency=error_correction_inefficiency,
             eps_sec=epsilon,
         )

@@ -1,4 +1,6 @@
 """Tests for the operational history endpoints and the dispatch audit trail."""
+from datetime import datetime, timezone
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
@@ -6,7 +8,7 @@ from sqlmodel import Session, select
 from src.api.main import app
 from src.api.database import engine
 from src.bot.dispatch import AdvisoryDispatcher
-from src.core.models import DispatchLogModel, FieldModel
+from src.core.models import DispatchLogModel, FieldModel, SensorModel
 
 
 @pytest.fixture()
@@ -67,6 +69,12 @@ def test_missing_channel_is_logged_as_skipped(admin_client):
     """A block without a Telegram chat id must log a skip, never a silent success."""
     created = admin_client.post('/api/v1/fields', json={'name': 'No Chat Id Block'}).json()
     field_id = created['id']
+    with Session(engine) as session:
+        session.add(SensorModel(
+            deveui='NOCHATSENSOR01', field_id=field_id,
+            last_moisture_pct=15.0, last_seen=datetime.now(timezone.utc), is_simulated=True
+        ))
+        session.commit()
 
     admin_client.post(f'/api/v1/advisory/evaluate/{field_id}')
 
@@ -83,6 +91,12 @@ def test_failed_delivery_is_retried_and_recorded(admin_client, monkeypatch):
         'farmer_chat_id': '999888777'
     }).json()
     field_id = created['id']
+    with Session(engine) as session:
+        session.add(SensorModel(
+            deveui='FAILINGSENSOR01', field_id=field_id,
+            last_moisture_pct=15.0, last_seen=datetime.now(timezone.utc), is_simulated=True
+        ))
+        session.commit()
 
     attempts = {'count': 0}
 

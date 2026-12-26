@@ -1,0 +1,31 @@
+# ClauseLens — Zero-Egress NetworkPolicy (Referenz)
+#
+# Zweck: Ein Kunden-Deployment soll beweisen können, dass die ClauseLens-Pods
+# nichts nach außen sprechen. Die Policy verbietet jeglichen Egress; es bleibt
+# nur Loopback im Pod selbst. Analyse, PDF/DOCX-Parsing und Reporting laufen
+# vollständig lokal, brauchen also kein DNS, keine Registry und kein HTTP.
+#
+# Bewusste Folge: Ohne zusätzliche Regel ist auch die Lizenzaktivierung
+# blockiert. Wer sie braucht, ergänzt eine Egress-Regel auf **genau** den
+# Lizenz-Endpunkt (license.kellersystems.dev) — eine zweite Adresse gibt es
+# nicht (siehe trust/zero-egress-architektur.md § 4 D1). NetworkPolicy kennt
+# keine Hostnamen, deshalb muss die Regel mit der aufgelösten IP bzw. einem
+# ipBlock arbeiten; die Auflösung ist beim Kunden zu dokumentieren.
+#
+# Prüfung: `node --test test/trust_assets.test.js` stellt sicher, dass diese
+# Datei existiert, `policyTypes: [Egress]` setzt und eine leere Egress-Liste
+# hat (Deny-All). Wer die Datei aufweicht, lässt den Test fallen.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: clauselens-zero-egress
+  labels:
+    app.kubernetes.io/name: clauselens
+    app.kubernetes.io/component: analysis
+spec:
+  podSelector:
+    matchLabels:
+      app: clauselens
+  policyTypes:
+    - Egress
+  egress: []

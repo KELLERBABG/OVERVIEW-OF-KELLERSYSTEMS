@@ -26,6 +26,21 @@ os.environ['DATABASE_URL'] = f'sqlite:///{_TMP_DB}'
 os.environ['AUTO_SCHEDULER_ENABLED'] = 'false'
 os.environ['ENVIRONMENT'] = 'development'
 os.environ['LOG_LEVEL'] = 'WARNING'
+# The bootstrap administrator has no default password; tests supply one and seed the
+# demo fields explicitly. Webhooks are allowed to skip their secrets only inside this
+# isolated test process (the production default is fail-closed).
+os.environ['ADMIN_EMAIL'] = 'admin@terraflux.ag'
+os.environ['ADMIN_PASSWORD'] = 'test-admin-password-1'
+os.environ['SEED_DEMO_DATA'] = 'true'
+os.environ['ALLOW_UNVERIFIED_WEBHOOKS'] = 'true'
+# No Twilio credentials in tests: webhooks are unverified because the bypass above is
+# explicit, not because a leaked token from another test happens to be configured.
+os.environ['TWILIO_AUTH_TOKEN'] = ''
+os.environ['TWILIO_ACCOUNT_SID'] = ''
+# There is no shared default bot username; tests use a clearly fake one.
+os.environ['TELEGRAM_BOT_USERNAME'] = 'terraflux_test_bot'
+# The simulator is opt-in; tests exercise it explicitly.
+os.environ['SIMULATOR_ENABLED'] = 'true'
 
 import pytest  # noqa: E402
 import httpx  # noqa: E402
@@ -37,7 +52,7 @@ from src.api.database import create_db_and_tables, engine  # noqa: E402
 from src.core.models import FieldModel, SensorModel, TelemetryReadingModel  # noqa: E402
 
 ADMIN_EMAIL = 'admin@terraflux.ag'
-ADMIN_PASSWORD = 'kaiserstuhl2026'
+ADMIN_PASSWORD = 'test-admin-password-1'
 
 # Deterministic Open-Meteo payload. Day 0 = today, day 1 = tomorrow, day 2 = +2 days.
 OPEN_METEO_PAYLOAD = {

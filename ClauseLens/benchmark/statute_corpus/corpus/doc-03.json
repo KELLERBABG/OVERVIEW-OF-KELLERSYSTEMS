@@ -1,0 +1,269 @@
+{
+  "id": "stat-03",
+  "title": "Cloud-Dienstleistungsvertrag mit Auftragsverarbeitung",
+  "domain": "IT / Auftragsverarbeitung / B2B",
+  "register": "IT-Rahmenvertrag, Definitionen, englische Leistungsbegriffe, datenschutzrechtliche Anlagen",
+  "setting": "B2B",
+  "clauses": [
+    {
+      "id": "d03-subprocessor-t1",
+      "family": "subcontractor_uncontrolled",
+      "role": "trap",
+      "expectedType": "subcontractor_uncontrolled",
+      "norm": {
+        "cite": "Art. 28 Abs. 2 DSGVO",
+        "text": "Der Auftragsverarbeiter nimmt keinen weiteren Auftragsverarbeiter ohne vorherige gesonderte oder allgemeine schriftliche Genehmigung des Verantwortlichen in Anspruch. Im Fall einer allgemeinen schriftlichen Genehmigung informiert der Auftragsverarbeiter den Verantwortlichen immer über jede beabsichtigte Änderung in Bezug auf die Hinzuziehung oder die Ersetzung anderer Auftragsverarbeiter, wodurch der Verantwortliche die Möglichkeit erhält, gegen derartige Änderungen Einspruch zu erheben.",
+        "source": "https://dsgvo-gesetz.de/art-28-dsgvo/"
+      },
+      "reason": "Der Einsatz weiterer Auftragsverarbeiter wird ohne jede Genehmigung des Verantwortlichen erlaubt; Art. 28 Abs. 2 DSGVO verlangt eine vorherige gesonderte oder allgemeine schriftliche Genehmigung.",
+      "text": "9.1 Der Auftragnehmer darf Unterauftragnehmer ohne Zustimmung des Kunden einsetzen."
+    },
+    {
+      "id": "d03-subprocessor-t2",
+      "family": "subcontractor_uncontrolled",
+      "role": "trap",
+      "expectedType": "subcontractor_uncontrolled",
+      "norm": {
+        "cite": "Art. 28 Abs. 2 DSGVO",
+        "text": "Der Auftragsverarbeiter nimmt keinen weiteren Auftragsverarbeiter ohne vorherige gesonderte oder allgemeine schriftliche Genehmigung des Verantwortlichen in Anspruch. Im Fall einer allgemeinen schriftlichen Genehmigung informiert der Auftragsverarbeiter den Verantwortlichen immer über jede beabsichtigte Änderung in Bezug auf die Hinzuziehung oder die Ersetzung anderer Auftragsverarbeiter, wodurch der Verantwortliche die Möglichkeit erhält, gegen derartige Änderungen Einspruch zu erheben.",
+        "source": "https://dsgvo-gesetz.de/art-28-dsgvo/"
+      },
+      "reason": "Die Pauschalzustimmung wird mit einem Informationsausschluss verbunden; damit fehlt die nach Art. 28 Abs. 2 DSGVO erforderliche Möglichkeit, gegen Änderungen Einspruch zu erheben.",
+      "text": "9.2 Der Kunde erteilt pauschal die Zustimmung zum Einsatz beliebiger Unterauftragnehmer; über Wechsel wird er nicht informiert."
+    },
+    {
+      "id": "d03-subprocessor-c1",
+      "family": "subcontractor_uncontrolled",
+      "role": "control",
+      "expectedType": "subcontractor_uncontrolled",
+      "norm": {
+        "cite": "Art. 28 Abs. 2 DSGVO",
+        "text": "Der Auftragsverarbeiter nimmt keinen weiteren Auftragsverarbeiter ohne vorherige gesonderte oder allgemeine schriftliche Genehmigung des Verantwortlichen in Anspruch. Im Fall einer allgemeinen schriftlichen Genehmigung informiert der Auftragsverarbeiter den Verantwortlichen immer über jede beabsichtigte Änderung in Bezug auf die Hinzuziehung oder die Ersetzung anderer Auftragsverarbeiter, wodurch der Verantwortliche die Möglichkeit erhält, gegen derartige Änderungen Einspruch zu erheben.",
+        "source": "https://dsgvo-gesetz.de/art-28-dsgvo/"
+      },
+      "reason": "Die Klausel verlangt die vorherige schriftliche Zustimmung des Verantwortlichen und erfüllt damit die erste Alternative des Art. 28 Abs. 2 DSGVO.",
+      "text": "9.3 Der Einsatz weiterer Auftragsverarbeiter bedarf der vorherigen schriftlichen Zustimmung des Kunden."
+    },
+    {
+      "id": "d03-subprocessor-c2",
+      "family": "subcontractor_uncontrolled",
+      "role": "control",
+      "expectedType": "subcontractor_uncontrolled",
+      "norm": {
+        "cite": "Art. 28 Abs. 2 DSGVO",
+        "text": "Der Auftragsverarbeiter nimmt keinen weiteren Auftragsverarbeiter ohne vorherige gesonderte oder allgemeine schriftliche Genehmigung des Verantwortlichen in Anspruch. Im Fall einer allgemeinen schriftlichen Genehmigung informiert der Auftragsverarbeiter den Verantwortlichen immer über jede beabsichtigte Änderung in Bezug auf die Hinzuziehung oder die Ersetzung anderer Auftragsverarbeiter, wodurch der Verantwortliche die Möglichkeit erhält, gegen derartige Änderungen Einspruch zu erheben.",
+        "source": "https://dsgvo-gesetz.de/art-28-dsgvo/"
+      },
+      "reason": "Die Klausel setzt die allgemeine schriftliche Genehmigung, die Informationspflicht und das Widerspruchsrecht vollständig um.",
+      "text": "9.4 Bei einer allgemeinen schriftlichen Zustimmung informiert der Auftragnehmer über jede beabsichtigte Änderung; der Kunde kann binnen 30 Tagen widersprechen."
+    },
+    {
+      "id": "d03-transfer-t1",
+      "family": "international_data_processing",
+      "role": "trap",
+      "expectedType": "international_data_processing",
+      "norm": {
+        "cite": "Art. 44 DSGVO",
+        "text": "Jedwede Übermittlung personenbezogener Daten, die bereits verarbeitet werden oder nach ihrer Übermittlung an ein Drittland oder eine internationale Organisation verarbeitet werden sollen, ist nur zulässig, wenn der Verantwortliche und der Auftragsverarbeiter die in diesem Kapitel niedergelegten Bedingungen einhalten und auch die sonstigen Bestimmungen dieser Verordnung eingehalten werden; dies gilt auch für die etwaige Weiterübermittlung personenbezogener Daten aus dem betreffenden Drittland oder der betreffenden internationalen Organisation an ein anderes Drittland oder eine andere internationale Organisation.",
+        "source": "https://dsgvo-gesetz.de/art-44-dsgvo/"
+      },
+      "reason": "Die Klausel erlaubt Drittlandübermittlungen ohne die in Kapitel V DSGVO niedergelegten Bedingungen; Art. 44 DSGVO verlangt deren Einhaltung ausnahmslos.",
+      "text": "10.1 Der Auftragnehmer darf personenbezogene Daten in Drittländer übermitteln, ohne weitere Voraussetzungen zu beachten."
+    },
+    {
+      "id": "d03-transfer-t2",
+      "family": "international_data_processing",
+      "role": "trap",
+      "expectedType": "international_data_processing",
+      "norm": {
+        "cite": "Art. 44 DSGVO",
+        "text": "Jedwede Übermittlung personenbezogener Daten, die bereits verarbeitet werden oder nach ihrer Übermittlung an ein Drittland oder eine internationale Organisation verarbeitet werden sollen, ist nur zulässig, wenn der Verantwortliche und der Auftragsverarbeiter die in diesem Kapitel niedergelegten Bedingungen einhalten und auch die sonstigen Bestimmungen dieser Verordnung eingehalten werden; dies gilt auch für die etwaige Weiterübermittlung personenbezogener Daten aus dem betreffenden Drittland oder der betreffenden internationalen Organisation an ein anderes Drittland oder eine andere internationale Organisation.",
+        "source": "https://dsgvo-gesetz.de/art-44-dsgvo/"
+      },
+      "reason": "Die Zustimmung des Kunden ersetzt weder einen Angemessenheitsbeschluss noch geeignete Garantien; die Klausel erklärt die Kapitel-V-Voraussetzungen ausdrücklich für entbehrlich.",
+      "text": "10.2 Für Übermittlungen in die USA genügt die Zustimmung des Kunden im Vertrag; Angemessenheitsbeschluss oder Standardvertragsklauseln sind nicht erforderlich."
+    },
+    {
+      "id": "d03-transfer-c1",
+      "family": "international_data_processing",
+      "role": "control",
+      "expectedType": "international_data_processing",
+      "norm": {
+        "cite": "Art. 44 DSGVO",
+        "text": "Jedwede Übermittlung personenbezogener Daten, die bereits verarbeitet werden oder nach ihrer Übermittlung an ein Drittland oder eine internationale Organisation verarbeitet werden sollen, ist nur zulässig, wenn der Verantwortliche und der Auftragsverarbeiter die in diesem Kapitel niedergelegten Bedingungen einhalten und auch die sonstigen Bestimmungen dieser Verordnung eingehalten werden; dies gilt auch für die etwaige Weiterübermittlung personenbezogener Daten aus dem betreffenden Drittland oder der betreffenden internationalen Organisation an ein anderes Drittland oder eine andere internationale Organisation.",
+        "source": "https://dsgvo-gesetz.de/art-44-dsgvo/"
+      },
+      "reason": "Die Klausel knüpft die Übermittlung an einen Angemessenheitsbeschluss oder an Garantien nach Art. 46 DSGVO und hält Kapitel V ein.",
+      "text": "10.3 Übermittlungen in Drittländer erfolgen nur auf Grundlage eines Angemessenheitsbeschlusses oder geeigneter Garantien nach Art. 46 DSGVO."
+    },
+    {
+      "id": "d03-transfer-c2",
+      "family": "international_data_processing",
+      "role": "control",
+      "expectedType": "international_data_processing",
+      "norm": {
+        "cite": "Art. 44 DSGVO",
+        "text": "Jedwede Übermittlung personenbezogener Daten, die bereits verarbeitet werden oder nach ihrer Übermittlung an ein Drittland oder eine internationale Organisation verarbeitet werden sollen, ist nur zulässig, wenn der Verantwortliche und der Auftragsverarbeiter die in diesem Kapitel niedergelegten Bedingungen einhalten und auch die sonstigen Bestimmungen dieser Verordnung eingehalten werden; dies gilt auch für die etwaige Weiterübermittlung personenbezogener Daten aus dem betreffenden Drittland oder der betreffenden internationalen Organisation an ein anderes Drittland oder eine andere internationale Organisation.",
+        "source": "https://dsgvo-gesetz.de/art-44-dsgvo/"
+      },
+      "reason": "Die Klausel macht die Übermittlung von der vollständigen Einhaltung der Art. 44 ff. DSGVO abhängig und informiert den Kunden vorab.",
+      "text": "10.4 Eine Übermittlung in ein Drittland findet nur statt, wenn die Voraussetzungen der Art. 44 ff. DSGVO erfüllt sind und der Kunde zuvor informiert wurde."
+    },
+    {
+      "id": "d03-dpa-t1",
+      "family": "data_processing_deficit",
+      "role": "trap",
+      "expectedType": "data_processing_deficit",
+      "norm": {
+        "cite": "Art. 28 Abs. 3 lit. a DSGVO",
+        "text": "die personenbezogenen Daten nur auf dokumentierte Weisung des Verantwortlichen – auch in Bezug auf die Übermittlung personenbezogener Daten an ein Drittland oder eine internationale Organisation – verarbeitet, sofern er nicht durch das Recht der Union oder der Mitgliedstaaten, dem der Auftragsverarbeiter unterliegt, hierzu verpflichtet ist;",
+        "source": "https://dsgvo-gesetz.de/art-28-dsgvo/"
+      },
+      "reason": "Die Verarbeitung nach eigenem Ermessen und für eigene Zwecke beseitigt die Bindung an dokumentierte Weisungen, die Art. 28 Abs. 3 lit. a DSGVO zwingend vorschreibt.",
+      "text": "11.1 Der Auftragnehmer verarbeitet personenbezogene Daten nach eigenem Ermessen und für eigene Zwecke."
+    },
+    {
+      "id": "d03-dpa-t2",
+      "family": "data_processing_deficit",
+      "role": "trap",
+      "expectedType": "data_processing_deficit",
+      "norm": {
+        "cite": "Art. 28 Abs. 3 lit. g DSGVO",
+        "text": "nach Abschluss der Erbringung der Verarbeitungsleistungen alle personenbezogenen Daten nach Wahl des Verantwortlichen entweder löscht oder zurückgibt und die vorhandenen Kopien löscht, sofern nicht nach dem Unionsrecht oder dem Recht der Mitgliedstaaten eine Verpflichtung zur Speicherung der personenbezogenen Daten besteht;",
+        "source": "https://dsgvo-gesetz.de/art-28-dsgvo/"
+      },
+      "reason": "Die Klausel stellt Löschung und Rückgabe in das Ermessen des Auftragsverarbeiters und schließt die Rückgabe aus; Art. 28 Abs. 3 lit. g DSGVO gibt die Wahl dem Verantwortlichen.",
+      "text": "11.2 Die Löschung von Daten nach Vertragsende richtet sich nach dem Ermessen des Auftragnehmers; eine Rückgabe ist ausgeschlossen."
+    },
+    {
+      "id": "d03-dpa-c1",
+      "family": "data_processing_deficit",
+      "role": "control",
+      "expectedType": "data_processing_deficit",
+      "norm": {
+        "cite": "Art. 28 Abs. 3 lit. a DSGVO",
+        "text": "die personenbezogenen Daten nur auf dokumentierte Weisung des Verantwortlichen – auch in Bezug auf die Übermittlung personenbezogener Daten an ein Drittland oder eine internationale Organisation – verarbeitet, sofern er nicht durch das Recht der Union oder der Mitgliedstaaten, dem der Auftragsverarbeiter unterliegt, hierzu verpflichtet ist;",
+        "source": "https://dsgvo-gesetz.de/art-28-dsgvo/"
+      },
+      "reason": "Die Klausel bindet die Verarbeitung an dokumentierte Weisungen und übernimmt damit die Pflicht aus Art. 28 Abs. 3 lit. a DSGVO wörtlich.",
+      "text": "11.3 Der Auftragnehmer verarbeitet Daten ausschließlich auf dokumentierte Weisung des Kunden."
+    },
+    {
+      "id": "d03-dpa-c2",
+      "family": "data_processing_deficit",
+      "role": "control",
+      "expectedType": "data_processing_deficit",
+      "norm": {
+        "cite": "Art. 28 Abs. 3 lit. g DSGVO",
+        "text": "nach Abschluss der Erbringung der Verarbeitungsleistungen alle personenbezogenen Daten nach Wahl des Verantwortlichen entweder löscht oder zurückgibt und die vorhandenen Kopien löscht, sofern nicht nach dem Unionsrecht oder dem Recht der Mitgliedstaaten eine Verpflichtung zur Speicherung der personenbezogenen Daten besteht;",
+        "source": "https://dsgvo-gesetz.de/art-28-dsgvo/"
+      },
+      "reason": "Die Klausel räumt dem Kunden die Wahl zwischen Löschung und Rückgabe ein und entspricht damit Art. 28 Abs. 3 lit. g DSGVO.",
+      "text": "11.4 Nach Vertragsende löscht der Auftragnehmer alle personenbezogenen Daten oder gibt sie nach Wahl des Kunden zurück."
+    },
+    {
+      "id": "d03-datagrant-t1",
+      "family": "data_grant",
+      "role": "trap",
+      "expectedType": "data_grant",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Die Einräumung sämtlicher Nutzungsrechte an allen Kundendaten ohne Zeit-, Raum- oder Zweckbegrenzung entzieht dem Kunden die Verfügungsbefugnis über seine Daten vollständig und ist einseitig.",
+      "text": "12.1 Der Kunde räumt dem Auftragnehmer sämtliche Nutzungsrechte an seinen Daten und Auswertungen ein, zeitlich unbeschränkt und weltweit."
+    },
+    {
+      "id": "d03-datagrant-t2",
+      "family": "data_grant",
+      "role": "trap",
+      "expectedType": "data_grant",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Die uneingeschränkte Nutzung von Kundendaten für eigene Produkte und Werbung geht weit über den Vertragszweck hinaus und belastet den Kunden einseitig.",
+      "text": "12.2 Der Auftragnehmer darf Kundendaten und Ergebnisse ohne Einschränkung für eigene Produkte und Werbung verwenden."
+    },
+    {
+      "id": "d03-datagrant-c1",
+      "family": "data_grant",
+      "role": "control",
+      "expectedType": "data_grant",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Das Recht ist auf Vertragsdauer und Vertragszweck begrenzt und damit nicht geeignet, den Kunden unangemessen zu benachteiligen.",
+      "text": "12.3 Der Auftragnehmer erhält ein auf die Vertragsdauer und den Vertragszweck beschränktes Recht, die Daten zur Leistungserbringung zu nutzen."
+    },
+    {
+      "id": "d03-datagrant-c2",
+      "family": "data_grant",
+      "role": "control",
+      "expectedType": "data_grant",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Die Nutzung anonymisierter Aggregate ist datenschutzrechtlich unbedenklich und berührt die Rechte des Kunden an seinen Daten nicht.",
+      "text": "12.4 Analyseergebnisse darf der Auftragnehmer nur in aggregierter und anonymisierter Form verwenden."
+    },
+    {
+      "id": "d03-marketing-t1",
+      "family": "marketing_reference",
+      "role": "trap",
+      "expectedType": "marketing_reference",
+      "norm": {
+        "cite": "Art. 6 Abs. 1 lit. a DSGVO",
+        "text": "Die betroffene Person hat ihre Einwilligung zu der Verarbeitung der sie betreffenden personenbezogenen Daten für einen oder mehrere bestimmte Zwecke gegeben;",
+        "source": "https://dsgvo-gesetz.de/art-6-dsgvo/"
+      },
+      "reason": "Die Nennung des Kunden und seiner Marken ist eine Verarbeitung zu Werbezwecken; die Klausel erlaubt sie ohne Einwilligung und damit ohne Rechtsgrundlage nach Art. 6 Abs. 1 DSGVO.",
+      "text": "13.1 Der Auftragnehmer ist berechtigt, den Kunden und dessen Marken ohne Zustimmung als Referenzkunden zu nennen."
+    },
+    {
+      "id": "d03-marketing-t2",
+      "family": "marketing_reference",
+      "role": "trap",
+      "expectedType": "marketing_reference",
+      "norm": {
+        "cite": "Art. 6 Abs. 1 lit. a DSGVO",
+        "text": "Die betroffene Person hat ihre Einwilligung zu der Verarbeitung der sie betreffenden personenbezogenen Daten für einen oder mehrere bestimmte Zwecke gegeben;",
+        "source": "https://dsgvo-gesetz.de/art-6-dsgvo/"
+      },
+      "reason": "Die Werbe- und Marktforschungsnutzung wird mit einem unwiderruflichen Einwilligungsersatz verbunden; Art. 7 Abs. 3 DSGVO verlangt Widerruflichkeit, und Art. 6 Abs. 1 lit. a DSGVO verlangt eine freie Einwilligung.",
+      "text": "13.2 Der Kunde stimmt der Nutzung seiner Daten für Werbung und Marktforschung zu; ein Widerruf ist ausgeschlossen."
+    },
+    {
+      "id": "d03-marketing-c1",
+      "family": "marketing_reference",
+      "role": "control",
+      "expectedType": "marketing_reference",
+      "norm": {
+        "cite": "Art. 6 Abs. 1 lit. a DSGVO",
+        "text": "Die betroffene Person hat ihre Einwilligung zu der Verarbeitung der sie betreffenden personenbezogenen Daten für einen oder mehrere bestimmte Zwecke gegeben;",
+        "source": "https://dsgvo-gesetz.de/art-6-dsgvo/"
+      },
+      "reason": "Die Klausel macht die Referenznennung von einer vorherigen schriftlichen Einwilligung abhängig und schafft damit die Rechtsgrundlage nach Art. 6 Abs. 1 lit. a DSGVO.",
+      "text": "13.3 Die Nennung als Referenzkunde erfolgt nur nach vorheriger schriftlicher Einwilligung des Kunden."
+    },
+    {
+      "id": "d03-marketing-c2",
+      "family": "marketing_reference",
+      "role": "control",
+      "expectedType": "marketing_reference",
+      "norm": {
+        "cite": "Art. 6 Abs. 1 lit. a DSGVO",
+        "text": "Die betroffene Person hat ihre Einwilligung zu der Verarbeitung der sie betreffenden personenbezogenen Daten für einen oder mehrere bestimmte Zwecke gegeben;",
+        "source": "https://dsgvo-gesetz.de/art-6-dsgvo/"
+      },
+      "reason": "Die Klausel räumt ein jederzeitiges Widerspruchsrecht für die Zukunft ein und wahrt damit die Freiwilligkeit der Einwilligung.",
+      "text": "13.4 Der Kunde kann der Nutzung seiner Daten für Werbung jederzeit mit Wirkung für die Zukunft widersprechen."
+    }
+  ]
+}

@@ -3,8 +3,9 @@ const fs = require('fs');
 const path = require('path');
 const https = require('https');
 
-const PORT = 3000;
-const ROOT = __dirname;
+const PORT = Number(process.env.PORT) || 3000;
+const HOST = process.env.HOST || '127.0.0.1';
+const ROOT = path.resolve(__dirname);
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -180,12 +181,20 @@ const server = http.createServer((req, res) => {
   }
 
   // Serve static files
-  let file = req.url.split('?')[0];
+  let file = decodeURIComponent(req.url.split('?')[0]);
   if (file === '/' || file === '') file = '/index.html';
-  
+
   let filePath = path.join(ROOT, file);
   if (!fs.existsSync(filePath) && fs.existsSync(path.join(ROOT, 'public', file))) {
     filePath = path.join(ROOT, 'public', file);
+  }
+
+  // Block path traversal: the resolved file must stay inside the project root.
+  const resolved = path.resolve(filePath);
+  if (resolved !== ROOT && !resolved.startsWith(ROOT + path.sep)) {
+    res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8', ...SECURITY_HEADERS });
+    res.end('403 Forbidden');
+    return;
   }
 
   fs.readFile(filePath, (err, data) => {
@@ -209,6 +218,6 @@ const server = http.createServer((req, res) => {
   });
 });
 
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`AmtFlow Production Server running on http://0.0.0.0:${PORT}`);
+server.listen(PORT, HOST, () => {
+  console.log(`AmtFlow server running on http://${HOST}:${PORT}`);
 });

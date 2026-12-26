@@ -461,7 +461,7 @@ def logical_error_rate(distance: int, noise, *, rounds: int | None = None,
                             decode_failures=0, model=model,
                             decoder="pymatching")
 
-    if matcher == "auto":
+    if matcher in ("auto", "greedy"):
         # The default path: the in-package exact T-join decoder, whole space-time set at
         # once, no third-party matcher, so the threshold follows from stim and numpy.
         # ``"builtin"`` used to be accepted here as well, but minimum_weight_decoder
@@ -545,9 +545,32 @@ class LogicalKeyRate:
                 f"{self.physical_qubits_per_logical} qubits per logical")
 
 
-def pair_key_fraction(fidelity: float) -> float:
-    """``max(0, 1 - 2 h((1-F)/2))``: the Werner-pair rate used elsewhere in QEL."""
+def pair_key_fraction(fidelity: float, *, qber_model: str = "bitflip") -> float:
+    """``max(0, 1 - 2 h((1-F)/2))``: the Werner-pair rate used elsewhere in QEL.
+
+    ``qber_model`` selects the error-rate law.  ``"bitflip"`` is the legacy
+    ``qber = (1 - F) / 2``; ``"werner"`` is the exact Werner BBM92 rate
+    ``qber = 2 (1 - F) / 3`` (the legacy form undercounts QBER by 25% and moves the
+    zero-key threshold from ``F* = 0.834958 `` to ``0.779944``); ``"six-state"`` is
+    the Bell-diagonal hashing bound ``1 - H(lambda_1..4)``.
+    """
     from ..protocols.bb84 import binary_entropy
+
+    if qber_model == "werner":
+        g = float(np.clip(fidelity, 0.25, 1.0))
+        qber = 2.0 * (1.0 - g) / 3.0
+        if qber >= 0.5:
+            return 0.0
+        return float(max(0.0, min(1.0, 1.0 - 2.0 * binary_entropy(qber))))
+    if qber_model == "six-state":
+        g = float(np.clip(fidelity, 0.25, 1.0))
+        probs = [g, (1.0 - g) / 3.0, (1.0 - g) / 3.0, (1.0 - g) / 3.0]
+        shannon = -sum(p * np.log2(p) for p in probs if p > 0.0)
+        return float(max(0.0, min(1.0, 1.0 - shannon)))
+    if qber_model != "bitflip":
+        raise ValueError(
+            f"qber_model must be 'bitflip', 'werner' or 'six-state', got {qber_model!r}"
+        )
 
     f = float(np.clip(fidelity, 0.0, 1.0))
     return float(max(0.0, 1.0 - 2.0 * binary_entropy((1.0 - f) / 2.0)))
@@ -555,39 +578,19 @@ def pair_key_fraction(fidelity: float) -> float:
 
 def compose_pair_fidelity(physical_fidelity: float, logical_fidelity: float,
                           flip_probability: float) -> float:
-    """Fidelity of a physical pair after a logical bit flip at one end.
+    """Fidelity of a Werner physical pair after a logical bit flip at one end.
 
-    The two error sources compose as a **Werner-state product**, not as a mixture of
-    fidelities::
+    An exact bit flip on a Werner state of fidelity ``F_phys`` gives::
 
-        F = (1 - q) * [F_phys F_log + (1 - F_phys)(1 - F_log) / 3] + q * (1 - F_log)/3
+        F = (1 - q) * F_phys + q * (1 - F_phys) / 3
 
     where ``q`` is the probability that a logical flip occurred at one end.
-
-    **Why this is not a weighted average.**  An earlier version used
-    ``F_phys(1-q) + (1-F_phys)q``, which is wrong in both directions depending on the
-    inputs: it treats a *bit-flip probability* as if it were a fidelity.  Measured
-    error, against the Werner product: it **overstated** logical fidelity by 0.004 at
-    the package's own operating point (F_phys = 0.99, q = 0.004) and by **0.09** at
-    F_phys = 0.95, q = 0.05.  A key-rate figure that is wrong by 9% absolute is not a
-    small correction, and the sign of the error is not even consistent.
-
-    The second term collapses to ``(1 - F_log)/3`` with no dependence on
-    ``F_phys``: a bit flip moves that end out of the Bell subspace, and among the
-    three triplet states exactly one is orthogonal to the flipped component, giving
-    the factor of 1/3 regardless of the other end.
-
-    Checked at the limits: ``q = 0`` returns the plain Werner product (and reduces to
-    ``F_phys * F_log + (1-F_phys)(1-F_log)/3``, the value every other module in this
-    package assumes); two perfect pairs with a certain flip give 0; and no logical
-    error at all gives back the physical fidelity.
+    This preserves ``I/4`` invariance (``F_phys = 0.25 -> 0.25`` for all ``q``)
+    and avoids double-counting ``q`` and ``F_log``.
     """
     f_phys = float(np.clip(physical_fidelity, 0.0, 1.0))
-    f_log = float(np.clip(logical_fidelity, 0.0, 1.0))
     q = float(np.clip(flip_probability, 0.0, 1.0))
-    werner = f_phys * f_log + (1.0 - f_phys) * (1.0 - f_log) / 3.0
-    flipped = (1.0 - f_log) / 3.0
-    return float(np.clip((1.0 - q) * werner + q * flipped, 0.0, 1.0))
+    return float(np.clip((1.0 - q) * f_phys + q * (1.0 - f_phys) / 3.0, 0.0, 1.0))
 
 
 def logical_key_rate(physical_fidelity: float, distance: int, noise: float,
@@ -620,16 +623,12 @@ def logical_key_rate(physical_fidelity: float, distance: int, noise: float,
                                 seed=seed)
     p_round = memory.per_round_error_rate
 
-    # A logical flip is a bit flip at one end of the pair, per-round ``p_round``; over
-    # ``rounds`` rounds the flip probability is ``1 - (1 - 2 p_round)**rounds``.
-    flip_probability = 1.0 - (1.0 - 2.0 * p_round) ** rounds
+    # A logical pair held for ``rounds`` rounds sees an effective bit-flip
+    # probability ``0.5 * (1 - (1 - 2 p_round)**rounds)``.
+    flip_probability = 0.5 * (1.0 - (1.0 - 2.0 * p_round) ** rounds)
 
-    # The pair's fidelity after those rounds is its overlap with the Bell state,
-    # ``(1 + survival) / 2``: the Werner form, ``(1 - flip_probability/2)`` folded in.
     logical_fidelity = 1.0 - flip_probability / 2.0
 
-    # Both error sources compose through the Werner product (``compose_pair_fidelity``);
-    # a weighted average overstates it by 0.004 here and up to 0.09 at low fidelity.
     effective_fidelity = compose_pair_fidelity(
         physical_fidelity, logical_fidelity, flip_probability)
 
@@ -641,7 +640,7 @@ def logical_key_rate(physical_fidelity: float, distance: int, noise: float,
         distance=distance,
         logical_error_per_round=float(p_round),
         logical_error_per_pair=float(flip_probability),
-        key_fraction=pair_key_fraction(effective_fidelity),
+        key_fraction=pair_key_fraction(effective_fidelity, qber_model="werner"),
         # Two logical qubits, one per end.
         physical_qubits_per_logical=2 * code.n_qubits,
     )

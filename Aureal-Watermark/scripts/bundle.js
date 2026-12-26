@@ -4,6 +4,12 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 
 mkdirSync("dist", { recursive: true });
 
+// A release artifact must not depend on how the repository was checked out: a
+// Windows clone has CRLF where Linux has LF, which made the same sources produce
+// two different bundles (and so two different archive hashes). Read text as LF.
+const readText = (path) => readFileSync(path, "utf8").replace(/\r\n/g, "\n");
+const readTextBase64 = (path) => Buffer.from(readText(path), "utf8").toString("base64");
+
 function stripImportsAndExports(code) {
   return code
     .replace(/^#!.*(\r?\n)+/gm, "")
@@ -18,32 +24,43 @@ function stripImportsAndExports(code) {
     .trim();
 }
 
-let signalCode = stripImportsAndExports(readFileSync("src/signal.js", "utf8"));
-let payloadCode = stripImportsAndExports(readFileSync("src/payload.js", "utf8"));
-let resampleCode = stripImportsAndExports(readFileSync("src/resample.js", "utf8"));
-let embedCode = stripImportsAndExports(readFileSync("src/embed.js", "utf8"));
-let detectCode = stripImportsAndExports(readFileSync("src/detect.js", "utf8"));
-let wavCode = stripImportsAndExports(readFileSync("src/wav.js", "utf8"));
-let synthCode = stripImportsAndExports(readFileSync("src/synth.js", "utf8"));
-let licenseCode = stripImportsAndExports(readFileSync("src/license.js", "utf8"));
-let reportCode = stripImportsAndExports(readFileSync("src/report.js", "utf8"));
-let cliCode = stripImportsAndExports(readFileSync("bin/auralwatermark.js", "utf8"));
+let signalCode = stripImportsAndExports(readText("src/signal.js"));
+let payloadCode = stripImportsAndExports(readText("src/payload.js"));
+let frameCode = stripImportsAndExports(readText("src/frame.js"));
+let resampleCode = stripImportsAndExports(readText("src/resample.js"));
+let decisionCode = stripImportsAndExports(readText("src/decision.js"));
+let embedCode = stripImportsAndExports(readText("src/embed.js"));
+let detectCode = stripImportsAndExports(readText("src/detect.js"));
+let wavCode = stripImportsAndExports(readText("src/wav.js"));
+let synthCode = stripImportsAndExports(readText("src/synth.js"));
+let licenseCode = stripImportsAndExports(readText("src/license.js"));
+let signingCode = stripImportsAndExports(readText("src/signing.js"));
+let ledgerCode = stripImportsAndExports(readText("src/ledger.js"));
+let tsaCode = stripImportsAndExports(readText("src/tsa.js"));
+let reportCode = stripImportsAndExports(readText("src/report.js"));
+let cliCode = stripImportsAndExports(readText("bin/auralwatermark.js"));
 
 embedCode = embedCode.replace(/const DEFAULT_KEY = [^;]+;/g, "");
 detectCode = detectCode.replace(/const DEFAULT_KEY = [^;]+;/g, "");
+
+// signing.js imports `sign` and `verify` from node:crypto; the bundle scope keeps
+// them under the cryptoSign/cryptoVerify names to avoid any collision.
+signingCode = signingCode
+  .replace(/\bsign\(null,/g, "cryptoSign(null,")
+  .replace(/\bverify\(null,/g, "cryptoVerify(null,");
 
 wavCode = wavCode.replace(/const\s+{\s*readFile\s*}\s*=\s*await import\("node:fs\/promises"\);/g, "const { readFile } = fsp;");
 wavCode = wavCode.replace(/const\s+{\s*writeFile\s*}\s*=\s*await import\("node:fs\/promises"\);/g, "const { writeFile } = fsp;");
 
 // Embed complete HTML inside getStudioHtml() and getPricingHtml()
-const rawStudioHtml = JSON.stringify(readFileSync("site/studio.html", "utf8"));
-const rawPricingHtml = JSON.stringify(readFileSync("site/pricing.html", "utf8"));
+const rawStudioHtml = JSON.stringify(readText("site/studio.html"));
+const rawPricingHtml = JSON.stringify(readText("site/pricing.html"));
 const rawIconIcoBase64 = JSON.stringify(readFileSync("assets/icon.ico").toString("base64"));
 const rawIconPngBase64 = JSON.stringify(readFileSync("assets/icon.png").toString("base64"));
-const rawIconSvgBase64 = JSON.stringify(readFileSync("assets/icon.svg").toString("base64"));
-const rawFaviconSvgBase64 = JSON.stringify(readFileSync("assets/favicon.svg").toString("base64"));
-const rawEngineBase64 = JSON.stringify(readFileSync("assets/aureal-engine.js").toString("base64"));
-const rawLameBase64 = JSON.stringify(readFileSync("assets/lame.min.js").toString("base64"));
+const rawIconSvgBase64 = JSON.stringify(readTextBase64("assets/icon.svg"));
+const rawFaviconSvgBase64 = JSON.stringify(readTextBase64("assets/favicon.svg"));
+const rawEngineBase64 = JSON.stringify(readTextBase64("assets/aureal-engine.js"));
+const rawLameBase64 = JSON.stringify(readTextBase64("assets/lame.min.js"));
 
 cliCode = cliCode.replace(
   /function getStudioHtml\(\)\s*{[\s\S]*?return `[\s\S]*?`;\s*}/,
@@ -68,7 +85,9 @@ cliCode = cliCode.replace(
     const assetsDir = join(targetDir, "assets");
     if (!existsSync(assetsDir)) fs.mkdirSync(assetsDir, { recursive: true });
     writeFileSync(join(assetsDir, "icon.ico"), icoBuf);
+    writeFileSync(join(assetsDir, "favicon.ico"), icoBuf);
     writeFileSync(join(assetsDir, "icon.png"), pngBuf);
+    writeFileSync(join(assetsDir, "apple-touch-icon.png"), pngBuf);
     writeFileSync(join(assetsDir, "icon.svg"), iconSvgBuf);
     writeFileSync(join(assetsDir, "favicon.svg"), svgBuf);
     writeFileSync(join(assetsDir, "logo.svg"), iconSvgBuf);
@@ -88,20 +107,25 @@ const { spawn, exec, execSync } = require("node:child_process");
 const { createServer } = require("node:http");
 const { join, dirname } = require("node:path");
 const path = require("node:path");
-const { createHash, createHmac } = require("node:crypto");
+const { createHash, createHmac, randomBytes, createPrivateKey, createPublicKey, generateKeyPairSync, sign: cryptoSign, verify: cryptoVerify } = require("node:crypto");
 
 const { argv, exit, stdin, stdout } = process;
 const { readFile, writeFile } = fsp;
-const { existsSync, readFileSync, writeFileSync, mkdtempSync, mkdirSync, copyFileSync } = fs;
-const { tmpdir } = os;
+const { existsSync, readFileSync, writeFileSync, mkdtempSync, mkdirSync, copyFileSync, chmodSync, appendFileSync } = fs;
+const { tmpdir, homedir } = os;
 
 const DEFAULT_KEY = "aural-watermark-default-key";
+void homedir;
 
 ${signalCode}
 
 ${payloadCode}
 
+${frameCode}
+
 ${resampleCode}
+
+${decisionCode}
 
 ${embedCode}
 
@@ -112,6 +136,12 @@ ${wavCode}
 ${synthCode}
 
 ${licenseCode}
+
+${signingCode}
+
+${ledgerCode}
+
+${tsaCode}
 
 ${reportCode}
 

@@ -584,6 +584,12 @@ impl<'a> Verifier<'a> {
     }
 
     fn verify_select(&mut self, select: &SelectStmt) {
+        self.verify_select_with_ctx(select, &ExprGuardContext::default());
+    }
+
+    fn verify_select_with_ctx(&mut self, select: &SelectStmt, outer_ctx: &ExprGuardContext) {
+        let mut ctx = outer_ctx.clone();
+
         // 3. sql-recursive-cte-unbounded
         if let Some(ref with_clause) = select.with_cte {
             for cte in &with_clause.ctes {
@@ -608,11 +614,22 @@ impl<'a> Verifier<'a> {
                         });
                     }
                 }
-                self.verify_select(&cte.query);
+                self.verify_select_with_ctx(&cte.query, &ctx);
+
+                if cte.query.union.is_none()
+                    && cte.query.union_all.is_none()
+                    && !is_query_recursive(&cte.query, &cte_norm)
+                {
+                    for item in &cte.query.projections {
+                        if let Some(ref alias) = item.alias {
+                            if let Some(val) = sql_eval_const_int(&item.expr) {
+                                ctx.set_interval(&normalize_name(alias), SqlInterval::point(val));
+                            }
+                        }
+                    }
+                }
             }
         }
-
-        let mut ctx = ExprGuardContext::default();
         for tbl in &select.from {
             self.apply_table_checks(&tbl.name, &mut ctx);
         }
@@ -667,6 +684,11 @@ impl<'a> Verifier<'a> {
             return;
         }
         if right.is_literal_nonzero() || const_val.is_some() {
+            self.obligations_proved_safe += 1;
+            return;
+        }
+        let right_iv = eval_sql_interval(right, ctx);
+        if right_iv.has_non_trivial_bounds() && (right_iv.min > 0 || right_iv.max < 0) {
             self.obligations_proved_safe += 1;
             return;
         }
@@ -1425,6 +1447,35 @@ fn eval_sql_interval(expr: &Expr, ctx: &ExprGuardContext) -> SqlInterval {
                 BinaryOpKind::Sub => l.sub(&r),
                 BinaryOpKind::Mul => l.mul(&r),
                 _ => SqlInterval::unknown(),
+            }
+        }
+        Expr::FunctionCall { name, args, .. } if !args.is_empty() => {
+            if name.eq_ignore_ascii_case("GREATEST") {
+                let mins = args
+                    .iter()
+                    .map(|a| eval_sql_interval(a, ctx).min)
+                    .max()
+                    .unwrap_or(SQL_INTERVAL_MIN);
+                let maxs = args
+                    .iter()
+                    .map(|a| eval_sql_interval(a, ctx).max)
+                    .max()
+                    .unwrap_or(SQL_INTERVAL_MAX);
+                SqlInterval::new(mins, maxs)
+            } else if name.eq_ignore_ascii_case("LEAST") {
+                let mins = args
+                    .iter()
+                    .map(|a| eval_sql_interval(a, ctx).min)
+                    .min()
+                    .unwrap_or(SQL_INTERVAL_MIN);
+                let maxs = args
+                    .iter()
+                    .map(|a| eval_sql_interval(a, ctx).max)
+                    .min()
+                    .unwrap_or(SQL_INTERVAL_MAX);
+                SqlInterval::new(mins, maxs)
+            } else {
+                SqlInterval::unknown()
             }
         }
         _ => SqlInterval::unknown(),

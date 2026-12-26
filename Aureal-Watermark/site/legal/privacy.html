@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy Policy / Datenschutzerklärung — Aureal Watermark</title>
-<link rel="icon" type="image/svg+xml" href="/assets/icon.svg">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="icon" type="image/png" sizes="256x256" href="/assets/icon.png">
+<link rel="shortcut icon" href="/assets/favicon.ico">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <style>
 /* ============================================================================
    Aureal Watermark — shared base layer
@@ -19,36 +22,38 @@
    ========================================================================= */
 
 :root {
-  /* surfaces — four deliberate steps */
-  --bg: #0a0c11;
-  --surface: #10131b;
-  --surface-2: #161a24;
-  --surface-3: #1c212d;
+  color-scheme: dark;
+
+  /* surfaces — warm olive-charcoal steps */
+  --bg: #1c1d18;
+  --surface: #23241e;
+  --surface-2: #2b2c25;
+  --surface-3: #34352d;
 
   /* hairlines */
-  --border: rgba(255, 255, 255, 0.07);
-  --border-strong: rgba(255, 255, 255, 0.13);
+  --border: rgba(243, 239, 230, 0.11);
+  --border-strong: rgba(243, 239, 230, 0.18);
 
   /* text */
-  --text: #e9edf5;
-  --muted: #8d95a8;
-  --faint: #616a7d;
+  --text: #f3efe6;
+  --muted: #bdb7a9;
+  --faint: #969082;
 
-  /* one accent, reserved for action and focus */
-  --accent: #3b82f6;
-  --accent-hover: #60a5fa;
-  --accent-ink: #0a0c11;
-  --accent-soft: rgba(59, 130, 246, 0.12);
-  --accent-line: rgba(59, 130, 246, 0.38);
+  /* one accent, warm ochre */
+  --accent: #d8a556;
+  --accent-hover: #e4b66d;
+  --accent-ink: #1c1d18;
+  --accent-soft: rgba(216, 165, 86, 0.14);
+  --accent-line: rgba(216, 165, 86, 0.40);
 
   /* a secondary identity hue, used only for licence state */
-  --violet: #a78bfa;
-  --violet-soft: rgba(167, 139, 250, 0.12);
-  --violet-line: rgba(167, 139, 250, 0.34);
+  --violet: #c9826c;
+  --violet-soft: rgba(201, 130, 108, 0.14);
+  --violet-line: rgba(201, 130, 108, 0.36);
 
   /* semantic, never reused for decoration */
-  --success: #34d399;
-  --success-soft: rgba(52, 211, 153, 0.12);
+  --success: #8fb888;
+  --success-soft: rgba(143, 184, 136, 0.14);
   --warn: #fbbf24;
   --warn-soft: rgba(251, 191, 36, 0.12);
   --error: #f87171;
@@ -306,12 +311,14 @@ body { padding: 0; }
   <h2>1. General Principles &amp; Zero-Data Guarantee</h2>
   <p>
     Aureal Watermark is engineered for strict confidentiality and audio data sovereignty. 
-    <strong>The audio-processing features do not collect, transmit, profile, or store your audio recordings or usage telemetry.</strong> License validation is a separate optional network request to Polar.sh when you enter a commercial license key.
+    <strong>The audio-processing features do not collect, transmit, profile, or store your audio recordings or usage telemetry.</strong> License activation and revalidation are separate, optional network requests to Polar.sh. Activation happens when you enter a commercial license key; while a license is cached, the CLI's <code>license</code> status command or the Studio revalidates it with Polar when the cached result is older than seven days.
   </p>
   <ul>
     <li><strong>Client-Side Audio Processing:</strong> All watermark embedding, frequency analysis, and matched-filter verification occur 100% locally in the memory of your browser or local device. No audio samples ever leave your machine.</li>
-    <li><strong>No Outbound Telemetry:</strong> The CLI (`aureal-watermark.cjs`), the standalone executable (`aureal-watermark.exe`), and the Web Studio (`/studio`) perform no telemetry, phone-home checks, or analytics calls. The only outbound request any of them can make is the optional Polar.sh licence validation described above, which is sent when you enter a commercial licence key and contains nothing but the key.</li>
+    <li><strong>No Outbound Telemetry:</strong> The CLI (`aureal-watermark.cjs`), the standalone executable (`aureal-watermark.exe`), and the Web Studio (`/studio`) perform no telemetry, phone-home checks, or analytics calls. The only outbound requests any of them can make are the optional Polar.sh licence activation and revalidation described above. They contain the licence key and, when revalidating, the activation ID — never audio, file names, or usage data.</li>
+    <li><strong>Local Licence Cache:</strong> To support offline use and revalidation, the CLI stores the licence key, activation ID and last-check time in <code>~/.aureal/license.json</code>; the Web Studio stores the same record in your browser's local storage. Removing the licence in either tool deletes it. No audio or usage data is included.</li>
     <li><strong>No Tracking Cookies:</strong> This website does not use tracking cookies, advertising pixels, or third-party analytics scripts.</li>
+    <li><strong>Self-Hosted Assets:</strong> Web fonts and every other asset are served from this domain. Loading a page makes no request to a font CDN or any other third party.</li>
   </ul>
 
   <h2>2. Responsible Data Controller (Verantwortlicher)</h2>

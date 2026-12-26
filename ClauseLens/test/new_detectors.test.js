@@ -2,8 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { RULES } from "../src/analyze.js";
 
-const NEW_RULES = RULES.slice(20);
-const LATEST_RULES = RULES.slice(40);
+// Fixe Grenzen halten diese Suite auf den 31 Regeln, die sie tatsaechlich prueft.
+// Die 12 spaeter ergaenzten Regeln haben eigene Faelle in uncovered_detectors.test.js.
+const NEW_RULES = RULES.slice(20, 51);
+const LATEST_RULES = RULES.slice(40, 51);
 
 const TEST_CASES = [
   {
@@ -109,8 +111,8 @@ const TEST_CASES = [
 ];
 
 test("new detectors suite: all newly defined detectors trigger accurately", () => {
-  assert.equal(NEW_RULES.length, 27);
-  assert.equal(LATEST_RULES.length, 7);
+  assert.equal(NEW_RULES.length, 31);
+  assert.equal(LATEST_RULES.length, 11);
   for (const tc of TEST_CASES) {
     const rule = NEW_RULES.find(r => r.type === tc.type);
     assert.ok(rule, `Rule ${tc.type} must exist in NEW_RULES`);

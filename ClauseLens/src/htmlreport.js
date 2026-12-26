@@ -572,7 +572,7 @@ export function generateHtmlReport(result, meta = {}) {
         <div class="suggestion-box">
           <div class="suggestion-header">
             <span class="suggestion-title">Gegenvorschlag zur Nachverhandlung</span>
-            <button class="copy-btn" onclick="copyRedline(${i})">Kopieren</button>
+            <button class="copy-btn" onclick="copyRedline(${i}, this)">Kopieren</button>
           </div>
           <div class="suggestion-text" id="suggestion-${i}">${escapeHtml(f.suggestion)}</div>
         </div>
@@ -624,10 +624,11 @@ export function generateHtmlReport(result, meta = {}) {
     });
   }
 
-  function copyRedline(idx) {
+  function copyRedline(idx, btn) {
     if (!findingsData[idx] || !findingsData[idx].suggestion) return;
     navigator.clipboard.writeText(findingsData[idx].suggestion).then(() => {
-      const btn = event.target;
+      // Firefox has no implicit global 'event', so the button is passed in.
+      if (!btn) return;
       const prev = btn.textContent;
       btn.textContent = 'Kopiert!';
       setTimeout(() => { btn.textContent = prev; }, 1800);

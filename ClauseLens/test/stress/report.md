@@ -1,18 +1,18 @@
 # ClauseLens Stress-Korpus — Detektionsbericht
 
-Quelle: test/stress/corpus/*.js · Engine: src/analyze.js (47 Detektoren)
+Quelle: test/stress/corpus/*.js · Engine: src/analyze.js (128 Detektoren)
 
-Falle gesamt: **380** · bestanden: **378** · Fehlschläge: **2** (99.5% bestanden)
+Falle gesamt: **380** · bestanden: **376** · Fehlschläge: **4** (98.9% bestanden)
 
 ## Aggregate
 
 | Metrik | Wert |
 |---|---|
 | Täuschende Klauseln | 290 |
-| davon Zieldetektor getroffen | 288 (99.3%) |
-| davon ausreichend scharf (≥ erwartet) | 288 (99.3%) |
+| davon Zieldetektor getroffen | 287 (99%) |
+| davon ausreichend scharf (≥ erwartet) | 286 (98.6%) |
 | stille Blindspots (kein einziger Treffer) | 2 |
-| nur Fremdtreffer (falscher Detektor) | 0 |
+| nur Fremdtreffer (falscher Detektor) | 1 |
 | harmlose Klauseln | 90 |
 | davon sauber (kein mittel/hoch) | 90 (100%) |
 | False-Positive-Fälle | 0 |
@@ -22,8 +22,9 @@ Falle gesamt: **380** · bestanden: **378** · Fehlschläge: **2** (99.5% bestan
 
 | Detektor | Fälle | bestanden | fehlend | Fehlschläge |
 |---|---|---|---|---|
+| `liability` | 17 | 15 | 2 | contract-enterprise-licence-02, ingest-column-01 |
 | `deemed_acceptance` | 12 | 11 | 1 | ingest-glued-02 |
-| `liability` | 17 | 16 | 1 | ingest-column-01 |
+| `unilateral_convenience_termination` | 4 | 3 | 1 | bind-euphemism-19 |
 | `agency_commission_exclusion` | 1 | 1 | 0 |  |
 | `agency_goodwill_waiver` | 1 | 1 | 0 |  |
 | `as_is_software_disclaimer` | 6 | 6 | 0 |  |
@@ -64,7 +65,6 @@ Falle gesamt: **380** · bestanden: **378** · Fehlschläge: **2** (99.5% bestan
 | `tax_indemnity_shift` | 8 | 8 | 0 |  |
 | `third_party_indemnity` | 5 | 5 | 0 |  |
 | `unilateral_change` | 7 | 7 | 0 |  |
-| `unilateral_convenience_termination` | 4 | 4 | 0 |  |
 | `unreasonable_audit` | 4 | 4 | 0 |  |
 | `unverbindliche_sla_falle` | 7 | 7 | 0 |  |
 | `vicarious_agents` | 5 | 5 | 0 |  |
@@ -75,13 +75,13 @@ Falle gesamt: **380** · bestanden: **378** · Fehlschläge: **2** (99.5% bestan
 | Technik | Fälle | bestanden | fehlend | Bestehensquote |
 |---|---|---|---|---|
 | `typo-evasion` | 52 | 50 | 2 | 96.2% |
+| `euphemism` | 42 | 41 | 1 | 97.6% |
+| `full-contract` | 15 | 14 | 1 | 93.3% |
 | `compound-multi` | 4 | 4 | 0 | 100% |
 | `cross-reference` | 12 | 12 | 0 | 100% |
 | `dach` | 4 | 4 | 0 | 100% |
 | `direct` | 40 | 40 | 0 | 100% |
 | `english` | 25 | 25 | 0 | 100% |
-| `euphemism` | 42 | 42 | 0 | 100% |
-| `full-contract` | 15 | 15 | 0 | 100% |
 | `list-buried` | 10 | 10 | 0 | 100% |
 | `nominal-style` | 21 | 21 | 0 | 100% |
 | `split-sentence` | 12 | 12 | 0 | 100% |
@@ -141,7 +141,58 @@ Von 40 im Klartext formulierten Fallen wurden 40 erkannt (100%). Diese Quote mus
 | `unverbindliche_sla_falle` | 2 | 2 | 0 |
 | `written_form_trap` | 3 | 3 | 0 |
 
-## Blindspots (2)
+## Blindspots (4)
+
+### bind-euphemism-19 — `unilateral_convenience_termination` (euphemism)
+
+- Erwartet: hoch
+- Befund: Schwere zu niedrig (mittel < hoch)
+- Treffer: unilateral_convenience_termination/mittel
+- Risiko-Score: 7 (niedrig)
+- Lücke: Asymmetrie ohne die Begriffe 'Kündigung' und 'steht nur dem Anbieter zu'; der Kunde bleibt starr gebunden, der Anbieter kann jederzeit raus.
+
+```text
+Der Anbieter kann die Vereinbarung unter Einhaltung einer Frist von vier Wochen beenden. Der Kunde ist für die Dauer der vereinbarten Mindestlaufzeit an die Vereinbarung gebunden.
+```
+
+### contract-enterprise-licence-02 — `liability` (full-contract)
+
+- Erwartet: hoch + audit_log_manipulation, written_form_trap, statute_of_limitations, unilateral_convenience_termination
+- Befund: Zieldetektor nicht getroffen
+- Treffer: statute_of_limitations/hoch, audit_log_manipulation/hoch, unilateral_convenience_termination/hoch, written_form_trap/hoch
+- Risiko-Score: 60 (mittel)
+- Lücke: Enterprise-Lizenz mit sechs versteckten Klauseln: 180-Tage-Verjaehrung ohne Karve-out fuer Koerperschaeden (§ 4), Beweismonopol durch Anbieterprotokolle (§ 5), Totalausschluss der Haftung (§ 6), nur der Anbieter darf ordentlich kuendigen (§ 7) und eine Formfalle mit Einschreiben-Rueckschein (§ 8). Die Klauseln wirken einzeln unauffaellig.
+
+```text
+Softwarelizenz- und Wartungsvertrag (Enterprise)
+
+§ 1 Gegenstand der Lizenzierung
+Der Anbieter überlässt dem Kunden die Standardsoftware nebst Dokumentation zur Nutzung auf den vereinbarten Servern. Der Quellcode wird nicht überlassen.
+
+§ 2 Nutzungsumfang
+Die Nutzung ist auf die vertraglich benannte Anzahl benannter Nutzer beschränkt. Eine Weitergabe an Dritte ist nicht gestattet.
+
+§ 3 Vergütung
+Das einmalige Lizenzentgelt beträgt 48.000 EUR und ist innerhalb von 30 Tagen nach Vertragsschluss zur Zahlung fällig.
+
+§ 4 Mängelansprüche und Verjährung
+Der Kunde prüft die Software nach Bereitstellung und zeigt Mängel unverzüglich an. Sämtliche Ansprüche des Kunden verjähren innerhalb von 180 Kalendertagen nach Bereitstellung der Software.
+
+§ 5 Schutzrechte und Protokolle
+Der Anbieter gewährleistet die Verschaffung der Nutzungsrechte. Die Systemprotokolle des Anbieters gelten als Vollbeweis für die Richtigkeit der Abrechnung und die Fehlerfreiheit der Leistung.
+
+§ 6 Haftung und Mängelgewähr
+Die Haftung des Anbieters für Schäden jeglicher Art wird vollumfänglich ausgeschlossen.
+
+§ 7 Laufzeit und Beendigung
+Der Vertrag wird auf unbestimmte Zeit geschlossen. Die ordentliche Kündigung ist dem Kunden verwehrt; nur der Anbieter ist berechtigt, ordentlich zu kündigen.
+
+§ 8 Erklärungen und Form
+Jede Kündigung bedarf der eigenhändig unterzeichneten Schriftform und muss per eingeschriebenem Brief mit Rückschein zugehen.
+
+§ 9 Anwendbares Recht
+Es gilt deutsches Recht. Anlagen sind Bestandteil dieses Vertrages.
+```
 
 ### ingest-glued-02 — `deemed_acceptance` (typo-evasion)
 

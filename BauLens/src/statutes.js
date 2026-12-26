@@ -1,5 +1,5 @@
 /**
- * BauLens Legal Knowledge Base
+ * BauVisier Legal Knowledge Base
  * Verbatim statutory texts, legal commentaries, and exemption guidance
  * across Federal laws (BauGB, BauNVO), State codes (MBO, BayBO, LBO BW, etc.),
  * and Municipal bylaws.

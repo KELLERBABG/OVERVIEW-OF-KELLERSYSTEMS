@@ -371,7 +371,7 @@ export function formatReport(run, meta = {}) {
 
   lines.push("# ClauseLens Stress-Korpus — Detektionsbericht");
   lines.push("");
-  lines.push(`Quelle: ${meta.source || "test/stress/corpus/*.js"} · Engine: src/analyze.js (47 Detektoren)`);
+  lines.push(`Quelle: ${meta.source || "test/stress/corpus/*.js"} · Engine: src/analyze.js (${meta.detectorCount ?? "?"} Detektoren)`);
   lines.push("");
   lines.push(`Falle gesamt: **${stats.total}** · bestanden: **${stats.passed}** · Fehlschläge: **${stats.failed}** (${percent(stats.passRate)} bestanden)`);
   lines.push("");

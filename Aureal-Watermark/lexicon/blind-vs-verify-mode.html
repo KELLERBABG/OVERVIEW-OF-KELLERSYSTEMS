@@ -4,33 +4,33 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Blind vs. verify mode · Aureal Watermark Lexicon</title>
-  <meta name="description" content="Blind detection recovers any CRC-valid ID under the key; verify checks an expected ID and reports a real BER. Use verify when you have the manifest.">
+  <meta name="description" content="Blind intake is gated on a calibrated null; short or weak marks may return none. Verify checks an expected ID and reports a real BER.">
   <meta name="robots" content="index,follow">
-  <meta name="theme-color" content="#08040d">
+  <meta name="theme-color" content="#1c1d18">
   <link rel="canonical" href="https://aureal.kellersystems.dev/lexicon/blind-vs-verify-mode">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Blind vs. verify mode · Aureal Watermark Lexicon">
-  <meta property="og:description" content="Blind detection recovers any CRC-valid ID under the key; verify checks an expected ID and reports a real BER. Use verify when you have the manifest.">
+  <meta property="og:description" content="Blind intake is gated on a calibrated null; short or weak marks may return none. Verify checks an expected ID and reports a real BER.">
   <meta property="og:url" content="https://aureal.kellersystems.dev/lexicon/blind-vs-verify-mode">
   <meta property="og:image" content="https://aureal.kellersystems.dev/assets/icon.png">
   <meta name="twitter:card" content="summary">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <style>
 :root {
-  --bg: #08040d;
-  --surface: #12091f;
-  --surface-raised: #1a0f2b;
-  --border: #301a52;
-  --border-bright: #4b2a78;
-  --text: #f0f6fc;
-  --soft: #d8d2e6;
-  --muted: #a8a2b8;
-  --dim: #7c7490;
-  --purple: #8b5cf6;
-  --cyan: #38bdf8;
-  --emerald: #10b981;
-  --rose: #f43f5e;
-  --amber: #f59e0b;
+  --bg: #1c1d18;
+  --surface: #23241e;
+  --surface-raised: #2b2c25;
+  --border: rgba(243, 239, 230, 0.11);
+  --border-bright: rgba(243, 239, 230, 0.22);
+  --text: #f3efe6;
+  --soft: #e2ddd2;
+  --muted: #bdb7a9;
+  --dim: #969082;
+  --purple: #d8a556;
+  --cyan: #d8a556;
+  --emerald: #8fb888;
+  --rose: #c9826c;
+  --amber: #d8a556;
   --font: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
@@ -40,7 +40,7 @@ body {
   margin: 0;
   min-height: 100vh;
   background:
-    radial-gradient(ellipse at 50% -10%, rgba(139, 92, 246, 0.22), transparent 55%),
+    radial-gradient(ellipse at 50% -10%, rgba(216, 165, 86, 0.08), transparent 55%),
     var(--bg);
   color: var(--text);
   font-family: var(--font);
@@ -208,7 +208,7 @@ footer.site { border-top: 1px solid var(--border); padding: 28px 0 40px; color: 
 .entry h2 a { color: var(--text); text-decoration: none; }
 .entry h2 a:hover { color: var(--cyan); }
 .entry p { margin: 8px 0 0; color: var(--muted); font-size: 0.9rem; }
-.badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(139, 92, 246, 0.14); color: #c4b5fd; font-family: var(--mono); font-size: 0.66rem; vertical-align: middle; text-transform: uppercase; letter-spacing: 0.06em; }
+.badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(216, 165, 86, 0.12); color: var(--amber); font-family: var(--mono); font-size: 0.66rem; vertical-align: middle; text-transform: uppercase; letter-spacing: 0.06em; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 :focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
 @media (max-width: 720px) {
@@ -220,8 +220,8 @@ footer.site { border-top: 1px solid var(--border); padding: 28px 0 40px; color: 
   .cta-box { padding: 22px 18px; }
 }
 </style>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Blind vs. verify mode: what is the difference?","description":"Blind detection recovers any CRC-valid ID under the key; verify checks an expected ID and reports a real BER. Use verify when you have the manifest.","dateModified":"2026-11-02","author":{"@type":"Organization","name":"Keller Systems"},"publisher":{"@type":"Organization","name":"Keller Systems"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://aureal.kellersystems.dev/lexicon/blind-vs-verify-mode"}}</script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Which mode should I use for a leak?","acceptedAnswer":{"@type":"Answer","text":"Start blind: you usually do not know which recipient's ID is present. Recover the ID, then look it up in the private manifest. Use verify mode when you have a candidate copy and want to confirm a specific ID."}},{"@type":"Question","name":"Can blind mode find any Aureal ID?","acceptedAnswer":{"@type":"Answer","text":"It can recover a CRC-valid ID embedded with the same key. It cannot see IDs embedded under a different key, and it cannot tell you who owns the file."}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Blind vs. verify mode: what is the difference?","description":"Blind intake is gated on a calibrated null; short or weak marks may return none. Verify checks an expected ID and reports a real BER.","dateModified":"2026-11-02","author":{"@type":"Organization","name":"Keller Systems"},"publisher":{"@type":"Organization","name":"Keller Systems"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://aureal.kellersystems.dev/lexicon/blind-vs-verify-mode"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Which mode should I use for a leak?","acceptedAnswer":{"@type":"Answer","text":"Start blind: you usually do not know which recipient's ID is present. Recover the ID, then look it up in the private manifest. Use verify mode when you have a candidate copy and want to confirm a specific ID."}},{"@type":"Question","name":"Can blind mode find any Aureal ID?","acceptedAnswer":{"@type":"Answer","text":"It can recover a CRC-valid ID embedded with the same key when the calibrated gate is met. It cannot see IDs embedded under a different key, it cannot tell you who owns the file, and short or weak marks may return none."}}]}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://aureal.kellersystems.dev/"},{"@type":"ListItem","position":2,"name":"Audio Watermarking Lexicon","item":"https://aureal.kellersystems.dev/lexicon/"},{"@type":"ListItem","position":3,"name":"Blind vs. verify mode","item":"https://aureal.kellersystems.dev/lexicon/blind-vs-verify-mode"}]}</script>
 </head>
 <body>
@@ -236,7 +236,6 @@ footer.site { border-top: 1px solid var(--border); padding: 28px 0 40px; color: 
       <a href="/studio">Studio</a>
       <a href="/docs">Docs</a>
       <a href="/pricing">Pricing</a>
-      <a href="/verifier">Verifier</a>
       <a href="/lexicon/">Lexicon</a>
       <a class="nav-cta" href="/studio">Open Studio →</a>
     </nav>
@@ -253,19 +252,19 @@ footer.site { border-top: 1px solid var(--border); padding: 28px 0 40px; color: 
   <article>
     <span class="eyebrow">Forensics</span>
     <h1>Blind vs. verify mode: what is the difference?</h1>
-    <p class="lead">In blind mode you supply the key but no expected ID; the detector recovers whatever CRC-valid codeword it finds. In verify mode you also supply the expected ID, so it can confirm the match and compute BER against that codeword. Blind mode is for intake; verify mode is for a known distribution record.</p>
+    <p class="lead">In blind mode you supply the key but no expected ID; the detector recovers whatever CRC-valid codeword it finds. In verify mode you also supply the expected ID, so it can confirm the match and compute BER against that codeword. Blind mode is for intake; verify mode is for a known distribution record. The blind gate is calibrated on 10,000 unmarked 2.2 s units (0 accepted); short or weak marks can report no watermark.</p>
     <div class="meta">
       <span><strong>Technical basis:</strong> payloadId omitted = blind; supplied = verify; CRC-16 gates both</span>
       <span><strong>Reviewed:</strong> 2026-11-02</span>
     </div>
 
     <h2>How Aureal handles it</h2>
-    <p>Both modes search the same bands and preamble and require a CRC-valid codeword. Blind mode reports the recovered ID and a BER of 0 by construction; verify mode additionally checks the ID, reports a real BER and can reject a CRC-valid but wrong codeword. The leak-audit script uses blind detection because it does not know which recipient to expect, then looks the recovered ID up in the manifest. If you already know the ID, verify mode is the tighter check. Neither mode works with the wrong key: a mismatched key produces noise rather than an authentication failure.</p>
+    <p>Both modes search the same bands and preamble and require a CRC-valid codeword. Blind mode reports the recovered ID and no BER (`ber: null`); verify mode additionally checks the ID, reports a real BER and can reject a CRC-valid but wrong codeword. The leak-audit script uses blind detection because it does not know which recipient to expect, then looks the recovered ID up in the manifest. If you already know the ID, verify mode is the tighter check. Neither mode works with the wrong key: a mismatched key produces noise rather than an authentication failure. The blind gate is calibrated on 10,000 unmarked 2.2 s units (0 accepted, modelled below 1 in 10^6); a short or weak mark can fall below it and report no watermark.</p>
 
     <h2>Common failure mode</h2>
     <div class="card trap">
-      <blockquote>“Blind mode is weaker because it has no expected ID, and its BER of 0 means a perfect match.”</blockquote>
-      <p><strong>Why it fails:</strong> Blind mode is not weaker at finding a signal; it simply has no reference ID to compare against. The BER of 0 is a definitional artifact, not evidence of quality. Use confidence, CRC and z in blind mode, and use verify mode when you have the expected ID.</p>
+      <blockquote>“Blind mode is weaker because it has no expected ID, so its BER must be 0.”</blockquote>
+      <p><strong>Why it fails:</strong> Blind mode is not weaker at finding a signal; it simply has no reference ID to compare against. The missing BER (`null`) is a definitional artifact, not evidence of quality. Use confidence, CRC and z in blind mode, and use verify mode when you have the expected ID.</p>
     </div>
 
     <h2>Verified example</h2>
@@ -284,7 +283,8 @@ Record the mode and key with the result; a blind result and a verify result answ
     <div class="card limits">
       <ul class="limits">
         <li>Both modes need the same key used for embedding.</li>
-        <li>Blind-mode BER is always 0 and carries no quality signal.</li>
+        <li>Blind mode reports no BER at all (ber: null); it would need an expected codeword to compute one.</li>
+        <li>Blind mode is gated against a calibrated null; short or weak marks may report no watermark.</li>
         <li>Verify mode needs the correct expected ID.</li>
         <li>A CRC-valid ID does not establish authorship or ownership.</li>
       </ul>
@@ -292,7 +292,7 @@ Record the mode and key with the result; a blind result and a verify result answ
 
     <h2>Frequently asked questions</h2>
     <details><summary>Which mode should I use for a leak?</summary><p>Start blind: you usually do not know which recipient&#39;s ID is present. Recover the ID, then look it up in the private manifest. Use verify mode when you have a candidate copy and want to confirm a specific ID.</p></details>
-    <details><summary>Can blind mode find any Aureal ID?</summary><p>It can recover a CRC-valid ID embedded with the same key. It cannot see IDs embedded under a different key, and it cannot tell you who owns the file.</p></details>
+    <details><summary>Can blind mode find any Aureal ID?</summary><p>It can recover a CRC-valid ID embedded with the same key when the calibrated gate is met. It cannot see IDs embedded under a different key, it cannot tell you who owns the file, and short or weak marks may return none.</p></details>
 
     <section aria-labelledby="related">
       <h2 id="related">Related topics</h2>
@@ -317,13 +317,12 @@ Record the mode and key with the result; a blind result and a verify result answ
       <a href="/studio">Studio</a>
       <a href="/pricing">Pricing</a>
       <a href="/docs">Docs</a>
-      <a href="/verifier">Verifier</a>
       <a href="/lexicon/">Lexicon</a>
-      <a href="https://kellersystems.dev/legal/" target="_blank" rel="noopener noreferrer">Terms</a>
-      <a href="https://kellersystems.dev/privacy/" target="_blank" rel="noopener noreferrer">Privacy</a>
+      <a href="/legal/terms">Terms</a>
+      <a href="/legal/privacy">Privacy</a>
       <a href="https://kellersystems.dev/impressum/" target="_blank" rel="noopener noreferrer">Imprint</a>
     </div>
-    <p class="disclaimer">A watermark match is not proof of authorship or ownership. Detection depends on source audio, codec and processing. © 2026 Keller Systems.</p>
+    <p class="disclaimer">A watermark match is not proof of authorship or ownership. Detection depends on source audio, codec and processing. © 2026 Aureal Watermark Software Development.</p>
   </div>
 </footer>
 

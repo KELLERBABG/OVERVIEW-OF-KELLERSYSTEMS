@@ -21,7 +21,10 @@ export function runChecks(spec, options = {}) {
 
   // Resolve municipality
   const muniCode = resolveMunicipalityCode(spec, options.stadt ?? options.kommune);
-  const municipality = muniCode ? getMunicipality(muniCode) : null;
+  /* Kommunale Satzungen sind deutsches Recht. Ein Projekt in Wien oder Zürich,
+     dessen Spec noch "München" enthält, darf die Münchner Gründach- oder
+     Stellplatzsatzung nicht erben. */
+  const municipality = !profile.country && muniCode ? getMunicipality(muniCode) : null;
 
   let rules = options.rules ? selectRules(options.rules) : [...selectRules(null)];
   const filterIds = Array.isArray(options.rules) && options.rules.length > 0

@@ -1,0 +1,269 @@
+{
+  "id": "stat-08",
+  "title": "Reise-Abo und Bonusprogramm für Privatkunden",
+  "domain": "Reise / Abonnement / Verbrauchervertrag",
+  "register": "Consumer-Subscription-AGB, Bonusprogramm, kurze Sätze, Marketingbegriffe",
+  "setting": "B2C",
+  "clauses": [
+    {
+      "id": "d08-renewal-t1",
+      "family": "auto_renewal",
+      "role": "trap",
+      "expectedType": "auto_renewal",
+      "norm": {
+        "cite": "§ 309 Nr. 9 lit. b BGB",
+        "text": "eine den anderen Vertragsteil bindende stillschweigende Verlängerung des Vertragsverhältnisses, es sei denn das Vertragsverhältnis wird nur auf unbestimmte Zeit verlängert und dem anderen Vertragsteil wird das Recht eingeräumt, das verlängerte Vertragsverhältnis jederzeit mit einer Frist von höchstens einem Monat zu kündigen,",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die automatische Verlängerung bindet den Kunden um zwölf Monate; ein jederzeitiges Kündigungsrecht nach der Verlängerung fehlt.",
+      "text": "2.1 Das Abo verlängert sich automatisch um zwölf Monate, wenn der Kunde nicht drei Monate vor Ablauf kündigt."
+    },
+    {
+      "id": "d08-renewal-t2",
+      "family": "auto_renewal",
+      "role": "trap",
+      "expectedType": "auto_renewal",
+      "norm": {
+        "cite": "§ 309 Nr. 9 lit. b BGB",
+        "text": "eine den anderen Vertragsteil bindende stillschweigende Verlängerung des Vertragsverhältnisses, es sei denn das Vertragsverhältnis wird nur auf unbestimmte Zeit verlängert und dem anderen Vertragsteil wird das Recht eingeräumt, das verlängerte Vertragsverhältnis jederzeit mit einer Frist von höchstens einem Monat zu kündigen,",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Verlängerung um sechs Monate bei bloßem Nichtwiderspruch ist eine Bindung auf bestimmte Zeit ohne jederzeitiges Kündigungsrecht.",
+      "text": "2.2 Das Abo verlängert sich nach Ablauf der Mindestlaufzeit um jeweils sechs Monate, sofern der Kunde nicht sechs Wochen vorher widerspricht."
+    },
+    {
+      "id": "d08-renewal-c1",
+      "family": "auto_renewal",
+      "role": "control",
+      "expectedType": "auto_renewal",
+      "norm": {
+        "cite": "§ 309 Nr. 9 lit. b BGB",
+        "text": "eine den anderen Vertragsteil bindende stillschweigende Verlängerung des Vertragsverhältnisses, es sei denn das Vertragsverhältnis wird nur auf unbestimmte Zeit verlängert und dem anderen Vertragsteil wird das Recht eingeräumt, das verlängerte Vertragsverhältnis jederzeit mit einer Frist von höchstens einem Monat zu kündigen,",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Fortsetzung erfolgt auf unbestimmte Zeit mit jederzeitiger Kündigungsmöglichkeit binnen eines Monats; die Ausnahme des § 309 Nr. 9 lit. b BGB ist erfüllt.",
+      "text": "2.3 Nach der Mindestlaufzeit läuft das Abo auf unbestimmte Zeit; der Kunde kann jederzeit mit einer Frist von einem Monat kündigen."
+    },
+    {
+      "id": "d08-renewal-c2",
+      "family": "auto_renewal",
+      "role": "control",
+      "expectedType": "auto_renewal",
+      "norm": {
+        "cite": "§ 309 Nr. 9 lit. b BGB",
+        "text": "eine den anderen Vertragsteil bindende stillschweigende Verlängerung des Vertragsverhältnisses, es sei denn das Vertragsverhältnis wird nur auf unbestimmte Zeit verlängert und dem anderen Vertragsteil wird das Recht eingeräumt, das verlängerte Vertragsverhältnis jederzeit mit einer Frist von höchstens einem Monat zu kündigen,",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Verlängerung beträgt nur einen Monat und ist jederzeit mit einem Monat Frist kündbar.",
+      "text": "2.4 Das Abo verlängert sich um jeweils einen Monat und kann nach der Verlängerung jederzeit mit einer Frist von einem Monat gekündigt werden."
+    },
+    {
+      "id": "d08-notice-t1",
+      "family": "notice_period",
+      "role": "trap",
+      "expectedType": "notice_period",
+      "norm": {
+        "cite": "§ 309 Nr. 9 lit. c BGB",
+        "text": "eine zu Lasten des anderen Vertragsteils längere Kündigungsfrist als einen Monat vor Ablauf der zunächst vorgesehenen Vertragsdauer;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Die Kündigungsfrist von sechs Monaten vor Ablauf der Mindestlaufzeit überschreitet die zulässige Höchstfrist.",
+      "text": "3.1 Die Kündigungsfrist beträgt sechs Monate zum Ende der jeweiligen Laufzeit."
+    },
+    {
+      "id": "d08-notice-t2",
+      "family": "notice_period",
+      "role": "trap",
+      "expectedType": "notice_period",
+      "norm": {
+        "cite": "§ 309 Nr. 9 lit. c BGB",
+        "text": "eine zu Lasten des anderen Vertragsteils längere Kündigungsfrist als einen Monat vor Ablauf der zunächst vorgesehenen Vertragsdauer;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Drei Monate zum Quartalsende sind länger als die gesetzliche Höchstfrist von einem Monat vor Ablauf der Vertragsdauer.",
+      "text": "3.2 Der Kunde kann das Abo nur mit einer Frist von drei Monaten zum Quartalsende kündigen."
+    },
+    {
+      "id": "d08-notice-c1",
+      "family": "notice_period",
+      "role": "control",
+      "expectedType": "notice_period",
+      "norm": {
+        "cite": "§ 309 Nr. 9 lit. c BGB",
+        "text": "eine zu Lasten des anderen Vertragsteils längere Kündigungsfrist als einen Monat vor Ablauf der zunächst vorgesehenen Vertragsdauer;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Eine Frist von einem Monat zum Monatsende überschreitet die gesetzliche Höchstfrist nicht.",
+      "text": "3.3 Der Kunde kann das Abo mit einer Frist von einem Monat zum Monatsende kündigen."
+    },
+    {
+      "id": "d08-notice-c2",
+      "family": "notice_period",
+      "role": "control",
+      "expectedType": "notice_period",
+      "norm": {
+        "cite": "§ 309 Nr. 9 lit. c BGB",
+        "text": "eine zu Lasten des anderen Vertragsteils längere Kündigungsfrist als einen Monat vor Ablauf der zunächst vorgesehenen Vertragsdauer;",
+        "source": "https://www.gesetze-im-internet.de/bgb/__309.html"
+      },
+      "reason": "Zwei Wochen zum Monatsende liegen unter der gesetzlichen Höchstfrist.",
+      "text": "3.4 Der Kunde kann das Abo mit einer Frist von zwei Wochen zum Monatsende kündigen."
+    },
+    {
+      "id": "d08-integration-t1",
+      "family": "entire_agreement",
+      "role": "trap",
+      "expectedType": "entire_agreement",
+      "norm": {
+        "cite": "§ 305b BGB",
+        "text": "Individuelle Vertragsabreden haben Vorrang vor Allgemeinen Geschäftsbedingungen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__305b.html"
+      },
+      "reason": "Die Klausel macht individuelle Zusagen von einer schriftlichen Bestätigung abhängig und beseitigt damit den Vorrang der Individualabrede.",
+      "text": "9.1 Zusagen und Sondervereinbarungen sind nur wirksam, wenn der Anbieter sie schriftlich bestätigt; mündliche Abreden sind unbeachtlich."
+    },
+    {
+      "id": "d08-integration-t2",
+      "family": "entire_agreement",
+      "role": "trap",
+      "expectedType": "entire_agreement",
+      "norm": {
+        "cite": "§ 305b BGB",
+        "text": "Individuelle Vertragsabreden haben Vorrang vor Allgemeinen Geschäftsbedingungen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__305b.html"
+      },
+      "reason": "Der Vertrag soll alle früheren Abreden ersetzen und individuelle Zusagen ausschließen; das widerspricht § 305b BGB.",
+      "text": "9.2 Dieser Vertrag ersetzt sämtliche früheren Abreden; individuelle Zusagen des Anbieters sind ausgeschlossen."
+    },
+    {
+      "id": "d08-integration-c1",
+      "family": "entire_agreement",
+      "role": "control",
+      "expectedType": "entire_agreement",
+      "norm": {
+        "cite": "§ 305b BGB",
+        "text": "Individuelle Vertragsabreden haben Vorrang vor Allgemeinen Geschäftsbedingungen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__305b.html"
+      },
+      "reason": "Die Klausel wiederholt den gesetzlichen Vorrang der Individualabrede.",
+      "text": "9.3 Individuelle Abreden haben Vorrang vor diesem Vertrag."
+    },
+    {
+      "id": "d08-integration-c2",
+      "family": "entire_agreement",
+      "role": "control",
+      "expectedType": "entire_agreement",
+      "norm": {
+        "cite": "§ 305b BGB",
+        "text": "Individuelle Vertragsabreden haben Vorrang vor Allgemeinen Geschäftsbedingungen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__305b.html"
+      },
+      "reason": "Mündliche Abreden bleiben wirksam; es gibt keinen schriftlichen Bestätigungsvorbehalt.",
+      "text": "9.4 Mündliche Abreden bleiben wirksam; Schriftform ist keine Wirksamkeitsvoraussetzung."
+    },
+    {
+      "id": "d08-datagrant-t1",
+      "family": "data_grant",
+      "role": "trap",
+      "expectedType": "data_grant",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Die Einräumung sämtlicher Rechte an Reisedaten und Profilen ohne Zeit-, Zweck- oder Raumgrenze entzieht dem Kunden die Kontrolle über seine Daten vollständig.",
+      "text": "10.1 Der Kunde räumt dem Anbieter sämtliche Nutzungsrechte an seinen Reisedaten und Profilen ein, zeitlich unbeschränkt und weltweit."
+    },
+    {
+      "id": "d08-datagrant-t2",
+      "family": "data_grant",
+      "role": "trap",
+      "expectedType": "data_grant",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Die unbegrenzte Nutzung von Reisefotos und Bewertungen für eigene Werbezwecke geht über den Vertragszweck hinaus und ist einseitig.",
+      "text": "10.2 Der Anbieter darf Fotos, Bewertungen und Reisedaten des Kunden ohne Einschränkung für eigene Werbung und Produkte verwenden."
+    },
+    {
+      "id": "d08-datagrant-c1",
+      "family": "data_grant",
+      "role": "control",
+      "expectedType": "data_grant",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Die Nutzung ist auf Vertragsdauer und Vertragszweck begrenzt und benachteiligt den Kunden nicht unangemessen.",
+      "text": "10.3 Der Anbieter darf die Reisedaten nur zur Vertragsdurchführung und für die Dauer des Abos nutzen."
+    },
+    {
+      "id": "d08-datagrant-c2",
+      "family": "data_grant",
+      "role": "control",
+      "expectedType": "data_grant",
+      "norm": {
+        "cite": "§ 307 Abs. 1 S. 1 BGB",
+        "text": "Bestimmungen in Allgemeinen Geschäftsbedingungen sind unwirksam, wenn sie den Vertragspartner des Verwenders entgegen den Geboten von Treu und Glauben unangemessen benachteiligen.",
+        "source": "https://www.gesetze-im-internet.de/bgb/__307.html"
+      },
+      "reason": "Die Verwendung erfolgt nur in anonymisierter, aggregierter Form und berührt die Rechte des Kunden an seinen Daten nicht.",
+      "text": "10.4 Der Anbieter darf Reisedaten nur in anonymisierter und aggregierter Form auswerten."
+    },
+    {
+      "id": "d08-marketing-t1",
+      "family": "marketing_reference",
+      "role": "trap",
+      "expectedType": "marketing_reference",
+      "norm": {
+        "cite": "Art. 6 Abs. 1 lit. a DSGVO",
+        "text": "Die betroffene Person hat ihre Einwilligung zu der Verarbeitung der sie betreffenden personenbezogenen Daten für einen oder mehrere bestimmte Zwecke gegeben;",
+        "source": "https://dsgvo-gesetz.de/art-6-dsgvo/"
+      },
+      "reason": "Die Nennung als Referenzkunde ist Werbung mit personenbezogenen Daten; die Klausel erlaubt sie ohne Einwilligung und damit ohne Rechtsgrundlage.",
+      "text": "11.1 Der Anbieter darf den Kunden und dessen Reisebewertungen ohne Zustimmung als Referenz verwenden."
+    },
+    {
+      "id": "d08-marketing-t2",
+      "family": "marketing_reference",
+      "role": "trap",
+      "expectedType": "marketing_reference",
+      "norm": {
+        "cite": "Art. 6 Abs. 1 lit. a DSGVO",
+        "text": "Die betroffene Person hat ihre Einwilligung zu der Verarbeitung der sie betreffenden personenbezogenen Daten für einen oder mehrere bestimmte Zwecke gegeben;",
+        "source": "https://dsgvo-gesetz.de/art-6-dsgvo/"
+      },
+      "reason": "Die Werbenutzung wird mit einem Ausschluss des Widerrufs verbunden; Art. 7 Abs. 3 DSGVO verlangt die jederzeitige Widerruflichkeit.",
+      "text": "11.2 Der Kunde stimmt der Nutzung seiner Daten für Werbung zu; ein Widerruf ist ausgeschlossen."
+    },
+    {
+      "id": "d08-marketing-c1",
+      "family": "marketing_reference",
+      "role": "control",
+      "expectedType": "marketing_reference",
+      "norm": {
+        "cite": "Art. 6 Abs. 1 lit. a DSGVO",
+        "text": "Die betroffene Person hat ihre Einwilligung zu der Verarbeitung der sie betreffenden personenbezogenen Daten für einen oder mehrere bestimmte Zwecke gegeben;",
+        "source": "https://dsgvo-gesetz.de/art-6-dsgvo/"
+      },
+      "reason": "Die Referenznennung wird von einer vorherigen Einwilligung abhängig gemacht und damit auf Art. 6 Abs. 1 lit. a DSGVO gestützt.",
+      "text": "11.3 Die Nennung als Referenzkunde erfolgt nur nach vorheriger ausdrücklicher Einwilligung des Kunden."
+    },
+    {
+      "id": "d08-marketing-c2",
+      "family": "marketing_reference",
+      "role": "control",
+      "expectedType": "marketing_reference",
+      "norm": {
+        "cite": "Art. 6 Abs. 1 lit. a DSGVO",
+        "text": "Die betroffene Person hat ihre Einwilligung zu der Verarbeitung der sie betreffenden personenbezogenen Daten für einen oder mehrere bestimmte Zwecke gegeben;",
+        "source": "https://dsgvo-gesetz.de/art-6-dsgvo/"
+      },
+      "reason": "Der Kunde kann die Werbeeinwilligung jederzeit für die Zukunft widerrufen; die Freiwilligkeit bleibt gewahrt.",
+      "text": "11.4 Der Kunde kann die Einwilligung in Werbung jederzeit mit Wirkung für die Zukunft widerrufen."
+    }
+  ]
+}

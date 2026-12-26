@@ -1,4 +1,4 @@
-# BauLens — Technisches Whitepaper
+# BauVisier — Technisches Whitepaper
 
 **Deterministische DACH-Bauordnungs-Vorprüfung**
 
@@ -25,7 +25,7 @@ gezähltes Vollgeschoss, eine GRZ- oder GFZ-Überschreitung, ein fehlender zweit
 eine Traufhöhe über der Festsetzung des Bebauungsplans.
 
 Gefunden wird der Fehler heute meist erst nach Einreichung, aus dem Bescheid. Genau diese
-Reihenfolge dreht BauLens um.
+Reihenfolge dreht BauVisier um.
 
 **Zwei Fehlerarten, zwei Antworten.**
 
@@ -37,7 +37,7 @@ Reihenfolge dreht BauLens um.
 Für die erste Kategorie ist ein Sprachmodell die falsche Technik: Es liefert bei gleicher Eingabe
 unterschiedliche Ergebnisse und kann keine Fundstelle garantieren. Für die zweite Kategorie ist eine
 deterministische Engine die falsche Technik: Sie kann keine Zulässigkeit behaupten, die vom
-Planrecht abhängt. BauLens trennt beides — harte Befunde mit Zahl, Hinweise ohne.
+Planrecht abhängt. BauVisier trennt beides — harte Befunde mit Zahl, Hinweise ohne.
 
 ---
 
@@ -112,7 +112,7 @@ Bundesland oder eine neue Satzung ohne Eingriff in die Engine ergänzt werden ka
 
 ### 2.5 Datenübernahme
 
-Der manuelle Parameterbogen ist die eigentliche Hürde im Alltag eines Planungsbüros. BauLens liest
+Der manuelle Parameterbogen ist die eigentliche Hürde im Alltag eines Planungsbüros. BauVisier liest
 deshalb vorhandene Unterlagen:
 
 | Format | Quelle | Extrahiert |
@@ -167,7 +167,7 @@ drei Wege:
 
 ## 3. Betriebsmodell und Grenzen
 
-### 3.1 Was BauLens nicht ist
+### 3.1 Was BauVisier nicht ist
 
 - **Kein Sprachmodell über Gesetzestexten.** Es gibt keine generative Komponente im Prüfpfad.
 - **Keine Rechtsberatung.** Der Befund ist eine technische Vorprüfung und erbringt keine
@@ -206,8 +206,8 @@ die Preisseite und in die Rechtstexte gerendert. Maßgeblich ist die
 | Paket | Preis | Zielgruppe | Umfang |
 |---|---|---|---|
 | Testlizenz | kostenlos | Erstbewertung | Drei Projektprüfungen, alle 34 Profile, Befund mit Paragraphenzitat |
-| Pro Architekt | 1.499 $ / Jahr | Einzelbüros | 180 Projektprüfungen pro Jahr, ein Arbeitsplatz, Dossier, CAD-/BIM-Ingestion, Reparaturvorschläge |
-| Büro / Kanzlei | 2.750 $ / Jahr je Arbeitsplatz | Planungsbüros, Generalübernehmer | Unbegrenzte Prüfungen, eigenes Briefpapier, DACH-Quervergleich |
+| Professional | 89 € / Monat (890 € / Jahr) | Einzelbüros | Unbegrenzte Projektprüfungen, ein Arbeitsplatz, Dossier, CAD-/BIM-Ingestion, Reparaturvorschläge |
+| Team | 199 € / Monat (1.990 € / Jahr) | Planungsbüros, Generalübernehmer | Drei Arbeitsplätze inklusive, unbegrenzte Prüfungen, eigenes Briefpapier, DACH-Quervergleich |
 | Enterprise / Serien | 1.490 $ / Monat | Fertighaus- und Serienhersteller | Katalogprüfung über alle 34 Profile, API-Zugang, BCF-Anbindung |
 
 Die Preise werden in US-Dollar geführt, weil die Produkte im Zahlungssystem in USD angelegt sind.
@@ -247,7 +247,7 @@ konkretes Vorhaben über 30 Tage ab — mit bis zu zehn Nachprüfungen bei Entwu
 > Vollgeschosszählung oder einer GRZ-Überschreitung kostet Ihr Büro Wochen Verzögerung und
 > Nacharbeit.
 >
-> BauLens prüft Ihre Entwurfsparameter deterministisch gegen die aktuelle Landesbauordnung und die
+> BauVisier prüft Ihre Entwurfsparameter deterministisch gegen die aktuelle Landesbauordnung und die
 > BauNVO und erzeugt einen Prüfbericht mit Paragraphennachweis — regelbasiert, nicht geschätzt.
 > Gerne schalten wir Ihrem Büro drei kostenlose Vorprüfungen frei, ohne Installation.
 

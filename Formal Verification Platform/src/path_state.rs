@@ -45,6 +45,16 @@
 //!   before this rule existed are pinned in `tests/statement_writes`: a `&mut`
 //!   argument written by a callee, a `Drop` impl writing through a stored
 //!   reference, and an inline asm output (A18).
+//! * A same-crate callee's **return value** is read from that callee's own walk, and
+//!   only where reading it cannot hide a write: a small, acyclic body with no store
+//!   through a pointer and no drop, asm or yield, whose own calls are either the same
+//!   kind of body or take values that carry no pointer. An integer return is the value
+//!   the body computes; an aggregate one is its discriminant and payload fields. A body
+//!   that returns from several paths hands over the value of one return block — the
+//!   `phi` together with the definition that says what it is — and paths that end in
+//!   different variants merge into a symbolic discriminant, so the caller's `?` or
+//!   `match` still splits on it (see [`PathState::apply_local_return_value`]). `?`'s
+//!   `Try::branch` and `FromResidual::from_residual` are read the same way.
 //! * Plain arithmetic values are reduced into their fixed-width domain. An
 //!   unwrapped sum is NOT a superset of wrapping semantics. Checked tuple values
 //!   retain their mathematical result until the assertion's success guard.
@@ -112,9 +122,31 @@ pub fn round_budget() -> usize {
         .unwrap_or(MAX_ROUNDS)
 }
 
+/// Default wall-clock budget for path-sensitive dataflow of a single function.
+/// Functions that exceed it fall back soundly to the path-insensitive state,
+/// preventing sequential branch cascades from stalling the worker.
+const DEFAULT_PATH_TIMEOUT_MS: u64 = 5_000;
+
+/// Per-function wall-clock budget for [`PathAnalysis::compute_seeded`], or
+/// `None` when `KELLER_PATH_TIMEOUT_MS=0` disables the cap.
+fn path_timeout_budget() -> Option<std::time::Duration> {
+    match std::env::var("KELLER_PATH_TIMEOUT_MS") {
+        Ok(value) => match value.trim().parse::<u64>() {
+            Ok(0) => None,
+            Ok(ms) => Some(std::time::Duration::from_millis(ms)),
+            Err(_) => Some(std::time::Duration::from_millis(DEFAULT_PATH_TIMEOUT_MS)),
+        },
+        Err(_) => Some(std::time::Duration::from_millis(DEFAULT_PATH_TIMEOUT_MS)),
+    }
+}
+
 /// Most merge definitions one state may accumulate before further merges simply
 /// drop the local. Dropping a local is sound — it becomes a fresh free symbol.
 const MAX_MERGE_DEFS: usize = 64;
+
+/// Maximum number of diverging `pc` branch merges before `pc` is soundly
+/// dropped (`None`), preventing exponential AST / `to_string()` blowup.
+const MAX_PC_BRANCH_MERGES: u16 = 8;
 
 /// A place identified structurally: a local, plus the tuple-field path into it.
 ///
@@ -135,6 +167,15 @@ const PSEUDO_LEN: usize = usize::MAX;
 const PSEUDO_CAPACITY: usize = usize::MAX - 1;
 const PSEUDO_CURSOR: usize = usize::MAX - 2;
 const PSEUDO_COUNT: usize = usize::MAX - 3;
+/// The pseudo field that turns a pointer local into the place it points at:
+/// `(1, [PSEUDO_DEREF, 0])` is `((*_1).0)`, a storage location of its own.
+///
+/// It is only ever minted for a pointer the body cannot have moved to another
+/// object and cannot write through an alias it does not model (see
+/// [`BodyWrites::deref_stable`]); every other dereference keeps the old answer,
+/// which is that the place has no name at all.
+const PSEUDO_DEREF: usize = usize::MAX - 4;
+const PSEUDO_DOWNCAST: usize = usize::MAX - 5;
 
 /// The recorded symbolic value of a place can be an integer of any width, or a
 /// `bool` whose value is represented as `0`/`1`.
@@ -223,6 +264,20 @@ fn int_lit<'ctx>(ctx: &'ctx Context, v: i128) -> Int<'ctx> {
     Int::from_str(ctx, &v.to_string()).expect("a decimal integer literal")
 }
 
+/// The numeral a term is, when Z3 prints it as one.
+///
+/// A term that is a literal prints as bare decimal digits; anything unreduced prints
+/// as an application or an `ite`. Only the first shape parses, so a numeral answer is
+/// only ever read off a term that literally is that number.
+fn numeral_of(term: &Int<'_>) -> Option<u32> {
+    let printed = term.to_string();
+    let digits = printed.trim();
+    if digits.is_empty() || !digits.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+    digits.parse().ok()
+}
+
 fn zero<'ctx>(ctx: &'ctx Context) -> Int<'ctx> {
     int_lit(ctx, 0)
 }
@@ -304,13 +359,17 @@ pub fn operand_label(mir: &Body<'_>, operand: &Operand<'_>) -> String {
     }
 }
 
-/// The structural key of a place, or `None` when it cannot be modelled.
+/// The structural key of a place, or `None` when its projection is not a field
+/// path.
 ///
-/// Only field projections are understood. A dereference or an index reads
-/// memory we cannot name, so the place is left unmodelled (and any read of it
-/// becomes a fresh bounded symbol). A *write* to one of these cannot be modelled
-/// either, but it does destroy whatever the state recorded for the storage it may
-/// have reached, so it retires that rather than being dropped on the floor (see
+/// Only field projections are understood here. A dereference or an index reads
+/// memory this function does not name, so the place is left unmodelled by this
+/// answer — a *dereference followed by field projections* is named by
+/// [`deref_place_key`] when the body's own facts allow it, and every other
+/// dereference stays unnamed (and any read of it becomes a fresh bounded
+/// symbol). A *write* to one of those cannot be modelled either, but it does
+/// destroy whatever the state recorded for the storage it may have reached, so
+/// it retires that rather than being dropped on the floor (see
 /// [`PathState::retire_unnamed_store`]).
 pub fn place_key(place: &Place<'_>) -> Option<PlaceKey> {
     let mut path = Vec::new();
@@ -321,6 +380,163 @@ pub fn place_key(place: &Place<'_>) -> Option<PlaceKey> {
         }
     }
     Some((place.local.index(), path))
+}
+
+/// The key a place names when its projection starts with a dereference and
+/// continues with field projections, from the body-level facts that make that
+/// sound. `None` leaves the place unnamed, which is the answer whenever the
+/// body cannot vouch that the dereference names one storage location.
+///
+/// Two shapes are named:
+///
+/// * the pointer local's only definition in this body is a borrow of a local
+///   (`pointees[p] == Some(Some(t))`): the place *is* that local's field, which
+///   is the reading [`PathState::retire_unnamed_store`] already relies on;
+/// * the pointer local is never written and the body can vouch for the object
+///   behind it ([`BodyWrites::deref_stable`]), so the field behind the
+///   dereference gets a key of its own under the pointer — `(1, [PSEUDO_DEREF,
+///   0])` for `((*_1).0)`.
+///
+/// A pointer the body wrote more than once, or wrote with something that is not
+/// a borrow of one local (`Some(None)`), keeps the old answer: the analysis does
+/// not know which object it names, and one name for two objects is a wrong
+/// answer rather than a weaker one. The second shape also needs at least one
+/// field: `*p` is the whole object, and a whole-object store stays one the key
+/// scheme cannot name (see [`PathState::write_key`]).
+fn deref_place_key(
+    base: usize,
+    fields: &[usize],
+    pointees: &BTreeMap<usize, Option<usize>>,
+    stable: &BTreeSet<usize>,
+) -> Option<PlaceKey> {
+    match pointees.get(&base) {
+        // The pointer's only definition is a borrow of `target`, so the place is
+        // `target` itself — including the bare `*r` of S5, which is how a read
+        // through `let r = &len` names `len`.
+        Some(Some(target)) => Some((*target, fields.to_vec())),
+        Some(None) => None,
+        None if !fields.is_empty() && stable.contains(&base) => {
+            let mut path = Vec::with_capacity(fields.len() + 1);
+            path.push(PSEUDO_DEREF);
+            path.extend_from_slice(fields);
+            Some((base, path))
+        }
+        None => None,
+    }
+}
+
+/// The field path behind a leading `Deref`: `((*_1).0.1)` gives `(1, [0, 1])`.
+///
+/// A bare `*p` is `Some((p, []))`, so a caller that needs a field can tell the
+/// two apart. `None` when the projection does not start with a dereference, and
+/// for a second dereference or an index after it.
+fn deref_field_path(place: &Place<'_>) -> Option<(usize, Vec<usize>)> {
+    let mut elems = place.projection.iter();
+    if !matches!(elems.next(), Some(PlaceElem::Deref)) {
+        return None;
+    }
+    let mut fields = Vec::new();
+    for elem in elems {
+        match elem {
+            PlaceElem::Field(field, _) => fields.push(field.index()),
+            _ => return None,
+        }
+    }
+    Some((place.local.index(), fields))
+}
+
+/// The key a read of `place` names, using [`place_key`] first and
+/// [`deref_place_key`] for a place behind a dereference.
+fn place_read_key(
+    place: &Place<'_>,
+    pointees: &BTreeMap<usize, Option<usize>>,
+    stable: &BTreeSet<usize>,
+) -> Option<PlaceKey> {
+    if let Some(key) = place_key(place) {
+        return Some(key);
+    }
+    let (base, fields) = deref_field_path(place)?;
+    deref_place_key(base, &fields, pointees, stable)
+}
+
+/// Canonical key for a place containing `Downcast` and `Field` projections
+/// (optionally after a leading `Deref` when `deref_ctx` can vouch for it).
+fn downcast_place_key(
+    place: &Place<'_>,
+    deref_ctx: Option<(&BTreeMap<usize, Option<usize>>, &BTreeSet<usize>)>,
+) -> Option<PlaceKey> {
+    let mut elems = place.projection.iter().peekable();
+    let has_deref = matches!(elems.peek(), Some(PlaceElem::Deref));
+    if has_deref {
+        elems.next();
+    }
+    let mut path = Vec::new();
+    let mut saw_downcast = false;
+    for elem in elems {
+        match elem {
+            PlaceElem::Field(field, _) => path.push(field.index()),
+            PlaceElem::Downcast(_, variant) => {
+                saw_downcast = true;
+                path.push(PSEUDO_DOWNCAST);
+                path.push(variant.index());
+            }
+            _ => return None,
+        }
+    }
+    if !saw_downcast || path.is_empty() {
+        return None;
+    }
+    if has_deref {
+        let (pointees, stable) = deref_ctx?;
+        deref_place_key(place.local.index(), &path, pointees, stable)
+    } else {
+        Some((place.local.index(), path))
+    }
+}
+
+/// The place a one-definition local stands for, read off `sources`.
+///
+/// MIR keeps a value in a temp before it touches it: `_9 = copy ((*_1).1)` then
+/// `_5 = &raw const (*_9)`, and the metadata of `_5` is the metadata of the slice
+/// stored at `(*_1).1`. Resolving `(*_9)` through `sources` is what makes those
+/// two names one, instead of two free lengths that happen to describe the same
+/// slice. Only used where the *value* is what matters (a length, a container
+/// object): a writable place is [`place_read_key`]'s answer.
+fn stand_in_key(
+    place: &Place<'_>,
+    sources: &BTreeMap<usize, PlaceKey>,
+) -> Option<PlaceKey> {
+    let start = match place.projection.iter().next() {
+        None => 0,
+        // `(*_9)` reads the value the stand-in holds, and a field behind that is
+        // a field of what it stands for.
+        Some(PlaceElem::Deref) => 1,
+        // A field of a stand-in is a field of the place it stands for.
+        Some(PlaceElem::Field(..)) => 0,
+        _ => return None,
+    };
+    let mut extra = Vec::new();
+    for elem in place.projection.iter().skip(start) {
+        match elem {
+            PlaceElem::Field(field, _) => extra.push(field.index()),
+            _ => return None,
+        }
+    }
+    let mut key = sources.get(&place.local.index())?.clone();
+    key.1.extend(extra);
+    Some(key)
+}
+
+/// Whether `key` names one storage location for the whole body.
+///
+/// A place rooted at a local the body reassigns is a different object after the
+/// write, so one name for it would conflate two; a place behind a pointer needs
+/// the pointer itself to be one of [`BodyWrites::deref_stable`]'s.
+fn key_is_stable(key: &PlaceKey, written: &HashSet<usize>, stable: &BTreeSet<usize>) -> bool {
+    if written.contains(&key.0) {
+        return false;
+    }
+    !matches!(key.1.first(), Some(&PSEUDO_DEREF)) || stable.contains(&key.0)
 }
 
 fn value_domain_of_ty(ty: rustc_middle::ty::Ty<'_>) -> Option<ValueDomain> {
@@ -373,6 +589,37 @@ enum CalleeApplied {
     Modelled,
 }
 
+/// What shape of return value [`PathState::apply_local_return_value`] is reading.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ReturnShape {
+    /// An integer: one value, installed on the destination.
+    Scalar,
+    /// A struct, tuple or enum: a discriminant and/or payload fields, all of which
+    /// the callee's walk records in the key scheme the caller reads with.
+    Aggregate,
+    /// A `&[T]` or `&str`: its length (`PSEUDO_LEN`) is carried back to the caller.
+    SliceRef,
+}
+
+/// One `return` site of a callee whose value is being read.
+///
+/// A callee that branches on its own result — `match`, an early `return`, the
+/// functions `?` is written in — comes back from more than one block, and each
+/// block's state is a different value. Keeping them as arms rather than merging
+/// them into one is what lets the caller's `switchInt` on the result still split:
+/// the arms are joined with a *selector* symbol (see
+/// [`PathState::apply_local_return_value`]), not with a `phi`.
+struct ReturnArm<'ctx> {
+    /// The value itself, for an integer return.
+    scalar: Option<Int<'ctx>>,
+    /// The variant this site is known to return, for an enum.
+    discriminant: Option<u32>,
+    /// A variant this site knows only as a term of its own state.
+    symbolic_discriminant: Option<Int<'ctx>>,
+    /// The fields of `_0` this site records, keyed by their own path below it.
+    payloads: Vec<(Vec<usize>, Int<'ctx>)>,
+}
+
 /// The standard container whose length/capacity facts this module models.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ContainerKind {
@@ -397,6 +644,18 @@ enum IteratorKind {
     Range,
     Slice,
     Enumerate,
+    /// `Rev<I>`: the same elements as the inner iterator, from the other end.
+    ///
+    /// It is a kind of its own because `next` steps the *high* end: the
+    /// cursor/length pair is still the inner `Range`'s `start`/`end`, but the
+    /// element yielded is `end - 1` and it is `end` that shrinks, not `start`.
+    Rev,
+    /// An iterator wrapped in `Fuse`: the same yields as the inner one, with no
+    /// field layout this module claims to know. It is a kind of its own rather than
+    /// the inner kind because the wrapper's *first* field is the inner `Option`, not
+    /// the inner `Range`'s own `start` — reading or writing it as a range field would
+    /// be a fact about a place that means something else.
+    Fused,
 }
 
 /// The type of an operand, when MIR names one.
@@ -445,16 +704,75 @@ fn container_kind<'tcx>(tcx: TyCtxt<'tcx>, ty: Ty<'tcx>) -> Option<ContainerKind
     }
 }
 
+fn peel_refs<'tcx>(mut ty: Ty<'tcx>) -> Ty<'tcx> {
+    while let TyKind::Ref(_, inner, _) | TyKind::RawPtr(inner, _) = ty.kind() {
+        ty = *inner;
+    }
+    ty
+}
+
 fn iterator_kind<'tcx>(tcx: TyCtxt<'tcx>, ty: Ty<'tcx>) -> Option<IteratorKind> {
-    let ty = referent_ty(ty);
+    let ty = peel_refs(ty);
     if is_adt(tcx, ty, "core", "Range") {
         Some(IteratorKind::Range)
-    } else if is_adt(tcx, ty, "core", "Iter") {
+    } else if is_adt(tcx, ty, "core", "Iter")
+        || is_adt(tcx, ty, "core", "IterMut")
+        || is_adt(tcx, ty, "core", "Bytes")
+        || is_adt(tcx, ty, "core", "ChunksExact")
+        || is_adt(tcx, ty, "core", "ChunksExactMut")
+        || is_adt(tcx, ty, "alloc", "IntoIter")
+    {
         Some(IteratorKind::Slice)
     } else if is_adt(tcx, ty, "core", "Enumerate") {
         Some(IteratorKind::Enumerate)
+    } else if is_adt(tcx, ty, "core", "Rev") {
+        // `.rev()` on a `Range` is the case this models; the element order of
+        // any other inner iterator is a contract this module does not carry, so
+        // the wrapper answers only where `model_next` knows what it yields.
+        Some(IteratorKind::Rev)
+    } else if is_adt(tcx, ty, "core", "Fuse") {
+        // `Fuse` yields the inner iterator's items and, after the first `None`, none.
+        // Both halves are what this module already tracks — a cursor that stops at the
+        // length yields nothing past it — so the wrapper adds no state. It is still its
+        // own kind: the extra state it adds is a *place*, and the fields of that place
+        // are not the inner iterator's fields.
+        Some(IteratorKind::Fused)
     } else {
         None
+    }
+}
+
+fn const_slice_length<'tcx>(
+    tcx: TyCtxt<'tcx>,
+    typing_env: rustc_middle::ty::TypingEnv<'tcx>,
+    operand: &Operand<'tcx>,
+) -> Option<u64> {
+    let Operand::Constant(c) = operand else {
+        return None;
+    };
+    if !is_slice_or_str_ref(c.const_.ty()) {
+        return None;
+    }
+    let val = c
+        .const_
+        .eval(tcx, typing_env, rustc_span::DUMMY_SP)
+        .ok()?;
+    match val {
+        rustc_middle::mir::ConstValue::Slice { meta, .. } => Some(meta),
+        rustc_middle::mir::ConstValue::Indirect { alloc_id, offset } => {
+            let ptr_size = tcx.data_layout.pointer_size();
+            let alloc = tcx.try_get_global_alloc(alloc_id)?;
+            let rustc_middle::mir::interpret::GlobalAlloc::Memory(mem) = alloc else {
+                return None;
+            };
+            let len_range = rustc_middle::mir::interpret::alloc_range(offset + ptr_size, ptr_size);
+            mem.inner()
+                .read_scalar(&tcx, len_range, false)
+                .ok()?
+                .to_target_usize(&tcx)
+                .discard_err()
+        }
+        _ => None,
     }
 }
 
@@ -485,6 +803,16 @@ enum BinaryResult<'ctx> {
 #[derive(Clone, Default)]
 pub struct PathState<'ctx> {
     values: BTreeMap<PlaceKey, Int<'ctx>>,
+    /// Slice parameters whose length the caller fixed, as the analysis was told
+    /// before this body was walked (see [`Self::with_assumed_lengths`]).
+    ///
+    /// It is a *set of names*, not a fact: the fact itself is the entry guard
+    /// `len_<param> == N` the caller scan justified. What the set decides is only
+    /// whether a `PtrMetadata` read of `&raw const (*_p)` may name `p`'s length —
+    /// for a parameter the callers fixed, and for nothing else, because naming a
+    /// length that nothing bounds turns an undecided check into a counterexample
+    /// the program cannot have.
+    assumed_lengths: BTreeMap<usize, u64>,
     /// The condition required to be in this state. `None` means "no condition":
     /// reaching here needs nothing in particular.
     pc: Option<Bool<'ctx>>,
@@ -494,6 +822,16 @@ pub struct PathState<'ctx> {
     /// Pre-extracted symbol dependencies for each definition in `defs`, avoiding
     /// exponential formula stringification in `leans_on_widening`.
     def_symbols: BTreeMap<String, HashSet<String>>,
+    /// The symbol each definition in `defs` produces, for the definitions whose key
+    /// does not read as `def_<symbol>`.
+    ///
+    /// A merged value is keyed by the symbol it merges, but a loop relation, a
+    /// monotonicity bound, an affine link and an invariant are keyed by their block
+    /// or their place instead (`def_loop_bb6_mir_3`, `inv_loop_mir_3`).
+    /// [`Self::assert_definitions_reached`] has only the obligation's symbols to go
+    /// by, so without this index it would drop exactly the loop facts that make a
+    /// cycle block's obligation provable.
+    def_defined: BTreeMap<String, Vec<String>>,
     /// What a `checked_*` call's `Option` is known to hold, keyed by the
     /// destination place.
     ///
@@ -546,6 +884,35 @@ pub struct PathState<'ctx> {
     /// fingerprint that varies between runs would make the contribution order —
     /// and so the emitted SMT-LIB — vary with it.
     generalised: BTreeSet<PlaceKey>,
+    /// The places an unmodelled write has retired.
+    ///
+    /// A place's canonical name is reused across the analysis on purpose: a guard
+    /// written about a place keeps bounding the same quantity, and that is what
+    /// lets a loop's own condition prove its body. The one thing that has to break
+    /// the identification is a write this analysis did not read. A guard taken
+    /// before it speaks about a value the write has already replaced, so reusing
+    /// the canonical name lets that stale guard discharge an obligation —
+    /// `if value == u32::MAX { return None }` before `callback(&mut value)` proved
+    /// `value + 1` safe, with the call free to set exactly that value, and
+    /// `mem::swap(&mut value, &mut other)` did the same with no loop at all
+    ///
+    /// Renaming the place after the write is what closes it: the read that follows
+    /// invents a symbol no earlier guard mentions, and the reason recorded under
+    /// that symbol keeps the resulting obligation declined rather than reported as
+    /// a bug. The *site* is part of the name because one place can be written more
+    /// than once: `callback(&mut value)` twice around a guard has to give the
+    /// second write a name the first guard does not mention, or the guard appears
+    /// to bound a value it never saw (the same argument as `call_write_…`).
+    ///
+    /// A modelled assignment clears the entry again (see [`Self::set_value`]); a
+    /// `BTreeMap`, so the fingerprint does not vary between runs.
+    retired: BTreeMap<PlaceKey, usize>,
+    /// The block whose transfer is running.
+    ///
+    /// A retirement is named after the write that made it, and a transfer is the
+    /// only place a write is applied, so the site does not have to be threaded
+    /// through every retirement helper.
+    site: usize,
     /// Prepended to every symbol this state invents. Empty for a state built by
     /// walking one body; non-empty for a state relocated into another function's
     /// solver, where the local names would otherwise collide.
@@ -559,12 +926,57 @@ pub struct PathState<'ctx> {
     /// state's local indices are another body's, so resolving them here would
     /// name the wrong place.
     pointees: BTreeMap<usize, Option<usize>>,
+    /// The pointer locals whose field projections this state names as places of
+    /// their own — the body's own [`BodyWrites::deref_stable`], carried here for
+    /// the same reason `pointees` is: a read resolves a place with nothing but
+    /// the state in hand.
+    deref_stable: BTreeSet<usize>,
+    shared_non_freeze_refs: BTreeSet<usize>,
+    deref_aliases: BTreeMap<usize, PlaceKey>,
     /// The coroutine whose resume state this body dispatches on (S6); `None` in an
     /// ordinary function.
     resume: Option<ResumeState<'ctx>>,
     /// Whether this path's symbolic state has computed any bitwise or shift operations (S8).
     has_bitwise: bool,
+    /// How many callee return values this state has read through the callee's own
+    /// symbolic walk (see [`PathState::apply_local_return_value`]).
+    ///
+    /// Each read gets its own symbol namespace from this number: the values such a
+    /// walk invents for a receiver it cannot see are *arbitrary* values of their
+    /// type, and two call sites that shared one would be asserting that two
+    /// different receivers hold the same value. That is an unproved equality, and an
+    /// equality is the one thing that can turn a proof into a wrong one.
+    inline_seq: usize,
+    /// Current dynamic inlining depth for `apply_local_return_value`.
+    inline_depth: usize,
+    /// Whether this state's local indices belong to a *different* body than the one
+    /// being walked.
+    ///
+    /// False for every state a walk builds for its own body — including a seeded one,
+    /// which is why a callee's pointer facts can be read while it computes its own
+    /// return value. True only for [`Self::rebranded`], whose whole point is to carry
+    /// a state into another function's solver: resolving one of its locals as a place
+    /// of the walked body would name the wrong storage.
+    foreign_locals: bool,
+    /// Number of diverging `pc` branch merges accumulated along this path.
+    pc_branch_merges: u16,
 }
+
+/// The largest body whose *return value* is read from its own walk.
+///
+/// A value read this way costs one dataflow fixpoint per call site, and a body past
+/// this size is a unit of its own rather than a getter the caller's arithmetic
+/// leans on. The bound is a cost decision; the eligibility rules in
+/// [`PathState::value_summary_eligible`] are the soundness ones.
+const VALUE_SUMMARY_MAX_BLOCKS: usize = 32;
+
+/// How deep a chain of same-crate callees one value read may follow.
+///
+/// A getter usually calls another getter (`fn year(&self) -> i32 { self.yof() >>
+/// 13 }`), so following one step is not enough to reach the arithmetic. The bound
+/// keeps a pathological chain from turning one obligation into an unbounded
+/// analysis, and cycles are refused outright rather than cut off at it.
+const VALUE_SUMMARY_MAX_DEPTH: usize = 3;
 
 /// The discriminants the coroutine transform reserves, and the only states a
 /// resume may not arrive in (see [`PathState::seed_resume`]).
@@ -826,6 +1238,20 @@ impl<'ctx> PathState<'ctx> {
         Self::default()
     }
 
+    /// The state a body starts in when its callers fixed the length of a slice
+    /// parameter (see [`crate::summary::build_parameter_lengths`]).
+    ///
+    /// The lengths arrive as a set of locals; the *values* arrive through the
+    /// entry guard, which is built from the same symbols this state mints. Keeping
+    /// them apart is what makes the assumption visible: the guard is reported on
+    /// the console, the set only says which parameter a metadata read may name.
+    pub fn with_assumed_lengths(lengths: BTreeMap<usize, u64>) -> Self {
+        Self {
+            assumed_lengths: lengths,
+            ..Self::default()
+        }
+    }
+
     /// The state that claims nothing: what the analysis falls back to when it
     /// cannot vouch for a state at all, and what a merge with no contributor
     /// has to say.
@@ -926,6 +1352,28 @@ impl<'ctx> PathState<'ctx> {
     /// records; the name is recovered from the ADT definition by the caller.
     pub fn discriminant_of(&self, place: &Place<'_>) -> Option<u32> {
         place_key(place).and_then(|key| self.discriminants.get(&key).copied())
+    }
+
+    /// The variant this place is known to hold, reading every way the state can know
+    /// one: a recorded variant, or a symbolic discriminant that has since become a
+    /// numeral.
+    ///
+    /// The second half is what makes a panic site decidable from the value rather than
+    /// only from its shape. A discriminant is symbolic when it is stated as a term —
+    /// a merge over several paths, a `checked_*` sum's range test, an iterator's
+    /// `cursor < len` — and when that term is a constant the variant is as good as
+    /// recorded, so `x.expect(..)` on it neither panics nor needs a solver call.
+    ///
+    /// The test is Z3's own printer: a term that prints as bare decimal digits *is*
+    /// that numeral, while an unreduced term prints as an expression. Reading it this
+    /// way can only ever conclude "this is variant *n*" from a term that literally is
+    /// *n*, so a wrong answer is not among the outcomes.
+    pub fn pinned_discriminant(&self, place: &Place<'_>) -> Option<u32> {
+        if let Some(variant) = self.discriminant_of(place) {
+            return Some(variant);
+        }
+        let key = place_key(place)?;
+        numeral_of(self.symbolic_discriminants.get(&key)?)
     }
 
     /// Every discriminant known to this state.
@@ -1077,6 +1525,7 @@ impl<'ctx> PathState<'ctx> {
             pc: self.pc.as_ref().map(|pc| pc.substitute(&map)),
             defs: BTreeMap::new(),
             def_symbols: BTreeMap::new(),
+            def_defined: BTreeMap::new(),
             inputs: self
                 .inputs
                 .iter()
@@ -1114,14 +1563,30 @@ impl<'ctx> PathState<'ctx> {
             // they carry over unchanged.
             generalised: self.generalised.clone(),
             pointees: self.pointees.clone(),
+            deref_stable: self.deref_stable.clone(),
+            shared_non_freeze_refs: self.shared_non_freeze_refs.clone(),
+            deref_aliases: self.deref_aliases.clone(),
             // Renamed with the rest: a previous-trip state is still about the same
             // coroutine, and its discriminant has to stay the same symbol.
             resume: self.resume.as_ref().map(|resume| ResumeState {
                 symbol: resume.symbol.substitute(&map),
                 name: previous_trip_name(&resume.name, prefix),
             }),
+            // The keys are the same places, so the record travels unchanged: the
+            // previous-trip prefix renames symbols, not places.
+            retired: self.retired.clone(),
+            site: self.site,
             prefix: prefix.to_string(),
+            // The set says which parameters the callers fixed the length of, and a
+            // previous-trip view is still this body: its symbols are renamed above
+            // with everything else.
+            assumed_lengths: self.assumed_lengths.clone(),
             has_bitwise: self.has_bitwise,
+            inline_seq: self.inline_seq,
+            inline_depth: self.inline_depth,
+            // The previous-trip view is the same body one iteration earlier.
+            foreign_locals: self.foreign_locals,
+            pc_branch_merges: self.pc_branch_merges,
         }
     }
 
@@ -1172,6 +1637,16 @@ impl<'ctx> PathState<'ctx> {
                     )
                 })
                 .collect(),
+            def_defined: self
+                .def_defined
+                .iter()
+                .map(|(name, defined)| {
+                    (
+                        format!("{prefix}{name}"),
+                        defined.iter().map(|s| format!("{prefix}{s}")).collect(),
+                    )
+                })
+                .collect(),
             inputs: self
                 .inputs
                 .iter()
@@ -1206,12 +1681,29 @@ impl<'ctx> PathState<'ctx> {
                 .collect(),
             generalised: self.generalised.clone(),
             pointees: self.pointees.clone(),
+            deref_stable: self.deref_stable.clone(),
+            shared_non_freeze_refs: self.shared_non_freeze_refs.clone(),
+            deref_aliases: self.deref_aliases.clone(),
             resume: self.resume.as_ref().map(|resume| ResumeState {
                 symbol: resume.symbol.substitute(&map),
                 name: format!("{prefix}{}", resume.name),
             }),
+            // The keys are the same places, so the record travels unchanged: the
+            // previous-trip prefix renames symbols, not places.
+            retired: self.retired.clone(),
+            site: self.site,
             prefix: prefix.to_string(),
+            // A parameter the callers fixed the length of is a fact about the
+            // *callee* body; a state moved into another body must not carry it, or
+            // the callee's own parameters would be read as that body's.
+            assumed_lengths: BTreeMap::new(),
             has_bitwise: self.has_bitwise,
+            inline_seq: self.inline_seq,
+            inline_depth: self.inline_depth,
+            // This state is moved into another function's walk, so its locals are
+            // that function's numbers, not the walked body's.
+            foreign_locals: true,
+            pc_branch_merges: self.pc_branch_merges,
         }
     }
 
@@ -1244,11 +1736,22 @@ impl<'ctx> PathState<'ctx> {
     /// local's own type could make an unsatisfiable-but-real state look
     /// impossible.
     pub fn assert_into(&self, ctx: &'ctx Context, solver: &mut Solver<'ctx>) {
-        if let Some(pc) = &self.pc {
-            solver.assert(pc);
-        }
+        self.assert_base_into(ctx, solver);
         for def in self.defs.values() {
             solver.assert(def);
+        }
+    }
+
+    /// The part of the state that is not a merge definition: the condition required
+    /// to be here, and the type bounds of the free inputs.
+    ///
+    /// Split out so an obligation can put its own constraint in the solver *between*
+    /// this and [`Self::assert_definitions_reached`]: which definitions matter depends
+    /// on the obligation, and the obligation is not built yet when the state is
+    /// asserted.
+    pub fn assert_base_into(&self, ctx: &'ctx Context, solver: &mut Solver<'ctx>) {
+        if let Some(pc) = &self.pc {
+            solver.assert(pc);
         }
         for input in self.inputs.values() {
             let Some(domain) = input.domain else {
@@ -1261,6 +1764,201 @@ impl<'ctx> PathState<'ctx> {
             solver.assert(&symbol.ge(&min));
             solver.assert(&symbol.le(&max));
         }
+    }
+
+    /// Assert the merge definitions the query in `solver` can actually lean on.
+    ///
+    /// Every definition in [`Self::defs`] is a disjunction over the path that produced
+    /// the value, so asserting all of them hands the solver relations about symbols the
+    /// obligation never mentions. That is not merely wasteful: the definition of a value
+    /// computed from a bit-packed field brings bit-vector coercions into a query that is
+    /// otherwise arithmetic over integers, and Z3 answers `unknown` on the mixture. Five
+    /// overflow checks in `chrono`'s `resolve_week_date` were exactly that — the state
+    /// held the definition of a deeper inlining level's discriminant, written over
+    /// `int_to_bv`/`bvashr`, while the obligation itself only needed the merge of the
+    /// two `days_since` arms.
+    ///
+    /// The definitions that matter are the ones reachable from the symbols the solver
+    /// already holds, followed transitively because a definition's guard mentions the
+    /// symbols of the definitions below it.
+    ///
+    /// Dropping the rest only weakens the precondition, so it can cost a proof — turn
+    /// a PASS into a counterexample — but can never turn a counterexample into a PASS.
+    /// That is the safe direction to err in, and it is also why the selection has to be
+    /// exact: a *needed* definition that is mislaid as unreachable is a lost proof.
+    /// Two loop obligations in the `potency_probe` crate were exactly that until a
+    /// block-keyed relation learned to name the symbol it defines (see
+    /// [`Self::def_defined`]).
+    pub fn assert_definitions_reached(&self, solver: &mut Solver<'ctx>) {
+        if self.defs.is_empty() {
+            return;
+        }
+        let mut mentioned: HashSet<String> = HashSet::new();
+        for assertion in solver.get_assertions() {
+            mentioned.extend(extract_symbols(&assertion.to_string()));
+        }
+        let reached = self.reached_definitions(&mentioned);
+        // In `defs` order (a `BTreeMap`), so the same obligation is handed to the
+        // solver in the same order on every run and a verdict is reproducible.
+        for (name, def) in &self.defs {
+            if reached.contains(name) {
+                solver.assert(def);
+            }
+        }
+    }
+
+    pub fn is_large_state(&self) -> bool {
+        self.defs.len() > 4 || self.inputs.len() > 8
+    }
+
+    /// Backward Cone-of-Influence (COI) slice over `self.pc`, `self.defs`, and
+    /// `self.inputs` starting from the assertions already in `solver`.
+    ///
+    /// Returns `true` when every top-level conjunct of `self.pc` was included
+    /// (so `solver` is equivalent to the full precondition); `false` when one
+    /// or more unrelated `pc` conjuncts were omitted.
+    pub fn assert_coi_slice(&self, ctx: &'ctx Context, solver: &mut Solver<'ctx>) -> bool {
+        let mut relevant: HashSet<String> = HashSet::new();
+        for assertion in solver.get_assertions() {
+            relevant.extend(extract_symbols(&assertion.to_string()));
+        }
+
+        let mut conjuncts: Vec<Bool<'ctx>> = Vec::new();
+        if let Some(pc) = &self.pc {
+            flatten_and_conjuncts(pc, &mut conjuncts);
+        }
+        let conj_syms: Vec<HashSet<String>> = conjuncts
+            .iter()
+            .map(|c| extract_symbols(&c.to_string()))
+            .collect();
+        let mut included = vec![false; conjuncts.len()];
+
+        let mut producing: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+        for (name, defined) in &self.def_defined {
+            for symbol in defined {
+                producing
+                    .entry(symbol.as_str())
+                    .or_default()
+                    .push(name.as_str());
+            }
+        }
+
+        let mut reached_defs: HashSet<String> = HashSet::new();
+        let mut frontier: Vec<String> = relevant.iter().cloned().collect();
+        loop {
+            let mut progressed = false;
+            while let Some(symbol) = frontier.pop() {
+                let names = producing
+                    .get(symbol.as_str())
+                    .into_iter()
+                    .flatten()
+                    .map(|name| (*name).to_string())
+                    .chain(std::iter::once(format!("def_{symbol}")));
+                for def_name in names {
+                    if !reached_defs.insert(def_name.clone()) {
+                        continue;
+                    }
+                    if let Some(syms) = self.def_symbols.get(&def_name) {
+                        for dep in syms {
+                            if relevant.insert(dep.clone()) {
+                                frontier.push(dep.clone());
+                                progressed = true;
+                            }
+                        }
+                    }
+                }
+            }
+            for (idx, syms) in conj_syms.iter().enumerate() {
+                if included[idx] {
+                    continue;
+                }
+                if syms.is_empty() || syms.iter().any(|s| relevant.contains(s)) {
+                    included[idx] = true;
+                    for s in syms {
+                        if relevant.insert(s.clone()) {
+                            frontier.push(s.clone());
+                            progressed = true;
+                        }
+                    }
+                }
+            }
+            if !progressed && frontier.is_empty() {
+                break;
+            }
+        }
+
+        for (idx, c) in conjuncts.iter().enumerate() {
+            if included[idx] {
+                solver.assert(c);
+            }
+        }
+        for input in self.inputs.values() {
+            if !relevant.contains(&input.symbol) {
+                continue;
+            }
+            let Some(domain) = input.domain else {
+                continue;
+            };
+            let (min, max) = domain.bounds();
+            let symbol = Int::new_const(ctx, input.symbol.as_str());
+            let min = Int::from_str(ctx, &min).expect("a valid decimal literal");
+            let max = Int::from_str(ctx, &max).expect("a valid decimal literal");
+            solver.assert(&symbol.ge(&min));
+            solver.assert(&symbol.le(&max));
+        }
+        for (name, def) in &self.defs {
+            if reached_defs.contains(name) {
+                solver.assert(def);
+            }
+        }
+
+        included.iter().all(|&b| b)
+    }
+
+    /// The names of the definitions reachable from `symbols`: every definition of a
+    /// reached symbol, and then, for each of those, every symbol it mentions.
+    fn reached_definitions(&self, symbols: &HashSet<String>) -> HashSet<String> {
+        // Which definitions produce each symbol. A merged value is keyed `def_<symbol>`
+        // and needs no index, but a loop relation, a monotonicity bound and an invariant
+        // are keyed by their block or place and are findable only through `def_defined`.
+        let mut producing: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+        for (name, defined) in &self.def_defined {
+            for symbol in defined {
+                producing
+                    .entry(symbol.as_str())
+                    .or_default()
+                    .push(name.as_str());
+            }
+        }
+        let mut reached: HashSet<String> = HashSet::new();
+        let mut frontier: Vec<String> = symbols.iter().cloned().collect();
+        while let Some(symbol) = frontier.pop() {
+            let names = producing
+                .get(symbol.as_str())
+                .into_iter()
+                .flatten()
+                .map(|name| (*name).to_string())
+                .chain(std::iter::once(format!("def_{symbol}")));
+            for def_name in names {
+                if !reached.insert(def_name.clone()) {
+                    continue;
+                }
+                match self.def_symbols.get(&def_name) {
+                    Some(syms) => frontier.extend(syms.iter().cloned()),
+                    // A definition whose symbol index was never built is read from its
+                    // own rendering rather than treated as a leaf: a guard that mentions
+                    // an unexplained symbol would constrain nothing, so its dependencies
+                    // have to be followed too. The same fallback `leans_on_widening`
+                    // uses.
+                    None => {
+                        if let Some(def) = self.defs.get(&def_name) {
+                            frontier.extend(extract_symbols(&def.to_string()));
+                        }
+                    }
+                }
+            }
+        }
+        reached
     }
 
     /// Forget every recorded value for a place that the write invalidates: the
@@ -1310,6 +2008,13 @@ impl<'ctx> PathState<'ctx> {
 
     fn set_value(&mut self, key: PlaceKey, term: Int<'ctx>) {
         self.invalidate(&key);
+        // A modelled assignment is knowledge about the place again, so the
+        // retirement ends with it — for the key and everything under it, which is
+        // exactly what this write defines.
+        if !self.retired.is_empty() {
+            self.retired
+                .retain(|retired, _| !(retired.0 == key.0 && retired.1.starts_with(&key.1)));
+        }
         self.values.insert(key, term);
     }
 
@@ -1333,6 +2038,11 @@ impl<'ctx> PathState<'ctx> {
         } else {
             InputKind::Temp
         };
+        // A place inside one the state gave up inherits the reason it was given
+        // up for, so the obligation that leans on it stays undecided-with-a-reason.
+        if let Some(reason) = self.reason_above(&key).map(str::to_string) {
+            self.unmodelled.entry(symbol.clone()).or_insert(reason);
+        }
         match self.inputs.get_mut(&symbol) {
             Some(existing) => {
                 // An entry with no domain is a *declaration*, not a claim: the
@@ -1364,11 +2074,39 @@ impl<'ctx> PathState<'ctx> {
         Int::new_const(ctx, symbol)
     }
 
+    /// Whether an unmodelled write has retired this place, or a place it is a
+    /// projection of.
+    fn is_retired(&self, key: &PlaceKey) -> bool {
+        self.retired_site(key).is_some()
+    }
+
+    /// The site of the unmodelled write that retired this place, if one did.
+    fn retired_site(&self, key: &PlaceKey) -> Option<usize> {
+        (0..=key.1.len()).find_map(|len| {
+            self.retired
+                .get(&(key.0, key.1[..len].to_vec()))
+                .copied()
+        })
+    }
+
     /// The name a free symbol for this place carries. One place, one name, so a
     /// value forgotten here and a value re-derived later are recognisably the
     /// same unknown.
+    ///
+    /// A retired place is the exception, and it is the reason this is a method
+    /// rather than a `format!`: the canonical name is reused so that guards keep
+    /// bounding the quantity they were written about, and a place an unmodelled
+    /// write has replaced is no longer that quantity (see [`Self::retired`]).
     fn symbol_name(&self, key: &PlaceKey) -> String {
-        format!("{}mir_{}", self.prefix, key_suffix(key))
+        match self.retired_site(key) {
+            Some(site) => format!(
+                "{}after_write_bb{}_{}",
+                self.prefix,
+                site,
+                key_suffix(key)
+            ),
+            None => format!("{}mir_{}", self.prefix, key_suffix(key)),
+        }
     }
 
     /// Forget a place's value because the statement that wrote it is not
@@ -1381,6 +2119,9 @@ impl<'ctx> PathState<'ctx> {
     /// solver's choice, not the program's.
     fn forget(&mut self, key: &PlaceKey, reason: String) {
         self.invalidate(key);
+        // Before the name is taken: from here on this place's value is a different
+        // quantity from the one an earlier guard bounds (see [`Self::retired`]).
+        self.retired.insert(key.clone(), self.site);
         self.unmodelled.insert(self.symbol_name(key), reason);
     }
 
@@ -1404,9 +2145,34 @@ impl<'ctx> PathState<'ctx> {
     fn retire_unnamed_store<'tcx>(
         &mut self,
         mir: &Body<'tcx>,
+        tcx: TyCtxt<'tcx>,
         writes: &BodyWrites,
         place: &Place<'tcx>,
     ) {
+        // Writing to an element of a slice or array (`slice[i] = val` or
+        // `(*p)[i] = val`) cannot change the slice's length, overwrite `p`
+        // itself, or mutate scalar struct fields; elements are never stored
+        // in `values` anyway (`read_key` returns `None` for `Index`).
+        // Only skip retirement when there is no `Deref` after the index and
+        // the element type carries no `&mut` / `*mut`.
+        let first_index = place.projection.iter().position(|elem| {
+            matches!(
+                elem,
+                PlaceElem::Index(_)
+                    | PlaceElem::ConstantIndex { .. }
+                    | PlaceElem::Subslice { .. }
+            )
+        });
+        if let Some(idx_pos) = first_index {
+            let deref_after_index = place.projection[idx_pos + 1..]
+                .iter()
+                .any(|elem| matches!(elem, PlaceElem::Deref));
+            if !deref_after_index
+                && !carries_mutable_borrow(place.ty(&mir.local_decls, tcx).ty)
+            {
+                return;
+            }
+        }
         let reason = format!(
             "`{}` is written through a projection this analysis cannot name, so what that storage held is not modelled",
             place_label(mir, place)
@@ -1440,12 +2206,21 @@ impl<'ctx> PathState<'ctx> {
         match target {
             PointerWrite::Nothing => {}
             PointerWrite::Local(local) => self.forget(&(local, Vec::new()), reason.to_string()),
+            PointerWrite::Behind(local) => {
+                self.forget(&(local, vec![PSEUDO_DEREF]), reason.to_string())
+            }
             PointerWrite::Any => {
                 let mut targets: Vec<usize> =
                     writes.mutably_address_taken.iter().copied().collect();
                 targets.sort_unstable();
                 for local in targets {
                     self.forget(&(local, Vec::new()), reason.to_string());
+                }
+                // A pointer this body cannot attribute may be a copy of any of
+                // its own pointers, so the objects behind those are not one
+                // storage location any more either.
+                for local in &writes.deref_stable {
+                    self.forget(&(*local, vec![PSEUDO_DEREF]), reason.to_string());
                 }
             }
         }
@@ -1466,18 +2241,82 @@ impl<'ctx> PathState<'ctx> {
         tcx: TyCtxt<'tcx>,
         writes: &BodyWrites,
         callee: &str,
+        callee_def_id: Option<rustc_span::def_id::DefId>,
         args: &[rustc_span::Spanned<Operand<'tcx>>],
+        is_external: bool,
     ) {
-        for arg in args {
-            let target = operand_pointer_write(mir, tcx, writes, &arg.node);
-            if matches!(target, PointerWrite::Nothing) {
-                continue;
+        if is_pure_ptr_arith(callee) || is_vec_capacity_only(callee) {
+            return;
+        }
+        let mod_set = callee_def_id
+            .filter(|id| *id != mir.source.def_id() && crate::verifier::has_mir_body(tcx, *id))
+            .and_then(|id| callee_mod_set(tcx, id));
+        let suffix = if is_external && callee_def_id.is_some() {
+            " (external boundary)"
+        } else {
+            ""
+        };
+        // A bulk-memory intrinsic writes through one of its pointers and only
+        // reads the rest, and its body is not read at all, so the argument list is
+        // the only evidence available about which storage it can change.
+        let bulk_writes = if mod_set.is_none() {
+            bulk_write_params(callee)
+        } else {
+            None
+        };
+        for (idx, arg) in args.iter().enumerate() {
+            if let Some(params) = bulk_writes {
+                if !params.contains(&(idx + 1)) {
+                    continue;
+                }
+                if operand_place(&arg.node).is_some_and(|p| {
+                    p.projection.is_empty() && writes.slice_buf_ptrs.contains(&p.local.index())
+                }) {
+                    continue;
+                }
             }
-            let reason = format!(
-                "the call to `{}` is given a pointer into this body's own storage (`{}`), and a callee this analysis does not read may write through it",
-                callee,
-                operand_label(mir, &arg.node)
-            );
+            let target = operand_pointer_write(mir, tcx, writes, &arg.node);
+            let reason = match target {
+                PointerWrite::Nothing => continue,
+                PointerWrite::Behind(_) => format!(
+                    "the call to `{}` is given a pointer to storage this body reads through (`{}`), and a callee this analysis does not read may write what it points at{suffix}",
+                    callee,
+                    operand_label(mir, &arg.node)
+                ),
+                _ => format!(
+                    "the call to `{}` is given a pointer into this body's own storage (`{}`), and a callee this analysis does not read may write through it{suffix}",
+                    callee,
+                    operand_label(mir, &arg.node)
+                ),
+            };
+            if let Some(ref mods) = mod_set {
+                let param_num = idx + 1;
+                let param_mods: Vec<&Vec<usize>> = mods
+                    .iter()
+                    .filter(|(p, _)| *p == param_num)
+                    .map(|(_, fields)| fields)
+                    .collect();
+                if param_mods.is_empty() {
+                    continue;
+                }
+                match target {
+                    PointerWrite::Local(local) => {
+                        for fields in param_mods {
+                            self.forget(&(local, fields.clone()), reason.clone());
+                        }
+                        continue;
+                    }
+                    PointerWrite::Behind(local) => {
+                        for fields in param_mods {
+                            let mut path = vec![PSEUDO_DEREF];
+                            path.extend(fields.iter().copied());
+                            self.forget(&(local, path), reason.clone());
+                        }
+                        continue;
+                    }
+                    PointerWrite::Nothing | PointerWrite::Any => {}
+                }
+            }
             self.retire_pointer_write(writes, target, &reason);
         }
     }
@@ -1485,6 +2324,24 @@ impl<'ctx> PathState<'ctx> {
     /// Why a symbol stands for a value the analysis did not model, if it does.
     pub fn unmodelled_reason(&self, symbol: &str) -> Option<&str> {
         self.unmodelled.get(symbol).map(String::as_str)
+    }
+
+    /// The recorded reason for a place at or above `key`.
+    ///
+    /// A retirement gives up a whole subtree — everything behind a pointer, or
+    /// every field of a local a callee overwrote — and records why under the
+    /// place it gave up. A later read names a *field* of that place, so the
+    /// reason has to be found on an ancestor: without this, the read would
+    /// invent a symbol with no history, and a `FAIL` built on it would read as a
+    /// counterexample instead of the disclosure it is.
+    fn reason_above(&self, key: &PlaceKey) -> Option<&str> {
+        for len in (0..=key.1.len()).rev() {
+            let prefix = (key.0, key.1[..len].to_vec());
+            if let Some(reason) = self.unmodelled_reason(&self.symbol_name(&prefix)) {
+                return Some(reason);
+            }
+        }
+        None
     }
 
     /// The first recorded reason for a place with no projection, if any. Used to
@@ -1511,8 +2368,43 @@ impl<'ctx> PathState<'ctx> {
         if let Some(key) = place_key(place) {
             return Some(key);
         }
-        if let Some(key) = self.deref_key(place) {
-            return Some(key);
+        // A field behind a dereference is a place of its own when the body can
+        // vouch for the pointer (see [`deref_place_key`]). Only for a state that
+        // names one body: a relocated state's local indices are another
+        // function's, so resolving them here would name the wrong place.
+        if !self.foreign_locals {
+            if let Some(key) = place_read_key(place, &self.pointees, &self.deref_stable) {
+                return Some(key);
+            }
+            if place.projection.len() == 1
+                && matches!(place.projection[0], PlaceElem::Deref)
+                && self.deref_stable.contains(&place.local.index())
+            {
+                return Some((place.local.index(), vec![PSEUDO_DEREF]));
+            }
+            if let Some((base, fields)) = deref_field_path(place) {
+                if self.shared_non_freeze_refs.contains(&base) {
+                    let typing_env = rustc_middle::ty::TypingEnv::new(
+                        tcx.param_env(mir.source.def_id()),
+                        rustc_middle::ty::TypingMode::PostAnalysis,
+                    );
+                    if place.ty(&mir.local_decls, tcx).ty.is_freeze(tcx, typing_env) {
+                        let mut path = vec![PSEUDO_DEREF];
+                        path.extend(fields);
+                        return Some((base, path));
+                    }
+                }
+                if let Some(alias) = self.deref_aliases.get(&base) {
+                    if alias.1.first() == Some(&PSEUDO_DEREF) {
+                        let mut path = alias.1.clone();
+                        path.extend(fields);
+                        return Some((alias.0, path));
+                    }
+                    if alias.1.is_empty() && self.deref_stable.contains(&alias.0) {
+                        return deref_place_key(alias.0, &fields, &self.pointees, &self.deref_stable);
+                    }
+                }
+            }
         }
         if let Some(payload) = payload_key(tcx, mir, place) {
             if self.values.contains_key(&payload) {
@@ -1546,35 +2438,46 @@ impl<'ctx> PathState<'ctx> {
                 }
             }
         }
-        None
+        downcast_place_key(
+            place,
+            if self.foreign_locals { None } else { Some((&self.pointees, &self.deref_stable)) },
+        )
     }
 
-    /// The place a dereference reads, when this body borrowed one local into
-    /// that pointer and never pointed it anywhere else.
+    /// The key a *write* of `place` defines: the one a read of it names.
     ///
-    /// `*r` and `(*r).field` become the target local and the field path, so the
-    /// value the state recorded for the target is the value the read sees.
-    /// Sound because [`BodyWrites`] records a pointee only when every write to
-    /// the pointer was a borrow of that same local, and because a store through
-    /// the pointer retires the target's recorded value (see
-    /// [`PathState::retire_unnamed_store`]).
-    fn deref_key(&self, place: &Place<'_>) -> Option<PlaceKey> {
-        if !self.prefix.is_empty() {
+    /// A statement like `((*_1).0) = …` writes a place MIR spells in full, and
+    /// tracking it as that place's value is the difference between knowing what
+    /// a `&mut self` method did to its field and giving up on it. The soundness
+    /// condition lives in [`deref_place_key`], and the writes that could reach
+    /// the same storage behind the analysis's back — an unmodelled callee, a
+    /// `Drop`, an asm block, a store through another pointer — retire the place
+    /// instead (see [`PathState::retire_pointer_write`]).
+    fn write_key(&self, place: &Place<'_>) -> Option<PlaceKey> {
+        if let Some(key) = place_key(place) {
+            return Some(key);
+        }
+        if self.foreign_locals {
             return None;
         }
-        let mut elems = place.projection.iter();
-        if !matches!(elems.next(), Some(PlaceElem::Deref)) {
-            return None;
-        }
-        let target = (*self.pointees.get(&place.local.index())?)?;
-        let mut path = Vec::new();
-        for elem in elems {
-            match elem {
-                PlaceElem::Field(field, _) => path.push(field.index()),
-                _ => return None,
+        let (base, fields) = deref_field_path(place)?;
+        // A whole-object store through the pointer (`*r = 250`) is named exactly
+        // when the pointer provably holds one borrow — `r = &mut v` makes `v` the
+        // place the store writes, so the value it puts there is known rather than
+        // merely forgotten. `tests/unnamed_write` pins the counterexample that
+        // follows from that store.
+        deref_place_key(base, &fields, &self.pointees, &self.deref_stable).or_else(|| {
+            let alias = self.deref_aliases.get(&base)?;
+            if alias.1.first() == Some(&PSEUDO_DEREF) {
+                let mut path = alias.1.clone();
+                path.extend(fields);
+                Some((alias.0, path))
+            } else if alias.1.is_empty() && self.deref_stable.contains(&alias.0) {
+                deref_place_key(alias.0, &fields, &self.pointees, &self.deref_stable)
+            } else {
+                None
             }
-        }
-        Some((target, path))
+        })
     }
 
     /// Resolve an operand to a symbolic integer (`bool` values are `0`/`1`).
@@ -1587,20 +2490,81 @@ impl<'ctx> PathState<'ctx> {
         operand: &Operand<'tcx>,
     ) -> Option<Int<'ctx>> {
         if let Some(place) = operand_place(operand) {
-            let key = self.read_key(tcx, mir, place)?;
-            if let Some(term) = self.values.get(&key) {
-                return Some(term.clone());
-            }
-            // A local every path agrees on is a fact about the program, not about
-            // one path, so the constant map is sound to consult — but it speaks
-            // about whole locals, so only for a place with no projection.
-            if key.1.is_empty() {
-                if let Some(v) = eval_operand(operand, mir, const_map, tcx) {
-                    return Int::from_str(ctx, &v.to_string());
+            let Some(key) = self.read_key(tcx, mir, place) else {
+                if let Some((min_v, max_v, elem_ty)) = const_array_int_bounds(mir, tcx, place) {
+                    let sym_name = format!(
+                        "__const_arr_{}_{}",
+                        place.local.index(),
+                        self.inputs.len()
+                    );
+                    self.inputs.insert(
+                        sym_name.clone(),
+                        InputVar {
+                            symbol: sym_name.clone(),
+                            label: place_label(mir, place),
+                            domain: value_domain_of_ty(elem_ty),
+                            kind: InputKind::Temp,
+                        },
+                    );
+                    let sym = Int::new_const(ctx, sym_name.as_str());
+                    if let (Some(lo), Some(hi)) = (
+                        Int::from_str(ctx, &min_v.to_string()),
+                        Int::from_str(ctx, &max_v.to_string()),
+                    ) {
+                        self.assume(ctx, sym.ge(&lo));
+                        self.assume(ctx, sym.le(&hi));
+                    }
+                    return Some(sym);
+                }
+                return None;
+            };
+            // Never read back what this state or the constant map says about a
+            // place an unmodelled write has replaced: both are about the value the
+            // write destroyed, and a guard in `pc` may still name it (see
+            // [`Self::retired`]). The constant map is the one that used to leak
+            // back in — `let mut v = 5; callback(&mut v); v + 1` was answered from
+            // the entry constant and proved, with no obligation emitted at all.
+            let retired = self.is_retired(&key);
+            if !retired {
+                if let Some(term) = self.values.get(&key) {
+                    return Some(term.clone());
+                }
+                // A local every path agrees on is a fact about the program, not
+                // about one path, so the constant map is sound to consult — but it
+                // speaks about whole locals, so only for a place with no
+                // projection.
+                if key.1.is_empty() {
+                    if let Some(v) = eval_operand(operand, mir, const_map, tcx) {
+                        return Int::from_str(ctx, &v.to_string());
+                    }
                 }
             }
             let domain = place_domain(mir, tcx, place);
-            return Some(self.fresh_symbol(ctx, mir, key, place, domain));
+            let sym = self.fresh_symbol(ctx, mir, key.clone(), place, domain);
+            if self.reason_above(&key).is_none() {
+                if let Some((PlaceElem::Field(field, _), prefix)) = place.projection.split_last() {
+                    let base_ty = PlaceTy::from_ty(mir.local_decls[place.local].ty)
+                        .multi_projection_ty(tcx, prefix)
+                        .ty;
+                    let base_ty = referent_ty(base_ty);
+                    if let TyKind::Adt(adt_def, _) = base_ty.kind() {
+                        if adt_def.is_struct() && adt_def.did().is_local() {
+                            if let Some((min_v, max_v)) =
+                                crate_struct_field_bound(tcx, adt_def.did(), field.index())
+                            {
+                                if let (Some(lo), Some(hi)) = (
+                                    Int::from_str(ctx, &min_v.to_string()),
+                                    Int::from_str(ctx, &max_v.to_string()),
+                                ) {
+                                    self.assume(ctx, sym.ge(&lo));
+                                    self.assume(ctx, sym.le(&hi));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            return Some(sym);
         }
         // Literals never lose their upper unsigned 128-bit half.
         if let Some(literal) = integer_literal(operand, tcx) {
@@ -1722,25 +2686,38 @@ impl<'ctx> PathState<'ctx> {
         place: &Place<'tcx>,
         rvalue: &Rvalue<'tcx>,
     ) {
-        let Some(key) = place_key(place) else {
+        let Some(key) = self.write_key(place) else {
             // A store this key scheme cannot name still destroys what the state
             // recorded for the storage it may have reached. Returning here used
             // to leave those values standing, which is how a `*r = 250` followed
             // by `v + 240` came back *proved* — from a value the program had
             // already overwritten.
-            self.retire_unnamed_store(mir, writes, place);
+            self.retire_unnamed_store(mir, tcx, writes, place);
             return;
         };
         match rvalue {
             Rvalue::Use(operand, _) => {
                 let mut copied_subfields = false;
                 let mut source_had_base = false;
+                let mut carried_iterator = false;
                 if let Some(source) = operand_place(operand) {
-                    if let Some(src_key) = place_key(source) {
+                    if let Some(src_key) = self.read_key(tcx, mir, source) {
                         if let Some(disc) = self.discriminants.get(&src_key).copied() {
                             self.discriminants.insert(key.clone(), disc);
                         }
+                        if let Some(sym_disc) = self.symbolic_discriminants.get(&src_key).cloned() {
+                            self.symbolic_discriminants.insert(key.clone(), sym_disc);
+                        }
+                        if let Some(product) = self.checked.get(&src_key).cloned() {
+                            self.checked.insert(key.clone(), product);
+                        }
                         source_had_base = self.values.contains_key(&src_key);
+                        // A moved value keeps its iterator cursor and length:
+                        // `_7 = move _4` is the loop desugar's step between
+                        // building the iterator and calling `next` on it.
+                        if let Some(moved) = place_key(source) {
+                            carried_iterator = self.carry_pseudo_facts(&moved, &key);
+                        }
                         let sub_fields: Vec<(Vec<usize>, Int<'ctx>)> = self
                             .values
                             .iter()
@@ -1770,10 +2747,10 @@ impl<'ctx> PathState<'ctx> {
                     // destination would erase the fields this very statement just
                     // copied — an iterator state moved into the loop head would
                     // become one free symbol instead of its cursor and length.
-                    if !copied_subfields || source_had_base {
+                    if (!copied_subfields && !carried_iterator) || source_had_base {
                         self.set_value(key, term);
                     }
-                } else if !copied_subfields {
+                } else if !copied_subfields && !carried_iterator {
                     let mut detail = match operand_place(operand) {
                         Some(_) => format!(
                             "is read from `{}`, which this analysis does not model",
@@ -1797,6 +2774,30 @@ impl<'ctx> PathState<'ctx> {
             }
             Rvalue::BinaryOp(op, args) => {
                 let (left, right) = (&args.0, &args.1);
+                let bounded_mask_or_shift = if matches!(op, BinOp::BitAnd | BinOp::Shr) {
+                    if let Some(ty) = operand_int_type(left, mir, tcx)
+                        .filter(|t| t.is_unsigned() && t.bit_width() < 128)
+                    {
+                        match op {
+                            BinOp::BitAnd => {
+                                let c = eval_operand(right, mir, const_map, tcx)
+                                    .filter(|&v| v >= 0)
+                                    .or_else(|| {
+                                        eval_operand(left, mir, const_map, tcx).filter(|&v| v >= 0)
+                                    });
+                                c.map(|m| m as u128)
+                            }
+                            BinOp::Shr => eval_operand(right, mir, const_map, tcx)
+                                .filter(|&s| s > 0 && (s as u32) < ty.bit_width())
+                                .map(|s| u128::MAX >> (128 - ty.bit_width() + s as u32)),
+                            _ => None,
+                        }
+                    } else {
+                        None
+                    }
+                } else {
+                    None
+                };
                 match self.binary_result(ctx, mir, const_map, tcx, *op, left, right) {
                     BinaryResult::Value(term) => self.set_value(key, term),
                     BinaryResult::WithOverflow { value, flag } => {
@@ -1808,14 +2809,31 @@ impl<'ctx> PathState<'ctx> {
                         self.values.insert(value_key, value);
                         self.values.insert(flag_key, flag);
                     }
-                    BinaryResult::Unmodelled => self.forget(
-                        &key,
-                        format!(
-                            "`{}` is assigned from a `{:?}` this analysis does not model",
-                            place_label(mir, place),
-                            op
-                        ),
-                    ),
+                    BinaryResult::Unmodelled => {
+                        if let Some(upper) = bounded_mask_or_shift {
+                            if let Some(upper_int) = Int::from_str(ctx, &upper.to_string()) {
+                                self.has_bitwise = true;
+                                let sym = self.fresh_symbol(
+                                    ctx,
+                                    mir,
+                                    key.clone(),
+                                    place,
+                                    place_domain(mir, tcx, place),
+                                );
+                                self.assume(ctx, sym.le(&upper_int));
+                                self.set_value(key, sym);
+                                return;
+                            }
+                        }
+                        self.forget(
+                            &key,
+                            format!(
+                                "`{}` is assigned from a `{:?}` this analysis does not model",
+                                place_label(mir, place),
+                                op
+                            ),
+                        );
+                    }
                 }
             }
             Rvalue::UnaryOp(UnOp::Not, operand) if operand_is_bool(mir, tcx, operand) => {
@@ -1879,12 +2897,31 @@ impl<'ctx> PathState<'ctx> {
                 }
             }
             Rvalue::Cast(rustc_middle::mir::CastKind::IntToInt, operand, ty) => {
-                match (
-                    self.int_operand(ctx, mir, const_map, tcx, operand),
-                    infer_int_type(*ty),
-                ) {
+                let value = match self.int_operand(ctx, mir, const_map, tcx, operand) {
+                    Some(term) => Some(term),
+                    // `w as u32` on an enum casts its discriminant. The place's type is
+                    // not an integer, but the number it denotes is one this state can
+                    // name — see [`Self::enum_discriminant_term`].
+                    None => operand_place(operand)
+                        .and_then(|place| self.enum_discriminant_term(ctx, mir, tcx, place)),
+                };
+                match (value, infer_int_type(*ty)) {
                     (Some(term), Some(target)) => {
                         self.set_value(key, fixed_value(ctx, &term, target))
+                    }
+                    (None, Some(_target)) => {
+                        if let Some(domain) = place_domain(mir, tcx, place) {
+                            let sym = self.fresh_symbol(ctx, mir, key.clone(), place, Some(domain));
+                            self.set_value(key, sym);
+                        } else {
+                            self.forget(
+                                &key,
+                                format!(
+                                    "`{}` is a cast of an operand this analysis does not model",
+                                    place_label(mir, place)
+                                ),
+                            );
+                        }
                     }
                     _ => self.forget(
                         &key,
@@ -1905,8 +2942,17 @@ impl<'ctx> PathState<'ctx> {
             // length (see [`metadata_is_length`]).
             Rvalue::UnaryOp(UnOp::PtrMetadata, operand) => {
                 let source = operand_place(operand);
-                let length =
-                    source.and_then(|place| self.metadata_value(ctx, mir, tcx, writes, place));
+                let length = source
+                    .and_then(|place| self.metadata_value(ctx, mir, tcx, writes, place))
+                    .or_else(|| {
+                        let param_env = tcx.param_env(mir.source.def_id());
+                        let typing_env = rustc_middle::ty::TypingEnv::new(
+                            param_env,
+                            rustc_middle::ty::TypingMode::PostAnalysis,
+                        );
+                        const_slice_length(tcx, typing_env, operand)
+                            .map(|len| Int::from_u64(ctx, len))
+                    });
                 match length {
                     Some(term) => self.set_value(key, term),
                     None => self.forget(
@@ -1998,6 +3044,12 @@ impl<'ctx> PathState<'ctx> {
                     source_key.and_then(|k| self.discriminants.get(&k).copied())
                 {
                     self.set_value(key, Int::from_u64(ctx, disc as u64));
+                } else if let Some(term) = self.enum_discriminant_term(ctx, mir, tcx, source) {
+                    // No variant is known here, but the place still *has* one: the
+                    // discriminant is a value of the enum's own range, and recording it
+                    // as this place's symbolic discriminant is what lets the `switchInt`
+                    // below split on that one number instead of on a fresh free value.
+                    self.set_value(key, term);
                 } else if let Some(Some(target_local)) = writes.pointees.get(&source.local.index())
                 {
                     let target_key = (*target_local, Vec::new());
@@ -2005,6 +3057,9 @@ impl<'ctx> PathState<'ctx> {
                         self.set_value(key, term);
                     } else if let Some(disc) = self.discriminants.get(&target_key).copied() {
                         self.set_value(key, Int::from_u64(ctx, disc as u64));
+                    } else if let Some(domain) = place_domain(mir, tcx, place) {
+                        let sym = self.fresh_symbol(ctx, mir, key.clone(), place, Some(domain));
+                        self.set_value(key, sym);
                     } else {
                         self.forget(
                             &key,
@@ -2014,6 +3069,9 @@ impl<'ctx> PathState<'ctx> {
                             ),
                         );
                     }
+                } else if let Some(domain) = place_domain(mir, tcx, place) {
+                    let sym = self.fresh_symbol(ctx, mir, key.clone(), place, Some(domain));
+                    self.set_value(key, sym);
                 } else {
                     self.forget(
                         &key,
@@ -2023,6 +3081,125 @@ impl<'ctx> PathState<'ctx> {
                         ),
                     );
                 }
+            }
+            Rvalue::Cast(
+                rustc_middle::mir::CastKind::PointerCoercion(
+                    rustc_middle::ty::adjustment::PointerCoercion::Unsize,
+                    _,
+                ),
+                operand,
+                _,
+            ) => {
+                self.invalidate(&key);
+                let len = operand_ty(mir, tcx, operand)
+                    .and_then(reference_array_length)
+                    .and_then(|l| l.try_to_target_usize(tcx))
+                    .map(|l| Int::from_u64(ctx, l))
+                    .or_else(|| {
+                        operand_place(operand)
+                            .and_then(|src| self.slice_length(ctx, mir, tcx, writes, src))
+                    });
+                if let Some(len) = len {
+                    self.values.insert(pseudo_key(&key, PSEUDO_LEN), len);
+                }
+            }
+            Rvalue::Ref(_, _, borrowed) | Rvalue::RawPtr(_, borrowed) => {
+                self.invalidate(&key);
+                let len = if let Some((PlaceElem::Subslice { from, to, from_end }, prefix)) =
+                    borrowed.projection.split_last()
+                {
+                    if !*from_end {
+                        Some(Int::from_u64(ctx, to.saturating_sub(*from)))
+                    } else {
+                        let base_ty = PlaceTy::from_ty(mir.local_decls[borrowed.local].ty)
+                            .multi_projection_ty(tcx, prefix)
+                            .ty;
+                        let base_len = match base_ty.kind() {
+                            TyKind::Array(_, length) => length
+                                .try_to_target_usize(tcx)
+                                .map(|n| Int::from_u64(ctx, n)),
+                            _ => {
+                                let base = Place {
+                                    local: borrowed.local,
+                                    projection: tcx.mk_place_elems(prefix),
+                                };
+                                self.slice_length(ctx, mir, tcx, writes, &base)
+                            }
+                        };
+                        base_len.map(|base_len| {
+                            let trim = Int::from_u64(ctx, from.saturating_add(*to));
+                            base_len.ge(&trim).ite(&(base_len - &trim), &zero(ctx))
+                        })
+                    }
+                } else {
+                    match borrowed.ty(&mir.local_decls, tcx).ty.kind() {
+                        TyKind::Array(_, length) => length
+                            .try_to_target_usize(tcx)
+                            .map(|n| Int::from_u64(ctx, n)),
+                        _ => self.slice_length(ctx, mir, tcx, writes, borrowed).or_else(|| {
+                            if borrowed.projection.len() == 1
+                                && matches!(borrowed.projection[0], PlaceElem::Deref)
+                            {
+                                self.values
+                                    .get(&pseudo_key(
+                                        &(borrowed.local.index(), Vec::new()),
+                                        PSEUDO_LEN,
+                                    ))
+                                    .cloned()
+                            } else {
+                                None
+                            }
+                        }),
+                    }
+                };
+                if let Some(len) = len {
+                    self.values.insert(pseudo_key(&key, PSEUDO_LEN), len);
+                }
+            }
+            Rvalue::Cast(
+                rustc_middle::mir::CastKind::PtrToPtr
+                | rustc_middle::mir::CastKind::PointerCoercion(..),
+                operand,
+                _,
+            ) => {
+                self.invalidate(&key);
+                if let Some(len) = operand_place(operand)
+                    .and_then(|src| self.slice_length(ctx, mir, tcx, writes, src))
+                {
+                    self.values.insert(pseudo_key(&key, PSEUDO_LEN), len);
+                }
+            }
+            Rvalue::Cast(rustc_middle::mir::CastKind::Transmute, operand, target_ty)
+                if matches!(
+                    target_ty.kind(),
+                    TyKind::RawPtr(_, _) | TyKind::Ref(_, _, _)
+                ) =>
+            {
+                self.invalidate(&key);
+                if let Some(len) = operand_place(operand)
+                    .and_then(|src| self.slice_length(ctx, mir, tcx, writes, src))
+                {
+                    self.values.insert(pseudo_key(&key, PSEUDO_LEN), len);
+                }
+            }
+            Rvalue::CopyForDeref(source) => {
+                self.invalidate(&key);
+                if let Some(src_key) = place_key(source) {
+                    self.carry_pseudo_facts(&src_key, &key);
+                }
+                if let Some(len) = self.slice_length(ctx, mir, tcx, writes, source) {
+                    self.values.insert(pseudo_key(&key, PSEUDO_LEN), len);
+                }
+            }
+            Rvalue::Repeat(_, count) => {
+                self.invalidate(&key);
+                if let Some(len) = count.try_to_target_usize(tcx) {
+                    self.values
+                        .insert(pseudo_key(&key, PSEUDO_LEN), Int::from_u64(ctx, len));
+                }
+            }
+            Rvalue::ThreadLocalRef(_) => {
+                self.invalidate(&key);
             }
             // Aggregates, projections and references: nothing we can name, so the
             // destination is unknown.
@@ -2061,18 +3238,194 @@ impl<'ctx> PathState<'ctx> {
         if !metadata_is_length(mir, tcx, operand) {
             return None;
         }
-        let source = place_key(operand)?;
-        if writes.written.contains(&source.0) {
-            return None;
+        // The exact answer, when the body has one: a slice coerced from a
+        // fixed-size array is that array's own length (see
+        // [`BodyWrites::unsize_lengths`]). Read before the symbolic path, because
+        // a symbol here would be a free length that the body's guards never
+        // mention, while this number is the one the program itself put there.
+        if operand.projection.is_empty() {
+            if let Some(length) = writes.unsize_lengths.get(&operand.local.index()) {
+                return Some(Int::from_u64(ctx, *length));
+            }
         }
-        let symbol = format!("{}len_{}", self.prefix, key_suffix(&source));
+        // `_16 = &raw const (*_2)` is how MIR takes the metadata of the slice
+        // behind a pointer. When `_2` is a slice parameter whose length its
+        // callers fixed, the answer is *that* length — the one the entry guard
+        // states — and not a name for the temp: naming the temp would put the
+        // bounds check on a symbol nothing bounds, which is a counterexample the
+        // program cannot have. Only a parameter in `assumed_lengths` takes this
+        // path; every other bare borrow keeps the answer it had.
+        if operand.projection.is_empty() {
+            if let Some(source) = writes.bare_borrows.get(&operand.local.index()) {
+                if self.assumed_lengths.contains_key(source) {
+                    let source_place = Place::from(Local::from_usize(*source));
+                    return Some(self.length_symbol(
+                        ctx,
+                        mir,
+                        &source_place,
+                        &(*source, Vec::new()),
+                    ));
+                }
+            }
+        }
+        if let Some(source) = self.length_place(tcx, mir, writes, operand) {
+            let term = self.length_symbol(ctx, mir, operand, &source);
+            self.assume_slice_elem_bound(
+                ctx,
+                mir,
+                tcx,
+                operand.ty(&mir.local_decls, tcx).ty,
+                &term,
+            );
+            return Some(term);
+        }
+        // A place this body writes has no name for the whole body, but it may
+        // still have a length this state already knows: `let b = s.as_bytes()`
+        // records the receiver's ([`Self::model_as_bytes`]), and a guard written
+        // against `b.len()` is then the same quantity as the bounds check below
+        // it. Nothing is invented here — an absent fact leaves the read
+        // unmodelled, exactly as before.
+        let key = self.read_key(tcx, mir, operand)?;
+        let fact = pseudo_key(&key, PSEUDO_LEN);
+        if let Some(existing) = self.values.get(&fact) {
+            return Some(existing.clone());
+        }
+        let label = format!("{}.len", place_label(mir, operand));
+        let term = self.fact_value(ctx, fact, label, Some(ValueDomain::SliceLen));
+        self.assume_slice_elem_bound(ctx, mir, tcx, operand.ty(&mir.local_decls, tcx).ty, &term);
+        Some(term)
+    }
+
+    /// The length symbol of `source`, declaring it on first use.
+    ///
+    /// One name per object, and the same one everywhere: this is what
+    /// [`Self::metadata_value`] answers a `PtrMetadata` read with, what
+    /// [`Self::slice_length`] falls back to, and what the entry guard of a body
+    /// whose callers fixed a parameter's length constrains (see
+    /// [`Self::assume_parameter_length`]).
+    fn length_symbol<'tcx>(
+        &mut self,
+        ctx: &'ctx Context,
+        mir: &Body<'tcx>,
+        operand: &Place<'tcx>,
+        source: &PlaceKey,
+    ) -> Int<'ctx> {
+        let symbol = format!("{}len_{}", self.prefix, key_suffix(source));
         self.inputs.entry(symbol.clone()).or_insert(InputVar {
             label: format!("{}.len", place_label(mir, operand)),
             symbol: symbol.clone(),
             domain: Some(ValueDomain::SliceLen),
             kind: InputKind::Source,
         });
-        Some(Int::new_const(ctx, symbol.as_str()))
+        Int::new_const(ctx, symbol.as_str())
+    }
+
+    /// Assume the length of a slice parameter, stated in the symbol the body reads.
+    ///
+    /// The fact itself comes from the crate's own call sites
+    /// ([`crate::summary::build_parameter_lengths`] refuses every other case), so
+    /// what this does is put that number on the symbol the body's `PtrMetadata`
+    /// reads and its bounds checks are checked against. `None` when the parameter
+    /// is not a slice reference, so a caller cannot state a length about anything
+    /// else.
+    pub fn assume_parameter_length<'tcx>(
+        &mut self,
+        ctx: &'ctx Context,
+        mir: &Body<'tcx>,
+        tcx: TyCtxt<'tcx>,
+        local: usize,
+        length: u64,
+    ) -> Option<Bool<'ctx>> {
+        let place = Place::from(Local::from_usize(local));
+        if !metadata_is_length(mir, tcx, &place) {
+            return None;
+        }
+        let symbol = self.length_symbol(ctx, mir, &place, &(local, Vec::new()));
+        Some(symbol._eq(&Int::from_u64(ctx, length)))
+    }
+
+    /// The discriminant of an enum place, as an integer term.
+    ///
+    /// Three answers, in the order they are known: the variant this state recorded for
+    /// the place, the symbolic discriminant it recorded, or a fresh one bounded by the
+    /// enum's variant count — `sym mod n` ranges over exactly `0..n`, which is exactly
+    /// the set a value of an `n`-variant enum can hold, so the bound is a fact about the
+    /// type rather than a guess about the value. The fresh one is *stored* as the
+    /// place's symbolic discriminant, so the `switchInt` that splits on it later splits
+    /// on this fact and each arm reaches its body knowing which variant it is in.
+    ///
+    /// `None` for a place that is not an enum, and for one this state cannot name.
+    fn enum_discriminant_term<'tcx>(
+        &mut self,
+        ctx: &'ctx Context,
+        mir: &Body<'tcx>,
+        tcx: TyCtxt<'tcx>,
+        place: &Place<'tcx>,
+    ) -> Option<Int<'ctx>> {
+        let ty = place.ty(&mir.local_decls, tcx).ty;
+        let TyKind::Adt(adt_def, _) = ty.kind() else {
+            return None;
+        };
+        if !adt_def.is_enum() {
+            return None;
+        }
+        let key = self.read_key(tcx, mir, place)?;
+        if let Some(term) = self.symbolic_discriminants.get(&key) {
+            return Some(term.clone());
+        }
+        if let Some(disc) = self.discriminants.get(&key).copied() {
+            return Some(Int::from_u64(ctx, u64::from(disc)));
+        }
+        let variants = u64::try_from(adt_def.variants().len()).ok()?;
+        if variants == 0 {
+            return None;
+        }
+        let symbol = format!("{}disc_{}", self.prefix, key_suffix(&key));
+        self.inputs.entry(symbol.clone()).or_insert(InputVar {
+            label: format!("{}.discriminant", place_label(mir, place)),
+            symbol: symbol.clone(),
+            domain: Some(ValueDomain::Int(IntType::Usize)),
+            kind: InputKind::Temp,
+        });
+        let term = Int::new_const(ctx, symbol.as_str()).modulo(&Int::from_u64(ctx, variants));
+        self.symbolic_discriminants.insert(key, term.clone());
+        Some(term)
+    }
+
+    /// The place whose length a `PtrMetadata` read of `operand` names.
+    ///
+    /// MIR reads a length off a *temp*: `let n = s.data.len()` arrives as
+    /// `_7 = copy ((*_1).1)` and `_4 = PtrMetadata(copy _7)`, and one `s.data`
+    /// read in a guard and another in the body get different temps. Naming the
+    /// length after the temp is therefore both unnamed (the temp is written, so
+    /// its length could change) and useless (the guard would bound one symbol
+    /// and the check another). [`BodyWrites::place_sources`] says which place a
+    /// one-definition temp stands for, so the length is named after the object
+    /// — `len_1_deref_1` — and every read of the same field is the same symbol.
+    ///
+    /// `None` keeps the old, honest answer: the length cannot be named as one
+    /// object, and the obligation that needs it is reported as undecided rather
+    /// than answered from a symbol nothing else mentions.
+    fn length_place<'tcx>(
+        &self,
+        tcx: TyCtxt<'tcx>,
+        mir: &Body<'tcx>,
+        writes: &BodyWrites,
+        operand: &Place<'tcx>,
+    ) -> Option<PlaceKey> {
+        let key = if operand.projection.is_empty() {
+            writes
+                .place_sources
+                .get(&operand.local.index())
+                .cloned()
+                .or_else(|| self.read_key(tcx, mir, operand))?
+        } else {
+            self.read_key(tcx, mir, operand)?
+        };
+        if !key_is_stable(&key, &writes.written, &writes.deref_stable) {
+            return None;
+        }
+        Some(key)
     }
 
     /// Execute a block's statements symbolically, and retire what its terminator
@@ -2106,12 +3459,24 @@ impl<'ctx> PathState<'ctx> {
         writes: &BodyWrites,
         block: BasicBlock,
     ) {
+        self.site = block.index();
         if self.pointees.is_empty() && !writes.pointees.is_empty() {
             self.pointees = writes
                 .pointees
                 .iter()
                 .map(|(holder, pointee)| (*holder, *pointee))
                 .collect();
+        }
+        // Seeded the same way, and for the same reason: a merge state starts
+        // empty, so the first transfer of a block restores the body's facts.
+        if self.deref_stable.is_empty() {
+            self.deref_stable = writes.deref_stable.clone();
+        }
+        if self.shared_non_freeze_refs.is_empty() {
+            self.shared_non_freeze_refs = writes.shared_non_freeze_refs.clone();
+        }
+        if self.deref_aliases.is_empty() {
+            self.deref_aliases = writes.place_sources.clone();
         }
         for statement in &mir.basic_blocks[block].statements {
             match &statement.kind {
@@ -2130,12 +3495,18 @@ impl<'ctx> PathState<'ctx> {
                     self.retire_place(writes, place, reason);
                 }
                 StatementKind::Intrinsic(box NonDivergingIntrinsic::CopyNonOverlapping(copy)) => {
-                    let target = operand_pointer_write(mir, tcx, writes, &copy.dst);
-                    self.retire_pointer_write(
-                        writes,
-                        target,
-                        "`core::ptr::copy_nonoverlapping` writes through a pointer into this body's own storage",
-                    );
+                    let is_slice_buf = operand_place(&copy.dst).is_some_and(|p| {
+                        p.projection.is_empty()
+                            && writes.slice_buf_ptrs.contains(&p.local.index())
+                    });
+                    if !is_slice_buf {
+                        let target = operand_pointer_write(mir, tcx, writes, &copy.dst);
+                        self.retire_pointer_write(
+                            writes,
+                            target,
+                            "`core::ptr::copy_nonoverlapping` writes through a pointer into this body's own storage",
+                        );
+                    }
                 }
                 StatementKind::Intrinsic(box NonDivergingIntrinsic::Assume(_))
                 | StatementKind::FakeRead(_)
@@ -2273,8 +3644,13 @@ impl<'ctx> PathState<'ctx> {
                                 }
                             }
                             if !applied_contract {
+                                let ext = if is_external_call(tcx, mir, func) {
+                                    " (external boundary)"
+                                } else {
+                                    ""
+                                };
                                 let reason = format!(
-                                    "the result of the call to `{}` is not modelled",
+                                    "the result of the call to `{}` is not modelled{ext}",
                                     operand_label(mir, func)
                                 );
                                 self.forget(&key, reason);
@@ -2296,26 +3672,44 @@ impl<'ctx> PathState<'ctx> {
                 // free symbol.
                 if !modelled_call {
                     let callee = operand_label(mir, func);
-                    self.retire_call_arguments(mir, tcx, writes, &callee, args);
+                    let ext = is_external_call(tcx, mir, func);
+                    let callee_def = func.const_fn_def().and_then(|(s, a)| {
+                        resolve_callee(tcx, mir, s, &rustc_middle::ty::Binder::dummy(a))
+                    });
+                    self.retire_call_arguments(mir, tcx, writes, &callee, callee_def, args, ext);
                 }
             }
             TerminatorKind::TailCall { func, args, .. } => {
                 let callee = operand_label(mir, func);
-                self.retire_call_arguments(mir, tcx, writes, &callee, args);
+                let ext = is_external_call(tcx, mir, func);
+                let callee_def = func.const_fn_def().and_then(|(s, a)| {
+                    resolve_callee(tcx, mir, s, &rustc_middle::ty::Binder::dummy(a))
+                });
+                self.retire_call_arguments(mir, tcx, writes, &callee, callee_def, args, ext);
             }
             TerminatorKind::Drop { place, .. } => {
-                let reason = format!(
-                    "`{}` is dropped here, which runs drop glue this analysis does not read",
-                    place_label(mir, place)
-                );
-                self.retire_place(writes, place, reason);
-                let drop_ty = mir.local_decls[place.local].ty;
+                let drop_ty = place.ty(&mir.local_decls, tcx).ty;
                 let param_env = tcx.param_env(mir.source.def_id());
                 let typing_env = rustc_middle::ty::TypingEnv::new(
                     param_env,
                     rustc_middle::ty::TypingMode::PostAnalysis,
                 );
-                if drop_ty.needs_drop(tcx, typing_env) && holds_a_lifetime(drop_ty) {
+                if !drop_ty.needs_drop(tcx, typing_env) {
+                    return;
+                }
+                let reason = format!(
+                    "`{}` is dropped here, which runs drop glue this analysis does not read",
+                    place_label(mir, place)
+                );
+                self.retire_place(writes, place, reason);
+                // A destructor this crate defines is a body the analysis can
+                // read. When it writes through the reference a field of the
+                // dropped value holds, the borrowed local holds that value
+                // afterwards, which is a fact rather than an assumption.
+                if self.apply_drop_glue(ctx, mir, tcx, place) {
+                    return;
+                }
+                if drop_may_mutate(tcx, drop_ty) {
                     self.retire_pointer_write(
                         writes,
                         PointerWrite::Any,
@@ -2323,11 +3717,32 @@ impl<'ctx> PathState<'ctx> {
                     );
                 }
             }
-            TerminatorKind::InlineAsm { operands, .. } => {
-                for operand in operands.iter() {
+            TerminatorKind::InlineAsm {
+                template,
+                operands,
+                ..
+            } => {
+                // The template *is* the assembly. A one-instruction body that
+                // moves an immediate into its output register writes that
+                // immediate, which is a value this analysis has rather than one
+                // it is guessing at.
+                let asm_store = inline_asm_immediate(template, operands);
+                for (index, operand) in operands.iter().enumerate() {
                     match operand {
                         InlineAsmOperand::Out { place, .. } => {
                             if let Some(place) = place {
+                                if let Some((target_index, value)) = asm_store {
+                                    if target_index == index {
+                                        if let Some(key) = self.write_key(place) {
+                                            if let Some(term) =
+                                                Int::from_str(ctx, &value.to_string())
+                                            {
+                                                self.set_value(key, term);
+                                                continue;
+                                            }
+                                        }
+                                    }
+                                }
                                 let reason = format!(
                                     "`{}` is written by an inline asm block, whose body this analysis does not read",
                                     place_label(mir, place)
@@ -2430,6 +3845,17 @@ impl<'ctx> PathState<'ctx> {
         ) else {
             return false;
         };
+        if matches!(op, BinOp::Shl | BinOp::Shr) {
+            if !matches!(form, SafeArith::Wrapping) {
+                return false;
+            }
+            let shift = r.modulo(&Int::from_u64(ctx, u64::from(ty.bit_width())));
+            let Some(term) = fixed_binary(ctx, op, &l, &shift, ty) else {
+                return false;
+            };
+            self.set_value(key.clone(), term);
+            return true;
+        }
         let sum = match op {
             BinOp::Add => &l + &r,
             BinOp::Sub => &l - &r,
@@ -2522,6 +3948,9 @@ impl<'ctx> PathState<'ctx> {
             return existing.clone();
         }
         let symbol = self.symbol_name(&key);
+        if let Some(reason) = self.reason_above(&key).map(str::to_string) {
+            self.unmodelled.entry(symbol.clone()).or_insert(reason);
+        }
         match self.inputs.get_mut(&symbol) {
             Some(existing) => {
                 if existing.domain.is_none() {
@@ -2586,13 +4015,29 @@ impl<'ctx> PathState<'ctx> {
         if let Some(term) = self.metadata_value(ctx, mir, tcx, writes, place) {
             return Some(term);
         }
-        let key = place_key(place)?;
+        let key = self.read_key(tcx, mir, place)?;
         let fact = pseudo_key(&key, PSEUDO_LEN);
         if let Some(existing) = self.values.get(&fact) {
             return Some(existing.clone());
         }
         let label = format!("{}.len", place_label(mir, place));
-        Some(self.fact_value(ctx, fact, label, Some(ValueDomain::SliceLen)))
+        let term = self.fact_value(ctx, fact, label, Some(ValueDomain::SliceLen));
+        self.assume_slice_elem_bound(ctx, mir, tcx, place.ty(&mir.local_decls, tcx).ty, &term);
+        Some(term)
+    }
+
+    fn assume_slice_elem_bound<'tcx>(
+        &mut self,
+        ctx: &'ctx Context,
+        mir: &Body<'tcx>,
+        tcx: TyCtxt<'tcx>,
+        ty: Ty<'tcx>,
+        len: &Int<'ctx>,
+    ) {
+        if let Some(elem_size) = slice_elem_size(tcx, mir, ty) {
+            let max_elems = (isize::MAX as u64) / elem_size;
+            self.assume(ctx, len.le(&Int::from_u64(ctx, max_elems)));
+        }
     }
 
     /// One pseudo fact about `key`: the value recorded for it, or — after loop
@@ -2620,8 +4065,9 @@ impl<'ctx> PathState<'ctx> {
     /// stepped directly) keeps its state in its real fields `start`/`end`, so
     /// those are read as the fallback.
     fn iterator_parts<'tcx>(
-        &self,
+        &mut self,
         ctx: &'ctx Context,
+        mir: &Body<'tcx>,
         tcx: TyCtxt<'tcx>,
         key: &PlaceKey,
         ty: Ty<'tcx>,
@@ -2631,7 +4077,22 @@ impl<'ctx> PathState<'ctx> {
         if let (Some(cursor), Some(len)) = (cursor, len) {
             return Some((cursor, len));
         }
-        if iterator_kind(tcx, ty) == Some(IteratorKind::Range) {
+        // A `Rev` value carries no bounds of its own: its parts are the inner
+        // iterator's. `.rev()` records them where the call happens, so this only
+        // answers for a `Rev` built as an aggregate (`Rev { iter }`), which is
+        // what inlining the wrapper leaves behind.
+        if iterator_kind(tcx, ty) == Some(IteratorKind::Rev) {
+            let inner = aggregate_field_borrow(mir, key.0, 0)?;
+            let inner_key = place_key(&inner)?;
+            if inner_key == *key {
+                return None;
+            }
+            let inner_ty = inner.ty(&mir.local_decls, tcx).ty;
+            return self.iterator_parts(ctx, mir, tcx, &inner_key, inner_ty);
+        }
+        // The fallback reads a `Range`'s own `start`/`end`, so it is only taken for a
+        // `Range` — a wrapper's first field is the wrapped value, not a range bound.
+        if is_adt(tcx, peel_refs(ty), "core", "Range") {
             let mut start_path = key.1.clone();
             start_path.push(0);
             let mut end_path = key.1.clone();
@@ -2641,6 +4102,27 @@ impl<'ctx> PathState<'ctx> {
             if let (Some(start), Some(end)) = (start, end) {
                 return Some((start, end));
             }
+        }
+        // A slice / Vec iterator passed as a parameter or read from a struct field
+        // backs a valid contiguous buffer: `0 <= cursor <= len <= isize::MAX`.
+        if iterator_kind(tcx, ty) == Some(IteratorKind::Slice) {
+            let label = place_label_of_key(key);
+            let cursor = self.fact_value(
+                ctx,
+                pseudo_key(key, PSEUDO_CURSOR),
+                format!("{label}.iter_cursor"),
+                Some(ValueDomain::Int(IntType::Usize)),
+            );
+            let len = self.fact_value(
+                ctx,
+                pseudo_key(key, PSEUDO_LEN),
+                format!("{label}.iter_len"),
+                Some(ValueDomain::Int(IntType::Usize)),
+            );
+            let max_len = Int::from_i64(ctx, isize::MAX as i64);
+            self.assume(ctx, cursor.le(&len));
+            self.assume(ctx, len.le(&max_len));
+            return Some((cursor, len));
         }
         None
     }
@@ -2652,6 +4134,34 @@ impl<'ctx> PathState<'ctx> {
     /// because `into_iter`/`enumerate` are calls, not moves, and their whole
     /// point is that the state behind the value they return is the state behind
     /// the value they consumed.
+    /// Move an iterator's or container's pseudo facts from one place to another.
+    ///
+    /// `_7 = move _4` gives `_7` the value `_4` held, so a cursor and a length
+    /// recorded for `_4` are facts about `_7` as well. The `for` desugar moves the
+    /// iterator into a loop-local before calling `next` on it, and without this the
+    /// range being iterated is lost at exactly that step — which is why a `for` loop
+    /// over `.rev()` reported an unknown element while the same loop over a plain
+    /// range did not.
+    ///
+    /// Only a move between two different places is carried. Two places then share
+    /// the *initial* symbols, which is exact (they started equal), and advancing one
+    /// writes only its own facts.
+    fn carry_pseudo_facts(&mut self, source: &PlaceKey, destination: &PlaceKey) -> bool {
+        if source.0 == destination.0 {
+            return false;
+        }
+        let mut carried = false;
+        for field in [PSEUDO_CURSOR, PSEUDO_LEN, PSEUDO_COUNT] {
+            let mut from = source.1.clone();
+            from.push(field);
+            if let Some(value) = self.values.get(&(source.0, from)).cloned() {
+                self.values.insert(pseudo_key(destination, field), value);
+                carried = true;
+            }
+        }
+        carried
+    }
+
     fn copy_place_facts(&mut self, source: &PlaceKey, destination: &PlaceKey) -> bool {
         let sub_values: Vec<(Vec<usize>, Int<'ctx>)> = self
             .values
@@ -2690,14 +4200,85 @@ impl<'ctx> PathState<'ctx> {
     /// The object a container method receiver names: the borrowed local when the
     /// MIR takes a `&local`, otherwise the reference place itself (a parameter
     /// carries the same key for the whole body).
+    /// A receiver temp is usually a borrow (`_3 = &mut ((*_1).2)`), so what the
+    /// object is has to be read off the borrow rather than off the temp: without
+    /// [`BodyWrites::place_sources`] the length would be a fact about `_3`, which
+    /// the next statement may point at something else entirely.
     fn receiver_object(writes: &BodyWrites, operand: &Operand<'_>) -> Option<PlaceKey> {
         let place = operand_place(operand)?;
         if place.projection.is_empty() {
             if let Some(Some(target)) = writes.pointees.get(&place.local.index()) {
-                return Some((*target, Vec::new()));
+                let mut resolved = *target;
+                for _ in 0..4 {
+                    match writes.pointees.get(&resolved) {
+                        Some(Some(next)) if *next != resolved => resolved = *next,
+                        _ => break,
+                    }
+                }
+                return Some(
+                    writes
+                        .place_sources
+                        .get(&resolved)
+                        .cloned()
+                        .unwrap_or((resolved, Vec::new())),
+                );
+            }
+            if let Some(object) = writes.place_sources.get(&place.local.index()) {
+                return Some(object.clone());
             }
         }
         place_key(place)
+    }
+
+    /// Model `str::as_bytes`/`str::as_bytes_mut` as "the same bytes, as a slice".
+    ///
+    /// Neither call can return a different number of bytes than the receiver
+    /// holds, so the result's length is the receiver's and the two are one
+    /// quantity. Recording it is what lets a `PtrMetadata` read of the result
+    /// (see [`Self::metadata_value`]) answer with the length a guard already
+    /// bounded: `let b = s.as_bytes(); if b.len() < 2 { .. } else { b[0] }` used
+    /// to be undecided twice over — `b.len()` named one symbol and the bounds
+    /// check another — and it is how `chrono`'s scanners are written.
+    ///
+    /// Only a receiver that really is a slice or `str` reference is modelled: on
+    /// any other type the length this would record is not a length of bytes, and
+    /// the call stays unmodelled rather than answered from a wrong fact.
+    fn model_as_bytes<'tcx>(
+        &mut self,
+        ctx: &'ctx Context,
+        mir: &Body<'tcx>,
+        tcx: TyCtxt<'tcx>,
+        writes: &BodyWrites,
+        args: &[rustc_span::Spanned<Operand<'tcx>>],
+        key: &PlaceKey,
+    ) -> bool {
+        let Some(arg) = args.first() else {
+            return false;
+        };
+        let Some(ty) = operand_ty(mir, tcx, &arg.node) else {
+            return false;
+        };
+        if !is_slice_or_str_ref(ty) {
+            return false;
+        }
+        let Some(place) = operand_place(&arg.node) else {
+            return false;
+        };
+        // The receiver's length has to be one object for the whole body, which is
+        // exactly what [`Self::metadata_value`] answers and what
+        // [`Self::slice_length`] falls back past with a pseudo fact. The fallback
+        // is the wrong one to copy here: in `parse_internal` the receiver is a
+        // loop-carried `s` that is re-sliced every trip, so each *copy* of it
+        // would get its own pseudo length, and a guard written on one copy would
+        // bound nothing at the check written on another — two bounds reports the
+        // program cannot reach. A receiver that is not one object keeps the call
+        // unmodelled, exactly as it was before this model existed.
+        let Some(length) = self.metadata_value(ctx, mir, tcx, writes, place) else {
+            return false;
+        };
+        self.invalidate(key);
+        self.values.insert(pseudo_key(key, PSEUDO_LEN), length);
+        true
     }
 
     /// Model `Vec`/`String`/slice/`str` `len`.
@@ -2720,7 +4301,9 @@ impl<'ctx> PathState<'ctx> {
             let Some(object) = Self::receiver_object(writes, &arg.node) else {
                 return false;
             };
-            self.container_length(ctx, &object)
+            let len = self.container_length(ctx, &object);
+            self.assume_slice_elem_bound(ctx, mir, tcx, ty, &len);
+            len
         } else if is_slice_or_str_ref(ty) {
             let Some(place) = operand_place(&arg.node) else {
                 return false;
@@ -2729,6 +4312,26 @@ impl<'ctx> PathState<'ctx> {
                 return false;
             };
             length
+        } else if matches!(
+            iterator_kind(tcx, ty),
+            Some(IteratorKind::Slice | IteratorKind::Range)
+        ) {
+            let Some(receiver) = Self::receiver_object(writes, &arg.node) else {
+                return false;
+            };
+            if let Some((cursor, len)) = self.iterator_parts(ctx, mir, tcx, &receiver, ty) {
+                cursor.lt(&len).ite(&(&len - &cursor), &zero(ctx))
+            } else if iterator_kind(tcx, ty) == Some(IteratorKind::Range) {
+                let label = format!("{}.range_len", place_label_of_key(key));
+                self.fact_value(
+                    ctx,
+                    key.clone(),
+                    label,
+                    Some(ValueDomain::Int(IntType::Usize)),
+                )
+            } else {
+                return false;
+            }
         } else {
             return false;
         };
@@ -2756,7 +4359,9 @@ impl<'ctx> PathState<'ctx> {
             let Some(object) = Self::receiver_object(writes, &arg.node) else {
                 return false;
             };
-            self.container_length(ctx, &object)
+            let len = self.container_length(ctx, &object);
+            self.assume_slice_elem_bound(ctx, mir, tcx, ty, &len);
+            len
         } else if is_slice_or_str_ref(ty) {
             let Some(place) = operand_place(&arg.node) else {
                 return false;
@@ -2765,6 +4370,26 @@ impl<'ctx> PathState<'ctx> {
                 return false;
             };
             length
+        } else if matches!(
+            iterator_kind(tcx, ty),
+            Some(IteratorKind::Slice | IteratorKind::Range)
+        ) {
+            let Some(receiver) = Self::receiver_object(writes, &arg.node) else {
+                return false;
+            };
+            if let Some((cursor, len)) = self.iterator_parts(ctx, mir, tcx, &receiver, ty) {
+                cursor.lt(&len).ite(&(&len - &cursor), &zero(ctx))
+            } else if iterator_kind(tcx, ty) == Some(IteratorKind::Range) {
+                let label = format!("{}.range_len", place_label_of_key(key));
+                self.fact_value(
+                    ctx,
+                    key.clone(),
+                    label,
+                    Some(ValueDomain::Int(IntType::Usize)),
+                )
+            } else {
+                return false;
+            }
         } else {
             return false;
         };
@@ -2921,7 +4546,7 @@ impl<'ctx> PathState<'ctx> {
         let Some(source) = operand_place(&arg.node).and_then(place_key) else {
             return false;
         };
-        let Some((cursor, length)) = self.iterator_parts(ctx, tcx, &source, ty) else {
+        let Some((cursor, length)) =         self.iterator_parts(ctx, mir, tcx, &source, ty) else {
             return false;
         };
         self.invalidate(key);
@@ -2959,7 +4584,7 @@ impl<'ctx> PathState<'ctx> {
             return false;
         };
         if let Some(kind) = iterator_kind(tcx, ty) {
-            let Some((cursor, length)) = self.iterator_parts(ctx, tcx, &source, ty) else {
+            let Some((cursor, length)) =         self.iterator_parts(ctx, mir, tcx, &source, ty) else {
                 return false;
             };
             let count = if kind == IteratorKind::Enumerate {
@@ -2975,6 +4600,15 @@ impl<'ctx> PathState<'ctx> {
             if kind == IteratorKind::Enumerate {
                 self.values.insert(pseudo_key(key, PSEUDO_COUNT), count);
             }
+            return true;
+        }
+        // `for x in vec` consumes an owned `Vec<T>` into `vec::IntoIter<T>`.
+        if container_kind(tcx, ty) == Some(ContainerKind::Vec) {
+            let length = self.container_length(ctx, &source);
+            self.invalidate(key);
+            self.values
+                .insert(pseudo_key(key, PSEUDO_CURSOR), zero(ctx));
+            self.values.insert(pseudo_key(key, PSEUDO_LEN), length);
             return true;
         }
         // `for x in &slice` / `for x in &vec` desugar to `IntoIterator` on the
@@ -3033,7 +4667,31 @@ impl<'ctx> PathState<'ctx> {
         let Some(receiver) = Self::receiver_object(writes, &arg.node) else {
             return false;
         };
-        let Some((cursor, length)) = self.iterator_parts(ctx, tcx, &receiver, ty) else {
+        let Some((cursor, length)) = self.iterator_parts(ctx, mir, tcx, &receiver, ty) else {
+            if matches!(kind, IteratorKind::Enumerate | IteratorKind::Range | IteratorKind::Rev) {
+                self.invalidate(key);
+                let disc = Int::new_const(ctx, format!("{}_next_disc", place_label_of_key(key)));
+                self.assume(ctx, disc.ge(&zero(ctx)));
+                self.assume(ctx, disc.le(&one(ctx)));
+                self.symbolic_discriminants.insert(key.clone(), disc);
+                if kind == IteratorKind::Enumerate {
+                    let mut payload = key.1.clone();
+                    payload.push(0);
+                    payload.push(0);
+                    let idx_key = (key.0, payload);
+                    let label = format!("{}.enumerate_idx", place_label_of_key(key));
+                    self.fact_value(ctx, idx_key, label, Some(ValueDomain::Int(IntType::Usize)));
+                } else {
+                    let label = format!("{}.range_item", place_label_of_key(key));
+                    self.fact_value(
+                        ctx,
+                        pseudo_key(key, 0),
+                        label,
+                        Some(ValueDomain::Int(IntType::Usize)),
+                    );
+                }
+                return true;
+            }
             return false;
         };
 
@@ -3045,6 +4703,16 @@ impl<'ctx> PathState<'ctx> {
 
         self.invalidate(key);
         match kind {
+            IteratorKind::Rev => {
+                // The element is the high end of the range, `length - 1`, and it
+                // is `length` that moves down; `cursor` (the range's `start`) only
+                // decides when there is nothing left to yield.
+                let item = &length - &one;
+                let shrunk = some.ite(&item, &length);
+                self.values.insert(pseudo_key(key, 0), item);
+                self.set_value(pseudo_key(&receiver, PSEUDO_CURSOR), cursor);
+                self.set_value(pseudo_key(&receiver, PSEUDO_LEN), shrunk);
+            }
             IteratorKind::Range => {
                 // The yielded item is the pre-increment `start`.
                 self.values.insert(pseudo_key(key, 0), cursor);
@@ -3057,7 +4725,11 @@ impl<'ctx> PathState<'ctx> {
                 start.push(0);
                 self.set_value((receiver.0, start), next_cursor);
             }
-            IteratorKind::Slice => {
+            IteratorKind::Slice | IteratorKind::Fused => {
+                // A fused iterator yields whatever the inner one does, so the element
+                // is left unnamed — the same disposition a slice iterator gets, and
+                // the only honest one: the wrapper's payload field is the inner
+                // iterator's item, which this state does not track.
                 self.set_value(pseudo_key(&receiver, PSEUDO_CURSOR), next_cursor);
                 self.set_value(pseudo_key(&receiver, PSEUDO_LEN), length);
             }
@@ -3088,6 +4760,500 @@ impl<'ctx> PathState<'ctx> {
         true
     }
 
+    /// Model `Iterator::rev` on a `Range` as the same range read backwards.
+    ///
+    /// The direction is not stored as a flag: `next` on a `Rev` steps the high
+    /// end (see [`Self::model_next`]), so all this call has to do is move the
+    /// range's `start`/`end` onto the wrapper's pseudo facts. `rev()` on any other
+    /// iterator shape stays unmodelled — the element order is the whole contract,
+    /// and a shape whose elements this module cannot name has no order to state.
+    fn model_rev<'tcx>(
+        &mut self,
+        ctx: &'ctx Context,
+        mir: &Body<'tcx>,
+        tcx: TyCtxt<'tcx>,
+        args: &[rustc_span::Spanned<Operand<'tcx>>],
+        key: &PlaceKey,
+    ) -> bool {
+        let Some(arg) = args.first() else {
+            return false;
+        };
+        let Some(ty) = operand_ty(mir, tcx, &arg.node) else {
+            return false;
+        };
+        if iterator_kind(tcx, ty) != Some(IteratorKind::Range) {
+            return false;
+        }
+        let Some(source) = operand_place(&arg.node).and_then(place_key) else {
+            return false;
+        };
+        let Some((cursor, length)) = self.iterator_parts(ctx, mir, tcx, &source, ty) else {
+            return false;
+        };
+        self.invalidate(key);
+        self.values.insert(pseudo_key(key, PSEUDO_CURSOR), cursor);
+        self.values.insert(pseudo_key(key, PSEUDO_LEN), length);
+        true
+    }
+
+    /// Model `Iterator::fuse` as the iterator it wraps.
+    ///
+    /// The wrapper's whole contract is "yield what the inner iterator yields, then
+    /// nothing", and the cursor this module tracks already stops at the length — so
+    /// there is no state a `Fuse` adds. What it does add is a *place*: the call returns
+    /// a new value that the loop then steps, so the facts have to move to the
+    /// destination, exactly as `into_iter`/`enumerate` move them.
+    fn model_fuse<'tcx>(
+        &mut self,
+        ctx: &'ctx Context,
+        mir: &Body<'tcx>,
+        tcx: TyCtxt<'tcx>,
+        args: &[rustc_span::Spanned<Operand<'tcx>>],
+        key: &PlaceKey,
+    ) -> bool {
+        let Some(arg) = args.first() else {
+            return false;
+        };
+        let Some(ty) = operand_ty(mir, tcx, &arg.node) else {
+            return false;
+        };
+        let Some(kind) = iterator_kind(tcx, ty) else {
+            return false;
+        };
+        let Some(source) = operand_place(&arg.node).and_then(place_key) else {
+            return false;
+        };
+        let Some((cursor, length)) =         self.iterator_parts(ctx, mir, tcx, &source, ty) else {
+            return false;
+        };
+        let count = self.pseudo_fact(ctx, &source, PSEUDO_COUNT);
+        self.invalidate(key);
+        self.copy_place_facts(&source, key);
+        self.values.insert(pseudo_key(key, PSEUDO_CURSOR), cursor);
+        self.values.insert(pseudo_key(key, PSEUDO_LEN), length);
+        if kind == IteratorKind::Enumerate {
+            if let Some(count) = count {
+                self.values.insert(pseudo_key(key, PSEUDO_COUNT), count);
+            }
+        }
+        true
+    }
+
+    /// Model `Iterator::count` as the number of items left: `len - cursor`.
+    ///
+    /// The subtraction is safe in both directions because the two terms are the same
+    /// iterator's: `next` advances the cursor only while `cursor < len` (see
+    /// [`Self::model_next`]), so a cursor never passes the length — but a `Range`
+    /// built as `5..2` starts out past it, and `count()` on such a range is zero, not a
+    /// negative number. The same `cursor < len` the `Some` variant is stated over
+    /// decides that case, so the model needs no separate side condition.
+    fn model_count<'tcx>(
+        &mut self,
+        ctx: &'ctx Context,
+        mir: &Body<'tcx>,
+        tcx: TyCtxt<'tcx>,
+        writes: &BodyWrites,
+        args: &[rustc_span::Spanned<Operand<'tcx>>],
+        key: &PlaceKey,
+    ) -> bool {
+        let Some(arg) = args.first() else {
+            return false;
+        };
+        let Some(ty) = operand_ty(mir, tcx, &arg.node) else {
+            return false;
+        };
+        if iterator_kind(tcx, ty).is_none() {
+            return false;
+        }
+        let Some(receiver) = Self::receiver_object(writes, &arg.node) else {
+            return false;
+        };
+        let Some((cursor, length)) = self.iterator_parts(ctx, mir, tcx, &receiver, ty) else {
+            return false;
+        };
+        let remaining = cursor.lt(&length).ite(&(&length - &cursor), &zero(ctx));
+        self.invalidate(key);
+        self.set_value(key.clone(), remaining);
+        true
+    }
+
+    /// Model `Option::unwrap`/`expect` and `Result::unwrap`/`expect`: the payload
+    /// of the variant the call hands back.
+    ///
+    /// Reaching the instruction after the call is proof enough that the receiver
+    /// held the success variant — the other one panics — so that fact is recorded
+    /// as a guard instead of the payload being read under no condition. This is
+    /// what turns `x.unwrap()` into the number `x` holds: unmodelled it was a free
+    /// symbol, and every check downstream of it became undecided.
+    ///
+    /// Three cases are refused rather than guessed:
+    ///
+    /// * a receiver already known to hold the failing variant — that path is the
+    ///   panic site's finding, and there is no value to name on it;
+    /// * a receiver whose variant is unknown, with no `checked_*` product behind
+    ///   it: field 0 of a `Result` is the error payload on one variant and the
+    ///   value on the other, so `unwrap`'s answer is not the recorded field;
+    /// * a receiver with no recorded payload at all.
+    ///
+    /// A `checked_*` product is different: its payload *is* the sum, whether or
+    /// not the result is in range, so it is exact without the variant being known.
+    fn model_unwrap<'tcx>(
+        &mut self,
+        ctx: &'ctx Context,
+        mir: &Body<'tcx>,
+        tcx: TyCtxt<'tcx>,
+        args: &[rustc_span::Spanned<Operand<'tcx>>],
+        key: &PlaceKey,
+    ) -> bool {
+        let Some(receiver) = args.first() else {
+            return false;
+        };
+        let place = match &receiver.node {
+            Operand::Copy(place) | Operand::Move(place) => *place,
+            Operand::Constant(_) | Operand::RuntimeChecks(_) => return false,
+        };
+        let TyKind::Adt(adt, _) = place.ty(&mir.local_decls, tcx).ty.kind() else {
+            return false;
+        };
+        let (Some(ok_index), Some(fail_index)) = (
+            variant_index_named(adt, &["Some", "Ok"]),
+            variant_index_named(adt, &["None", "Err"]),
+        ) else {
+            return false;
+        };
+        let Some(receiver_key) = place_key(&place) else {
+            return false;
+        };
+        let field_payload = field_index_of(adt, ok_index).and_then(|field| {
+            let mut path = receiver_key.1.clone();
+            path.push(field);
+            self.values.get(&(receiver_key.0, path)).cloned()
+        });
+        let checked_payload = self
+            .checked
+            .get(&receiver_key)
+            .map(|product| product.payload(ctx));
+        let discriminant = self.discriminant_of(&place);
+        let symbolic = self.symbolic_discriminants.get(&receiver_key).cloned();
+        let payload = match (discriminant, symbolic) {
+            // The variant the call cannot return: the site panics, and no value
+            // may be claimed for it.
+            (Some(variant), _) if variant as usize == fail_index => return false,
+            (Some(_), _) => field_payload.or(checked_payload),
+            (None, Some(term)) => {
+                // Reaching past the call means the variant was the success one;
+                // record that as the guard it is, then the field is the payload.
+                self.assume(ctx, term._eq(&int_lit(ctx, ok_index as i128)));
+                field_payload.or(checked_payload)
+            }
+            // With no variant to read, only a `checked_*` payload is exact.
+            (None, None) => checked_payload,
+        };
+        let Some(payload) = payload else {
+            return false;
+        };
+        self.invalidate(key);
+        self.set_value(key.clone(), payload);
+        true
+    }
+
+    /// Model `Option::unwrap_or` / `Result::unwrap_or`: the payload when the receiver
+    /// holds the success variant, the argument otherwise.
+    ///
+    /// Both halves are the case analysis the method itself is, so neither direction is
+    /// guessed: a recorded variant makes the answer one of the two values outright, and
+    /// a symbolic discriminant makes it the `ite` over that term. When the variant is
+    /// known to be the success one the payload *is* the answer and the fallback is not
+    /// read at all — a caller that passes a value this analysis cannot model there
+    /// still gets the exact result. What is refused is the case with no variant and no
+    /// payload: "one of the two" is not a value this state can name.
+    fn model_unwrap_or<'tcx>(
+        &mut self,
+        ctx: &'ctx Context,
+        mir: &Body<'tcx>,
+        const_map: &ConstMap,
+        tcx: TyCtxt<'tcx>,
+        args: &[rustc_span::Spanned<Operand<'tcx>>],
+        key: &PlaceKey,
+    ) -> bool {
+        let (Some(receiver), Some(fallback)) = (args.first(), args.get(1)) else {
+            return false;
+        };
+        let place = match &receiver.node {
+            Operand::Copy(place) | Operand::Move(place) => *place,
+            Operand::Constant(_) | Operand::RuntimeChecks(_) => return false,
+        };
+        let TyKind::Adt(adt, _) = place.ty(&mir.local_decls, tcx).ty.kind() else {
+            return false;
+        };
+        let Some(ok_index) = variant_index_named(adt, &["Some", "Ok"]) else {
+            return false;
+        };
+        let Some(payload_index) = field_index_of(adt, ok_index) else {
+            return false;
+        };
+        let payload = self
+            .values
+            .get(&(place.local.index(), vec![payload_index]))
+            .cloned();
+        let discriminant = self.discriminant_of(&place);
+        let symbolic = place_key(&place)
+            .and_then(|key| self.symbolic_discriminants.get(&key).cloned());
+        if let (Some(variant), Some(payload)) = (discriminant, &payload) {
+            if variant as usize == ok_index {
+                self.invalidate(key);
+                self.set_value(key.clone(), payload.clone());
+                return true;
+            }
+        }
+        let Some(fallback) = self.int_operand(ctx, mir, const_map, tcx, &fallback.node) else {
+            return false;
+        };
+        // A `checked_*` result states its variant itself: the sum is in range or it is
+        // not. That fact is kept apart from the recorded discriminants — it is a term
+        // over the sum, not a known variant — so it is read from where it is kept, and
+        // the answer is the same case analysis over the same conditional.
+        let checked = place_key(&place)
+            .and_then(|key| self.checked.get(&key))
+            .map(|product| (product.payload(ctx), product.discriminant(ctx)));
+        if let Some((payload, variant)) = checked {
+            let value = variant
+                ._eq(&int_lit(ctx, ok_index as i128))
+                .ite(&payload, &fallback);
+            self.invalidate(key);
+            self.set_value(key.clone(), value);
+            return true;
+        }
+        let value = match (discriminant, symbolic, payload) {
+            // The receiver is known to hold the failing variant.
+            (Some(variant), _, _) if variant as usize != ok_index => fallback,
+            (None, Some(symbolic), Some(payload)) => symbolic
+                ._eq(&int_lit(ctx, ok_index as i128))
+                .ite(&payload, &fallback),
+            _ => return false,
+        };
+        self.invalidate(key);
+        self.set_value(key.clone(), value);
+        true
+    }
+
+    /// Model `Result::map_err`: the same variant, with an error payload this analysis
+    /// does not claim to know.
+    ///
+    /// `map_err` cannot change which variant the value holds — it only maps the error
+    /// — so the discriminant transfers and the payload is retired: the closure's body
+    /// is not read, and a value read out of the error afterwards is an unknown value
+    /// rather than the old one under a new name.
+    fn model_map_err<'tcx>(
+        &mut self,
+        ctx: &'ctx Context,
+        mir: &Body<'tcx>,
+        tcx: TyCtxt<'tcx>,
+        args: &[rustc_span::Spanned<Operand<'tcx>>],
+        destination: &Place<'tcx>,
+        key: &PlaceKey,
+    ) -> bool {
+        let Some(receiver) = args.first() else {
+            return false;
+        };
+        let place = match &receiver.node {
+            Operand::Copy(place) | Operand::Move(place) => *place,
+            Operand::Constant(_) | Operand::RuntimeChecks(_) => return false,
+        };
+        // The destination is the same `Result` with a different error payload type, so
+        // both mention the same enum definition and the discriminant means the same
+        // variant in both. Anything else (a crate's own `map_err`) is not this rule.
+        let TyKind::Adt(source_adt, _) = place.ty(&mir.local_decls, tcx).ty.kind() else {
+            return false;
+        };
+        let TyKind::Adt(dest_adt, _) = destination.ty(&mir.local_decls, tcx).ty.kind() else {
+            return false;
+        };
+        if source_adt.did() != dest_adt.did() || !source_adt.is_enum() {
+            return false;
+        }
+        let discriminant = self.discriminant_of(&place);
+        let symbolic = place_key(&place)
+            .and_then(|key| self.symbolic_discriminants.get(&key).cloned());
+        if discriminant.is_none() && symbolic.is_none() {
+            return false;
+        }
+        // The success payload is *not* mapped: `map_err` touches only the error, so
+        // `Ok(v)` is `Ok(v)` and the caller's reads of it stay exact. Only the error's
+        // payload is retired.
+        let carried = variant_index_named(source_adt, &["Ok"])
+            .and_then(|ok| field_index_of(source_adt, ok).map(|field| (ok, field)))
+            .and_then(|(ok, field)| {
+                if discriminant.is_some_and(|variant| variant as usize != ok) {
+                    return None;
+                }
+                Some((field, self.values.get(&(place.local.index(), vec![field]))?.clone()))
+            });
+        self.invalidate(key);
+        if let Some(variant) = discriminant {
+            self.discriminants.insert(key.clone(), variant);
+        } else if let Some(symbolic) = symbolic {
+            self.symbolic_discriminants.insert(key.clone(), symbolic);
+        }
+        if let Some((field, term)) = carried {
+            let mut target = key.clone();
+            target.1.push(field);
+            self.values.insert(target, term);
+        }
+        let _ = ctx;
+        true
+    }
+
+    /// Model the standard-library integer calls whose result is fixed by the
+    /// types involved, so the answer is exact rather than a fresh symbol.
+    ///
+    /// Two shapes:
+    ///
+    /// * `From::from` between two primitive integers where the target's range
+    ///   contains the source's — `u8 -> i64`, `u8 -> u32`, `i32 -> i64`. The value
+    ///   is handed through unchanged because that is what the conversion computes:
+    ///   `i64::from(b)` and `b` are the same number, so arithmetic on the result is
+    ///   arithmetic on the argument. Narrowing (`i64 -> u8`) and sign-changing
+    ///   conversions (`u8 -> i8`, which turns `200` into `-56`) are refused: there
+    ///   the result would *not* be the argument.
+    /// * `u8::trailing_zeros`/`leading_zeros` and their signed counterparts: the
+    ///   answer counts bits of the value's own width, so it lies in `0..=width` for
+    ///   every input. The bound is a fact about the type; it is stated as an
+    ///   assumption because the symbol is fresh and nothing else would bound it.
+    ///
+    /// Both are the *exact* semantics of the call, so no obligation becomes easier
+    /// than the program's own behaviour.
+    ///
+    /// Unlike the name-keyed models below, the gate here is the signature, not the
+    /// name: every `from` whose argument and result are integers is decided by the
+    /// two ranges alone.
+    #[allow(clippy::too_many_arguments)]
+    fn model_exact_int_call<'tcx>(
+        &mut self,
+        ctx: &'ctx Context,
+        mir: &Body<'tcx>,
+        const_map: &ConstMap,
+        tcx: TyCtxt<'tcx>,
+        def_id: rustc_span::def_id::DefId,
+        name: &str,
+        args: &[rustc_span::Spanned<Operand<'tcx>>],
+        key: &PlaceKey,
+        dest_ty: rustc_middle::ty::Ty<'tcx>,
+    ) -> bool {
+        let sig = tcx.fn_sig(def_id).instantiate_identity().skip_binder();
+        if name == "from" {
+            let (Some(source), Some(target)) = (
+                sig.inputs().first().copied().and_then(infer_int_type),
+                infer_int_type(sig.output()),
+            ) else {
+                return false;
+            };
+            // `range(source) ⊆ range(target)` for two primitive integers, written out
+            // per sign pair: widening inside one sign, and an unsigned source into a
+            // strictly wider signed target. Everything else changes the value.
+            let preserves = match (source.is_unsigned(), target.is_unsigned()) {
+                (true, true) | (false, false) => target.bit_width() >= source.bit_width(),
+                (true, false) => target.bit_width() > source.bit_width(),
+                (false, true) => false,
+            };
+            if !preserves {
+                return false;
+            }
+            let Some(term) = args
+                .first()
+                .and_then(|arg| self.int_operand(ctx, mir, const_map, tcx, &arg.node))
+            else {
+                return false;
+            };
+            self.set_value(key.clone(), fixed_value(ctx, &term, target));
+            return true;
+        }
+        if matches!(
+            name,
+            "trailing_zeros" | "leading_zeros" | "count_ones" | "count_zeros"
+        ) {
+            let input_ty = sig.inputs().first().copied();
+            let (width, strict_lt) = if let Some(int_ty) = input_ty.and_then(infer_int_type) {
+                (u64::from(int_ty.bit_width()), false)
+            } else if let Some(ty) = input_ty.filter(|t| is_adt(tcx, *t, "core", "NonZero")) {
+                let TyKind::Adt(_, adt_args) = ty.kind() else {
+                    return false;
+                };
+                let Some(int_ty) = adt_args.types().next().and_then(infer_int_type) else {
+                    return false;
+                };
+                let is_zero_count = matches!(name, "trailing_zeros" | "leading_zeros");
+                (u64::from(int_ty.bit_width()), is_zero_count)
+            } else {
+                return false;
+            };
+            let label = format!("{}.{name}", place_label_of_key(key));
+            let term = self.fact_value(
+                ctx,
+                key.clone(),
+                label,
+                Some(ValueDomain::Int(IntType::U32)),
+            );
+            let upper = if strict_lt { width.saturating_sub(1) } else { width };
+            self.assume(ctx, term.le(&Int::from_u64(ctx, upper)));
+            return true;
+        }
+        if name == "next_power_of_two" && args.len() == 1 {
+            if let Some(int_ty) = infer_int_type(sig.output()).filter(|t| t.is_unsigned()) {
+                let label = format!("{}.next_power_of_two", place_label_of_key(key));
+                let term = self.fact_value(
+                    ctx,
+                    key.clone(),
+                    label,
+                    Some(ValueDomain::Int(int_ty)),
+                );
+                self.assume(ctx, term.ge(&Int::from_u64(ctx, 1)));
+                if let Some(arg) = self.int_operand(ctx, mir, const_map, tcx, &args[0].node) {
+                    self.assume(ctx, term.ge(&arg));
+                }
+                return true;
+            }
+        }
+        if name == "load" && tcx.def_path_str(def_id).contains("::atomic::") {
+            if let Some(domain) = value_domain_of_ty(sig.output()) {
+                let label = format!("{}.atomic_load", place_label_of_key(key));
+                self.fact_value(ctx, key.clone(), label, Some(domain));
+                return true;
+            }
+        }
+        if name == "addr" && args.len() == 1 && tcx.def_path_str(def_id).contains("::ptr::") {
+            if let Some(domain) = value_domain_of_ty(dest_ty) {
+                let label = format!("{}.ptr_addr", place_label_of_key(key));
+                self.fact_value(ctx, key.clone(), label, Some(domain));
+                return true;
+            }
+        }
+        if name == "read" && args.len() == 1 && tcx.def_path_str(def_id).contains("::ptr::") {
+            if let Some(domain) = value_domain_of_ty(dest_ty) {
+                let label = format!("{}.ptr_read", place_label_of_key(key));
+                self.fact_value(ctx, key.clone(), label, Some(domain));
+                return true;
+            }
+        }
+        if matches!(name, "len_utf8" | "len_utf16")
+            && args.len() == 1
+            && tcx.def_path_str(def_id).contains("::char::")
+        {
+            let max_len = if name == "len_utf8" { 4 } else { 2 };
+            let label = format!("{}.{name}", place_label_of_key(key));
+            let term = self.fact_value(
+                ctx,
+                key.clone(),
+                label,
+                Some(ValueDomain::Int(IntType::Usize)),
+            );
+            self.assume(ctx, term.ge(&one(ctx)));
+            self.assume(ctx, term.le(&Int::from_u64(ctx, max_len)));
+            return true;
+        }
+        false
+    }
+
     /// Model common standard library functions like `min`, `max`, `abs`, and Option/Result checks (`is_some`, `is_none`, `is_ok`, `is_err`).
     #[allow(clippy::too_many_arguments)]
     fn apply_known_callee<'tcx>(
@@ -3105,16 +5271,352 @@ impl<'ctx> PathState<'ctx> {
         let Operand::Constant(constant) = func else {
             return CalleeApplied::NotModelled;
         };
-        let TyKind::FnDef(def_id, _) = constant.const_.ty().kind() else {
+        let TyKind::FnDef(spelled, fn_args) = constant.const_.ty().kind() else {
+            return CalleeApplied::NotModelled;
+        };
+        // The call names an item; the code that runs can be a different function.
+        let Some(def_id) = resolve_callee(tcx, mir, *spelled, fn_args) else {
             return CalleeApplied::NotModelled;
         };
         let krate = tcx.crate_name(def_id.krate);
         if krate.as_str() != "core" && krate.as_str() != "std" && krate.as_str() != "alloc" {
-            return CalleeApplied::NotModelled;
+            // A callee in this crate has a body this analysis can read, so its
+            // result is not an unknown: it is what the body computes from the
+            // arguments this call passes. Reading that first is what turns
+            // `let y = date.year(); y + 1` into arithmetic on a bounded expression
+            // instead of a question about a free `i32` (see
+            // [`Self::apply_local_return_value`]).
+            let value = self.apply_local_return_value(
+                ctx,
+                mir,
+                const_map,
+                tcx,
+                writes,
+                def_id,
+                args,
+                key,
+                destination,
+            );
+            if value == CalleeApplied::Modelled {
+                return CalleeApplied::Modelled;
+            }
+            // Otherwise, a body that is one straight-line block storing a constant
+            // through a pointer parameter is a summary, and the call writes that
+            // constant where the argument points (A18's `bump`).
+            return self.apply_local_callee_summary(ctx, mir, tcx, def_id, args);
         }
-        let name = tcx.item_name(*def_id).to_string();
+        // `opt_item_name`, not `item_name`: resolution can land on a definition that
+        // has no name at all — `std::future::async_drop_in_place` is a const closure,
+        // and `item_name` ICEs on it (that was a real crash in `tests/async_drop_state`).
+        // A nameless item simply has no model, so it is disclosed like any other.
+        let Some(name) = tcx.opt_item_name(def_id).map(|name| name.to_string()) else {
+            return CalleeApplied::NotModelled;
+        };
+        // `core::ptr`'s copying and writing functions have defined semantics, so
+        // the one write they make is modelled rather than retired.
+        if self.model_ptr_intrinsic(ctx, mir, const_map, tcx, tcx.def_path_str(def_id).as_str(), args)
+        {
+            return CalleeApplied::Modelled;
+        }
+        // Two families of calls whose answer the *type* fixes, not a guess: an
+        // integer conversion whose target range contains the source's, and a bit
+        // count (see [`Self::model_exact_int_call`]).
+        if self.model_exact_int_call(
+            ctx,
+            mir,
+            const_map,
+            tcx,
+            def_id,
+            name.as_str(),
+            args,
+            key,
+            destination.ty(&mir.local_decls, tcx).ty,
+        ) {
+            return CalleeApplied::Modelled;
+        }
+        if matches!(name.as_str(), "deref" | "deref_mut") && args.len() == 1 {
+            if operand_ty(mir, tcx, &args[0].node).is_some_and(|t| {
+                let inner = referent_ty(t);
+                is_adt(tcx, inner, "core", "Pin") || is_adt(tcx, inner, "core", "ManuallyDrop")
+            }) {
+                if let Some(src) = operand_place(&args[0].node).and_then(|p| self.read_key(tcx, mir, p)) {
+                    let copies: Vec<(Vec<usize>, Int<'ctx>)> = self
+                        .values
+                        .iter()
+                        .filter(|(k, _)| k.0 == src.0 && k.1.starts_with(&src.1))
+                        .map(|(k, v)| (k.1[src.1.len()..].to_vec(), v.clone()))
+                        .collect();
+                    for (suffix, v) in copies {
+                        let mut dst = key.clone();
+                        dst.1.extend(suffix);
+                        self.values.insert(dst, v);
+                    }
+                    return CalleeApplied::Modelled;
+                }
+            }
+            if operand_ty(mir, tcx, &args[0].node).is_some_and(|t| {
+                let inner = referent_ty(t);
+                is_adt(tcx, inner, "alloc", "Arc")
+                    || is_adt(tcx, inner, "alloc", "Rc")
+                    || is_adt(tcx, inner, "std", "MutexGuard")
+                    || is_adt(tcx, inner, "std", "RwLockReadGuard")
+                    || is_adt(tcx, inner, "std", "RwLockWriteGuard")
+                    || is_adt(tcx, inner, "std", "IoSlice")
+                    || is_adt(tcx, inner, "std", "IoSliceMut")
+                    || is_adt(tcx, inner, "core", "IoSlice")
+                    || is_adt(tcx, inner, "core", "IoSliceMut")
+                    || is_adt(tcx, inner, "alloc", "Vec")
+                    || is_adt(tcx, inner, "alloc", "String")
+                    || is_adt(tcx, inner, "alloc", "Box")
+                    || is_adt(tcx, inner, "alloc", "Cow")
+            }) {
+                self.invalidate(key);
+                if let Some(len) = operand_place(&args[0].node)
+                    .and_then(|p| self.slice_length(ctx, mir, tcx, writes, p))
+                {
+                    self.values.insert(pseudo_key(key, PSEUDO_LEN), len);
+                }
+                return CalleeApplied::Modelled;
+            }
+        }
         let applied = match name.as_str() {
+            "offset_from" | "offset_from_unsigned" | "sub_ptr" if args.len() == 2 => {
+                let domain = value_domain_of_ty(destination.ty(&mir.local_decls, tcx).ty);
+                let label = format!("{}.{name}", place_label_of_key(key));
+                let term = self.fact_value(ctx, key.clone(), label, domain);
+                if name == "offset_from_unsigned" || name == "sub_ptr" {
+                    self.assume(ctx, term.ge(&zero(ctx)));
+                    self.assume(ctx, term.le(&Int::from_u64(ctx, isize::MAX as u64)));
+                }
+                true
+            }
+            "index" | "index_mut" if args.len() == 2 => {
+                let Some(recv_ty) = operand_ty(mir, tcx, &args[0].node) else {
+                    return CalleeApplied::NotModelled;
+                };
+                let is_slice_recv = is_slice_or_str_ref(recv_ty)
+                    || container_kind(tcx, referent_ty(recv_ty)).is_some();
+                if !is_slice_recv {
+                    return CalleeApplied::NotModelled;
+                }
+                let Some(idx_ty) = operand_ty(mir, tcx, &args[1].node) else {
+                    return CalleeApplied::NotModelled;
+                };
+                let idx_key = operand_place(&args[1].node).and_then(|p| self.read_key(tcx, mir, p));
+                let recv_len = if is_slice_or_str_ref(recv_ty) {
+                    operand_place(&args[0].node)
+                        .and_then(|p| self.slice_length(ctx, mir, tcx, writes, p))
+                } else {
+                    Self::receiver_object(writes, &args[0].node)
+                        .map(|obj| self.container_length(ctx, &obj))
+                };
+                let out_len = if is_adt(tcx, idx_ty, "core", "RangeTo") {
+                    idx_key
+                        .as_ref()
+                        .and_then(|k| self.values.get(&pseudo_key(k, 0)).cloned())
+                } else if is_adt(tcx, idx_ty, "core", "Range") {
+                    idx_key.as_ref().and_then(|k| {
+                        let start = self.values.get(&pseudo_key(k, 0))?;
+                        let end = self.values.get(&pseudo_key(k, 1))?;
+                        Some(end.ge(start).ite(&(end - start), &zero(ctx)))
+                    })
+                } else if is_adt(tcx, idx_ty, "core", "RangeFrom") {
+                    idx_key.as_ref().and_then(|k| {
+                        let start = self.values.get(&pseudo_key(k, 0))?;
+                        let rlen = recv_len.as_ref()?;
+                        Some(rlen.ge(start).ite(&(rlen - start), &zero(ctx)))
+                    })
+                } else if is_adt(tcx, idx_ty, "core", "RangeFull") {
+                    recv_len
+                } else {
+                    None
+                };
+                if let Some(len) = out_len {
+                    self.invalidate(key);
+                    self.values.insert(pseudo_key(key, PSEUDO_LEN), len);
+                    true
+                } else {
+                    false
+                }
+            }
+            "chunks_exact" | "chunks_exact_mut" if args.len() == 2 => {
+                let Some(recv_len) = operand_place(&args[0].node)
+                    .and_then(|p| self.slice_length(ctx, mir, tcx, writes, p))
+                else {
+                    return CalleeApplied::NotModelled;
+                };
+                if let Some(c) =
+                    crate::constant_prop::eval_operand(&args[1].node, mir, const_map, tcx)
+                        .filter(|&v| v > 0)
+                {
+                    let len = recv_len.div(&Int::from_u64(ctx, c as u64));
+                    self.invalidate(key);
+                    self.values
+                        .insert(pseudo_key(key, PSEUDO_CURSOR), zero(ctx));
+                    self.values.insert(pseudo_key(key, PSEUDO_LEN), len);
+                    true
+                } else {
+                    false
+                }
+            }
+            "as_str" if args.len() == 1 => {
+                if operand_ty(mir, tcx, &args[0].node)
+                    .is_some_and(|t| is_adt(tcx, referent_ty(t), "core", "Chars"))
+                {
+                    self.invalidate(key);
+                    let label = format!("{}.as_str_len", place_label_of_key(key));
+                    let len = self.fact_value(
+                        ctx,
+                        pseudo_key(key, PSEUDO_LEN),
+                        label,
+                        Some(ValueDomain::Int(IntType::Usize)),
+                    );
+                    self.assume(ctx, len.ge(&zero(ctx)));
+                    true
+                } else {
+                    false
+                }
+            }
+            "push" if args.len() == 2 => {
+                let recv_ty = operand_ty(mir, tcx, &args[0].node).map(referent_ty);
+                let Some(receiver) = Self::receiver_object(writes, &args[0].node) else {
+                    return CalleeApplied::NotModelled;
+                };
+                match recv_ty.and_then(|t| container_kind(tcx, t)) {
+                    Some(ContainerKind::Vec) => {
+                        let prev = self.container_length(ctx, &receiver);
+                        self.set_value(
+                            pseudo_key(&receiver, PSEUDO_LEN),
+                            prev + Int::from_u64(ctx, 1),
+                        );
+                        true
+                    }
+                    Some(ContainerKind::String) => {
+                        let prev = self.container_length(ctx, &receiver);
+                        let label = format!("{}.push_len", place_label_of_key(&receiver));
+                        let next_len = self.fact_value(
+                            ctx,
+                            pseudo_key(&receiver, PSEUDO_LEN),
+                            label,
+                            Some(ValueDomain::Int(IntType::Usize)),
+                        );
+                        self.assume(ctx, next_len.ge(&(&prev + &Int::from_u64(ctx, 1))));
+                        self.assume(ctx, next_len.le(&(&prev + &Int::from_u64(ctx, 4))));
+                        true
+                    }
+                    None => false,
+                }
+            }
+            "push_str" if args.len() == 2 => {
+                let recv_ty = operand_ty(mir, tcx, &args[0].node).map(referent_ty);
+                let Some(receiver) = Self::receiver_object(writes, &args[0].node) else {
+                    return CalleeApplied::NotModelled;
+                };
+                if recv_ty.and_then(|t| container_kind(tcx, t)) == Some(ContainerKind::String) {
+                    let prev = self.container_length(ctx, &receiver);
+                    if let Some(add_len) = operand_place(&args[1].node)
+                        .and_then(|p| self.slice_length(ctx, mir, tcx, writes, p))
+                    {
+                        self.set_value(pseudo_key(&receiver, PSEUDO_LEN), prev + add_len);
+                    } else {
+                        let label = format!("{}.push_str_len", place_label_of_key(&receiver));
+                        let next_len = self.fact_value(
+                            ctx,
+                            pseudo_key(&receiver, PSEUDO_LEN),
+                            label,
+                            Some(ValueDomain::Int(IntType::Usize)),
+                        );
+                        self.assume(ctx, next_len.ge(&prev));
+                    }
+                    true
+                } else {
+                    false
+                }
+            }
+            "extend_from_slice" if args.len() == 2 => {
+                let recv_ty = operand_ty(mir, tcx, &args[0].node).map(referent_ty);
+                let Some(receiver) = Self::receiver_object(writes, &args[0].node) else {
+                    return CalleeApplied::NotModelled;
+                };
+                if recv_ty.and_then(|t| container_kind(tcx, t)) == Some(ContainerKind::Vec) {
+                    let prev = self.container_length(ctx, &receiver);
+                    if let Some(add_len) = operand_place(&args[1].node)
+                        .and_then(|p| self.slice_length(ctx, mir, tcx, writes, p))
+                    {
+                        self.set_value(pseudo_key(&receiver, PSEUDO_LEN), prev + add_len);
+                    } else {
+                        let label = format!("{}.extend_len", place_label_of_key(&receiver));
+                        let next_len = self.fact_value(
+                            ctx,
+                            pseudo_key(&receiver, PSEUDO_LEN),
+                            label,
+                            Some(ValueDomain::Int(IntType::Usize)),
+                        );
+                        self.assume(ctx, next_len.ge(&prev));
+                    }
+                    true
+                } else {
+                    false
+                }
+            }
+            "take" if args.len() == 1 && tcx.def_path_str(def_id).contains("option::Option") => {
+                let Some(receiver) = Self::receiver_object(writes, &args[0].node) else {
+                    return CalleeApplied::NotModelled;
+                };
+                let old_disc = self.discriminants.get(&receiver).copied();
+                self.invalidate(key);
+                if let Some(d) = old_disc {
+                    self.discriminants.insert(key.clone(), d);
+                }
+                self.invalidate(&receiver);
+                self.discriminants.insert(receiver, 0);
+                true
+            }
+            "take" if args.len() == 1 && tcx.def_path_str(def_id).ends_with("::mem::take") => {
+                let Some(receiver) = Self::receiver_object(writes, &args[0].node) else {
+                    return CalleeApplied::NotModelled;
+                };
+                let ty = destination.ty(&mir.local_decls, tcx).ty;
+                let has_empty_default = container_kind(tcx, ty).is_some()
+                    || matches!(
+                        ty.kind(),
+                        rustc_middle::ty::TyKind::Ref(_, inner, _)
+                            if matches!(
+                                inner.kind(),
+                                rustc_middle::ty::TyKind::Slice(_) | rustc_middle::ty::TyKind::Str
+                            )
+                    );
+                if has_empty_default {
+                    let old_len = self.values.get(&pseudo_key(&receiver, PSEUDO_LEN)).cloned();
+                    self.invalidate(key);
+                    if let Some(len) = old_len {
+                        self.values.insert(pseudo_key(key, PSEUDO_LEN), len);
+                    }
+                    self.invalidate(&receiver);
+                    self.values.insert(pseudo_key(&receiver, PSEUDO_LEN), zero(ctx));
+                    true
+                } else if is_adt(tcx, ty, "core", "option") {
+                    let old_disc = self.discriminants.get(&receiver).copied();
+                    self.invalidate(key);
+                    if let Some(d) = old_disc {
+                        self.discriminants.insert(key.clone(), d);
+                    }
+                    self.invalidate(&receiver);
+                    self.discriminants.insert(receiver, 0);
+                    true
+                } else {
+                    false
+                }
+            }
+            "size_of" | "align_of" if args.is_empty() => {
+                self.model_mem_layout_call(ctx, mir, tcx, def_id, func, name.as_str(), key.clone())
+            }
             "len" => self.model_len(ctx, mir, tcx, writes, args, key),
+            // `str::as_bytes` hands the receiver's own bytes back: the length of
+            // its result is the length of the string it was called on.
+            "as_bytes" | "as_bytes_mut" => {
+                self.model_as_bytes(ctx, mir, tcx, writes, args, key)
+            }
             "is_empty" => self.model_is_empty(ctx, mir, tcx, writes, args, key),
             "capacity" => self.model_capacity(ctx, mir, tcx, writes, args, key),
             "new" => self.model_new(ctx, mir, tcx, destination, key),
@@ -3122,9 +5624,158 @@ impl<'ctx> PathState<'ctx> {
                 self.model_with_capacity(ctx, mir, const_map, tcx, args, destination, key)
             }
             "iter" => self.model_iter(ctx, mir, tcx, writes, args, key),
+            "bytes" if args.len() == 1 => {
+                if operand_ty(mir, tcx, &args[0].node).is_some_and(is_slice_or_str_ref) {
+                    self.model_iter(ctx, mir, tcx, writes, args, key)
+                } else {
+                    false
+                }
+            }
+            "split_at" | "split_at_mut" if args.len() == 2 => {
+                let Some(mid) = self.int_operand(ctx, mir, const_map, tcx, &args[1].node) else {
+                    return CalleeApplied::NotModelled;
+                };
+                let Some(recv_len) = operand_place(&args[0].node)
+                    .and_then(|p| self.slice_length(ctx, mir, tcx, writes, p))
+                else {
+                    return CalleeApplied::NotModelled;
+                };
+                self.invalidate(key);
+                let mut left_len = key.clone();
+                left_len.1.push(0);
+                left_len.1.push(PSEUDO_LEN);
+                let mut right_len = key.clone();
+                right_len.1.push(1);
+                right_len.1.push(PSEUDO_LEN);
+                let rem = recv_len.ge(&mid).ite(&(&recv_len - &mid), &zero(ctx));
+                self.values.insert(left_len, mid);
+                self.values.insert(right_len, rem);
+                true
+            }
             "enumerate" => self.model_enumerate(ctx, mir, tcx, args, key),
+            "position" | "rposition" if args.len() == 2 => {
+                self.invalidate(key);
+                let disc = Int::new_const(ctx, format!("{}_position_disc", place_label_of_key(key)));
+                self.assume(ctx, disc.ge(&zero(ctx)));
+                self.assume(ctx, disc.le(&one(ctx)));
+                self.symbolic_discriminants.insert(key.clone(), disc);
+                let label = format!("{}.position_idx", place_label_of_key(key));
+                self.fact_value(
+                    ctx,
+                    pseudo_key(key, 0),
+                    label,
+                    Some(ValueDomain::Int(IntType::Usize)),
+                );
+                true
+            }
+            "as_mut" | "as_ref"
+                if args.len() == 1
+                    && operand_ty(mir, tcx, &args[0].node)
+                        .is_some_and(|t| is_adt(tcx, referent_ty(t), "core", "Option")) =>
+            {
+                self.invalidate(key);
+                true
+            }
+            "unwrap_or"
+                if args.len() == 2
+                    && operand_ty(mir, tcx, &args[0].node)
+                        .is_some_and(|t| is_adt(tcx, referent_ty(t), "core", "Option")) =>
+            {
+                let dest_ty = destination.ty(&mir.local_decls, tcx).ty;
+                if let Some(domain) = value_domain_of_ty(dest_ty) {
+                    let opt_key = operand_place(&args[0].node).and_then(|p| self.read_key(tcx, mir, p));
+                    let exact = opt_key.as_ref().and_then(|ok| {
+                        let disc = self.symbolic_discriminants.get(ok)?.clone();
+                        let some_val = self.values.get(&pseudo_key(ok, 0))?.clone();
+                        let def_val = self.int_operand(ctx, mir, const_map, tcx, &args[1].node)?;
+                        Some(disc._eq(&one(ctx)).ite(&some_val, &def_val))
+                    });
+                    if let Some(val) = exact {
+                        self.set_value(key.clone(), val);
+                    } else {
+                        let label = format!("{}.unwrap_or", place_label_of_key(key));
+                        self.fact_value(ctx, key.clone(), label, Some(domain));
+                    }
+                    true
+                } else {
+                    false
+                }
+            }
+            "to_digit"
+                if args.len() == 2 && tcx.def_path_str(def_id).contains("::char::") =>
+            {
+                self.invalidate(key);
+                let disc = Int::new_const(ctx, format!("{}_to_digit_disc", place_label_of_key(key)));
+                self.assume(ctx, disc.ge(&zero(ctx)));
+                self.assume(ctx, disc.le(&one(ctx)));
+                self.symbolic_discriminants.insert(key.clone(), disc);
+                let label = format!("{}.to_digit", place_label_of_key(key));
+                let val = self.fact_value(
+                    ctx,
+                    pseudo_key(key, 0),
+                    label,
+                    Some(ValueDomain::Int(IntType::U32)),
+                );
+                if let Some(radix) = self.int_operand(ctx, mir, const_map, tcx, &args[1].node) {
+                    self.assume(ctx, val.lt(&radix));
+                }
+                true
+            }
+            "as_slice"
+                if args.len() == 1
+                    && operand_ty(mir, tcx, &args[0].node).is_some_and(|t| {
+                        let inner = referent_ty(t);
+                        is_adt(tcx, inner, "core", "Iter") || is_adt(tcx, inner, "core", "IterMut")
+                    }) =>
+            {
+                self.invalidate(key);
+                if let (Some(obj), Some(ty)) = (
+                    Self::receiver_object(writes, &args[0].node),
+                    operand_ty(mir, tcx, &args[0].node),
+                ) {
+                    if let Some((cursor, length)) = self.iterator_parts(ctx, mir, tcx, &obj, ty) {
+                        let rem = length.ge(&cursor).ite(&(&length - &cursor), &zero(ctx));
+                        self.values.insert(pseudo_key(key, PSEUDO_LEN), rem);
+                    }
+                }
+                true
+            }
             "into_iter" => self.model_into_iter(ctx, mir, tcx, writes, args, key),
+            "fuse" => self.model_fuse(ctx, mir, tcx, args, key),
+            "is_some" | "is_none" | "is_ok" | "is_err" if args.len() == 1 => {
+                self.model_option_result_pred(ctx, tcx, writes, def_id, name.as_str(), args, key.clone())
+            }
+            "count" => self.model_count(ctx, mir, tcx, writes, args, key),
+            "unwrap" | "expect" if !args.is_empty() => {
+                self.model_unwrap(ctx, mir, tcx, args, key)
+            }
+            "rev" => self.model_rev(ctx, mir, tcx, args, key),
+            "unwrap_or" if args.len() == 2 => {
+                self.model_unwrap_or(ctx, mir, const_map, tcx, args, key)
+            }
+            "map_err" if args.len() == 2 => {
+                self.model_map_err(ctx, mir, tcx, args, destination, key)
+            }
             "next" => self.model_next(ctx, mir, tcx, writes, args, key),
+            "div_euclid" | "rem_euclid" => {
+                self.model_euclidean_division(ctx, mir, const_map, tcx, name.as_str(), args, key)
+            }
+            "get" if is_cell_get(tcx, def_id) => {
+                self.model_cell_get(ctx, mir, tcx, destination, key)
+            }
+            "get" if is_nonzero_get(tcx, def_id) => {
+                self.model_nonzero_get(ctx, mir, tcx, destination, key)
+            }
+            _ if duration_getter_upper_bound(tcx, def_id).is_some() => {
+                let upper = duration_getter_upper_bound(tcx, def_id).unwrap();
+                self.model_duration_getter(ctx, mir, tcx, destination, key, upper)
+            }
+            "branch" if is_try_branch(tcx, def_id) => {
+                self.model_try_branch(ctx, tcx, mir, args, destination, key)
+            }
+            "from_residual" if is_from_residual(tcx, def_id) => {
+                self.model_from_residual(tcx, mir, destination, key)
+            }
             "min" if args.len() == 2 => {
                 let Some(l) = self.int_operand(ctx, mir, const_map, tcx, &args[0].node) else {
                     return CalleeApplied::NotModelled;
@@ -3154,6 +5805,39 @@ impl<'ctx> PathState<'ctx> {
                 let z = zero(ctx);
                 let abs_val = val.ge(&z).ite(&val, &(&z - &val));
                 self.set_value(key.clone(), abs_val);
+                true
+            }
+            "retain" | "retain_mut"
+                if args.len() == 2
+                    && operand_ty(mir, tcx, &args[0].node)
+                        .and_then(|t| container_kind(tcx, t))
+                        == Some(ContainerKind::Vec) =>
+            {
+                let mut_capture = operand_ty(mir, tcx, &args[1].node).is_some_and(|t| {
+                    matches!(
+                        peel_refs(t).kind(),
+                        TyKind::Closure(_, cl_args)
+                            if cl_args
+                                .as_closure()
+                                .upvar_tys()
+                                .iter()
+                                .any(carries_mutable_borrow)
+                    )
+                });
+                if mut_capture {
+                    return CalleeApplied::NotModelled;
+                }
+                let Some(receiver) = Self::receiver_object(writes, &args[0].node) else {
+                    return CalleeApplied::NotModelled;
+                };
+                let prev = self.container_length(ctx, &receiver);
+                let len_key = pseudo_key(&receiver, PSEUDO_LEN);
+                self.values.remove(&len_key);
+                let label = format!("{}.retain_len", place_label_of_key(&receiver));
+                let next_len =
+                    self.fact_value(ctx, len_key, label, Some(ValueDomain::SliceLen));
+                self.assume(ctx, next_len.ge(&zero(ctx)));
+                self.assume(ctx, next_len.le(&prev));
                 true
             }
             "is_some" if args.len() == 1 => {
@@ -3197,8 +5881,1429 @@ impl<'ctx> PathState<'ctx> {
         if applied {
             CalleeApplied::Modelled
         } else {
+            self.apply_local_return_value(
+                ctx,
+                mir,
+                const_map,
+                tcx,
+                writes,
+                def_id,
+                args,
+                key,
+                destination,
+            )
+        }
+    }
+
+    /// Model `Cell::get` as "a value of the cell's own type".
+    ///
+    /// Interior mutability is where the analysis has to choose between naming a
+    /// place and naming nothing. A `&Cell<T>` may be aliased by every other
+    /// `&Cell<T>` the program holds, so one name for the storage behind it would
+    /// let a write through one reference be contradicted by a read through
+    /// another — which is why [`BodyWrites::deref_stable`] leaves a referent with
+    /// interior mutability out, and why `self.yof.get()` used to leave every
+    /// getter in `chrono` undecided.
+    ///
+    /// This does not name the storage. It names the *result*: `get` returns `T`,
+    /// and no value of `T` is ruled out by the call, so the destination is given a
+    /// fresh symbol bounded by `T`. That is the same reading a field of a parameter
+    /// already gets, and it moves in the only sound direction — it can make an
+    /// obligation harder to prove, never easier. The place is also write-free by
+    /// construction: nothing in this module writes a storage behind a `&Cell` (a
+    /// `set` is left to the retirement path), so the symbol cannot become a stale
+    /// fact, and each call site's destination is its own place, so two reads are
+    /// two independent unknowns rather than one shared guess.
+    fn model_cell_get<'tcx>(
+        &mut self,
+        ctx: &'ctx Context,
+        mir: &Body<'tcx>,
+        tcx: TyCtxt<'tcx>,
+        destination: &Place<'tcx>,
+        key: &PlaceKey,
+    ) -> bool {
+        // A cell whose contents are not an integer value this module can state a
+        // domain for stays unmodelled: "any value of that struct" is not a value any
+        // obligation here is expressed over.
+        let Some(domain) = place_domain(mir, tcx, destination) else {
+            return false;
+        };
+        let term = self.fresh_symbol(ctx, mir, key.clone(), destination, Some(domain));
+        self.set_value(key.clone(), term);
+        true
+    }
+
+    /// Model `NonZero::get` as "a value of the inner type that is not zero".
+    ///
+    /// This is the getter every `NaiveDate` in `chrono` reads its packed date
+    /// through, and it is a plain field read — `NonZero<T>` is a `repr(transparent)`
+    /// wrapper with no interior mutability — so nothing here needs the aliasing
+    /// argument [`Self::model_cell_get`] has to make.
+    ///
+    /// The result is exact rather than merely bounded: `ite(sym == 0, 1, sym)` for a
+    /// fresh symbol `sym` of the destination's type. Its possible values are every
+    /// value of the type except zero, which is precisely what a `NonZero<T>` can
+    /// hold, and zero is nowhere among them — so a divisor read this way needs no
+    /// separate side condition, and a later store to the same place cannot inherit
+    /// one either.
+    fn model_mem_layout_call<'tcx>(
+        &mut self,
+        ctx: &'ctx Context,
+        mir: &Body<'tcx>,
+        tcx: TyCtxt<'tcx>,
+        def_id: rustc_span::def_id::DefId,
+        func: &Operand<'tcx>,
+        name: &str,
+        key: PlaceKey,
+    ) -> bool {
+        let def_path = tcx.def_path_str(def_id);
+        if !def_path.contains("mem::size_of") && !def_path.contains("mem::align_of") {
+            return false;
+        }
+        let rustc_middle::ty::TyKind::FnDef(_, fn_args) = func.ty(mir, tcx).kind() else {
+            return false;
+        };
+        let Some(ty) = fn_args.skip_binder().types().next() else {
+            return false;
+        };
+        let param_env = tcx.param_env(mir.source.def_id());
+        let typing_env = rustc_middle::ty::TypingEnv::new(
+            param_env,
+            rustc_middle::ty::TypingMode::PostAnalysis,
+        );
+        let Ok(layout) = tcx.layout_of(typing_env.as_query_input(ty)) else {
+            self.invalidate(&key);
+            let sym = self.fact_value(
+                ctx,
+                key.clone(),
+                format!("{}.{name}", place_label_of_key(&key)),
+                Some(ValueDomain::Int(IntType::Usize)),
+            );
+            if name == "align_of" {
+                self.assume(ctx, sym.ge(&one(ctx)));
+            }
+            let max_size = Int::from_u64(ctx, isize::MAX as u64);
+            self.assume(ctx, sym.le(&max_size));
+            return true;
+        };
+        let bytes = if name == "size_of" {
+            layout.size.bytes()
+        } else {
+            layout.align.abi.bytes()
+        };
+        self.set_value(key, Int::from_u64(ctx, bytes));
+        true
+    }
+
+    fn model_option_result_pred<'tcx>(
+        &mut self,
+        ctx: &'ctx Context,
+        tcx: TyCtxt<'tcx>,
+        writes: &BodyWrites,
+        def_id: rustc_span::def_id::DefId,
+        name: &str,
+        args: &[rustc_span::Spanned<Operand<'tcx>>],
+        key: PlaceKey,
+    ) -> bool {
+        let def_path = tcx.def_path_str(def_id);
+        let target_disc = match name {
+            "is_some" if def_path.contains("option::Option::") => 1,
+            "is_none" if def_path.contains("option::Option::") => 0,
+            "is_ok" if def_path.contains("result::Result::") => 0,
+            "is_err" if def_path.contains("result::Result::") => 1,
+            _ => return false,
+        };
+        let Some(disc) = self.operand_discriminant(writes, &args[0].node) else {
+            return false;
+        };
+        let result = if disc == target_disc { 1 } else { 0 };
+        self.set_value(key, int_lit(ctx, result));
+        true
+    }
+
+    fn model_duration_getter<'tcx>(
+        &mut self,
+        ctx: &'ctx Context,
+        mir: &Body<'tcx>,
+        tcx: TyCtxt<'tcx>,
+        destination: &Place<'tcx>,
+        key: &PlaceKey,
+        upper: u64,
+    ) -> bool {
+        let Some(domain) = place_domain(mir, tcx, destination) else {
+            return false;
+        };
+        let symbol = self.fresh_symbol(ctx, mir, key.clone(), destination, Some(domain));
+        let term = if upper < u64::MAX {
+            let hi = Int::from_u64(ctx, upper);
+            symbol.le(&hi).ite(&symbol, &hi)
+        } else {
+            symbol
+        };
+        self.set_value(key.clone(), term);
+        true
+    }
+
+    fn model_nonzero_get<'tcx>(
+        &mut self,
+        ctx: &'ctx Context,
+        mir: &Body<'tcx>,
+        tcx: TyCtxt<'tcx>,
+        destination: &Place<'tcx>,
+        key: &PlaceKey,
+    ) -> bool {
+        let Some(domain) = place_domain(mir, tcx, destination) else {
+            return false;
+        };
+        let symbol = self.fresh_symbol(ctx, mir, key.clone(), destination, Some(domain));
+        let zero = int_lit(ctx, 0);
+        let one = int_lit(ctx, 1);
+        let term = symbol._eq(&zero).ite(&one, &symbol);
+        self.set_value(key.clone(), term);
+        true
+    }
+
+    /// Model `<T as Try>::branch`, the call `?` lowers to.
+    ///
+    /// `branch` is the one call whose result is the whole case analysis of the
+    /// operator: `Ok(v)` becomes `ControlFlow::Continue(v)` and `Err(e)` becomes
+    /// `ControlFlow::Break(e)`. With the receiver's variant known — which it is when
+    /// the receiver is this body's own aggregate or the return value of a callee whose
+    /// body was read — the `switchInt` the caller writes over `ControlFlow` is a split
+    /// on a known fact, and the payload read after it has a value instead of a reason.
+    ///
+    /// The receiver's variant has to be *known* — either concretely, or as a
+    /// subjective term this state already holds. The second case is what a callee
+    /// with several `return`s hands over: its result's variant is an `ite` chain
+    /// over the callee's arms ([`Self::apply_local_return_value`]), and the branch is
+    /// then exact in the same way, because `ControlFlow::Continue` and `Break` are
+    /// told apart by that very term. A place can hold one value, so a *concrete*
+    /// variant still installs a concrete discriminant; only the symbolic case
+    /// installs one term for the destination.
+    fn model_try_branch<'tcx>(
+        &mut self,
+        ctx: &'ctx Context,
+        tcx: TyCtxt<'tcx>,
+        mir: &Body<'tcx>,
+        args: &[rustc_span::Spanned<Operand<'tcx>>],
+        destination: &Place<'tcx>,
+        key: &PlaceKey,
+    ) -> bool {
+        let Some(receiver) = args.first() else {
+            return false;
+        };
+        let place = match &receiver.node {
+            Operand::Copy(place) | Operand::Move(place) => *place,
+            Operand::Constant(_) | Operand::RuntimeChecks(_) => return false,
+        };
+        let discriminant = self.discriminant_of(&place);
+        let symbolic = place_key(&place)
+            .and_then(|key| self.symbolic_discriminants.get(&key).cloned());
+        if discriminant.is_none() && symbolic.is_none() {
+            return false;
+        };
+        let TyKind::Adt(recv_adt, _) = place.ty(&mir.local_decls, tcx).ty.kind() else {
+            return false;
+        };
+        let TyKind::Adt(dest_adt, _) = destination.ty(&mir.local_decls, tcx).ty.kind() else {
+            return false;
+        };
+        // The success variant is the one a `?` continues from, and its name is the
+        // whole rule: `Ok` for `Result`, `Some` for `Option`.
+        let (Some(ok_index), Some(failing_index)) = (
+            variant_index_named(recv_adt, &["Ok", "Some"]),
+            variant_index_named(recv_adt, &["Err", "None"]),
+        ) else {
+            return false;
+        };
+        let (Some(continue_index), Some(break_index)) = (
+            variant_index_named(dest_adt, &["Continue"]),
+            variant_index_named(dest_adt, &["Break"]),
+        ) else {
+            return false;
+        };
+        let (Some(payload_index), Some(continue_field), Some(break_field)) = (
+            field_index_of(recv_adt, ok_index),
+            field_index_of(dest_adt, continue_index),
+            field_index_of(dest_adt, break_index),
+        ) else {
+            return false;
+        };
+        let (Ok(ok_index), Ok(continue_index), Ok(break_index)) = (
+            u32::try_from(ok_index),
+            u32::try_from(continue_index),
+            u32::try_from(break_index),
+        ) else {
+            return false;
+        };
+        let payload = self
+            .values
+            .get(&(place.local.index(), vec![payload_index]))
+            .cloned();
+        self.invalidate(key);
+        if let Some(discriminant) = discriminant {
+            if discriminant == ok_index {
+                self.discriminants.insert(key.clone(), continue_index);
+                if let Some(term) = payload {
+                    let mut field = key.clone();
+                    field.1.push(continue_field);
+                    self.values.insert(field, term);
+                }
+            } else {
+                self.discriminants.insert(key.clone(), break_index);
+                // `Break` carries the residual — `Err(e)`, or `None` with no payload — so
+                // the residual's own variant is the receiver's failing one and its
+                // payload is the receiver's.
+                if let (Some(term), Some(failing_field), Ok(failing_index)) =
+                    (payload, field_index_of(recv_adt, failing_index), {
+                        u32::try_from(failing_index)
+                    })
+                {
+                    let mut residual = key.clone();
+                    residual.1.push(break_field);
+                    self.discriminants.insert(residual.clone(), failing_index);
+                    residual.1.push(failing_field);
+                    self.values.insert(residual, term);
+                }
+            }
+            return true;
+        }
+        let Some(symbolic) = symbolic else {
+            return false;
+        };
+        // The destination's own variant: `Continue` exactly when the receiver was
+        // the success variant — the one equality the whole operator is.
+        let destination_variant = symbolic
+            ._eq(&Int::from_u64(ctx, u64::from(ok_index)))
+            .ite(
+                &Int::from_u64(ctx, u64::from(continue_index)),
+                &Int::from_u64(ctx, u64::from(break_index)),
+            );
+        self.symbolic_discriminants
+            .insert(key.clone(), destination_variant);
+        if let Some(term) = payload {
+            // The payload travels as the receiver's own term. It is exact in each
+            // arm — the very `ite` that decides the discriminant also decides which
+            // arm's value it is — and `switchInt` on the destination can only reach
+            // a field through the arm that carries it.
+            let mut field = key.clone();
+            field.1.push(continue_field);
+            self.values.insert(field, term.clone());
+            // `Break`'s residual is the receiver's failing variant, which the taken
+            // arm fixes: outside the success case the receiver is `Err` (or `None`,
+            // which carries nothing).
+            if let (Some(failing_field), Ok(failing_index)) =
+                (field_index_of(recv_adt, failing_index), {
+                    u32::try_from(failing_index)
+                })
+            {
+                let mut residual = key.clone();
+                residual.1.push(break_field);
+                self.discriminants.insert(residual.clone(), failing_index);
+                residual.1.push(failing_field);
+                self.values.insert(residual, term);
+            }
+        }
+        true
+    }
+
+    /// Model `<Result<T, E> as FromResidual<…>>::from_residual` — the failing half of
+    /// `?` — as the failing variant.
+    ///
+    /// A body written with `?` spells its early return as this call, so the value it
+    /// returns from that path is a `Result` whose variant is the only thing this needs
+    /// to know: `from_residual` on `Result` produces `Err` and on `Option` produces
+    /// `None`, by the operator's own contract — it could not return otherwise.
+    ///
+    /// The payload is deliberately *not* modelled. For a `Result` it is
+    /// `E::from(residual)`, a user conversion whose body this analysis has not read, so
+    /// the place is retired rather than filled: the variant is what the caller's
+    /// `switchInt` needs, and anything read out of the error is an unknown value, not a
+    /// guess.
+    fn model_from_residual<'tcx>(
+        &mut self,
+        tcx: TyCtxt<'tcx>,
+        mir: &Body<'tcx>,
+        destination: &Place<'tcx>,
+        key: &PlaceKey,
+    ) -> bool {
+        let TyKind::Adt(adt, _) = destination.ty(&mir.local_decls, tcx).ty.kind() else {
+            return false;
+        };
+        // The container is identified by its crate and its own module path, the way
+        // the rest of this module matches a standard-library item: `Result` is spelled
+        // from `core` and re-exported by `std`, and which of the two a type prints as
+        // is not something a model should depend on.
+        let krate = tcx.crate_name(adt.did().krate);
+        if !matches!(krate.as_str(), "core" | "std" | "alloc") {
+            return false;
+        }
+        let path = tcx.def_path_str(adt.did());
+        let variant = if path.ends_with("::result::Result") {
+            variant_index_named(adt, &["Err"])
+        } else if path.ends_with("::option::Option") {
+            variant_index_named(adt, &["None"])
+        } else {
+            None
+        };
+        let Some(variant) = variant.and_then(|index| u32::try_from(index).ok()) else {
+            return false;
+        };
+        self.invalidate(key);
+        self.discriminants.insert(key.clone(), variant);
+        true
+    }
+
+    /// Model `div_euclid` and `rem_euclid` for a divisor this state knows is a
+    /// positive constant.
+    ///
+    /// Both are the standard library's own definitions rather than an
+    /// approximation: `div_euclid` is floor division and `rem_euclid` is the
+    /// non-negative remainder, which for a positive divisor are exactly SMT-LIB's
+    /// `div` and `mod` over the integers. The truncating pair this module encodes
+    /// for Rust's `/` and `%` is deliberately *not* used — `(-4).rem_euclid(3)` is
+    /// `2` while `-4 % 3` is `-1` — and
+    /// `euclidean_division_matches_rust_for_a_positive_divisor` checks the formula
+    /// against the compiler for every `i8` pair.
+    ///
+    /// The divisor has to be a *numeral in the state*, not merely a place: with a
+    /// symbolic divisor the sign convention is unknown, and taking the wrong one
+    /// would report values the program cannot produce. A zero divisor is refused as
+    /// well — that is the callee's own panic, not a value to return.
+    fn model_euclidean_division<'tcx>(
+        &mut self,
+        ctx: &'ctx Context,
+        mir: &Body<'tcx>,
+        const_map: &ConstMap,
+        tcx: TyCtxt<'tcx>,
+        name: &str,
+        args: &[rustc_span::Spanned<Operand<'tcx>>],
+        key: &PlaceKey,
+    ) -> bool {
+        if args.len() != 2 || operand_int_type(&args[0].node, mir, tcx).is_none() {
+            return false;
+        }
+        let Some(divisor) = self.int_operand(ctx, mir, const_map, tcx, &args[1].node) else {
+            return false;
+        };
+        let Some(value) = divisor.as_i64() else {
+            return false;
+        };
+        if value <= 0 {
+            return false;
+        }
+        let Some(left) = self.int_operand(ctx, mir, const_map, tcx, &args[0].node) else {
+            return false;
+        };
+        // SMT-LIB's `div` and `mod` over the integers *are* the Euclidean pair for a
+        // positive divisor: `(div -4 3)` is `-2` and `(mod -4 3)` is `2`, which is
+        // what `(-4).div_euclid(3)` and `(-4).rem_euclid(3)` return. Rust's `/` is
+        // the truncating one, so [`rust_quotient`] is deliberately not used here.
+        let term = if name == "div_euclid" {
+            left.div(&divisor)
+        } else {
+            left.modulo(&divisor)
+        };
+        self.set_value(key.clone(), term);
+        true
+    }
+
+    /// Model the write a `core::ptr` copying or writing function makes.
+    ///
+    /// Returns whether the call was modelled. `false` leaves the caller on its
+    /// conservative path: the pointer arguments are retired, and the obligation
+    /// downstream is undecided rather than claimed.
+    fn model_ptr_intrinsic<'tcx>(
+        &mut self,
+        ctx: &'ctx Context,
+        mir: &Body<'tcx>,
+        const_map: &ConstMap,
+        tcx: TyCtxt<'tcx>,
+        path: &str,
+        args: &[rustc_span::Spanned<Operand<'tcx>>],
+    ) -> bool {
+        // The same function is reachable as `core::ptr::…` and as the `std::ptr::…`
+        // re-export, so the match is on the item and the module, not the prefix.
+        if !path.contains("::ptr::") {
+            return false;
+        }
+        let name = path.rsplit("::").next().unwrap_or(path);
+        match name {
+            "copy_nonoverlapping" | "copy" if args.len() == 3 => self
+                .model_ptr_copy(
+                    mir,
+                    const_map,
+                    tcx,
+                    &args[0].node,
+                    &args[1].node,
+                    &args[2].node,
+                ),
+            // `ptr::write(dst, value)` stores `value` itself, so the place behind
+            // `dst` holds exactly that.
+            "write" if args.len() == 2 => {
+                let Some(dst_place) = operand_place(&args[0].node) else {
+                    return false;
+                };
+                let Some(dst_key) = self.pointer_target(dst_place) else {
+                    return false;
+                };
+                let Some(value) = self.int_operand(ctx, mir, const_map, tcx, &args[1].node) else {
+                    return false;
+                };
+                self.set_value(dst_key, value);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// `copy_nonoverlapping(src, dst, 1)` on integers copies the value `src`
+    /// points at into the place `dst` points at.
+    ///
+    /// Sound because the copy is one element of one integer type: the value on
+    /// the source side is the value on the destination side, which is why the
+    /// concrete 250 of `let source = 250; copy_nonoverlapping(&source, &mut v, 1)`
+    /// is a fact about `v` and not a guess about a byte.
+    #[allow(clippy::too_many_arguments)]
+    fn model_ptr_copy<'tcx>(
+        &mut self,
+        mir: &Body<'tcx>,
+        const_map: &ConstMap,
+        tcx: TyCtxt<'tcx>,
+        src: &Operand<'tcx>,
+        dst: &Operand<'tcx>,
+        count: &Operand<'tcx>,
+    ) -> bool {
+        if eval_operand(count, mir, const_map, tcx) != Some(1) {
+            return false;
+        }
+        let Some(src_ty) = operand_ty(mir, tcx, src) else {
+            return false;
+        };
+        let Some(dst_ty) = operand_ty(mir, tcx, dst) else {
+            return false;
+        };
+        let (src_inner, dst_inner) = (referent_ty(src_ty), referent_ty(dst_ty));
+        if src_inner != dst_inner || infer_int_type(src_inner).is_none() {
+            return false;
+        }
+        let (Some(src_place), Some(dst_place)) = (operand_place(src), operand_place(dst)) else {
+            return false;
+        };
+        let (Some(src_key), Some(dst_key)) =
+            (self.pointer_target(src_place), self.pointer_target(dst_place))
+        else {
+            return false;
+        };
+        if src_key == dst_key {
+            return false;
+        }
+        let Some(value) = self.values.get(&src_key).cloned() else {
+            return false;
+        };
+        self.set_value(dst_key, value);
+        true
+    }
+
+    /// The place a pointer-valued operand really addresses: the local the body
+    /// borrowed into it, or the place a bare dereference names.
+    fn pointer_target(&self, place: &Place<'_>) -> Option<PlaceKey> {
+        // A dereference names the storage behind the pointer directly.
+        if place
+            .projection
+            .iter()
+            .any(|elem| matches!(elem, PlaceElem::Deref))
+        {
+            return self.write_key(place);
+        }
+        // A bare pointer local names the local this body borrowed into it. Its
+        // own key would be the pointer, which is not what the caller is asking
+        // for and would have the store land on the temporary.
+        if self.foreign_locals || !place.projection.is_empty() {
+            return None;
+        }
+        let entry = self.pointees.get(&place.local.index()).copied();
+        let target = entry.flatten()?;
+        Some((target, Vec::new()))
+    }
+
+    /// Read a call's result from the callee's own symbolic walk.
+    ///
+    /// A call to a function of this crate has a body this analysis can read, so its
+    /// result is not necessarily an unknown. Evaluating that body with the call's
+    /// arguments bound to the caller's own terms gives the returned value as one:
+    /// `fn year(&self) -> i32 { self.yof() >> 13 }` returns
+    /// `((x >> 1) - 1) >> 13`, and an overflow downstream of it is then answerable
+    /// rather than a question about an arbitrary `i32`. Both `&self` and the fields
+    /// behind it stay unbound, which makes the term a statement about *any* receiver
+    /// of that type — a superset of the values the program can hold, so a proof
+    /// downstream is still a proof.
+    ///
+    /// Three rules keep the read sound rather than merely quiet:
+    ///
+    /// * **the callee cannot write through a pointer of this body** —
+    ///   [`Self::value_summary_eligible`] admits only bodies whose statements never
+    ///   store through a projection and whose calls are either the same kind of body
+    ///   or an external call with integer arguments only. That is what makes it
+    ///   sound to skip `retire_call_arguments` for the modelled call: nothing the
+    ///   callee does can change a place of this body behind the state's back.
+    /// * **the term is closed** — a merged value is refused, because a `phi` means
+    ///   "one of these, chosen by these conditions", and those conditions are stated
+    ///   over the callee's control flow rather than this body's. Refusing it costs
+    ///   the read, never the soundness of one.
+    /// * **the walk converged** — a body whose dataflow fell back to the
+    ///   path-insensitive state claims nothing, so it decides nothing here either.
+    ///
+    /// Nothing is assumed about the callee's own assertions: a path on which the
+    /// callee panics never reaches the caller's continuation, so using the returned
+    /// term for it can only add counterexamples, never remove one. The panic itself
+    /// is reported where it happens, in the callee's analysis.
+    #[allow(clippy::too_many_arguments)]
+    fn apply_local_return_value<'tcx>(
+        &mut self,
+        ctx: &'ctx Context,
+        mir: &Body<'tcx>,
+        const_map: &ConstMap,
+        tcx: TyCtxt<'tcx>,
+        writes: &BodyWrites,
+        callee: rustc_span::def_id::DefId,
+        args: &[rustc_span::Spanned<Operand<'tcx>>],
+        key: &PlaceKey,
+        destination: &Place<'tcx>,
+    ) -> CalleeApplied {
+        // `KELLER_DEBUG_INLINE=1` turns each refusal into a line a reader can act
+        // on. It is a diagnostic only, and it shares the reason strings
+        // [`Self::value_summary_rejection`] returns so the two cannot drift.
+        let reject = |reason: &str| {
+            if std::env::var_os("KELLER_DEBUG_INLINE").is_some() {
+                // The caller is part of the line: the same callee is often read from
+                // one call site and refused at another, and a log without the caller
+                // cannot say which site to look at.
+                eprintln!(
+                    "[inline] {} <- {reason} [caller: {}]",
+                    tcx.def_path_str(callee),
+                    tcx.def_path_str(mir.source.def_id())
+                );
+            }
+            CalleeApplied::NotModelled
+        };
+        if callee == mir.source.def_id() {
+            return reject("recursive");
+        }
+        if self.inline_depth >= 6 {
+            return reject("inline depth limit");
+        }
+        if self.inline_depth >= 1 {
+            if !crate::verifier::has_mir_body(tcx, callee) {
+                return reject("callee has no MIR");
+            }
+            let callee_mir = tcx.optimized_mir(callee);
+            let is_small_enough = if self.inline_depth == 1 {
+                // A small `match`-shaped accessor (`ColorType::samples`, a length
+                // helper) is the callee whose body would answer a caller's
+                // obligation exactly, and one arm per enum variant puts it well
+                // past eight blocks. The walk is exact either way, so this is a
+                // cost bound and not a precision one.
+                callee_mir.basic_blocks.len() <= 16
+            } else {
+                callee_mir.basic_blocks.len() <= 8
+                    && callee_mir
+                        .basic_blocks
+                        .iter()
+                        .all(|b| !matches!(b.terminator().kind, TerminatorKind::Call { .. }))
+            };
+            if !is_small_enough {
+                return reject("inline depth limit");
+            }
+        }
+        let mut visiting: Vec<rustc_span::def_id::DefId> = vec![mir.source.def_id()];
+        if let Some(reason) = Self::value_summary_rejection(tcx, callee, 0, &mut visiting) {
+            return reject(reason);
+        }
+        let callee_mir = tcx.optimized_mir(callee);
+        let raw_returned_ty = callee_mir.local_decls[Local::from_usize(0)].ty;
+        let returned_ty = if matches!(raw_returned_ty.kind(), TyKind::Param(_)) {
+            destination.ty(mir, tcx).ty
+        } else {
+            raw_returned_ty
+        };
+        let shape = match returned_ty.kind() {
+            TyKind::Int(_) | TyKind::Uint(_) | TyKind::Bool => ReturnShape::Scalar,
+            // A struct, tuple or enum: the return is a discriminant and/or a handful
+            // of fields, and the callee's own walk records all three in the same key
+            // scheme the caller reads with.
+            TyKind::Tuple(_) | TyKind::Adt(..) => ReturnShape::Aggregate,
+            _ if is_slice_or_str_ref(returned_ty) => ReturnShape::SliceRef,
+            _ => return reject("non-scalar return type"),
+        };
+        // Every integer/bool parameter is bound to the term this call passes, and the
+        // walk gets its own namespace: the symbols it invents for a receiver stand
+        // for arbitrary values of that receiver's type, and sharing them with another
+        // call site would assert that two receivers hold the same value.
+        let tag = format!("{}inl{}_", self.prefix, self.inline_seq);
+        self.inline_seq += 1;
+        let mut seed = PathState::initial();
+        seed.prefix = tag.clone();
+        seed.inline_depth = self.inline_depth + 1;
+        for (index, arg) in args.iter().enumerate() {
+            let param = index + 1;
+            if param > callee_mir.arg_count {
+                break;
+            }
+            let param_ty = callee_mir.local_decls[Local::from_usize(param)].ty;
+            let caller_arg_ty = operand_ty(mir, tcx, &arg.node);
+            let is_scalar = matches!(param_ty.kind(), TyKind::Int(_) | TyKind::Uint(_) | TyKind::Bool)
+                || (matches!(param_ty.kind(), TyKind::Param(_))
+                    && caller_arg_ty.is_some_and(|t| {
+                        matches!(t.kind(), TyKind::Int(_) | TyKind::Uint(_) | TyKind::Bool)
+                    }));
+            if is_scalar {
+                let Some(term) = self.int_operand(ctx, mir, const_map, tcx, &arg.node) else {
+                    return reject("argument term");
+                };
+                seed.values.insert((param, Vec::new()), term);
+                continue;
+            }
+            // Also seed fields, discriminants, and lengths for aggregate / `&self`
+            // arguments when the caller has a concrete key for the passed place.
+            let src_key = match &arg.node {
+                Operand::Copy(p) | Operand::Move(p) => place_key(p).or_else(|| {
+                    if p.projection.is_empty() {
+                        None
+                    } else if let Some((base, fields)) = deref_field_path(p) {
+                        writes.pointees.get(&base).and_then(|t| t.map(|tgt| (tgt, fields)))
+                    } else {
+                        None
+                    }
+                }),
+                Operand::Constant(_) | Operand::RuntimeChecks(_) => None,
+            };
+            if let Some(src_key) = src_key {
+                let resolved_src = if src_key.1.is_empty() && matches!(param_ty.kind(), TyKind::Ref(..)) {
+                    writes
+                        .pointees
+                        .get(&src_key.0)
+                        .and_then(|t| *t)
+                        .map(|tgt| (tgt, Vec::new()))
+                        .unwrap_or(src_key)
+                } else {
+                    src_key
+                };
+                let is_ref_param = matches!(param_ty.kind(), TyKind::Ref(..));
+                let map_suffix = |suffix: &[usize]| -> Vec<usize> {
+                    if is_ref_param {
+                        let mut p = Vec::with_capacity(suffix.len() + 1);
+                        p.push(PSEUDO_DEREF);
+                        p.extend_from_slice(suffix);
+                        p
+                    } else {
+                        suffix.to_vec()
+                    }
+                };
+                for (k, v) in &self.values {
+                    if k.0 == resolved_src.0 && k.1.starts_with(&resolved_src.1) {
+                        let suffix = &k.1[resolved_src.1.len()..];
+                        seed.values.insert((param, map_suffix(suffix)), v.clone());
+                    }
+                }
+                for (k, d) in &self.discriminants {
+                    if k.0 == resolved_src.0 && k.1.starts_with(&resolved_src.1) {
+                        let suffix = &k.1[resolved_src.1.len()..];
+                        seed.discriminants.insert((param, map_suffix(suffix)), *d);
+                    }
+                }
+                for (k, d) in &self.symbolic_discriminants {
+                    if k.0 == resolved_src.0 && k.1.starts_with(&resolved_src.1) {
+                        let suffix = &k.1[resolved_src.1.len()..];
+                        seed.symbolic_discriminants
+                            .insert((param, map_suffix(suffix)), d.clone());
+                    }
+                }
+            }
+            if is_slice_or_str_ref(param_ty)
+                || caller_arg_ty.is_some_and(is_slice_or_str_ref)
+            {
+                let param_len_key = pseudo_key(&(param, Vec::new()), PSEUDO_LEN);
+                if !seed.values.contains_key(&param_len_key) {
+                    if let Some(len) = operand_place(&arg.node)
+                        .and_then(|p| self.slice_length(ctx, mir, tcx, writes, p))
+                    {
+                        seed.values.insert(param_len_key, len);
+                    }
+                }
+            }
+        }
+        // The callee's own constants are its own: a local index from this body in
+        // the caller's map would name a different place in that body.
+        let callee_consts = ConstMap::new();
+        let reachable: HashSet<BasicBlock> = callee_mir
+            .basic_blocks
+            .iter_enumerated()
+            .map(|(bb, _)| bb)
+            .collect();
+        let analysis = PathAnalysis::compute_seeded(
+            ctx,
+            callee_mir,
+            &reachable,
+            &callee_consts,
+            tcx,
+            None,
+            Some(seed),
+        );
+        if analysis.path_insensitivity_note().is_some() {
+            return reject("no fixpoint");
+        }
+        let returns: Vec<BasicBlock> = callee_mir
+            .basic_blocks
+            .iter_enumerated()
+            .filter(|(_, block)| matches!(block.terminator().kind, TerminatorKind::Return))
+            .map(|(bb, _)| bb)
+            .collect();
+        // What the callee's `_0` holds at each `return`: the value itself for a
+        // scalar return, or its discriminant and payload fields for an aggregate one.
+        // Every site is read before anything is installed, so a refusal leaves no
+        // half-transferred fact behind.
+        let returned_place = (0usize, Vec::new());
+        let mut arms: Vec<ReturnArm<'ctx>> = Vec::with_capacity(returns.len());
+        for returned in &returns {
+            let Some(state) = analysis.state(*returned) else {
+                return reject("no state at return");
+            };
+            let mut arm = ReturnArm {
+                scalar: None,
+                discriminant: None,
+                symbolic_discriminant: None,
+                payloads: Vec::new(),
+            };
+            match shape {
+                ReturnShape::Scalar => {
+                    let Some(term) = state.values.get(&returned_place) else {
+                        return reject("no return value");
+                    };
+                    arm.scalar = Some(term.clone());
+                }
+                ReturnShape::Aggregate => {
+                    arm.discriminant = state.discriminants.get(&returned_place).copied();
+                    arm.symbolic_discriminant =
+                        state.symbolic_discriminants.get(&returned_place).cloned();
+                    let mut field_prefix: Option<Vec<usize>> = Some(Vec::new());
+                    if matches!(returned_ty.kind(), TyKind::Adt(adt, _) if adt.is_enum()) {
+                        // Which variant was returned is half of the value: without it the
+                        // caller cannot even decide `is_some`, and a payload copied
+                        // without its variant would be a fact about the other case.
+                        if arm.discriminant.is_none() && arm.symbolic_discriminant.is_none() {
+                            return reject("no discriminant at the return");
+                        }
+                        // The payload travels whenever the variant is known at all —
+                        // concretely, or as a term this state holds. It is a fact
+                        // about `_0`'s field slot rather than about one variant: the
+                        // key scheme gives every variant's field the same slot, and a
+                        // path whose variant has no such field records no value for it
+                        // at all, so what travels is the slot's own content under the
+                        // matching arm.
+                        field_prefix = Some(Vec::new());
+                    }
+                    if let Some(prefix) = field_prefix {
+                        for (place, term) in &state.values {
+                            if place.0 == returned_place.0
+                                && !place.1.is_empty()
+                                && place.1.starts_with(prefix.as_slice())
+                            {
+                                arm.payloads.push((place.1.clone(), term.clone()));
+                            }
+                        }
+                    }
+                }
+                ReturnShape::SliceRef => {
+                    let len_key = pseudo_key(&returned_place, PSEUDO_LEN);
+                    let Some(len) = state.values.get(&len_key) else {
+                        return reject("no slice length at return");
+                    };
+                    arm.payloads.push((vec![PSEUDO_LEN], len.clone()));
+                }
+            }
+            arms.push(arm);
+        }
+        if arms.is_empty() {
+            return reject("no return block");
+        }
+        if arms.len() == 1 {
+            let arm = &arms[0];
+            let state = analysis
+                .state(returns[0])
+                .expect("the arm above was read from this state");
+            if arm
+                .scalar
+                .iter()
+                .chain(arm.symbolic_discriminant.iter())
+                .chain(arm.payloads.iter().map(|(_, term)| term))
+                .any(|term| !self.carry_callee_term(state, term))
+            {
+                return reject("merged return value");
+            }
+            self.invalidate(key);
+            if let Some(term) = &arm.scalar {
+                // A merged value is deliberately left unbounded where it is computed: a
+                // local may hold the unwrapped result of an expression that overflows,
+                // and bounding it there would assert the very no-overflow the obligation
+                // is about. At a call boundary that reasoning stops — `fn f(..) -> i32`
+                // returns an `i32`, so a witness naming its value outside `i32` describes
+                // a state the program cannot be in and a reader cannot replay. Only a
+                // `phi` *this* walk invented is bounded, and only by the type it is
+                // returned as: the callee's own arithmetic was checked inside the callee,
+                // where the value stayed unbounded.
+                let rendered = term.to_string();
+                if rendered.starts_with(tag.as_str()) {
+                    if let (Some(domain), Some(input)) =
+                        (value_domain_of_ty(returned_ty), self.inputs.get_mut(&rendered))
+                    {
+                        if input.kind == InputKind::Merge {
+                            input.domain = Some(domain);
+                        }
+                    }
+                }
+                self.values.insert(key.clone(), term.clone());
+            }
+            if let Some(variant) = arm.discriminant {
+                self.discriminants.insert(key.clone(), variant);
+            }
+            if let Some(term) = &arm.symbolic_discriminant {
+                self.symbolic_discriminants.insert(key.clone(), term.clone());
+            }
+            // Inserted straight into `values` rather than through [`Self::set_value`]:
+            // that call retires the place's ancestors, which for the second field of one
+            // returned struct would retire the field just installed.
+            for (path, term) in &arm.payloads {
+                let mut field_key = key.clone();
+                field_key.1.extend(path.iter().copied());
+                self.values.insert(field_key, term.clone());
+            }
+            return CalleeApplied::Modelled;
+        }
+        // More than one way back. Which arm a call takes is the callee's own path
+        // choice, and the caller asks about it with a `switchInt` on the
+        // discriminant — so the arms are kept apart rather than merged: a selector
+        // symbol stands for "which `return` ran", and the discriminant and every
+        // payload become `ite` chains over it. The caller's `switchInt` then splits
+        // on exactly that symbol, and each arm reaches its body with its own site's
+        // value instead of a value that is one of several.
+        //
+        // Sound because the selector is free and each arm is the callee's own term
+        // for that site: an arm the callee can take is an arm the caller must allow
+        // for, and nothing is claimed equal across arms — no `phi`, no invented
+        // equation. The alternative, picking one arm as *the* value, would drop the
+        // others and is exactly what this module refuses.
+        let count = u64::try_from(arms.len()).expect("a body cannot have u64::MAX returns");
+        let selector_name = format!("{tag}sel");
+        self.inputs.entry(selector_name.clone()).or_insert(InputVar {
+            label: format!(
+                "which `return` of `{}` the call took",
+                tcx.def_path_str(callee)
+            ),
+            symbol: selector_name.clone(),
+            domain: Some(ValueDomain::Int(IntType::Usize)),
+            kind: InputKind::Temp,
+        });
+        // `sym mod n` ranges over exactly the arms, so the chains below are total
+        // without an `else` value no arm agreed to.
+        let selector =
+            Int::new_const(ctx, selector_name.as_str()).modulo(&Int::from_u64(ctx, count));
+        let select = |values: &[Int<'ctx>]| -> Int<'ctx> {
+            let mut acc = values[values.len() - 1].clone();
+            for (index, value) in values.iter().enumerate().rev().skip(1) {
+                acc = selector
+                    ._eq(&Int::from_u64(ctx, index as u64))
+                    .ite(value, &acc);
+            }
+            acc
+        };
+        let mut discriminant: Option<Int<'ctx>> = None;
+        if matches!(returned_ty.kind(), TyKind::Adt(adt, _) if adt.is_enum()) {
+            let mut values = Vec::with_capacity(arms.len());
+            for arm in &arms {
+                values.push(match (arm.discriminant, &arm.symbolic_discriminant) {
+                    (Some(variant), _) => Int::from_u64(ctx, u64::from(variant)),
+                    (None, Some(term)) => term.clone(),
+                    (None, None) => return reject("return variant unknown"),
+                });
+            }
+            discriminant = Some(select(&values));
+        }
+        let mut scalar: Option<Int<'ctx>> = None;
+        if shape == ReturnShape::Scalar {
+            let values: Vec<Int<'ctx>> = arms.iter().filter_map(|arm| arm.scalar.clone()).collect();
+            if values.len() != arms.len() {
+                return reject("no return value");
+            }
+            scalar = Some(select(&values));
+        }
+        // Every payload path any arm records, joined over the arms. An arm whose
+        // variant has no such field contributes a free, unbounded value: a read of
+        // that field in that arm cannot happen, so any value is honest there, and
+        // the arms that do carry the field keep their own exact term.
+        let mut paths: Vec<Vec<usize>> = Vec::new();
+        for arm in &arms {
+            for (path, _) in &arm.payloads {
+                if !paths.contains(path) {
+                    paths.push(path.clone());
+                }
+            }
+        }
+        let mut payloads: Vec<(Vec<usize>, Int<'ctx>)> = Vec::with_capacity(paths.len());
+        for (slot, path) in paths.iter().enumerate() {
+            let missing = arms
+                .iter()
+                .any(|arm| !arm.payloads.iter().any(|(candidate, _)| candidate == path));
+            let free = missing.then(|| {
+                let name = format!("{tag}fb{slot}");
+                self.inputs.entry(name.clone()).or_insert(InputVar {
+                    label: format!(
+                        "a `{}` field `{}` does not hold",
+                        tcx.def_path_str(callee),
+                        path.iter()
+                            .map(usize::to_string)
+                            .collect::<Vec<_>>()
+                            .join(".")
+                    ),
+                    symbol: name.clone(),
+                    domain: None,
+                    kind: InputKind::Temp,
+                });
+                Int::new_const(ctx, name.as_str())
+            });
+            let mut values = Vec::with_capacity(arms.len());
+            for arm in &arms {
+                let term = arm
+                    .payloads
+                    .iter()
+                    .find(|(candidate, _)| candidate == path)
+                    .map(|(_, term)| term.clone())
+                    .or_else(|| free.clone())
+                    .expect("`free` is set when an arm lacks this path");
+                values.push(term);
+            }
+            payloads.push((path.clone(), select(&values)));
+        }
+        let states: Vec<&PathState<'ctx>> = returns
+            .iter()
+            .filter_map(|returned| analysis.state(*returned))
+            .collect();
+        if scalar
+            .iter()
+            .chain(discriminant.iter())
+            .chain(payloads.iter().map(|(_, term)| term))
+            .any(|term| !self.carry_callee_term_from(&states, term))
+        {
+            return reject("merged return value");
+        }
+        self.invalidate(key);
+        if let Some(term) = scalar {
+            self.values.insert(key.clone(), term);
+        }
+        if let Some(term) = discriminant {
+            self.symbolic_discriminants.insert(key.clone(), term);
+        }
+        for (path, term) in payloads {
+            let mut field_key = key.clone();
+            field_key.1.extend(path);
+            self.values.insert(field_key, term);
+        }
+        CalleeApplied::Modelled
+    }
+
+    /// Carry the free symbols a term computed by a callee's walk mentions into this
+    /// state.
+    ///
+    /// The symbols travel with the term: their domains are the type bounds the solver
+    /// needs, and their labels are what a witness reports. Only the mentioned ones, so
+    /// an unrelated temporary cannot appear in a witness.
+    ///
+    /// A merged (`phi`) symbol travels with its definition: the symbol alone stands for
+    /// a value the callee chose on one of its paths, and a caller that took it as *the*
+    /// returned value would be inventing the equation this module refuses. With
+    /// `(reach_1 ∧ phi = v_1) ∨ …` beside it, the pair says instead what the callee's
+    /// walk actually knows — which is what makes the merged value of a callee that
+    /// returns from several paths readable at all. `false` when a mentioned `phi` has
+    /// no definition the callee's state can hand over.
+    fn carry_callee_term(&mut self, state: &PathState<'ctx>, term: &Int<'ctx>) -> bool {
+        self.carry_callee_term_from(&[state], term)
+    }
+
+    /// Carry the definitions that say what a callee's merged symbols hold.
+    ///
+    /// A `phi` is only half of a fact: the definition is the other half
+    /// (`(reach_1 ∧ phi = v_1) ∨ (reach_2 ∧ phi = v_2)`, every disjunct true of the
+    /// real execution). Definitions that mention another `phi` are followed, so the
+    /// relation arrives complete rather than half stated — a disjunction whose guard
+    /// mentions an unexplained symbol would constrain nothing.
+    fn carry_callee_definition(&mut self, state: &PathState<'ctx>, symbol: &str) -> bool {
+        let mut pending = vec![symbol.to_string()];
+        let mut seen: HashSet<String> = HashSet::new();
+        while let Some(name) = pending.pop() {
+            if !seen.insert(name.clone()) {
+                continue;
+            }
+            let def_name = format!("def_{name}");
+            let (Some(def), Some(syms)) =
+                (state.defs.get(&def_name), state.def_symbols.get(&def_name))
+            else {
+                // A `phi` whose definition this state no longer holds is still what
+                // it looks like: a free unknown. Carrying it as one states nothing,
+                // but it is sound — and refusing the whole value instead would throw
+                // away the parts of the relation that *are* known.
+                if let Some(input) = state.inputs.get(&name) {
+                    self.inputs
+                        .entry(name.clone())
+                        .or_insert_with(|| input.clone());
+                }
+                continue;
+            };
+            for mentioned in syms.iter() {
+                if mentioned == &name {
+                    continue;
+                }
+                if let Some(input) = state.inputs.get(mentioned) {
+                    self.inputs
+                        .entry(mentioned.clone())
+                        .or_insert_with(|| input.clone());
+                    if input.kind == InputKind::Merge {
+                        pending.push(mentioned.clone());
+                    }
+                }
+                if let Some(reason) = state.unmodelled.get(mentioned) {
+                    self.unmodelled
+                        .entry(mentioned.clone())
+                        .or_insert_with(|| reason.clone());
+                }
+            }
+            self.defs.insert(def_name.clone(), def.clone());
+            self.def_symbols.insert(def_name, syms.clone());
+        }
+        true
+    }
+
+    /// [`Self::carry_callee_term`] for a term read from one of several states.
+    ///
+    /// A callee with more than one `return` has one state per site, and the term the
+    /// caller is handed is a join over them — so its symbols may come from any of
+    /// those states. Every rule of the single-state form still applies; the join adds
+    /// no symbol of its own beyond the selector, which this state created and has
+    /// already declared.
+    fn carry_callee_term_from(
+        &mut self,
+        states: &[&PathState<'ctx>],
+        term: &Int<'ctx>,
+    ) -> bool {
+        let mentioned = extract_symbols(&term.to_string());
+        for symbol in &mentioned {
+            for state in states {
+                if state.inputs.get(symbol).map(|input| input.kind) == Some(InputKind::Merge)
+                    && !self.carry_callee_definition(state, symbol)
+                {
+                    return false;
+                }
+                if let Some(input) = state.inputs.get(symbol) {
+                    self.inputs
+                        .entry(symbol.clone())
+                        .or_insert_with(|| input.clone());
+                }
+                if let Some(reason) = state.unmodelled.get(symbol) {
+                    self.unmodelled
+                        .entry(symbol.clone())
+                        .or_insert_with(|| reason.clone());
+                }
+            }
+        }
+        if states.iter().any(|state| state.has_bitwise) {
+            self.has_bitwise = true;
+        }
+        true
+    }
+
+    /// Whether a local callee's body is one whose *return value* this analysis can
+    /// read, and the restrictions that make that reading sound.
+    ///
+    /// A call to such a body is modelled as the value the body computes, and the
+    /// caller then skips [`Self::retire_call_arguments`] — so every rule below is
+    /// about a write the caller would then not see:
+    ///
+    /// * **same crate, has MIR, small** — there is a body to read at all, and it is
+    ///   a getter rather than a unit ([`VALUE_SUMMARY_MAX_BLOCKS`]);
+    /// * **acyclic** — a body whose successor index does not increase has a cycle, and
+    ///   a loop's result is what its widening says rather than what one trip computes;
+    /// * **no store through a projection** — a write through a pointer can reach this
+    ///   body's own storage, which a skip of the retirement would leave standing;
+    /// * **no drop, asm or yield** — each runs a body this analysis does not read, and
+    ///   the same argument applies;
+    /// * **every call is either this same kind of body or passes no pointer** — an
+    ///   external call whose arguments are all values that carry no reference, raw
+    ///   pointer, closure or trait object cannot be handed an address of one of this
+    ///   body's places (see [`carries_pointer`]). It is the honest general form of
+    ///   "passes only integers", and it is what admits the `?` a getter is written
+    ///   with: `Try::branch` takes the `Result` *by value*, so it cannot reach back
+    ///   into the caller, while a `&mut u8` or a slice can. A chain of same-crate
+    ///   callees is checked with the same rules, up to [`VALUE_SUMMARY_MAX_DEPTH`], and
+    ///   a cycle is refused outright.
+    fn value_summary_eligible(
+        tcx: TyCtxt<'_>,
+        callee: rustc_span::def_id::DefId,
+        depth: usize,
+        visiting: &mut Vec<rustc_span::def_id::DefId>,
+    ) -> bool {
+        Self::value_summary_rejection(tcx, callee, depth, visiting).is_none()
+    }
+
+    /// Why a same-crate callee's return value cannot be read, or `None` when it can.
+    ///
+    /// The reasons are named rather than counted so a refusal is a statement a reader
+    /// can act on — and so the `KELLER_DEBUG_INLINE` diagnostic cannot drift from the
+    /// check it reports: both call this one function.
+    fn value_summary_rejection(
+        tcx: TyCtxt<'_>,
+        callee: rustc_span::def_id::DefId,
+        depth: usize,
+        visiting: &mut Vec<rustc_span::def_id::DefId>,
+    ) -> Option<&'static str> {
+        static CACHE: std::sync::OnceLock<
+            std::sync::Mutex<HashMap<(rustc_span::def_id::DefId, usize), Option<&'static str>>>,
+        > = std::sync::OnceLock::new();
+        let can_cache = visiting.len() <= 1;
+        if can_cache {
+            let cache = CACHE.get_or_init(|| std::sync::Mutex::new(HashMap::new()));
+            if let Some(&cached) = cache.lock().unwrap().get(&(callee, depth)) {
+                return cached;
+            }
+        }
+        if depth > VALUE_SUMMARY_MAX_DEPTH {
+            return Some("callee chain too deep");
+        }
+        if visiting.contains(&callee) {
+            return Some("callee chain is recursive");
+        }
+        if !crate::verifier::has_mir_body(tcx, callee) {
+            return Some("callee has no MIR");
+        }
+        if crate::reachability::is_panic_internal(&tcx.def_path_str(callee)) {
+            return Some("callee is a panic-internal function");
+        }
+        let mir = tcx.optimized_mir(callee);
+        if mir.basic_blocks.len() > VALUE_SUMMARY_MAX_BLOCKS {
+            return Some("callee body is too large");
+        }
+        for (bb, block) in mir.basic_blocks.iter_enumerated() {
+            if block
+                .terminator()
+                .successors()
+                .any(|target| target.index() <= bb.index())
+            {
+                return Some("callee body has a cycle");
+            }
+        }
+        let typing_env = rustc_middle::ty::TypingEnv::new(
+            tcx.param_env(callee),
+            rustc_middle::ty::TypingMode::PostAnalysis,
+        );
+        visiting.push(callee);
+        let mut failure: Option<&'static str> = None;
+        'bodies: for block in mir.basic_blocks.iter() {
+            for statement in &block.statements {
+                if let StatementKind::Assign(box (place, _)) = &statement.kind {
+                    if place
+                        .projection
+                        .iter()
+                        .any(|elem| matches!(elem, PlaceElem::Deref))
+                    {
+                        failure = Some("callee stores through a pointer");
+                        break 'bodies;
+                    }
+                }
+            }
+            match &block.terminator().kind {
+                TerminatorKind::Drop { place, .. } => {
+                    use rustc_middle::ty::TypeVisitableExt;
+                    let drop_ty = place.ty(mir, tcx).ty;
+                    let may_need_drop = drop_ty.has_param()
+                        || drop_ty.has_escaping_bound_vars()
+                        || matches!(drop_ty.kind(), TyKind::Alias(..))
+                        || drop_ty.needs_drop(tcx, typing_env);
+                    if may_need_drop && carries_pointer(tcx, drop_ty) {
+                        failure = Some("callee drops a value");
+                        break 'bodies;
+                    }
+                }
+                TerminatorKind::InlineAsm { .. } => {
+                    failure = Some("callee runs inline asm");
+                    break 'bodies;
+                }
+                TerminatorKind::Yield { .. } | TerminatorKind::CoroutineDrop => {
+                    failure = Some("callee is a coroutine");
+                    break 'bodies;
+                }
+                TerminatorKind::Call { func, args, .. }
+                | TerminatorKind::TailCall { func, args, .. } => {
+                    match func.const_fn_def() {
+                        // The reference-taking calls that cannot write what they
+                        // are handed are admitted here: without them every getter
+                        // over an interior-mutable or `NonZero` field would be
+                        // ineligible for exactly the call that makes it a getter.
+                        Some((target, _))
+                            if is_cell_get(tcx, target)
+                                || is_nonzero_get(tcx, target)
+                                || is_pure_external_read(tcx, mir, typing_env, target, args)
+                                || (tcx.def_path_str(target).contains("::slice::index::")
+                                    && tcx.opt_item_name(target).is_some_and(|n| n.as_str() == "index")) => {}
+                        Some((target, _))
+                            if crate::verifier::has_mir_body(tcx, target)
+                                && Self::value_summary_eligible(
+                                    tcx,
+                                    target,
+                                    depth + 1,
+                                    visiting,
+                                ) => {}
+                        _ => {
+                            if !args.iter().all(|arg| {
+                                operand_ty(mir, tcx, &arg.node)
+                                    .map_or(true, |ty| !may_mutate_through_arg(tcx, typing_env, ty))
+                            }) {
+                                if std::env::var_os("KELLER_DEBUG_INLINE").is_some() {
+                                    if let Some((target, _)) = func.const_fn_def() {
+                                        eprintln!(
+                                            "[inline-ref] {} calls {}",
+                                            tcx.def_path_str(callee),
+                                            tcx.def_path_str(target)
+                                        );
+                                    }
+                                }
+                                failure = Some(
+                                    "callee calls an external function with a reference argument",
+                                );
+                                break 'bodies;
+                            }
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        visiting.pop();
+        if can_cache && failure != Some("callee chain is recursive") {
+            let cache = CACHE.get_or_init(|| std::sync::Mutex::new(HashMap::new()));
+            cache.lock().unwrap().insert((callee, depth), failure);
+        }
+        failure
+    }
+
+    /// Model a call to a callee in this crate whose body is one straight-line
+    /// block storing a constant through a pointer parameter.
+    ///
+    /// The summary is the whole body, not a summary of it: a single block means
+    /// the store happens on every path through the callee, and the summary
+    /// function refuses any body with a second store, a call, a drop or an asm
+    /// block, so nothing else can have written what this analysis then claims.
+    fn apply_local_callee_summary<'tcx>(
+        &mut self,
+        ctx: &'ctx Context,
+        mir: &Body<'tcx>,
+        tcx: TyCtxt<'tcx>,
+        callee: rustc_span::def_id::DefId,
+        args: &[rustc_span::Spanned<Operand<'tcx>>],
+    ) -> CalleeApplied {
+        // A recursive call is not a callee whose body this walk may read without
+        // answering with its own assumptions.
+        if !crate::verifier::has_mir_body(tcx, callee) || callee == mir.source.def_id() {
+            return CalleeApplied::NotModelled;
+        }
+        let Some(summary) = pointer_store_summary(tcx, callee) else {
+            return CalleeApplied::NotModelled;
+        };
+        let mut applied = false;
+        for store in &summary {
+            // A store through a reference the callee read *out of* its argument
+            // says nothing about the argument itself; only a direct store does.
+            if !store.through_field.is_empty() {
+                continue;
+            }
+            let Some(arg) = store
+                .parameter
+                .checked_sub(1)
+                .and_then(|index| args.get(index))
+            else {
+                continue;
+            };
+            let Some(place) = operand_place(&arg.node) else {
+                continue;
+            };
+            let Some(mut target) = self.pointer_target(place) else {
+                continue;
+            };
+            target.1.extend(store.target_field.iter().copied());
+            if let Some(term) = Int::from_str(ctx, &store.value.to_string()) {
+                self.set_value(target, term);
+                applied = true;
+            }
+        }
+        if applied {
+            CalleeApplied::Modelled
+        } else {
             CalleeApplied::NotModelled
         }
+    }
+
+    /// Model a `Drop` impl this crate defines.
+    ///
+    /// `struct Holder<'a>(&'a mut u8)` with a destructor writing `*self.0 = 250`
+    /// is safe Rust, and the glue that runs at the end of the holder's scope is
+    /// the destructor — a body this crate has. When it stores a constant through
+    /// the reference a field of `self` holds, and the value being dropped was
+    /// built from a borrow of one local, that local holds the constant
+    /// afterwards.
+    fn apply_drop_glue<'tcx>(
+        &mut self,
+        ctx: &'ctx Context,
+        mir: &Body<'tcx>,
+        tcx: TyCtxt<'tcx>,
+        place: &Place<'tcx>,
+    ) -> bool {
+        let ty = PlaceTy::from_ty(mir.local_decls[place.local].ty)
+            .multi_projection_ty(tcx, place.projection)
+            .ty;
+        let Some(adt) = ty.ty_adt_def() else {
+            return false;
+        };
+        let Some(drop_trait) = tcx.lang_items().drop_trait() else {
+            return false;
+        };
+        let Some(drop_def_id) = local_drop_impl(tcx, adt.did(), drop_trait) else {
+            return false;
+        };
+        let Some(summary) = pointer_store_summary(tcx, drop_def_id) else {
+            return false;
+        };
+        // Every store the destructor makes has to be one this model accounts for,
+        // or the glue does more than the state would then claim.
+        if summary.iter().any(|store| {
+            store.parameter != 1
+                || store.through_field.len() != 1
+                || !store.target_field.is_empty()
+        }) {
+            return false;
+        }
+        let mut applied = false;
+        for store in &summary {
+            let Some(holder) =
+                aggregate_field_borrow(mir, place.local.index(), store.through_field[0])
+            else {
+                continue;
+            };
+            let Some(target) = self.pointer_target(&holder) else {
+                continue;
+            };
+            if let Some(term) = Int::from_str(ctx, &store.value.to_string()) {
+                self.set_value(target, term);
+                applied = true;
+            }
+        }
+        applied
     }
 
     /// The successor edges of a block, each with the condition that must hold to
@@ -3337,6 +7442,10 @@ impl<'ctx> PathState<'ctx> {
         for key in &self.generalised {
             key.hash(&mut hasher);
         }
+        for (key, site) in &self.retired {
+            key.hash(&mut hasher);
+            site.hash(&mut hasher);
+        }
         hasher.finish()
     }
 }
@@ -3387,6 +7496,26 @@ enum SafeArith {
 /// callee computes, so a crate-local function that happens to be named
 /// `wrapping_add` must not be given them. Hence the crate check as well as the
 /// name check.
+fn is_external_call<'tcx>(tcx: TyCtxt<'tcx>, mir: &Body<'tcx>, func: &Operand<'tcx>) -> bool {
+    let Operand::Constant(constant) = func else {
+        return true;
+    };
+    let TyKind::FnDef(spelled, fn_args) = constant.const_.ty().kind() else {
+        return true;
+    };
+    let Some(def_id) = resolve_callee(tcx, mir, *spelled, fn_args) else {
+        return true;
+    };
+    if tcx.is_foreign_item(def_id) {
+        return true;
+    }
+    if def_id.is_local() {
+        return false;
+    }
+    let krate = tcx.crate_name(def_id.krate);
+    !matches!(krate.as_str(), "core" | "std" | "alloc")
+}
+
 fn safe_arith_form<'tcx>(tcx: TyCtxt<'tcx>, func: &Operand<'tcx>) -> Option<(SafeArith, BinOp)> {
     let Operand::Constant(constant) = func else {
         return None;
@@ -3415,6 +7544,8 @@ fn safe_arith_form<'tcx>(tcx: TyCtxt<'tcx>, func: &Operand<'tcx>) -> Option<(Saf
         "add" => BinOp::Add,
         "sub" => BinOp::Sub,
         "mul" => BinOp::Mul,
+        "shl" if family == SafeArith::Wrapping => BinOp::Shl,
+        "shr" if family == SafeArith::Wrapping => BinOp::Shr,
         _ => return None,
     };
     Some((family, op))
@@ -3528,6 +7659,21 @@ fn extract_symbols(rendered: &str) -> HashSet<String> {
     symbols
 }
 
+fn flatten_and_conjuncts<'ctx>(b: &Bool<'ctx>, out: &mut Vec<Bool<'ctx>>) {
+    if b.is_app() && b.decl().kind() == z3::DeclKind::AND {
+        for child in b.children() {
+            if let Some(cb) = child.as_bool() {
+                flatten_and_conjuncts(&cb, out);
+            } else {
+                out.push(b.clone());
+                return;
+            }
+        }
+    } else {
+        out.push(b.clone());
+    }
+}
+
 /// Whether a rendered formula names `symbol` as a whole symbol.
 ///
 /// A plain substring test would be wrong in the direction that matters: `mir_3`
@@ -3577,6 +7723,24 @@ fn previous_trip_name(name: &str, prefix: &str) -> String {
 /// metadata is not a number the analysis can name at all — a `&[T; N]`
 /// reference is thin, so its metadata is `()`, and a `&dyn Trait` one is a
 /// vtable pointer — and the place stays unmodelled.
+/// The element count of the array behind a reference type: `&[u8; 3]` and
+/// `*const [u8; 3]` are the `3`, and anything else is `None`.
+///
+/// This is the type an `Unsize` coercion starts from, and its length is the
+/// length of the slice it produces — see [`PathState::metadata_value`].
+fn reference_array_length<'tcx>(
+    ty: Ty<'tcx>,
+) -> Option<rustc_middle::ty::Const<'tcx>> {
+    let inner = match ty.kind() {
+        TyKind::Ref(_, inner, _) | TyKind::RawPtr(inner, _) => *inner,
+        _ => return None,
+    };
+    match inner.kind() {
+        TyKind::Array(_, length) => Some(*length),
+        _ => None,
+    }
+}
+
 fn metadata_is_length<'tcx>(mir: &Body<'tcx>, tcx: TyCtxt<'tcx>, place: &Place<'tcx>) -> bool {
     let local_ty = mir.local_decls[place.local].ty;
     let projected = PlaceTy::from_ty(local_ty).multi_projection_ty(tcx, place.projection);
@@ -3611,12 +7775,40 @@ fn metadata_is_length<'tcx>(mir: &Body<'tcx>, tcx: TyCtxt<'tcx>, place: &Place<'
 ///   *through* another pointer. This is what keeps
 ///   `let mut w = 0; bump(&mut w); v + 240` provable: the callee can write `w`,
 ///   and nothing about `v`.
+/// * `deref_stable` is the set of pointer locals whose field projections this
+///   analysis names as places of its own (`((*_1).0)`): a local the body never
+///   writes, holding `&mut T` or `&T` with `T: Freeze`. Exclusive borrows cannot
+///   be aliased, and a shared borrow of a `Freeze` referent cannot be written at
+///   all, so one name for the object behind the pointer is sound. A raw pointer,
+///   a pointer the body reassigns, and a shared borrow of a referent with
+///   interior mutability are all left out.
+/// * `place_sources` is the place a local's *only* definition in this body names,
+///   when that definition is a copy of, or a borrow of, one flat place
+///   (`_7 = copy ((*_1).1)`). MIR reads a slice length off such a temp, and the
+///   place it stands for is what lets two reads of one field agree on one
+///   length symbol.
+/// * `unsize_lengths` is the element count of a local whose only definition is
+///   an `Unsize` coercion of a fixed-size array reference: `_3 = copy _4 as &mut
+///   [u8] (PointerCoercion(Unsize))` over a `&mut [u8; 3]` is a slice of exactly
+///   three elements, so its metadata is the constant `3` rather than a symbol.
+///   The count is read off the operand's own type, so it is the program's fact
+///   about itself rather than something this analysis assumes.
 struct BodyWrites {
     written: HashSet<usize>,
     #[allow(dead_code)]
     address_taken: HashSet<usize>,
     mutably_address_taken: HashSet<usize>,
     pointees: HashMap<usize, Option<usize>>,
+    deref_stable: BTreeSet<usize>,
+    shared_non_freeze_refs: BTreeSet<usize>,
+    place_sources: BTreeMap<usize, PlaceKey>,
+    unsize_lengths: BTreeMap<usize, u64>,
+    bare_borrows: BTreeMap<usize, usize>,
+    /// Single-write raw pointers originating from `as_mut_ptr` / `as_ptr` on a
+    /// slice/Vec/array of freeze/non-`&mut` elements (and pointer arithmetic on
+    /// them). Bulk-memory writes through these pointers mutate buffer elements,
+    /// not scalar fields or slice lengths.
+    slice_buf_ptrs: BTreeSet<usize>,
 }
 
 /// Whether a type mentions a lifetime anywhere in its structure.
@@ -3635,8 +7827,215 @@ struct BodyWrites {
 /// was proved from its old definition again. Asking whether a lifetime appears
 /// at all keeps `Vec<u8>` out of the retirement while `Holder<'_>` and
 /// `Vec<&mut u8>` stay in it.
+fn slice_elem_size<'tcx>(tcx: TyCtxt<'tcx>, mir: &Body<'tcx>, ty: Ty<'tcx>) -> Option<u64> {
+    let mut inner = referent_ty(ty);
+    if let TyKind::Ref(_, pointee, _) | TyKind::RawPtr(pointee, _) = inner.kind() {
+        inner = *pointee;
+    }
+    let elem = match inner.kind() {
+        TyKind::Slice(elem) => *elem,
+        TyKind::Adt(_, args) if is_adt(tcx, inner, "alloc", "Vec") => args.type_at(0),
+        _ => return None,
+    };
+    let typing_env = rustc_middle::ty::TypingEnv::new(
+        tcx.param_env(mir.source.def_id()),
+        rustc_middle::ty::TypingMode::PostAnalysis,
+    );
+    let key = rustc_middle::ty::PseudoCanonicalInput {
+        typing_env,
+        value: elem,
+    };
+    let bytes = tcx.layout_of(key).ok()?.layout.size.bytes();
+    (bytes > 1).then_some(bytes)
+}
+
 fn holds_a_lifetime(ty: Ty<'_>) -> bool {
     ty.walk().any(|arg| arg.as_region().is_some())
+}
+
+/// Whether dropping `ty` could plausibly mutate caller storage through a
+/// borrowed reference. Shared references `&T` (`Mutability::Not`) and `Cow`
+/// never mutate through their borrowed region on drop, and `Option`/`Result`
+/// only do so if one of their type arguments does.
+fn const_array_int_bounds<'tcx>(
+    mir: &Body<'tcx>,
+    tcx: TyCtxt<'tcx>,
+    place: &Place<'tcx>,
+) -> Option<(i128, i128, Ty<'tcx>)> {
+    let (PlaceElem::Index(_), prefix) = place.projection.split_last()? else {
+        return None;
+    };
+    if !prefix.iter().all(|e| matches!(e, PlaceElem::Deref)) {
+        return None;
+    }
+    if place.local.as_usize() <= mir.arg_count {
+        return None;
+    }
+    let arr_ty = PlaceTy::from_ty(mir.local_decls[place.local].ty)
+        .multi_projection_ty(tcx, prefix)
+        .ty;
+    let TyKind::Array(elem_ty, len_const) = arr_ty.kind() else {
+        return None;
+    };
+    let is_signed = matches!(elem_ty.kind(), TyKind::Int(_));
+    if !is_signed && !matches!(elem_ty.kind(), TyKind::Uint(_)) {
+        return None;
+    }
+    let len = len_const.try_to_target_usize(tcx)?;
+    if len == 0 || len > 1024 {
+        return None;
+    }
+
+    let mut const_op = None;
+    let mut writes = 0usize;
+    for bb in mir.basic_blocks.iter() {
+        for stmt in &bb.statements {
+            if let StatementKind::Assign(box (dest, rvalue)) = &stmt.kind {
+                if dest.local == place.local {
+                    writes += 1;
+                    if dest.projection.is_empty() {
+                        if let Rvalue::Use(Operand::Constant(c), _) = rvalue {
+                            const_op = Some(c);
+                        }
+                    }
+                }
+            }
+        }
+        if let Some(term) = &bb.terminator {
+            if let TerminatorKind::Call { destination, .. } = &term.kind {
+                if destination.local == place.local {
+                    writes += 1;
+                }
+            }
+        }
+    }
+    if writes != 1 {
+        return None;
+    }
+    let c = const_op?;
+
+    let typing_env = rustc_middle::ty::TypingEnv::new(
+        tcx.param_env(mir.source.def_id()),
+        rustc_middle::ty::TypingMode::PostAnalysis,
+    );
+    let val = c
+        .const_
+        .eval(tcx, typing_env, rustc_span::DUMMY_SP)
+        .ok()?;
+    let rustc_middle::mir::ConstValue::Scalar(rustc_middle::mir::interpret::Scalar::Ptr(
+        ptr,
+        _,
+    )) = val
+    else {
+        return None;
+    };
+    let (prov, base_offset) = ptr.into_raw_parts();
+    let mem = match tcx.try_get_global_alloc(prov.alloc_id())? {
+        rustc_middle::mir::interpret::GlobalAlloc::Static(did)
+            if !tcx.is_mutable_static(did) =>
+        {
+            tcx.eval_static_initializer(did).ok()?
+        }
+        rustc_middle::mir::interpret::GlobalAlloc::Memory(mem) => mem,
+        _ => return None,
+    };
+    let elem_size = tcx
+        .layout_of(typing_env.as_query_input(*elem_ty))
+        .ok()?
+        .size;
+    let mut min_v = i128::MAX;
+    let mut max_v = i128::MIN;
+    for i in 0..len {
+        let range = rustc_middle::mir::interpret::alloc_range(
+            base_offset + elem_size * i,
+            elem_size,
+        );
+        let bits = mem
+            .inner()
+            .read_scalar(&tcx, range, false)
+            .ok()?
+            .to_bits(elem_size)
+            .discard_err()?;
+        let v = if is_signed {
+            elem_size.sign_extend(bits) as i128
+        } else {
+            bits as i128
+        };
+        min_v = min_v.min(v);
+        max_v = max_v.max(v);
+    }
+    Some((min_v, max_v, *elem_ty))
+}
+
+fn drop_may_mutate<'tcx>(tcx: TyCtxt<'tcx>, ty: Ty<'tcx>) -> bool {
+    if !holds_a_lifetime(ty) {
+        return false;
+    }
+    match ty.kind() {
+        TyKind::Ref(_, _, rustc_middle::mir::Mutability::Not)
+        | TyKind::FnPtr(..)
+        | TyKind::FnDef(..) => false,
+        TyKind::Tuple(tys) => tys.iter().any(|inner| drop_may_mutate(tcx, inner)),
+        TyKind::Array(elem, _) | TyKind::Slice(elem) => drop_may_mutate(tcx, *elem),
+        TyKind::Closure(_, args) => args
+            .as_closure()
+            .upvar_tys()
+            .iter()
+            .any(|inner| drop_may_mutate(tcx, inner)),
+        TyKind::Adt(_, _)
+            if is_adt(tcx, ty, "alloc", "Cow")
+                || is_adt(tcx, ty, "core", "Iter")
+                || is_adt(tcx, ty, "core", "Chars")
+                || is_adt(tcx, ty, "core", "Range")
+                || is_adt(tcx, ty, "core", "RangeInclusive")
+                || is_adt(tcx, ty, "core", "RangeFrom")
+                || is_adt(tcx, ty, "core", "RangeTo")
+                || is_adt(tcx, ty, "core", "RangeToInclusive")
+                || is_adt(tcx, ty, "core", "Windows")
+                || is_adt(tcx, ty, "core", "Chunks")
+                || is_adt(tcx, ty, "core", "ChunksExact")
+                || is_adt(tcx, ty, "core", "Split")
+                || is_adt(tcx, ty, "core", "SplitInclusive")
+                || is_adt(tcx, ty, "core", "RSplit")
+                || is_adt(tcx, ty, "core", "Bytes")
+                || is_adt(tcx, ty, "core", "CharIndices") =>
+        {
+            false
+        }
+        TyKind::Adt(_, args)
+            if is_adt(tcx, ty, "core", "Option")
+                || is_adt(tcx, ty, "core", "Result")
+                || is_adt(tcx, ty, "alloc", "Vec")
+                || is_adt(tcx, ty, "alloc", "Box")
+                || is_adt(tcx, ty, "alloc", "IntoIter")
+                || is_adt(tcx, ty, "alloc", "VecDeque")
+                || is_adt(tcx, ty, "alloc", "BTreeMap")
+                || is_adt(tcx, ty, "alloc", "BTreeSet")
+                || is_adt(tcx, ty, "core", "Chain")
+                || is_adt(tcx, ty, "core", "FlatMap")
+                || is_adt(tcx, ty, "core", "Flatten")
+                || is_adt(tcx, ty, "core", "Map")
+                || is_adt(tcx, ty, "core", "Filter")
+                || is_adt(tcx, ty, "core", "FilterMap")
+                || is_adt(tcx, ty, "core", "Enumerate")
+                || is_adt(tcx, ty, "core", "Zip")
+                || is_adt(tcx, ty, "core", "Fuse")
+                || is_adt(tcx, ty, "core", "Rev")
+                || is_adt(tcx, ty, "core", "StepBy")
+                || is_adt(tcx, ty, "core", "Copied")
+                || is_adt(tcx, ty, "core", "Cloned")
+                || is_adt(tcx, ty, "core", "Take")
+                || is_adt(tcx, ty, "core", "TakeWhile")
+                || is_adt(tcx, ty, "core", "Skip")
+                || is_adt(tcx, ty, "core", "SkipWhile")
+                || is_adt(tcx, ty, "core", "Peekable")
+                || is_adt(tcx, ty, "core", "Inspect")
+                || is_adt(tcx, ty, "core", "Scan") =>
+        {
+            args.types().any(|inner| drop_may_mutate(tcx, inner))
+        }
+        _ => true,
+    }
 }
 
 /// Record what a local that holds a pointer can point at, merging with what is
@@ -3645,6 +8044,364 @@ fn holds_a_lifetime(ty: Ty<'_>) -> bool {
 /// The merge only ever moves towards `None`: a local written twice with different
 /// pointees, or once by something that is not a borrow of a local, may point at
 /// any of them, and the callers treat that as "any local this body borrowed".
+/// Whether a callee is `core::cell::Cell::get`.
+///
+/// The item name alone is not enough: `get` is spelled by dozens of methods, so the
+/// module path is checked too. `Cell::get` is the one interior-mutability call this
+/// module models, because it is the one that only *reads* — a `&Cell` handed to it
+/// cannot be written through, which is also why it is the single external call the
+/// return-value walk admits with a reference argument (see
+/// [`PathState::value_summary_eligible`]).
+fn is_cell_get(tcx: TyCtxt<'_>, def_id: rustc_span::def_id::DefId) -> bool {
+    tcx.item_name(def_id).as_str() == "get" && tcx.def_path_str(def_id).contains("::cell::Cell")
+}
+
+/// Whether a callee is `core::num::NonZero::get` (`NonZeroU32::get` and friends are
+/// aliases of it, so this one spelling covers them all).
+fn is_nonzero_get(tcx: TyCtxt<'_>, def_id: rustc_span::def_id::DefId) -> bool {
+    tcx.item_name(def_id).as_str() == "get" && tcx.def_path_str(def_id).contains("::num::NonZero")
+}
+
+/// Pure pointer-arithmetic and cast methods in `core::ptr` that compute an
+/// address without writing through the pointer, so call-argument retirement can
+/// safely skip them.
+fn is_pure_ptr_arith(callee: &str) -> bool {
+    if !callee.starts_with("core::ptr::") && !callee.starts_with("std::ptr::") {
+        return false;
+    }
+    let trimmed = callee
+        .strip_suffix('>')
+        .and_then(|s| s.rsplit_once("::<"))
+        .map_or(callee, |(head, _)| head);
+    let method = trimmed.rsplit("::").next().unwrap_or("");
+    matches!(
+        method,
+        "add"
+            | "sub"
+            | "offset"
+            | "wrapping_add"
+            | "wrapping_sub"
+            | "wrapping_offset"
+            | "byte_add"
+            | "byte_sub"
+            | "byte_offset"
+            | "cast"
+            | "cast_mut"
+            | "cast_const"
+            | "addr"
+            | "with_addr"
+            | "is_null"
+            | "offset_from"
+            | "offset_from_unsigned"
+            | "sub_ptr"
+    )
+}
+
+/// The parameters a `core::ptr` bulk-memory intrinsic writes through.
+///
+/// `copy(src, dst, count)`, `copy_nonoverlapping(src, dst, count)` and
+/// `write_bytes(dst, val, count)` are the primitive a compression or framing loop
+/// calls on every block. Their bodies are not read, and the destination is one
+/// argument of three: retiring the *source*'s storage as if the call could write it
+/// throws away values the call provably leaves alone, which is how a `len + n` a
+/// few lines later ends up undecided. The listed parameters are retired exactly as
+/// before (the whole storage the pointer refers to), because `count` bytes may
+/// cover any of it.
+fn bulk_write_params(callee: &str) -> Option<&'static [usize]> {
+    if !callee.starts_with("core::ptr::") && !callee.starts_with("std::ptr::") {
+        return None;
+    }
+    let trimmed = callee
+        .strip_suffix('>')
+        .and_then(|s| s.rsplit_once("::<"))
+        .map_or(callee, |(head, _)| head);
+    match trimmed.rsplit("::").next().unwrap_or("") {
+        // copy(src, dst, count)
+        "copy" | "copy_nonoverlapping" => Some(&[2]),
+        // write_bytes(dst, val, count)
+        "write_bytes" => Some(&[1]),
+        // write(dst, src)
+        "write" | "write_volatile" | "write_unaligned" => Some(&[1]),
+        // swap(a, b)
+        "swap" | "swap_nonoverlapping" => Some(&[1, 2]),
+        _ => None,
+    }
+}
+
+fn is_vec_capacity_only(callee: &str) -> bool {
+    if !callee.starts_with("alloc::vec::Vec::") {
+        return false;
+    }
+    let trimmed = callee
+        .strip_suffix('>')
+        .and_then(|s| s.rsplit_once("::<"))
+        .map_or(callee, |(head, _)| head);
+    let method = trimmed.rsplit("::").next().unwrap_or("");
+    matches!(
+        method,
+        "reserve" | "reserve_exact" | "try_reserve" | "try_reserve_exact" | "shrink_to_fit"
+    )
+}
+
+fn duration_getter_upper_bound(tcx: TyCtxt<'_>, def_id: rustc_span::def_id::DefId) -> Option<u64> {
+    if !tcx.def_path_str(def_id).contains("time::Duration::") {
+        return None;
+    }
+    match tcx.item_name(def_id).as_str() {
+        "as_secs" => Some(u64::MAX),
+        "subsec_nanos" => Some(999_999_999),
+        "subsec_micros" => Some(999_999),
+        "subsec_millis" => Some(999),
+        _ => None,
+    }
+}
+
+/// Whether a callee is `core::ops::FromResidual::from_residual`, the call `?` spells
+/// its failure path as.
+fn is_from_residual(tcx: TyCtxt<'_>, def_id: rustc_span::def_id::DefId) -> bool {
+    tcx.item_name(def_id).as_str() == "from_residual"
+        && tcx.def_path_str(def_id).contains("ops::FromResidual")
+}
+
+/// Whether a value of this type can carry an address of one of a walked body's
+/// places.
+///
+/// The one thing an external call inside a value-summary body could do to make the
+/// caller's skipped [`PathState::retire_call_arguments`] unsound is write through a
+/// pointer it was handed. A number cannot do that, and neither can a value whose type
+/// carries no reference, raw pointer, closure or trait object anywhere inside it: a
+/// `Result<u8, TooBig>` is a copy, a `&mut u8` is an address. Anything this match does
+/// not recognise is assumed able to carry one, so a newly added type kind makes the
+/// model conservative rather than wrong.
+fn carries_pointer<'tcx>(tcx: TyCtxt<'tcx>, ty: Ty<'tcx>) -> bool {
+    match ty.kind() {
+        TyKind::Int(_)
+        | TyKind::Uint(_)
+        | TyKind::Float(_)
+        | TyKind::Bool
+        | TyKind::Char
+        | TyKind::Never => false,
+        TyKind::Tuple(fields) => fields.iter().any(|field| carries_pointer(tcx, field)),
+        TyKind::Array(element, _) => carries_pointer(tcx, *element),
+        TyKind::Adt(def, args) => def.variants().iter().any(|variant| {
+            variant
+                .fields
+                .iter()
+                .any(|field| {
+                    carries_pointer(
+                        tcx,
+                        tcx.type_of(field.did)
+                            .instantiate(tcx, args)
+                            .skip_normalization(),
+                    )
+                })
+        }),
+        _ => true,
+    }
+}
+
+/// Whether `target` is a read-only `core`/`alloc`/`std` helper that takes no
+/// `&mut` / `*mut` arguments and cannot mutate caller state.
+fn is_pure_external_read<'tcx>(
+    tcx: TyCtxt<'tcx>,
+    mir: &Body<'tcx>,
+    typing_env: rustc_middle::ty::TypingEnv<'tcx>,
+    target: rustc_span::def_id::DefId,
+    args: &[rustc_span::Spanned<Operand<'tcx>>],
+) -> bool {
+    let Some(name) = tcx.opt_item_name(target) else {
+        return false;
+    };
+    let is_pure_name = matches!(
+        name.as_str(),
+        "len"
+            | "is_empty"
+            | "capacity"
+            | "as_ptr"
+            | "as_bytes"
+            | "as_str"
+            | "as_ref"
+            | "as_slice"
+            | "is_some"
+            | "is_none"
+            | "is_ok"
+            | "is_err"
+            | "is_null"
+            | "addr"
+            | "cast"
+            | "offset_from"
+            | "sub_ptr"
+            | "start_bound"
+            | "end_bound"
+            | "contains"
+            | "min"
+            | "max"
+            | "clamp"
+            | "size_of"
+            | "size_of_val"
+            | "align_of"
+            | "align_of_val"
+            | "get"
+            | "first"
+            | "last"
+            | "split_at"
+    );
+    if !is_pure_name {
+        return false;
+    }
+    let path = tcx.def_path_str(target);
+    let is_std_path = path.starts_with("core::")
+        || path.starts_with("<core::")
+        || path.starts_with("alloc::")
+        || path.starts_with("<alloc::")
+        || path.starts_with("std::")
+        || path.starts_with("<std::");
+    if !is_std_path {
+        return false;
+    }
+    args.iter().all(|arg| {
+        operand_ty(mir, tcx, &arg.node).map_or(false, |ty| {
+            !matches!(
+                ty.kind(),
+                TyKind::Ref(_, _, rustc_middle::mir::Mutability::Mut)
+                    | TyKind::RawPtr(_, rustc_middle::mir::Mutability::Mut)
+            ) && (matches!(ty.kind(), TyKind::RawPtr(_, rustc_middle::mir::Mutability::Not) | TyKind::Ref(_, _, rustc_middle::mir::Mutability::Not))
+                || !may_mutate_through_arg(tcx, typing_env, ty))
+        })
+    })
+}
+
+/// Whether passing a value of `ty` to an external call could mutate caller state
+/// through a `&mut`, raw pointer, interior-mutable `&T`, closure, or trait object.
+/// Shared immutable references `&T` to `Freeze` types are safe.
+fn may_mutate_through_arg<'tcx>(
+    tcx: TyCtxt<'tcx>,
+    typing_env: rustc_middle::ty::TypingEnv<'tcx>,
+    ty: Ty<'tcx>,
+) -> bool {
+    use rustc_middle::ty::TypeVisitableExt;
+    if ty.has_param() || ty.has_escaping_bound_vars() {
+        return true;
+    }
+    match ty.kind() {
+        TyKind::Int(_)
+        | TyKind::Uint(_)
+        | TyKind::Float(_)
+        | TyKind::Bool
+        | TyKind::Char
+        | TyKind::Never
+        | TyKind::Str => false,
+        TyKind::Ref(_, inner, rustc_middle::mir::Mutability::Not) => {
+            inner.has_param()
+                || inner.has_escaping_bound_vars()
+                || matches!(inner.kind(), TyKind::Alias(..))
+                || !inner.is_freeze(tcx, typing_env)
+                || may_mutate_through_arg(tcx, typing_env, *inner)
+        }
+        TyKind::Slice(element) | TyKind::Array(element, _) => {
+            may_mutate_through_arg(tcx, typing_env, *element)
+        }
+        TyKind::Tuple(fields) => fields
+            .iter()
+            .any(|field| may_mutate_through_arg(tcx, typing_env, field)),
+        TyKind::Adt(def, args) => def.variants().iter().any(|variant| {
+            variant.fields.iter().any(|field| {
+                may_mutate_through_arg(
+                    tcx,
+                    typing_env,
+                    tcx.type_of(field.did)
+                        .instantiate(tcx, args)
+                        .skip_normalization(),
+                )
+            })
+        }),
+        _ => true,
+    }
+}
+
+/// Whether a callee is `<Option<T> as Try>::branch` or `<Result<T, E> as Try>::branch`.
+///
+/// The receiver type is checked again in [`PathState::model_try_branch`]; this is the
+/// cheap half that decides whether the model is even worth trying.
+fn is_try_branch(tcx: TyCtxt<'_>, def_id: rustc_span::def_id::DefId) -> bool {
+    if tcx.item_name(def_id).as_str() != "branch" {
+        return false;
+    }
+    // The call in a `?` site is spelled `std::ops::Try::branch` — the trait item, not
+    // the impl — so the receiver is what says which enum this is; the model checks it.
+    tcx.def_path_str(def_id).contains("ops::Try")
+}
+
+/// The function a call actually runs, when that is not the item it names.
+///
+/// A call written `<T as Trait>::method(...)` names the *trait* item. When the trait
+/// only declares the method, that item has no body, so the call was an unknown in
+/// every crate that defines its own trait: a local item with nothing to read, which is
+/// neither a standard-library model nor a foreign call the module discloses by name.
+/// `dt.year()` in `chrono` is exactly this shape, which is why every getter built on a
+/// crate-local trait used to leave the caller's arithmetic unmodelled. Resolving the
+/// instance answers the question the summary needs — which body runs — and with it
+/// whether that body is local (readable) or foreign (modelled, or disclosed).
+///
+/// `None` means there is no body this analysis may read: the method is a trait item
+/// whose `Self` is a parameter of this body. The trait's *default* body is deliberately
+/// **not** used there — it is the code that runs only when the impl does not override
+/// it, which this analysis cannot know, so reading it would claim a value from a body
+/// that may never execute.
+fn resolve_callee<'tcx>(
+    tcx: TyCtxt<'tcx>,
+    mir: &Body<'tcx>,
+    spelled: rustc_span::def_id::DefId,
+    fn_args: &rustc_middle::ty::Binder<'tcx, rustc_middle::ty::GenericArgsRef<'tcx>>,
+) -> Option<rustc_span::def_id::DefId> {
+    // `Instance::try_resolve` asserts on the definition kind, so a constructor, a
+    // closure or a static is answered by the spelling alone.
+    if !matches!(
+        tcx.def_kind(spelled),
+        rustc_hir::def::DefKind::Fn | rustc_hir::def::DefKind::AssocFn
+    ) {
+        return Some(spelled);
+    }
+    // A `FnDef` carries its arguments under a binder for the callee's early-bound
+    // parameters. With none of them — every non-generic function, and every method on
+    // a concrete `Self`, which is the whole list this resolution is here for — the list
+    // is the instance's own arguments. With some, the bound positions would have to be
+    // instantiated first, and this rule steps aside rather than guess.
+    if !fn_args.bound_vars().is_empty() {
+        return Some(spelled);
+    }
+    let env = rustc_middle::ty::TypingEnv::new(
+        tcx.param_env(mir.source.def_id()),
+        rustc_middle::ty::TypingMode::PostAnalysis,
+    );
+    match rustc_middle::ty::Instance::try_resolve(tcx, env, spelled, fn_args.skip_binder()) {
+        Ok(Some(instance)) => Some(instance.def_id()),
+        // A trait method on an unresolved `Self`, or a resolution that failed
+        // elsewhere: no body to read.
+        Ok(None) | Err(_) => None,
+    }
+}
+
+/// The index of the first variant of `adt` whose name is one of `names`.
+fn variant_index_named<'tcx>(adt: &rustc_middle::ty::AdtDef<'tcx>, names: &[&str]) -> Option<usize> {
+    adt.variants()
+        .iter()
+        .position(|variant| names.contains(&variant.name.as_str()))
+}
+
+/// The index of the only field of a variant, when it has exactly one.
+///
+/// `Some(0)` for every `Option`/`Result`/`ControlFlow` variant this module models; the
+/// `None` arm keeps the one-field assumption explicit rather than assumed.
+fn field_index_of<'tcx>(adt: &rustc_middle::ty::AdtDef<'tcx>, variant: usize) -> Option<usize> {
+    let variant = adt.variants().iter().nth(variant)?;
+    let mut fields = variant.fields.iter();
+    fields.next()?;
+    // A variant with one field holds it at index 0, which is the key an aggregate
+    // construction records for it as well: both count from zero.
+    fields.next().is_none().then_some(0)
+}
+
 fn record_pointee(
     pointees: &mut HashMap<usize, Option<usize>>,
     holder: usize,
@@ -3662,13 +8419,660 @@ fn record_pointee(
     }
 }
 
+/// One store a callee makes through a pointer it was handed.
+struct PointerStore {
+    /// The parameter local the store went through: `_1` is the first argument.
+    parameter: usize,
+    /// The fields of that parameter's pointee the reference was *read out of*,
+    /// when the callee fetched it first (`*self.0 = 250` goes through `(*_1).0`).
+    /// Empty for a direct store through the parameter.
+    through_field: Vec<usize>,
+    /// The fields of the place the constant is stored into.
+    target_field: Vec<usize>,
+    /// The constant stored.
+    value: i128,
+}
+
+/// The whole effect of a callee whose body is one straight-line block of stores
+/// through its pointer parameters.
+///
+/// `None` unless that is really all the body does: more than one block, a call, a
+/// drop, an asm block, an aggregate or anything else that could write means the
+/// summary would not be the body, and the caller must stay on its conservative
+/// path instead of claiming a value.
+fn crate_struct_field_bound(
+    tcx: TyCtxt<'_>,
+    adt_did: rustc_span::def_id::DefId,
+    field_idx: usize,
+) -> Option<(i128, i128)> {
+    static CACHE: std::sync::OnceLock<
+        std::sync::Mutex<HashMap<(rustc_span::def_id::DefId, usize), (i128, i128)>>,
+    > = std::sync::OnceLock::new();
+    let map = CACHE.get_or_init(|| std::sync::Mutex::new(compute_crate_struct_field_bounds(tcx)));
+    map.lock().unwrap().get(&(adt_did, field_idx)).copied()
+}
+
+fn compute_crate_struct_field_bounds(
+    tcx: TyCtxt<'_>,
+) -> HashMap<(rustc_span::def_id::DefId, usize), (i128, i128)> {
+    let mut bounds: HashMap<(rustc_span::def_id::DefId, usize), Option<(i128, i128)>> =
+        HashMap::new();
+    let mut record = |key: (rustc_span::def_id::DefId, usize), b: Option<(i128, i128)>| {
+        match bounds.get_mut(&key) {
+            Some(None) => {}
+            Some(Some((lo, hi))) => {
+                if let Some((nlo, nhi)) = b {
+                    *lo = (*lo).min(nlo);
+                    *hi = (*hi).max(nhi);
+                } else {
+                    bounds.insert(key, None);
+                }
+            }
+            None => {
+                bounds.insert(key, b);
+            }
+        }
+    };
+    for local_def_id in tcx.mir_keys(()) {
+        let def_id = local_def_id.to_def_id();
+        if !matches!(
+            tcx.def_kind(def_id),
+            rustc_hir::def::DefKind::Fn
+                | rustc_hir::def::DefKind::AssocFn
+                | rustc_hir::def::DefKind::Closure
+        ) || !crate::verifier::has_mir_body(tcx, def_id)
+        {
+            continue;
+        }
+        let body = tcx.optimized_mir(def_id);
+        for block in body.basic_blocks.iter() {
+            for stmt in &block.statements {
+                let StatementKind::Assign(box (place, rvalue)) = &stmt.kind else {
+                    continue;
+                };
+                if let Rvalue::Aggregate(box rustc_middle::mir::AggregateKind::Adt(adt_did, _, _, _, _), operands) = rvalue {
+                    if adt_did.is_local() && tcx.adt_def(*adt_did).is_struct() {
+                        for (idx, op) in operands.iter().enumerate() {
+                            let b = infer_mir_operand_bounds(body, tcx, op, 0);
+                            record((*adt_did, idx), b);
+                        }
+                    }
+                }
+                if let Some((PlaceElem::Field(field, _), prefix)) = place.projection.split_last() {
+                    let base_ty = PlaceTy::from_ty(body.local_decls[place.local].ty)
+                        .multi_projection_ty(tcx, prefix)
+                        .ty;
+                    let base_ty = referent_ty(base_ty);
+                    if let TyKind::Adt(adt_def, _) = base_ty.kind() {
+                        if adt_def.is_struct() && adt_def.did().is_local() {
+                            let b = infer_mir_rvalue_bounds(body, tcx, rvalue, 0);
+                            record((adt_def.did(), field.index()), b);
+                        }
+                    }
+                }
+                let mut_borrowed = match rvalue {
+                    Rvalue::Ref(_, rustc_middle::mir::BorrowKind::Mut { .. }, b) => Some(b),
+                    Rvalue::RawPtr(kind, b)
+                        if *kind == rustc_middle::mir::Mutability::Mut.into() =>
+                    {
+                        Some(b)
+                    }
+                    _ => None,
+                };
+                if let Some(borrowed) = mut_borrowed {
+                    if let Some((PlaceElem::Field(field, _), prefix)) =
+                        borrowed.projection.split_last()
+                    {
+                        let base_ty = PlaceTy::from_ty(body.local_decls[borrowed.local].ty)
+                            .multi_projection_ty(tcx, prefix)
+                            .ty;
+                        let base_ty = referent_ty(base_ty);
+                        if let TyKind::Adt(adt_def, _) = base_ty.kind() {
+                            if adt_def.is_struct() && adt_def.did().is_local() {
+                                record((adt_def.did(), field.index()), None);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    let mut out = HashMap::new();
+    for ((adt_did, idx), val) in bounds {
+        let Some((lo, hi)) = val else {
+            continue;
+        };
+        let adt = tcx.adt_def(adt_did);
+        let Some(variant) = adt.variants().iter().next() else {
+            continue;
+        };
+        let Some(field) = variant.fields.iter().nth(idx) else {
+            continue;
+        };
+        if tcx.visibility(field.did).is_public() {
+            continue;
+        }
+        let field_ty = tcx.type_of(field.did).skip_binder();
+        if infer_int_type(field_ty).is_some_and(|t| t.bit_width() < 128) {
+            out.insert((adt_did, idx), (lo, hi));
+        }
+    }
+    out
+}
+
+fn infer_mir_operand_bounds<'tcx>(
+    body: &Body<'tcx>,
+    tcx: TyCtxt<'tcx>,
+    op: &Operand<'tcx>,
+    depth: usize,
+) -> Option<(i128, i128)> {
+    if depth > 3 {
+        return None;
+    }
+    if let Some(lit) = integer_literal(op, tcx).and_then(|s| s.parse::<i128>().ok()) {
+        return Some((lit, lit));
+    }
+    let place = operand_place(op)?;
+    if !place.projection.is_empty() {
+        return None;
+    }
+    let mut found: Option<(i128, i128)> = None;
+    let mut defs = 0usize;
+    for block in body.basic_blocks.iter() {
+        for stmt in &block.statements {
+            if let StatementKind::Assign(box (dest, rvalue)) = &stmt.kind {
+                if dest.local == place.local && dest.projection.is_empty() {
+                    defs += 1;
+                    if defs > 1 {
+                        return None;
+                    }
+                    found = infer_mir_rvalue_bounds(body, tcx, rvalue, depth + 1);
+                }
+            }
+        }
+    }
+    found
+}
+
+fn infer_mir_rvalue_bounds<'tcx>(
+    body: &Body<'tcx>,
+    tcx: TyCtxt<'tcx>,
+    rvalue: &Rvalue<'tcx>,
+    depth: usize,
+) -> Option<(i128, i128)> {
+    if depth > 4 {
+        return None;
+    }
+    match rvalue {
+        Rvalue::Use(op, _) => infer_mir_operand_bounds(body, tcx, op, depth + 1),
+        Rvalue::Cast(rustc_middle::mir::CastKind::IntToInt, op, target_ty) => {
+            if let Some(b) = infer_mir_operand_bounds(body, tcx, op, depth + 1) {
+                return Some(b);
+            }
+            let src_ty = operand_ty(body, tcx, op).and_then(infer_int_type)?;
+            let tgt_ty = infer_int_type(*target_ty)?;
+            if tgt_ty.bit_width() > src_ty.bit_width() && src_ty.is_unsigned() && src_ty.bit_width() <= 32 {
+                let max = (1i128 << src_ty.bit_width()) - 1;
+                Some((0, max))
+            } else {
+                None
+            }
+        }
+        Rvalue::BinaryOp(BinOp::BitAnd, box (l, r)) => {
+            let ty = operand_ty(body, tcx, l).and_then(infer_int_type)?;
+            if !ty.is_unsigned() || ty.bit_width() >= 128 {
+                return None;
+            }
+            let mask = integer_literal(r, tcx)
+                .and_then(|s| s.parse::<i128>().ok())
+                .filter(|&m| m >= 0)
+                .or_else(|| {
+                    integer_literal(l, tcx)
+                        .and_then(|s| s.parse::<i128>().ok())
+                        .filter(|&m| m >= 0)
+                })?;
+            Some((0, mask))
+        }
+        Rvalue::BinaryOp(BinOp::Shr, box (l, r)) => {
+            let ty = operand_ty(body, tcx, l).and_then(infer_int_type)?;
+            if !ty.is_unsigned() || ty.bit_width() >= 128 {
+                return None;
+            }
+            let shift = integer_literal(r, tcx)
+                .and_then(|s| s.parse::<u32>().ok())
+                .filter(|&s| s > 0 && s < ty.bit_width())?;
+            let max = (u128::MAX >> (128 - ty.bit_width() + shift)) as i128;
+            Some((0, max))
+        }
+        _ => None,
+    }
+}
+
+fn callee_mod_set<'tcx>(
+    tcx: TyCtxt<'tcx>,
+    def_id: rustc_span::def_id::DefId,
+) -> Option<Vec<(usize, Vec<usize>)>> {
+    static CACHE: std::sync::OnceLock<
+        std::sync::Mutex<HashMap<rustc_span::def_id::DefId, Option<Vec<(usize, Vec<usize>)>>>>,
+    > = std::sync::OnceLock::new();
+    let cache = CACHE.get_or_init(|| std::sync::Mutex::new(HashMap::new()));
+    if let Some(cached) = cache.lock().unwrap().get(&def_id) {
+        return cached.clone();
+    }
+    let mut visiting = vec![def_id];
+    let result = compute_callee_mod_set(tcx, def_id, 0, &mut visiting);
+    cache.lock().unwrap().insert(def_id, result.clone());
+    result
+}
+
+fn compute_callee_mod_set<'tcx>(
+    tcx: TyCtxt<'tcx>,
+    def_id: rustc_span::def_id::DefId,
+    depth: usize,
+    visiting: &mut Vec<rustc_span::def_id::DefId>,
+) -> Option<Vec<(usize, Vec<usize>)>> {
+    if depth > 2 || !crate::verifier::has_mir_body(tcx, def_id) {
+        return None;
+    }
+    let body = tcx.optimized_mir(def_id);
+    if body.basic_blocks.len() > 64 {
+        return None;
+    }
+    let typing_env = rustc_middle::ty::TypingEnv::new(
+        tcx.param_env(def_id),
+        rustc_middle::ty::TypingMode::PostAnalysis,
+    );
+    let mut param_aliases: HashMap<usize, (usize, Vec<usize>)> = HashMap::new();
+    for p in 1..=body.arg_count {
+        param_aliases.insert(p, (p, Vec::new()));
+    }
+    let mut mods: Vec<(usize, Vec<usize>)> = Vec::new();
+    for block in body.basic_blocks.iter() {
+        for statement in &block.statements {
+            let StatementKind::Assign(box (dest, rvalue)) = &statement.kind else {
+                continue;
+            };
+            if dest.projection.iter().any(|e| matches!(e, PlaceElem::Deref)) {
+                let (param_idx, mut fields) = param_aliases.get(&dest.local.index())?.clone();
+                let mut seen_deref = false;
+                for elem in dest.projection.iter() {
+                    if !seen_deref {
+                        if matches!(elem, PlaceElem::Deref) {
+                            seen_deref = true;
+                        }
+                        continue;
+                    }
+                    match elem {
+                        PlaceElem::Field(f, _) => fields.push(f.index()),
+                        _ => break,
+                    }
+                }
+                if !mods.iter().any(|m| m.0 == param_idx && m.1 == fields) {
+                    mods.push((param_idx, fields));
+                }
+            } else if dest.projection.is_empty() {
+                let alias = match rvalue {
+                    Rvalue::Use(op, _)
+                    | Rvalue::Cast(_, op, _) => operand_place(op).and_then(|p| {
+                        let (base, mut prefix) = param_aliases.get(&p.local.index())?.clone();
+                        for elem in p.projection.iter() {
+                            match elem {
+                                PlaceElem::Field(f, _) => prefix.push(f.index()),
+                                PlaceElem::Deref => {}
+                                _ => return None,
+                            }
+                        }
+                        Some((base, prefix))
+                    }),
+                    Rvalue::CopyForDeref(p) | Rvalue::Ref(_, _, p) | Rvalue::RawPtr(_, p) => {
+                        param_aliases.get(&p.local.index()).and_then(|(base, prefix)| {
+                            let mut out = prefix.clone();
+                            for elem in p.projection.iter() {
+                                match elem {
+                                    PlaceElem::Field(f, _) => out.push(f.index()),
+                                    PlaceElem::Deref => {}
+                                    _ => return None,
+                                }
+                            }
+                            Some((*base, out))
+                        })
+                    }
+                    _ => None,
+                };
+                if let Some(a) = alias {
+                    param_aliases.insert(dest.local.index(), a);
+                } else {
+                    param_aliases.remove(&dest.local.index());
+                }
+            }
+        }
+        match &block.terminator().kind {
+            TerminatorKind::InlineAsm { .. } => return None,
+            TerminatorKind::Call { func, args, .. }
+            | TerminatorKind::TailCall { func, args, .. } => {
+                let callee_name = operand_label(body, func);
+                if is_pure_ptr_arith(&callee_name) {
+                    continue;
+                }
+                let resolved = func.const_fn_def().and_then(|(s, a)| {
+                    resolve_callee(tcx, body, s, &rustc_middle::ty::Binder::dummy(a))
+                });
+                if let Some(target) = resolved {
+                    if !visiting.contains(&target) && crate::verifier::has_mir_body(tcx, target) {
+                        visiting.push(target);
+                        let sub = compute_callee_mod_set(tcx, target, depth + 1, visiting);
+                        visiting.pop();
+                        if let Some(sub_mods) = sub {
+                            for (sub_p, sub_fields) in sub_mods {
+                                let Some(arg) = args.get(sub_p.saturating_sub(1)) else {
+                                    return None;
+                                };
+                                let Some(p) = operand_place(&arg.node) else {
+                                    return None;
+                                };
+                                if let Some((outer_p, mut outer_fields)) =
+                                    param_aliases.get(&p.local.index()).cloned()
+                                {
+                                    for elem in p.projection.iter() {
+                                        if let PlaceElem::Field(f, _) = elem {
+                                            outer_fields.push(f.index());
+                                        }
+                                    }
+                                    outer_fields.extend(sub_fields);
+                                    if !mods.iter().any(|m| m.0 == outer_p && m.1 == outer_fields) {
+                                        mods.push((outer_p, outer_fields));
+                                    }
+                                }
+                            }
+                            continue;
+                        }
+                    }
+                }
+                let all_readonly = args.iter().all(|arg| {
+                    operand_ty(body, tcx, &arg.node)
+                        .map_or(true, |ty| !may_mutate_through_arg(tcx, typing_env, ty))
+                });
+                if !all_readonly {
+                    return None;
+                }
+            }
+            _ => {}
+        }
+    }
+    Some(mods)
+}
+
+fn pointer_store_summary<'tcx>(
+    tcx: TyCtxt<'tcx>,
+    def_id: rustc_span::def_id::DefId,
+) -> Option<Vec<PointerStore>> {
+    if !crate::verifier::has_mir_body(tcx, def_id) {
+        return None;
+    }
+    let body = tcx.optimized_mir(def_id);
+    if body.basic_blocks.len() != 1 {
+        return None;
+    }
+    let block = &body.basic_blocks[BasicBlock::from_usize(0)];
+    if let Some(terminator) = &block.terminator {
+        if !matches!(
+            terminator.kind,
+            TerminatorKind::Return | TerminatorKind::Unreachable
+        ) {
+            return None;
+        }
+    }
+    // `_2 = (*_1).0`: the reference was fetched out of a field of a parameter
+    // before it was stored through, which is how `*self.0 = 250` lowers.
+    let mut borrow_fields: HashMap<usize, (usize, Vec<usize>)> = HashMap::new();
+    let mut summary: Vec<PointerStore> = Vec::new();
+    for statement in &block.statements {
+        let StatementKind::Assign(box (destination, rvalue)) = &statement.kind else {
+            // A statement this summary does not read is one it cannot rule out.
+            match &statement.kind {
+                StatementKind::StorageLive(_)
+                | StatementKind::StorageDead(_)
+                | StatementKind::FakeRead(_)
+                | StatementKind::PlaceMention(_)
+                | StatementKind::AscribeUserType(..)
+                | StatementKind::Coverage(_)
+                | StatementKind::ConstEvalCounter
+                | StatementKind::Nop => continue,
+                _ => return None,
+            }
+        };
+        // The return place holds nothing this summary needs.
+        if destination.local.index() == 0 {
+            continue;
+        }
+        let mut elems = destination.projection.iter();
+        match elems.next() {
+            Some(PlaceElem::Deref) => {
+                let mut target_field = Vec::new();
+                for elem in elems {
+                    match elem {
+                        PlaceElem::Field(field, _) => target_field.push(field.index()),
+                        _ => return None,
+                    }
+                }
+                let Rvalue::Use(Operand::Constant(constant), _) = rvalue else {
+                    return None;
+                };
+                if !matches!(
+                    constant.const_.ty().kind(),
+                    TyKind::Int(_) | TyKind::Uint(_)
+                ) {
+                    return None;
+                }
+                let value =
+                    eval_operand(
+                        &Operand::Constant(constant.clone()),
+                        body,
+                        &ConstMap::default(),
+                        tcx,
+                    )?;
+                let holder = destination.local.index();
+                if holder <= body.arg_count {
+                    summary.push(PointerStore {
+                        parameter: holder,
+                        through_field: Vec::new(),
+                        target_field,
+                        value,
+                    });
+                } else {
+                    let (parameter, through_field) = borrow_fields.get(&holder)?.clone();
+                    summary.push(PointerStore {
+                        parameter,
+                        through_field,
+                        target_field,
+                        value,
+                    });
+                }
+            }
+            // A definition of a temp: only the fetch of a reference out of a
+            // field of a parameter is understood, and only if it is stored
+            // straight into that temp.
+            None if destination.projection.is_empty() => {
+                let source = match rvalue {
+                    Rvalue::Use(operand, _) => operand_place(operand)?,
+                    _ => return None,
+                };
+                let mut source_elems = source.projection.iter();
+                if !matches!(source_elems.next(), Some(PlaceElem::Deref)) {
+                    return None;
+                }
+                if source.local.index() > body.arg_count {
+                    return None;
+                }
+                let mut through_field = Vec::new();
+                for elem in source_elems {
+                    match elem {
+                        PlaceElem::Field(field, _) => through_field.push(field.index()),
+                        _ => return None,
+                    }
+                }
+                if borrow_fields
+                    .insert(destination.local.index(), (source.local.index(), through_field))
+                    .is_some()
+                {
+                    // A temp written twice is not one reference.
+                    return None;
+                }
+            }
+            _ => return None,
+        }
+    }
+    if summary.is_empty() {
+        None
+    } else {
+        Some(summary)
+    }
+}
+
+/// The `Drop::drop` body of a type this crate defines, if it has one.
+///
+/// Only impls of this crate are considered: a destructor in another crate is a
+/// body this analysis does not read, which is exactly the conservative case and
+/// not this one.
+fn local_drop_impl<'tcx>(
+    tcx: TyCtxt<'tcx>,
+    adt: rustc_span::def_id::DefId,
+    drop_trait: rustc_span::def_id::DefId,
+) -> Option<rustc_span::def_id::DefId> {
+    let impls = tcx.all_local_trait_impls(());
+    let candidates = impls.get(&drop_trait)?;
+    for candidate in candidates {
+        let impl_def_id = candidate.to_def_id();
+        let trait_ref = tcx.impl_trait_ref(impl_def_id);
+        if trait_ref
+            .skip_binder()
+            .self_ty()
+            .ty_adt_def()
+            .map(|def| def.did())
+            != Some(adt)
+        {
+            continue;
+        }
+        let items = tcx.associated_items(impl_def_id);
+        for item in items.in_definition_order() {
+            if tcx.item_name(item.def_id).as_str() == "drop" {
+                return Some(item.def_id);
+            }
+        }
+    }
+    None
+}
+
+/// The place a value's field was built from, when this body built the value as an
+/// aggregate and the field holds an operand directly.
+///
+/// `Holder(&mut v)` lowers to `_h = Holder::<'_>(move _t)` with `_t = &mut v`, so
+/// the field's operand is the temp the borrow lives in — and that temp is what
+/// [`PathState::pointer_target`] resolves to `v`.
+fn aggregate_field_borrow<'tcx>(
+    mir: &Body<'tcx>,
+    local: usize,
+    field: usize,
+) -> Option<Place<'tcx>> {
+    for block in mir.basic_blocks.iter() {
+        for statement in &block.statements {
+            let StatementKind::Assign(box (destination, Rvalue::Aggregate(_, operands))) =
+                &statement.kind
+            else {
+                continue;
+            };
+            if destination.local.index() != local || !destination.projection.is_empty() {
+                continue;
+            }
+            let Some(operand) = operands.iter().nth(field) else {
+                continue;
+            };
+            if let Operand::Copy(place) | Operand::Move(place) = operand {
+                return Some(*place);
+            }
+        }
+    }
+    None
+}
+
+/// The value a one-instruction `mov {N}, imm` template writes into its output.
+///
+/// The template is the assembly: this reads the one shape whose effect on the
+/// output register is unambiguous — an immediate moved into the placeholder the
+/// output operand fills. A second instruction, a memory operand, a register or a
+/// symbol stays a body this analysis does not read, and the output stays unknown
+/// rather than claimed.
+fn inline_asm_immediate<'tcx>(
+    template: &[rustc_ast::InlineAsmTemplatePiece],
+    operands: &[InlineAsmOperand<'tcx>],
+) -> Option<(usize, i128)> {
+    if operands.len() != 1 {
+        return None;
+    }
+    let [head, placeholder, tail] = template else {
+        return None;
+    };
+    let rustc_ast::InlineAsmTemplatePiece::String(head) = head else {
+        return None;
+    };
+    let rustc_ast::InlineAsmTemplatePiece::Placeholder { operand_idx, .. } = placeholder
+    else {
+        return None;
+    };
+    let rustc_ast::InlineAsmTemplatePiece::String(tail) = tail else {
+        return None;
+    };
+    if head.trim() != "mov" {
+        return None;
+    }
+    let literal = tail.trim().strip_prefix(',')?.trim();
+    if literal.is_empty() || !literal.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+    let value: i128 = literal.parse().ok()?;
+    match &operands[*operand_idx] {
+        // Only an `out` operand is written; an `in` operand is read, and an
+        // `inout` carries a value this model would have to read first.
+        InlineAsmOperand::Out { place: Some(_), .. } => Some((*operand_idx, value)),
+        _ => None,
+    }
+}
+
 fn body_writes<'tcx>(tcx: TyCtxt<'tcx>, mir: &Body<'tcx>) -> BodyWrites {
     let mut written = HashSet::new();
     let mut address_taken = HashSet::new();
     let mut mutably_address_taken = HashSet::new();
     let mut pointees: HashMap<usize, Option<usize>> = HashMap::new();
-    let writes_place = |written: &mut HashSet<usize>, place: &Place<'_>| {
+    // How many times each local is written. A local written twice is not a
+    // stand-in for one place, so the copy a caller sees is not the object.
+    let mut write_count: HashMap<usize, usize> = HashMap::new();
+    // The places locals are copied from or borrowed from, resolved after the
+    // walk, once `pointees` and `deref_stable` are known.
+    let mut definitions: Vec<(usize, &Place<'tcx>)> = Vec::new();
+    // The array length behind a local's only definition, when that definition is
+    // an `Unsize` coercion of a fixed-size array reference. Checked against
+    // `write_count` below: a local defined twice has no one length.
+    let mut unsize_lengths: BTreeMap<usize, Option<u64>> = BTreeMap::new();
+    // The local a one-definition pointer stands in for when its definition is a
+    // bare `&(*p)`/`&raw const (*p)`: MIR reads a slice's length through such a
+    // temp (`_6 = &raw const (*_3)` then `_7 = PtrMetadata(_6)`), and the length
+    // it wants is the one of the slice at `(*_3)`.
+    let mut bare_borrows: Vec<(usize, usize)> = Vec::new();
+    let mut writes_place = |written: &mut HashSet<usize>, place: &Place<'_>| {
+        // A store through a dereference writes the memory the pointer *points
+        // at*, not the pointer's own value: `((*_1).0) = …` says nothing about
+        // which object `_1` names, so `_1` is not a local this body wrote. Every
+        // other projection (a field, an index) writes the local itself, and a
+        // local written in pieces is not one object either.
+        if place
+            .projection
+            .iter()
+            .any(|elem| matches!(elem, PlaceElem::Deref))
+        {
+            return;
+        }
         written.insert(place.local.index());
+        *write_count.entry(place.local.index()).or_insert(0) += 1;
     };
     let param_env = tcx.param_env(mir.source.def_id());
     let typing_env =
@@ -3678,6 +9082,48 @@ fn body_writes<'tcx>(tcx: TyCtxt<'tcx>, mir: &Body<'tcx>) -> BodyWrites {
             match &statement.kind {
                 StatementKind::Assign(box (place, rvalue)) => {
                     writes_place(&mut written, place);
+                    // A local whose only definition is one flat place stands for
+                    // that place: MIR moves a field through a temp before it reads
+                    // the temp's metadata.
+                    if place.projection.is_empty() {
+                        match rvalue {
+                            Rvalue::Use(operand, _) => {
+                                if let Some(source) = operand_place(operand) {
+                                    definitions.push((place.local.index(), source));
+                                }
+                            }
+                            Rvalue::Ref(_, _, borrowed) | Rvalue::RawPtr(_, borrowed) => {
+                                definitions.push((place.local.index(), borrowed));
+                            }
+                            _ => {}
+                        }
+                        // `&mut buf` on a `[u8; 3]` coerced to `&mut [u8]` has three
+                        // elements whatever happens to it afterwards: the coercion
+                        // rewrites the type, not the object. `or_insert` keeps the
+                        // first definition's answer, and a local the body defines
+                        // more than once is dropped again after the walk.
+                        let length = match rvalue {
+                            Rvalue::Cast(
+                                rustc_middle::mir::CastKind::PointerCoercion(..),
+                                operand,
+                                _,
+                            ) => operand_ty(mir, tcx, operand)
+                                .and_then(reference_array_length)
+                                .and_then(|length| length.try_to_target_usize(tcx)),
+                            Rvalue::Use(operand, _) => {
+                                const_slice_length(tcx, typing_env, operand)
+                            }
+                            _ => None,
+                        };
+                        unsize_lengths.entry(place.local.index()).or_insert(length);
+                        if let Rvalue::Ref(_, _, borrowed) | Rvalue::RawPtr(_, borrowed) = rvalue {
+                            let bare_deref = borrowed.projection.len() == 1
+                                && matches!(borrowed.projection[0], PlaceElem::Deref);
+                            if bare_deref && borrowed.local.index() != place.local.index() {
+                                bare_borrows.push((place.local.index(), borrowed.local.index()));
+                            }
+                        }
+                    }
                     match rvalue {
                         Rvalue::Ref(_, borrow_kind, borrowed) => {
                             address_taken.insert(borrowed.local.index());
@@ -3716,6 +9162,23 @@ fn body_writes<'tcx>(tcx: TyCtxt<'tcx>, mir: &Body<'tcx>) -> BodyWrites {
                             {
                                 Some(borrowed.local.index())
                             }
+                            // `&*p` — one hop through a pointer that is itself one
+                            // borrow of a local — is a pointer to that local:
+                            // `_12 = &mut _5; _11 = &raw mut (*_12)` is how a
+                            // coerced `&mut v` reaches `core::ptr::copy_*`.
+                            Rvalue::Ref(_, _, borrowed) | Rvalue::RawPtr(_, borrowed)
+                                if borrowed.projection.len() == 1
+                                    && matches!(borrowed.projection[0], PlaceElem::Deref) =>
+                            {
+                                pointees.get(&borrowed.local.index()).copied().flatten()
+                            }
+                            // A pointer carried through a cast (`&u8` →
+                            // `*const u8`, which is how `core::ptr::copy_*`
+                            // receives its arguments) is the same pointer: it
+                            // names what its source names.
+                            Rvalue::Cast(_, operand, _) => operand_place(operand)
+                                .and_then(|source| pointees.get(&source.local.index()).copied())
+                                .flatten(),
                             // `&*p` borrows through another pointer, and anything
                             // else is not a borrow at all: neither says which
                             // local this pointer points at.
@@ -3783,11 +9246,267 @@ fn body_writes<'tcx>(tcx: TyCtxt<'tcx>, mir: &Body<'tcx>) -> BodyWrites {
             }
         }
     }
+
+    // A pointer local the body never writes names one object for the whole body,
+    // and an exclusive `&mut` — or a shared borrow of a `Freeze` referent — is
+    // one this analysis can vouch nobody writes behind its back. Those are the
+    // pointers whose field projections become places of their own. A raw pointer
+    // is left out on purpose: it can be copied, cast and used to alias, and
+    // answering which memory it reaches is the aliasing question.
+    let mut deref_stable_set: BTreeSet<usize> = BTreeSet::new();
+    let mut shared_non_freeze_refs: BTreeSet<usize> = BTreeSet::new();
+    for (index, decl) in mir.local_decls.iter_enumerated() {
+        let local = index.index();
+        if written.contains(&local) {
+            continue;
+        }
+        match decl.ty.kind() {
+            TyKind::Ref(_, _, rustc_middle::mir::Mutability::Mut) => {
+                pointees.remove(&local);
+                deref_stable_set.insert(local);
+            }
+            TyKind::Ref(_, inner, rustc_middle::mir::Mutability::Not)
+                if inner.is_freeze(tcx, typing_env) =>
+            {
+                pointees.remove(&local);
+                deref_stable_set.insert(local);
+            }
+            TyKind::Ref(_, _, rustc_middle::mir::Mutability::Not) => {
+                pointees.remove(&local);
+                shared_non_freeze_refs.insert(local);
+            }
+            _ => {}
+        }
+    }
+
+    // The place each one-definition local stands for, resolved now that the
+    // pointer facts are known. A copy chain (`_7 = copy _5`, `_5 = copy _1`) is
+    // followed so the name ends up on the object, not on the last temp.
+    let pointees_by_local: BTreeMap<usize, Option<usize>> =
+        pointees.iter().map(|(local, pointee)| (*local, *pointee)).collect();
+    let mut place_sources: BTreeMap<usize, PlaceKey> = BTreeMap::new();
+    for &(local, source) in &definitions {
+        if write_count.get(&local).copied().unwrap_or(0) != 1 {
+            continue;
+        }
+        let resolved = stand_in_key(source, &place_sources)
+            .or_else(|| place_read_key(source, &pointees_by_local, &deref_stable_set));
+        let Some(mut key) = resolved else {
+            continue;
+        };
+        for _ in 0..8 {
+            if !key.1.is_empty() {
+                break;
+            }
+            let Some(next) = place_sources.get(&key.0) else {
+                break;
+            };
+            key = next.clone();
+        }
+        if key_is_stable(&key, &written, &deref_stable_set) {
+            place_sources.insert(local, key);
+        }
+    }
+
+    // One-definition references returned from calls (such as `Deref::deref` on
+    // a guard or `Pin::project` fields copied from a projection struct) are
+    // written once in the body and never reassigned. When they are not aliases
+    // of an already-modelled `deref_stable` pointer or a known local pointee,
+    // tracking their pointee behind `PSEUDO_DEREF` stays sound because any
+    // reassignment invalidates `(local, [])` (and all its `PSEUDO_DEREF`
+    // subkeys), while unmodelled calls/writes retire all `deref_stable` bases.
+    for (index, decl) in mir.local_decls.iter_enumerated() {
+        let local = index.index();
+        if write_count.get(&local).copied().unwrap_or(0) != 1
+            || mutably_address_taken.contains(&local)
+            || matches!(pointees_by_local.get(&local), Some(Some(_)))
+        {
+            continue;
+        }
+        let aliases_known_deref = place_sources.get(&local).is_some_and(|alias| {
+            alias.1.first() == Some(&PSEUDO_DEREF)
+                || (alias.1.is_empty() && deref_stable_set.contains(&alias.0))
+        });
+        if aliases_known_deref {
+            continue;
+        }
+        match decl.ty.kind() {
+            TyKind::Ref(_, _, rustc_middle::mir::Mutability::Mut) => {
+                pointees.remove(&local);
+                deref_stable_set.insert(local);
+            }
+            TyKind::Ref(_, inner, rustc_middle::mir::Mutability::Not)
+                if inner.is_freeze(tcx, typing_env) =>
+            {
+                pointees.remove(&local);
+                deref_stable_set.insert(local);
+            }
+            TyKind::Ref(_, _, rustc_middle::mir::Mutability::Not) => {
+                pointees.remove(&local);
+                shared_non_freeze_refs.insert(local);
+            }
+            _ => {}
+        }
+    }
+
+    // A length is a fact about one object for the whole body, so only a local
+    // with exactly one definition keeps it — and only when that definition is the
+    // coercion itself, not another store that happened to come first.
+    unsize_lengths.retain(|local, length| {
+        length.is_some() && write_count.get(local).copied() == Some(1)
+    });
+    let mut unsize_lengths: BTreeMap<usize, u64> = unsize_lengths
+        .into_iter()
+        .filter_map(|(local, length)| length.map(|length| (local, length)))
+        .collect();
+    // The bare borrows of a local the body defines once: `_16 = &raw const (*_2)`
+    // is how MIR spells the metadata read of a slice behind a pointer, and `_16`
+    // names `_2` here (see `PathState::metadata_value`).
+    let bare_borrows: BTreeMap<usize, usize> = bare_borrows
+        .into_iter()
+        .filter(|(local, _)| write_count.get(local).copied() == Some(1))
+        .collect();
+    // The fake borrow of a coerced slice has the slice's length: it is the same
+    // pointer, spelled in the one place MIR can take the metadata of it from.
+    // One hop is all there is — `_6 = &raw const (*_3)` borrows a *local*, and a
+    // second borrow of the same kind would borrow `(*_3)` again.
+    for (local, source) in bare_borrows.iter().map(|(local, source)| (*local, *source)) {
+        if write_count.get(&local).copied() != Some(1) {
+            continue;
+        }
+        if let Some(length) = unsize_lengths.get(&source).copied() {
+            unsize_lengths.insert(local, length);
+        }
+    }
+    // Also propagate fixed slice lengths through one-definition flat copies/borrows
+    // (e.g. `_15 = const LUT; _16 = &raw const (*_15)` or `_16 = copy _15`).
+    for _ in 0..2 {
+        for (local, source) in &definitions {
+            if write_count.get(local).copied() != Some(1) || unsize_lengths.contains_key(local) {
+                continue;
+            }
+            if source.projection.is_empty()
+                || (source.projection.len() == 1
+                    && matches!(source.projection[0], PlaceElem::Deref))
+            {
+                if let Some(length) = unsize_lengths.get(&source.local.index()).copied() {
+                    unsize_lengths.insert(*local, length);
+                }
+            }
+        }
+    }
+
+    let mut slice_buf_ptrs: BTreeSet<usize> = BTreeSet::new();
+    for block in mir.basic_blocks.iter() {
+        let Some(TerminatorKind::Call {
+            func,
+            args,
+            destination,
+            ..
+        }) = block.terminator.as_ref().map(|t| &t.kind)
+        else {
+            continue;
+        };
+        if !destination.projection.is_empty()
+            || write_count.get(&destination.local.index()).copied() != Some(1)
+        {
+            continue;
+        }
+        let Some((callee_did, _)) = func.const_fn_def() else {
+            continue;
+        };
+        if matches!(
+            tcx.opt_item_name(callee_did).as_ref().map(|s| s.as_str()),
+            Some("as_mut_ptr")
+        ) && !args.is_empty()
+        {
+            if let Some(recv_ty) = operand_ty(mir, tcx, &args[0].node) {
+                let inner = referent_ty(recv_ty);
+                let elem_ty = match inner.kind() {
+                    TyKind::Slice(el) | TyKind::Array(el, _) => Some(*el),
+                    _ if container_kind(tcx, inner) == Some(ContainerKind::Vec) => {
+                        if let TyKind::Adt(_, gargs) = inner.kind() {
+                            gargs.types().next()
+                        } else {
+                            None
+                        }
+                    }
+                    _ => None,
+                };
+                if elem_ty.is_some_and(|el| !carries_mutable_borrow(el)) {
+                    slice_buf_ptrs.insert(destination.local.index());
+                }
+            }
+        }
+    }
+    if !slice_buf_ptrs.is_empty() {
+        for _ in 0..4 {
+            let mut added = false;
+            for block in mir.basic_blocks.iter() {
+                for stmt in &block.statements {
+                    if let StatementKind::Assign(box (place, rvalue)) = &stmt.kind {
+                        if !place.projection.is_empty()
+                            || write_count.get(&place.local.index()).copied() != Some(1)
+                            || slice_buf_ptrs.contains(&place.local.index())
+                        {
+                            continue;
+                        }
+                        let src_local = match rvalue {
+                            Rvalue::Use(op, _) | Rvalue::Cast(_, op, _) => operand_place(op)
+                                .filter(|p| p.projection.is_empty())
+                                .map(|p| p.local.index()),
+                            _ => None,
+                        };
+                        if src_local.is_some_and(|l| slice_buf_ptrs.contains(&l)) {
+                            slice_buf_ptrs.insert(place.local.index());
+                            added = true;
+                        }
+                    }
+                }
+                if let Some(TerminatorKind::Call {
+                    func,
+                    args,
+                    destination,
+                    ..
+                }) = block.terminator.as_ref().map(|t| &t.kind)
+                {
+                    if !destination.projection.is_empty()
+                        || write_count.get(&destination.local.index()).copied() != Some(1)
+                        || slice_buf_ptrs.contains(&destination.local.index())
+                    {
+                        continue;
+                    }
+                    let Some((callee_did, _)) = func.const_fn_def() else {
+                        continue;
+                    };
+                    if matches!(
+                        tcx.opt_item_name(callee_did).as_ref().map(|s| s.as_str()),
+                        Some("add" | "sub" | "offset" | "wrapping_add" | "wrapping_sub" | "wrapping_offset" | "cast")
+                    ) && args.first().and_then(|a| operand_place(&a.node)).is_some_and(|p| {
+                        p.projection.is_empty() && slice_buf_ptrs.contains(&p.local.index())
+                    }) {
+                        slice_buf_ptrs.insert(destination.local.index());
+                        added = true;
+                    }
+                }
+            }
+            if !added {
+                break;
+            }
+        }
+    }
+
     BodyWrites {
         written,
         address_taken,
         mutably_address_taken,
         pointees,
+        deref_stable: deref_stable_set,
+        shared_non_freeze_refs,
+        place_sources,
+        unsize_lengths,
+        bare_borrows,
+        slice_buf_ptrs,
     }
 }
 
@@ -3811,6 +9530,16 @@ fn retirement_targets(local: usize, through_pointer: bool, writes: &BodyWrites) 
                 .iter()
                 .map(|l| (*l, Vec::new())),
         );
+        // A pointer this body cannot attribute may be a copy, a cast or a
+        // reborrow of any pointer it holds, so the objects those name are not
+        // one storage location any more either. Only the deref places are given
+        // up: the pointer's own recorded value is untouched by a store elsewhere.
+        targets.extend(
+            writes
+                .deref_stable
+                .iter()
+                .map(|l| (*l, vec![PSEUDO_DEREF])),
+        );
     }
     targets.sort();
     targets.dedup();
@@ -3831,7 +9560,13 @@ enum PointerWrite {
     /// Exactly this local: the operand's only definition in this body is a borrow
     /// of it.
     Local(usize),
-    /// Any local this body took the address of.
+    /// The object behind this body's own pointer local. The pointee is the
+    /// caller's memory, which the analysis does not hold a local for — but it
+    /// does hold the places it named behind the pointer (`((*_n).field)`), and a
+    /// callee this analysis does not read may write them.
+    Behind(usize),
+    /// Any local this body took the address of, and the object behind any of its
+    /// own pointers.
     Any,
 }
 
@@ -3850,9 +9585,13 @@ fn operand_pointer_write<'tcx>(
     let local_ty = mir.local_decls[place.local].ty;
     let projected = PlaceTy::from_ty(local_ty).multi_projection_ty(tcx, place.projection);
     let (inner_ty, mutbl) = match projected.ty.kind() {
-        TyKind::Ref(_, inner, mutbl) => (*inner, *mutbl),
-        TyKind::RawPtr(inner, mutbl) => (*inner, *mutbl),
-        _ => return PointerWrite::Nothing,
+        TyKind::Ref(_, inner, mutbl) | TyKind::RawPtr(inner, mutbl) => (*inner, *mutbl),
+        _ => {
+            if carries_mutable_borrow(projected.ty) {
+                return PointerWrite::Any;
+            }
+            return PointerWrite::Nothing;
+        }
     };
     if mutbl == rustc_middle::mir::Mutability::Not {
         let param_env = tcx.param_env(mir.source.def_id());
@@ -3861,6 +9600,9 @@ fn operand_pointer_write<'tcx>(
         if inner_ty.is_freeze(tcx, typing_env) {
             return PointerWrite::Nothing;
         }
+    }
+    if carries_mutable_borrow(inner_ty) {
+        return PointerWrite::Any;
     }
     // A pointer *read out of memory* — `(*_8)` where `_8: &&mut u8` — may be any
     // of them.
@@ -3874,12 +9616,31 @@ fn operand_pointer_write<'tcx>(
     match writes.pointees.get(&place.local.index()) {
         Some(Some(pointee)) => PointerWrite::Local(*pointee),
         Some(None) => PointerWrite::Any,
-        // Never written by this body: a parameter, so the pointee is the caller's
-        // memory — or, for a local that cannot be a parameter, something this
-        // analysis has no account of.
+        // A pointer in `deref_stable` (a parameter or single-write reference):
+        // the callee may write the places behind it, so retire only that
+        // pointer's `PSEUDO_DEREF` subtree rather than every pointer in the body.
+        None if writes.deref_stable.contains(&place.local.index()) => {
+            PointerWrite::Behind(place.local.index())
+        }
         None if place.local.index() <= mir.arg_count => PointerWrite::Nothing,
         None => PointerWrite::Any,
     }
+}
+
+/// Whether a type has a `&mut` or `*mut` anywhere inside it.
+///
+/// `walk` is the type tree including generic arguments, so this covers the tuple
+/// a `dyn FnMut` call builds, a struct whose `&mut` is a field, and an
+/// `Option<&mut T>` alike. It terminates on recursive types because the recursion
+/// is behind a pointer.
+fn carries_mutable_borrow(ty: Ty<'_>) -> bool {
+    ty.walk().filter_map(|arg| arg.as_type()).any(|inner| {
+        matches!(
+            inner.kind(),
+            TyKind::Ref(_, _, rustc_middle::mir::Mutability::Mut)
+                | TyKind::RawPtr(_, rustc_middle::mir::Mutability::Mut)
+        )
+    })
 }
 
 fn operand_place<'a, 'tcx>(operand: &'a Operand<'tcx>) -> Option<&'a Place<'tcx>> {
@@ -3992,6 +9753,34 @@ fn widened_state<'ctx>(
     let forward = forward_contributions(block, contributions, position);
     let mut state = merge_all(ctx, block, &forward);
 
+    // A place the back edge retired is retired at the header too.
+    //
+    // The merged header state is built from forward edges alone, so a place the
+    // loop body handed to a body this analysis does not read arrives at the header
+    // still holding the value the loop was *entered* with — under the canonical
+    // name the guard before the loop spoke about. The back edge is a real way to
+    // reach this block, so the retirement has to travel along it
+    for (_, contribution) in contributions {
+        for (key, site) in &contribution.state.retired {
+            state.retired.entry(key.clone()).or_insert(*site);
+        }
+        for (symbol, reason) in &contribution.state.unmodelled {
+            state
+                .unmodelled
+                .entry(symbol.clone())
+                .or_insert_with(|| reason.clone());
+        }
+    }
+    let replaced: Vec<PlaceKey> = state
+        .values
+        .keys()
+        .filter(|key| state.is_retired(key))
+        .cloned()
+        .collect();
+    for key in replaced {
+        state.invalidate(&key);
+    }
+
     let mut alternatives: BTreeMap<PlaceKey, Vec<(bool, Option<Bool<'ctx>>, Int<'ctx>)>> =
         BTreeMap::new();
     let mut carried: Vec<PlaceKey> = Vec::new();
@@ -4098,6 +9887,7 @@ fn widened_state<'ctx>(
                     syms.extend(extract_symbols(&term.to_string()));
                 }
                 state.def_symbols.insert(def_name.clone(), syms);
+                state.def_defined.insert(def_name.clone(), vec![symbol.clone()]);
                 state.defs.insert(def_name, any_of(ctx, &refs));
             }
         }
@@ -4145,13 +9935,16 @@ fn widened_state<'ctx>(
         .filter(|(pred, _)| !is_forward(pred))
         .map(|(pred, _)| format!("{PREVIOUS_TRIP_PREFIX}{}_", pred.index()))
         .collect();
+    let carried_names: HashSet<String> = carried.iter().map(|k| state.symbol_name(k)).collect();
+    let allow_all_sources = state.unmodelled.is_empty();
     let unvarying: Vec<(String, String)> = state
         .inputs
         .iter()
         .filter(|(name, input)| {
             input.kind == InputKind::Source
-                && input.domain == Some(ValueDomain::SliceLen)
                 && !name.starts_with(PREVIOUS_TRIP_PREFIX)
+                && (input.domain == Some(ValueDomain::SliceLen)
+                    || (allow_all_sources && !carried_names.contains(name.as_str())))
         })
         .flat_map(|(name, _)| {
             back_edges
@@ -4163,6 +9956,9 @@ fn widened_state<'ctx>(
         .collect();
     for (here, before) in unvarying {
         let def_name = format!("inv_loop_{before}");
+        state
+            .def_defined
+            .insert(def_name.clone(), vec![before.clone()]);
         let here = Int::new_const(ctx, here.as_str());
         let before = Int::new_const(ctx, before.as_str());
         state.defs.insert(def_name, here._eq(&before));
@@ -4190,7 +9986,11 @@ fn widened_state<'ctx>(
             .filter(|(forward, _, _)| *forward)
             .map(|(_, _, term)| term)
             .collect();
-        if forward_terms.len() != 1 {
+        if forward_terms.is_empty()
+            || !forward_terms
+                .iter()
+                .all(|t| t.to_string() == forward_terms[0].to_string())
+        {
             continue;
         }
         let init = forward_terms[0].clone();
@@ -4245,6 +10045,9 @@ fn widened_state<'ctx>(
                     syms.insert(symbol.clone());
                     syms.extend(extract_symbols(&init.to_string()));
                     state.def_symbols.insert(mono_def_name.clone(), syms);
+                    state
+                        .def_defined
+                        .insert(mono_def_name.clone(), vec![symbol.clone()]);
                     state.defs.insert(mono_def_name, mono_guard);
 
                     linear_vars.push(LinearInduction {
@@ -4286,6 +10089,10 @@ fn widened_state<'ctx>(
             syms.extend(extract_symbols(&var_a.init.to_string()));
             syms.extend(extract_symbols(&var_b.init.to_string()));
             state.def_symbols.insert(def_name.clone(), syms);
+            state.def_defined.insert(
+                def_name.clone(),
+                vec![var_a.symbol.clone(), var_b.symbol.clone()],
+            );
             state.defs.insert(def_name, affine_eq);
         }
     }
@@ -4352,11 +10159,44 @@ fn merge_all<'ctx>(
     }
 
     let reach: Vec<Option<Bool<'ctx>>> = contributions.iter().map(|c| reach_of(ctx, c)).collect();
+    let mut pc_branch_merges = contributions
+        .iter()
+        .map(|c| c.state.pc_branch_merges)
+        .max()
+        .unwrap_or(0);
+    // Factor out a shared `state.pc` so sequential `if` diamonds form a linear
+    // conjunction rather than a 2^N tree of duplicated `pc` subformulas.
+    let shared_pc = contributions.first().and_then(|first| {
+        let pc = first.state.pc.as_ref();
+        contributions[1..]
+            .iter()
+            .all(|c| c.state.pc.as_ref() == pc)
+            .then_some(pc)
+    });
     // A path that needs nothing to be taken makes the whole precondition "no
     // condition": reaching this block may genuinely require nothing.
     let pc = if reach.iter().any(|r| r.is_none()) {
+        pc_branch_merges = 0;
+        None
+    } else if let Some(common_pc) = shared_pc {
+        let guards: Vec<&Bool<'ctx>> = contributions
+            .iter()
+            .filter_map(|c| c.guard.as_ref())
+            .collect();
+        if guards.len() != contributions.len() {
+            common_pc.cloned()
+        } else {
+            let joined_guards = any_of(ctx, &guards);
+            match common_pc {
+                Some(p) => Some(all_of(ctx, &[p, &joined_guards])),
+                None => Some(joined_guards),
+            }
+        }
+    } else if pc_branch_merges >= MAX_PC_BRANCH_MERGES {
+        pc_branch_merges = 0;
         None
     } else {
+        pc_branch_merges += 1;
         let refs: Vec<&Bool<'ctx>> = reach
             .iter()
             .map(|r| r.as_ref().expect("checked for `None` above"))
@@ -4369,6 +10209,7 @@ fn merge_all<'ctx>(
         pc,
         defs: BTreeMap::new(),
         def_symbols: BTreeMap::new(),
+        def_defined: BTreeMap::new(),
         checked: BTreeMap::new(),
         discriminants: BTreeMap::new(),
         symbolic_discriminants: BTreeMap::new(),
@@ -4376,11 +10217,30 @@ fn merge_all<'ctx>(
         unmodelled: BTreeMap::new(),
         generalised: BTreeSet::new(),
         pointees: BTreeMap::new(),
+        deref_stable: BTreeSet::new(),
+        shared_non_freeze_refs: BTreeSet::new(),
+        deref_aliases: BTreeMap::new(),
+        // A join is still inside the same body, so the lengths its callers fixed
+        // carry over: they are a fact about the parameters, and dropping them at a
+        // join would lose a proof in every loop that reads one.
+        assumed_lengths: contributions
+            .iter()
+            .find(|contribution| !contribution.state.assumed_lengths.is_empty())
+            .map(|contribution| contribution.state.assumed_lengths.clone())
+            .unwrap_or_default(),
         // A merge is never the entry of a coroutine body, so the resume symbol has
         // already been read into a value by the time a join is reached.
         resume: None,
+        retired: BTreeMap::new(),
+        site: 0,
         prefix: String::new(),
         has_bitwise: contributions.iter().any(|c| c.state.has_bitwise),
+        // A join is a new program point, so the reads before it cannot be numbered
+        // from one of its contributors' counters.
+        inline_seq: 0,
+        inline_depth: contributions.first().map_or(0, |c| c.state.inline_depth),
+        foreign_locals: false,
+        pc_branch_merges,
     };
     for contribution in contributions {
         for (name, def) in &contribution.state.defs {
@@ -4416,35 +10276,93 @@ fn merge_all<'ctx>(
         merged
             .generalised
             .extend(contribution.state.generalised.iter().cloned());
+        // Whatever either path retired is retired here (see [`PathState::retired`]).
+        for (key, site) in &contribution.state.retired {
+            merged.retired.entry(key.clone()).or_insert(*site);
+        }
     }
 
-    for key in contributions[0].state.values.keys() {
-        let mut terms = Vec::with_capacity(contributions.len());
-        let mut present = true;
-        for contribution in contributions {
-            match contribution.state.values.get(key) {
-                Some(term) => terms.push(term.clone()),
-                None => {
-                    present = false;
-                    break;
-                }
+    // Every key *any* path holds, not just the first path's. A field only one arm
+    // writes is still a place with a value: the arm that does not write it cannot
+    // read it either, so a free value there is honest — and dropping the key, which
+    // is what this loop used to do, is what left the `Ok` payload of a `?`-using
+    // callee unreadable at every call site.
+    let mut keys: Vec<PlaceKey> = Vec::new();
+    for contribution in contributions {
+        for key in contribution.state.values.keys() {
+            if !keys.contains(key) {
+                keys.push(key.clone());
             }
         }
-        // A local one path leaves unmodelled keeps no value here; a read of it
-        // later becomes a fresh bounded symbol, which is sound.
-        if !present {
-            continue;
-        }
-        // Every path agrees: no need for a symbol, and keeping the term keeps the
-        // state's fingerprint (and so the fixpoint) stable.
+    }
+    keys.sort();
+    // Keys every path holds first. Those are the facts a merge could state before
+    // this loop looked at the union, and the def budget is spent in this order, so a
+    // *new* key must not take the place of one that was already known. The sort is
+    // stable, so the key order inside each group is the map's own.
+    keys.sort_by_key(|key| {
+        contributions
+            .iter()
+            .any(|contribution| !contribution.state.values.contains_key(key))
+    });
+    for key in &keys {
+        let terms: Vec<Option<Int<'ctx>>> = contributions
+            .iter()
+            .map(|contribution| contribution.state.values.get(key).cloned())
+            .collect();
+        // Every path agrees — including on "there is nothing here": no need for a
+        // symbol, and keeping the term keeps the state's fingerprint (and so the
+        // fixpoint) stable.
         if terms.iter().all(|term| term == &terms[0]) {
-            merged.values.insert(key.clone(), terms[0].clone());
+            if let Some(term) = &terms[0] {
+                merged.values.insert(key.clone(), term.clone());
+            }
             continue;
         }
         if merged.defs.len() >= MAX_MERGE_DEFS {
             continue;
         }
-        let symbol = format!("phi_bb{}_{}", block.index(), key_suffix(key));
+        // A path that holds no value for the key contributes a free one: that path
+        // cannot read the field (its variant has no such field, or it never wrote
+        // it), so any value is honest there, and the paths that do hold one keep
+        // their own term under their own guard.
+        let free = terms.iter().any(Option::is_none).then(|| {
+            let symbol = format!(
+                "{}phi_bb{}_free_{}",
+                contributions[0].state.prefix,
+                block.index(),
+                key_suffix(key)
+            );
+            merged.inputs.insert(
+                symbol.clone(),
+                InputVar {
+                    symbol: symbol.clone(),
+                    label: format!("{} (a path that never wrote it)", place_label_of_key(key)),
+                    domain: None,
+                    // A `Temp`, not a `Merge`: there is no relation to carry, and a
+                    // `Merge` without a definition is exactly what this module treats
+                    // as "no evidence".
+                    kind: InputKind::Temp,
+                },
+            );
+            Int::new_const(ctx, symbol.as_str())
+        });
+        let terms: Vec<Int<'ctx>> = terms
+            .into_iter()
+            .map(|term| {
+                term.or_else(|| free.clone())
+                    .expect("`free` is set when any path lacks the key")
+            })
+            .collect();
+        // The prefix is part of the name: a seeded walk reads one callee at several
+        // call sites, and two sites sharing a `phi` name would be an unproved
+        // equality between two invocations (see [`PathState::inline_seq`]).
+        let symbol = format!(
+            "{}phi_bb{}_{}",
+            contributions[0].state.prefix,
+            block.index(),
+            key_suffix(key)
+        );
         let phi = Int::new_const(ctx, symbol.as_str());
         merged.inputs.insert(
             symbol.clone(),
@@ -4499,36 +10417,63 @@ fn merge_all<'ctx>(
             || survived.contains(key)
     });
 
-    if let Some(first) = contributions.first() {
-        for (key, disc) in &first.state.discriminants {
-            if contributions
-                .iter()
-                .all(|c| c.state.discriminants.get(key) == Some(disc))
+    if !contributions.is_empty() {
+        // The variant each path holds, as a number. Paths that agree keep the
+        // concrete fact — a `switchInt` on it needs no solver and no witness — and
+        // differing paths get one `phi` constrained to the incoming variants, the
+        // same way a value does. Dropping the fact unless every path agreed is why
+        // a callee that returns `Ok` on one path and `Err` on another came back
+        // with no variant at all: the `?` and the `match` at the call site then had
+        // nothing to split on, and everything under them was undecided.
+        let mut variant_keys: Vec<PlaceKey> = Vec::new();
+        for contribution in contributions {
+            for key in contribution
+                .state
+                .discriminants
+                .keys()
+                .chain(contribution.state.symbolic_discriminants.keys())
             {
-                merged.discriminants.insert(key.clone(), *disc);
-            }
-        }
-
-        // A symbolic discriminant is a value like any other, so it merges the
-        // same way: one `phi` constrained to the incoming expressions. Keeping it
-        // only where every path agrees would drop the iterator's `Some` guard at
-        // the loop head and turn the body's bounds check back into a question
-        // about a free variant.
-        for (key, _term) in &first.state.symbolic_discriminants {
-            let mut terms = Vec::with_capacity(contributions.len());
-            let mut present = true;
-            for contribution in contributions {
-                match contribution.state.symbolic_discriminants.get(key) {
-                    Some(value) => terms.push(value.clone()),
-                    None => {
-                        present = false;
-                        break;
-                    }
+                if !variant_keys.contains(key) {
+                    variant_keys.push(key.clone());
                 }
             }
-            if !present {
+        }
+        for key in variant_keys {
+            let known = contributions.iter().all(|c| {
+                c.state.discriminants.contains_key(&key)
+                    || c.state.symbolic_discriminants.contains_key(&key)
+            });
+            if !known {
                 continue;
             }
+            if contributions
+                .iter()
+                .all(|c| c.state.discriminants.contains_key(&key))
+            {
+                let variant = contributions[0].state.discriminants[&key];
+                if contributions
+                    .iter()
+                    .all(|c| c.state.discriminants[&key] == variant)
+                {
+                    merged.discriminants.insert(key.clone(), variant);
+                    continue;
+                }
+            }
+            // A symbolic discriminant is a value like any other, so it merges the
+            // same way: one `phi` constrained to the incoming expressions.
+            let terms: Vec<Int<'ctx>> = contributions
+                .iter()
+                .map(|contribution| {
+                    match (
+                        contribution.state.discriminants.get(&key),
+                        contribution.state.symbolic_discriminants.get(&key),
+                    ) {
+                        (Some(variant), _) => Int::from_u64(ctx, u64::from(*variant)),
+                        (None, Some(term)) => term.clone(),
+                        (None, None) => unreachable!("`known` above holds for every contribution"),
+                    }
+                })
+                .collect();
             if terms.iter().all(|value| value == &terms[0]) {
                 merged
                     .symbolic_discriminants
@@ -4538,13 +10483,18 @@ fn merge_all<'ctx>(
             if merged.defs.len() >= MAX_MERGE_DEFS {
                 continue;
             }
-            let symbol = format!("phi_bb{}_disc_{}", block.index(), key_suffix(key));
+            let symbol = format!(
+                "{}phi_bb{}_disc_{}",
+                contributions[0].state.prefix,
+                block.index(),
+                key_suffix(&key)
+            );
             let phi = Int::new_const(ctx, symbol.as_str());
             merged.inputs.insert(
                 symbol.clone(),
                 InputVar {
                     symbol: symbol.clone(),
-                    label: format!("{} (variant)", place_label_of_key(key)),
+                    label: format!("{} (variant)", place_label_of_key(&key)),
                     domain: None,
                     kind: InputKind::Merge,
                 },
@@ -4576,8 +10526,15 @@ fn merge_all<'ctx>(
 /// A label for a merged value: the local it belongs to. No source name is
 /// available from a key alone, so the MIR local is shown.
 fn place_label_of_key(key: &PlaceKey) -> String {
-    let mut label = format!("_{}", key.0);
-    for idx in &key.1 {
+    // A place behind a pointer reads as the dereference a reader sees in the
+    // MIR (`(*_1).0`), not as the pseudo field the key stores it under.
+    let deref = matches!(key.1.first(), Some(&PSEUDO_DEREF));
+    let mut label = if deref {
+        format!("(*_{})", key.0)
+    } else {
+        format!("_{}", key.0)
+    };
+    for idx in key.1.iter().skip(usize::from(deref)) {
         label.push('.');
         label.push_str(&pseudo_field_name(*idx).unwrap_or_else(|| idx.to_string()));
     }
@@ -4595,6 +10552,10 @@ fn pseudo_field_name(index: usize) -> Option<String> {
         Some("cursor".to_string())
     } else if index == PSEUDO_COUNT {
         Some("count".to_string())
+    } else if index == PSEUDO_DEREF {
+        Some("deref".to_string())
+    } else if index == PSEUDO_DOWNCAST {
+        Some("variant".to_string())
     } else {
         None
     }
@@ -4628,6 +10589,31 @@ impl<'ctx> PathAnalysis<'ctx> {
         tcx: TyCtxt<'tcx>,
         entry_guard: Option<Bool<'ctx>>,
     ) -> Self {
+        Self::compute_seeded(ctx, mir, reachable, const_map, tcx, entry_guard, None)
+    }
+
+    /// The same walk, starting from a state the caller supplies.
+    ///
+    /// A body walked for its own obligations starts at [`PathState::initial`]: its
+    /// parameters are unconstrained, which is what `tests/precond_probe` pins as the
+    /// function-local reading. A body walked for its *return value* starts from the
+    /// call's arguments instead (see [`PathState::apply_local_return_value`]), and
+    /// the seed is how they arrive — already bound to the caller's terms, so the
+    /// arithmetic the walk performs is arithmetic about the call rather than about a
+    /// second set of free parameters.
+    ///
+    /// The seed's [`PathState::prefix`] is what keeps the symbols the walk invents
+    /// out of the caller's namespace; it is the caller's job to set it
+    /// ([`PathState::rebranded`] is the general form of the same rename).
+    pub fn compute_seeded<'tcx>(
+        ctx: &'ctx Context,
+        mir: &Body<'tcx>,
+        reachable: &HashSet<BasicBlock>,
+        const_map: &ConstMap,
+        tcx: TyCtxt<'tcx>,
+        entry_guard: Option<Bool<'ctx>>,
+        mut seed: Option<PathState<'ctx>>,
+    ) -> Self {
         let entry = BasicBlock::from_usize(0);
         let rounds_available = round_budget();
         let mut states: HashMap<BasicBlock, PathState<'ctx>> = HashMap::new();
@@ -4638,6 +10624,19 @@ impl<'ctx> PathAnalysis<'ctx> {
                 states,
                 path_insensitive: false,
                 rounds: rounds_available,
+            };
+        }
+
+        const MAX_PATH_SENSITIVE_BLOCKS: usize = 1000;
+        if reachable.len() > MAX_PATH_SENSITIVE_BLOCKS {
+            let states = reachable
+                .iter()
+                .map(|block| (*block, PathState::unknown()))
+                .collect();
+            return Self {
+                states,
+                path_insensitive: true,
+                rounds: 0,
             };
         }
 
@@ -4655,6 +10654,16 @@ impl<'ctx> PathAnalysis<'ctx> {
         // object for the whole function, which is what lets its length be one
         // symbol (see [`PathState::metadata_value`]).
         let writes = body_writes(tcx, mir);
+        // A seeded walk is still about *this* body: the seed brings values (the
+        // caller's terms), not a local numbering. Its pointer facts are therefore
+        // this body's, and without them a getter that reads through `&self` would
+        // find no place for its own field and return nothing.
+        if let Some(seed) = seed.as_mut() {
+            if seed.pointees.is_empty() && seed.deref_stable.is_empty() {
+                seed.pointees = writes.pointees.iter().map(|(k, v)| (*k, *v)).collect();
+                seed.deref_stable = writes.deref_stable.clone();
+            }
+        }
 
         // The blocks inside a cycle. They are analysed like any other block —
         // the point of the walk is that a loop body's guards reach its
@@ -4690,14 +10699,20 @@ impl<'ctx> PathAnalysis<'ctx> {
         // which can only add counterexamples, never remove them.
         let mut widened_cycle: HashMap<BasicBlock, PathState<'ctx>> = HashMap::new();
 
+        let started = std::time::Instant::now();
+        let timeout = path_timeout_budget();
         let mut converged = false;
         // How many rounds each cycle block has been carried round the loop. See
         // `MAX_LOOP_TRIPS`: beyond it the block's loop-carried values are
         // widened, which is what bounds the unrolling.
         let mut trips: HashMap<BasicBlock, usize> = HashMap::new();
-        for _ in 0..rounds_available {
+        'rounds: for _ in 0..rounds_available {
             let mut changed = false;
             for &block in &order {
+                if timeout.is_some_and(|limit| started.elapsed() >= limit) {
+                    converged = false;
+                    break 'rounds;
+                }
                 // Each contributor with the predecessor that supplied it, so the
                 // widening below can tell a forward edge from a back edge.
                 let mut contributions: Vec<(BasicBlock, Contribution<'ctx>)> =
@@ -4727,7 +10742,9 @@ impl<'ctx> PathAnalysis<'ctx> {
                     })
                     .collect();
                 let mut in_state = if block == entry {
-                    let mut st = PathState::initial();
+                    // The seed, not a blank state, when the caller supplied one: its
+                    // values are the arguments this walk was asked about.
+                    let mut st = seed.clone().unwrap_or_else(PathState::initial);
                     if let Some(guard) = &entry_guard {
                         st.assume(ctx, guard.clone());
                     }
@@ -4897,6 +10914,18 @@ fn fixed_value<'ctx>(ctx: &'ctx Context, value: &Int<'ctx>, ty: IntType) -> Int<
     }
 }
 
+fn pow2_int<'ctx>(ctx: &'ctx Context, exp: u32) -> Int<'ctx> {
+    let s = 1u128
+        .checked_shl(exp)
+        .map(|v| v.to_string())
+        .unwrap_or_else(|| "340282366920938463463374607431768211456".to_string());
+    Int::from_str(ctx, &s).unwrap()
+}
+
+fn const_u128(term: &Int<'_>) -> Option<u128> {
+    term.simplify().to_string().parse::<u128>().ok()
+}
+
 fn fixed_binary<'ctx>(
     ctx: &'ctx Context,
     op: BinOp,
@@ -4912,6 +10941,54 @@ fn fixed_binary<'ctx>(
     };
     if let Some(value) = arithmetic {
         return Some(fixed_value(ctx, &value, ty));
+    }
+    // Avoid `int_to_bv`/`ubv_to_int` round-trips for constant shifts and
+    // low-bit masks: Z3's Int solver handles `div`/`mod`/`*` directly while
+    // `int2bv` + NIA causes `Unknown` on widening-multiply and uniform-int math.
+    match op {
+        BinOp::Shr if ty.is_unsigned() => {
+            if let Some(k) = const_u128(right) {
+                let shift = (k % u128::from(ty.bit_width())) as u32;
+                let wrapped = fixed_value(ctx, left, ty);
+                return Some(if shift == 0 {
+                    wrapped
+                } else {
+                    wrapped.div(&pow2_int(ctx, shift))
+                });
+            }
+        }
+        BinOp::Shl => {
+            if let Some(k) = const_u128(right) {
+                let shift = (k % u128::from(ty.bit_width())) as u32;
+                return Some(if shift == 0 {
+                    fixed_value(ctx, left, ty)
+                } else {
+                    fixed_value(ctx, &(left * &pow2_int(ctx, shift)), ty)
+                });
+            }
+        }
+        BinOp::BitAnd => {
+            let mask_pair = const_u128(right)
+                .map(|m| (left, m))
+                .or_else(|| const_u128(left).map(|m| (right, m)));
+            if let Some((val, mask)) = mask_pair {
+                if mask == 0 {
+                    return Some(zero(ctx));
+                }
+                if mask == u128::MAX
+                    || (ty.bit_width() < 128 && mask >= (1u128 << ty.bit_width()) - 1)
+                {
+                    return Some(fixed_value(ctx, val, ty));
+                }
+                if mask.checked_add(1).is_some_and(u128::is_power_of_two) {
+                    let bits = (mask + 1).trailing_zeros();
+                    if ty.is_unsigned() || bits < ty.bit_width() {
+                        return Some(val.modulo(&pow2_int(ctx, bits)));
+                    }
+                }
+            }
+        }
+        _ => {}
     }
     let l = BV::from_int(left, ty.bit_width());
     let r = BV::from_int(right, ty.bit_width());
@@ -4965,6 +11042,34 @@ mod tests {
                     (&l - &(&quotient * &d)).simplify().as_i64(),
                     Some(i64::from(r)),
                     "{a}%{b}"
+                );
+            }
+        }
+    }
+
+    /// The `euclid` forms this module models for a positive divisor are the
+    /// library's own definitions — floor division and the non-negative remainder —
+    /// and this checks the formula against the compiler for every `i8` pair rather
+    /// than arguing it from the documentation. The sign convention is exactly where
+    /// an encoder gets this wrong, and a wrong convention would report values the
+    /// program cannot produce.
+    #[test]
+    fn euclidean_division_matches_rust_for_a_positive_divisor() {
+        let cfg = Config::new();
+        let ctx = Context::new(&cfg);
+        for a in i8::MIN..=i8::MAX {
+            for b in 1..=i8::MAX {
+                let left = Int::from_i64(&ctx, i64::from(a));
+                let divisor = Int::from_i64(&ctx, i64::from(b));
+                assert_eq!(
+                    left.div(&divisor).simplify().as_i64(),
+                    Some(i64::from(a.div_euclid(b))),
+                    "{a}.div_euclid({b})"
+                );
+                assert_eq!(
+                    left.modulo(&divisor).simplify().as_i64(),
+                    Some(i64::from(a.rem_euclid(b))),
+                    "{a}.rem_euclid({b})"
                 );
             }
         }
@@ -5119,6 +11224,118 @@ mod tests {
             }],
         );
         assert!(state.condition().is_some(), "the edge guard must be kept");
+    }
+
+    #[test]
+    fn the_definitions_a_query_reaches_are_asserted_and_the_rest_are_not() {
+        // Asserting *every* merged value's definition puts relations about symbols
+        // the obligation never mentions into the query, and one of them can bring a
+        // theory the rest of the query does not use — which is how five overflow
+        // checks in `chrono` stopped being decided. The selection is by reachability:
+        // `def_alpha` mentions `beta`, so `beta`'s definition arrives with it, while
+        // `gamma`'s stays out of a query that only speaks about `alpha`.
+        let cfg = Config::new();
+        let ctx = Context::new(&cfg);
+        let mut state = PathState::initial();
+        let alpha = Int::new_const(&ctx, "alpha");
+        let beta = Int::new_const(&ctx, "beta");
+        let gamma = Int::new_const(&ctx, "gamma");
+        state.defs.insert(
+            "def_alpha".to_string(),
+            all_of(
+                &ctx,
+                &[&alpha._eq(&int_lit(&ctx, 7)), &beta._eq(&int_lit(&ctx, 9))],
+            ),
+        );
+        state.def_symbols.insert(
+            "def_alpha".to_string(),
+            ["alpha".to_string(), "beta".to_string()]
+                .into_iter()
+                .collect(),
+        );
+        state
+            .defs
+            .insert("def_beta".to_string(), beta._eq(&int_lit(&ctx, 9)));
+        state.def_symbols.insert(
+            "def_beta".to_string(),
+            ["beta".to_string()].into_iter().collect(),
+        );
+        state
+            .defs
+            .insert("def_gamma".to_string(), gamma._eq(&int_lit(&ctx, 1)));
+        state.def_symbols.insert(
+            "def_gamma".to_string(),
+            ["gamma".to_string()].into_iter().collect(),
+        );
+        // A loop relation and a monotonicity bound are keyed by their block rather
+        // than by the symbol they define, so only the recorded index connects them to
+        // a query. Dropping the relation of a cycle block cost `fixed_array` and
+        // `chunk_loop` their proofs in the probe crate.
+        let delta = Int::new_const(&ctx, "delta");
+        state
+            .defs
+            .insert("def_loop_bb4_delta".to_string(), delta._eq(&int_lit(&ctx, 5)));
+        state.def_symbols.insert(
+            "def_loop_bb4_delta".to_string(),
+            ["delta".to_string()].into_iter().collect(),
+        );
+        state
+            .def_defined
+            .insert("def_loop_bb4_delta".to_string(), vec!["delta".to_string()]);
+        let epsilon = Int::new_const(&ctx, "epsilon");
+        state
+            .defs
+            .insert("def_mono_bb5_epsilon".to_string(), epsilon._eq(&int_lit(&ctx, 6)));
+        state.def_symbols.insert(
+            "def_mono_bb5_epsilon".to_string(),
+            ["epsilon".to_string()].into_iter().collect(),
+        );
+        state
+            .def_defined
+            .insert("def_mono_bb5_epsilon".to_string(), vec!["epsilon".to_string()]);
+
+        let mut solver = Solver::new(&ctx);
+        state.assert_base_into(&ctx, &mut solver);
+        // The query itself: assertions about `alpha` and `delta`, nothing else.
+        solver.assert(&alpha.ge(&int_lit(&ctx, 0)));
+        solver.assert(&delta.le(&int_lit(&ctx, 9)));
+        state.assert_definitions_reached(&mut solver);
+
+        solver.push();
+        solver.assert(&beta._eq(&int_lit(&ctx, 9)).not());
+        assert_eq!(
+            solver.check(),
+            SatResult::Unsat,
+            "a definition the query reaches — directly or through another — must be asserted"
+        );
+        solver.pop(1);
+
+        solver.push();
+        solver.assert(&gamma._eq(&int_lit(&ctx, 1)).not());
+        assert_eq!(
+            solver.check(),
+            SatResult::Sat,
+            "a definition the query cannot reach must not constrain it"
+        );
+        solver.pop(1);
+
+        solver.push();
+        solver.assert(&delta._eq(&int_lit(&ctx, 5)).not());
+        assert_eq!(
+            solver.check(),
+            SatResult::Unsat,
+            "a relation keyed by its block still reaches the symbol the query names"
+        );
+        solver.pop(1);
+
+        solver.push();
+        solver.assert(&epsilon._eq(&int_lit(&ctx, 6)).not());
+        assert_eq!(
+            solver.check(),
+            SatResult::Sat,
+            "a block-keyed relation for a symbol the query never names stays out too"
+        );
+        solver.pop(1);
     }
 
     #[test]
@@ -5911,6 +12128,12 @@ mod tests {
             address_taken: HashSet::from([7, 9]),
             mutably_address_taken: HashSet::from([7, 9]),
             pointees: HashMap::new(),
+            deref_stable: BTreeSet::new(),
+            shared_non_freeze_refs: BTreeSet::new(),
+            place_sources: BTreeMap::new(),
+            unsize_lengths: BTreeMap::new(),
+            bare_borrows: BTreeMap::new(),
+            slice_buf_ptrs: BTreeSet::new(),
         };
         assert_eq!(
             retirement_targets(5, false, &writes),
@@ -5931,6 +12154,12 @@ mod tests {
             address_taken: HashSet::from([5]),
             mutably_address_taken: HashSet::from([5]),
             pointees: HashMap::new(),
+            deref_stable: BTreeSet::new(),
+            shared_non_freeze_refs: BTreeSet::new(),
+            place_sources: BTreeMap::new(),
+            unsize_lengths: BTreeMap::new(),
+            bare_borrows: BTreeMap::new(),
+            slice_buf_ptrs: BTreeSet::new(),
         };
         assert_eq!(
             retirement_targets(5, true, &writes),
@@ -6041,6 +12270,12 @@ mod tests {
             address_taken: HashSet::from([4, 7]),
             mutably_address_taken: HashSet::from([4, 7]),
             pointees: HashMap::new(),
+            deref_stable: BTreeSet::new(),
+            shared_non_freeze_refs: BTreeSet::new(),
+            place_sources: BTreeMap::new(),
+            unsize_lengths: BTreeMap::new(),
+            bare_borrows: BTreeMap::new(),
+            slice_buf_ptrs: BTreeSet::new(),
         };
         assert_eq!(retirement_targets(3, false, &writes), vec![(3, Vec::new())]);
         assert_eq!(
@@ -6069,6 +12304,12 @@ mod tests {
             address_taken: HashSet::from([3]),
             mutably_address_taken: HashSet::from([3]),
             pointees: HashMap::new(),
+            deref_stable: BTreeSet::new(),
+            shared_non_freeze_refs: BTreeSet::new(),
+            place_sources: BTreeMap::new(),
+            unsize_lengths: BTreeMap::new(),
+            bare_borrows: BTreeMap::new(),
+            slice_buf_ptrs: BTreeSet::new(),
         };
         let mut state = PathState::initial();
         state.values.insert((3, Vec::new()), int_lit(&ctx, 1));
@@ -6100,6 +12341,12 @@ mod tests {
             address_taken: HashSet::from([3]),
             mutably_address_taken: HashSet::new(),
             pointees: HashMap::new(),
+            deref_stable: BTreeSet::new(),
+            shared_non_freeze_refs: BTreeSet::new(),
+            place_sources: BTreeMap::new(),
+            unsize_lengths: BTreeMap::new(),
+            bare_borrows: BTreeMap::new(),
+            slice_buf_ptrs: BTreeSet::new(),
         };
         let mut state = PathState::initial();
         state.values.insert((3, Vec::new()), int_lit(&ctx, 42));
@@ -6175,5 +12422,215 @@ mod tests {
         let next2 = &x - &Int::from_i64(&ctx, 4);
         let diff2 = (&next2 - &x).simplify();
         assert_eq!(diff2.as_i64(), Some(-4));
+    }
+
+    /// The places a field projection behind a `Deref` names.
+    ///
+    /// `((*_1).0)` is how a `&mut self` method writes its own field, and naming
+    /// it is what lets the analysis know what that store did instead of giving
+    /// the value up. Two facts make it sound, and both are asserted here: the
+    /// same field is the *same* place (so a guard and the check it guards speak
+    /// about one number), and two fields are two places.
+    #[test]
+    fn a_field_behind_a_dereference_is_a_place_of_its_own() {
+        // `_1` is a parameter, so the body never points it anywhere else.
+        let pointees = BTreeMap::new();
+        let stable = BTreeSet::from([1usize]);
+
+        let counter = deref_place_key(1, &[0], &pointees, &stable);
+        assert_eq!(counter, Some((1usize, vec![PSEUDO_DEREF, 0])));
+        assert_eq!(
+            deref_place_key(1, &[0], &pointees, &stable),
+            counter,
+            "one field, one place: two reads have to agree"
+        );
+        assert_ne!(
+            deref_place_key(1, &[1], &pointees, &stable),
+            counter,
+            "two fields are two storage locations"
+        );
+
+        // The name it carries is a legal SMT-LIB symbol and reads like the MIR,
+        // so a finding about it is actionable.
+        let key = counter.expect("named");
+        assert_eq!(key_suffix(&key), "1_deref_0");
+        assert_eq!(place_label_of_key(&key), "(*_1).0");
+        assert_eq!(
+            place_label_of_key(&pseudo_key(&key, PSEUDO_LEN)),
+            "(*_1).0.len"
+        );
+    }
+
+    /// The counterexamples for that answer: each is a reason the analysis may
+    /// *not* name a place behind a pointer, and each has to keep saying so — a
+    /// name that covers two objects is a wrong answer, not a weaker one.
+    #[test]
+    fn a_dereference_is_not_named_when_the_pointer_is_not_one_object() {
+        let stable = BTreeSet::from([1usize]);
+
+        // A bare `*p` is the whole object, not a field projection of it, and it
+        // is the shape `tests/unnamed_write` pins as undecided.
+        assert_eq!(deref_place_key(1, &[], &BTreeMap::new(), &stable), None);
+
+        // The body pointed `_1` somewhere it cannot name — a second borrow, or a
+        // borrow taken through another pointer — so the place has two candidate
+        // objects and no name is sound.
+        let reassigned = BTreeMap::from([(1usize, None)]);
+        assert_eq!(deref_place_key(1, &[0], &reassigned, &stable), None);
+
+        // A raw pointer, or a `&T` whose referent can be written through
+        // interior mutability, is not in `deref_stable`.
+        assert_eq!(
+            deref_place_key(1, &[0], &BTreeMap::new(), &BTreeSet::new()),
+            None
+        );
+
+        // The other shape stays exactly as it was: a pointer whose only
+        // definition is `&mut _5` names `_5`'s field, not a place of its own —
+        // and the bare `*r` of that shape names `_5`, which is the reading
+        // `tests/potency_probe`'s `through_local_ref` pins.
+        let borrow = BTreeMap::from([(1usize, Some(5usize))]);
+        assert_eq!(
+            deref_place_key(1, &[0], &borrow, &BTreeSet::new()),
+            Some((5usize, vec![0]))
+        );
+        assert_eq!(
+            deref_place_key(1, &[], &borrow, &BTreeSet::new()),
+            Some((5usize, Vec::new()))
+        );
+    }
+
+    /// The write half of the same rule: a place behind a pointer the body can
+    /// vouch for is retired only by a write that can actually reach it, and by a
+    /// call that is handed the pointer it is behind.
+    #[test]
+    fn a_named_deref_place_is_retired_only_by_a_write_that_can_reach_it() {
+        let cfg = Config::new();
+        let ctx = Context::new(&cfg);
+        let writes = BodyWrites {
+            written: HashSet::from([2usize]),
+            address_taken: HashSet::new(),
+            mutably_address_taken: HashSet::new(),
+            pointees: HashMap::new(),
+            deref_stable: BTreeSet::from([1usize]),
+            shared_non_freeze_refs: BTreeSet::new(),
+            place_sources: BTreeMap::new(),
+            unsize_lengths: BTreeMap::new(),
+            bare_borrows: BTreeMap::new(),
+            slice_buf_ptrs: BTreeSet::new(),
+        };
+        let field = (1usize, vec![PSEUDO_DEREF, 0]);
+        let sibling = (1usize, vec![PSEUDO_DEREF, 1]);
+        let untouched = (3usize, Vec::new());
+        let mut state = PathState::initial();
+        for key in [&field, &sibling, &untouched] {
+            state.values.insert(key.clone(), int_lit(&ctx, 250));
+        }
+
+        // A call handed no pointer into this storage cannot have written it —
+        // the precision half, without which every call would cost every field.
+        state.retire_pointer_write(&writes, PointerWrite::Nothing, "a call wrote nothing");
+        assert!(state.values.get(&field).is_some());
+
+        // A call handed `_1` itself may write what it points at, and nothing in
+        // the body says otherwise.
+        state.retire_pointer_write(&writes, PointerWrite::Behind(1), "a callee wrote `_1`");
+        assert!(state.values.get(&field).is_none());
+        assert!(state.values.get(&sibling).is_none());
+        assert!(
+            state.values.get(&untouched).is_some(),
+            "retiring what a pointer may reach may not touch an unrelated local"
+        );
+        // The reason is recorded on the place that was given up, and a read of a
+        // *field* of it finds it on that ancestor. Without that inheritance the
+        // field would read as a plain free symbol and a FAIL built on it would
+        // look like a counterexample.
+        assert_eq!(
+            state.reason_above(&field),
+            Some("a callee wrote `_1`"),
+            "the retirement is recorded, and a field read can name it"
+        );
+        assert_eq!(
+            state.reason_above(&untouched),
+            None,
+            "a local the write could not reach is not explained away by it"
+        );
+    }
+
+    /// A store the key scheme cannot attribute may be a copy of any pointer the
+    /// body holds, so the objects behind all of them stop being one place.
+    #[test]
+    fn an_unattributed_store_retires_every_named_deref_place() {
+        let writes = BodyWrites {
+            written: HashSet::new(),
+            address_taken: HashSet::new(),
+            mutably_address_taken: HashSet::new(),
+            pointees: HashMap::new(),
+            deref_stable: BTreeSet::from([1usize, 3usize]),
+            shared_non_freeze_refs: BTreeSet::new(),
+            place_sources: BTreeMap::new(),
+            unsize_lengths: BTreeMap::new(),
+            bare_borrows: BTreeMap::new(),
+            slice_buf_ptrs: BTreeSet::new(),
+        };
+        assert_eq!(
+            retirement_targets(9, true, &writes),
+            vec![
+                (1usize, vec![PSEUDO_DEREF]),
+                (3, vec![PSEUDO_DEREF]),
+                (9, Vec::new()),
+            ]
+        );
+        // A named store reaches only its own base, so no deref place is retired.
+        assert_eq!(
+            retirement_targets(9, false, &writes),
+            vec![(9usize, Vec::new())]
+        );
+    }
+
+    /// A length behind a field projection is named once per object, so the guard
+    /// that reads it and the check it guards speak about the same number.
+    #[test]
+    fn a_length_behind_a_field_projection_names_one_symbol() {
+        let cfg = Config::new();
+        let ctx = Context::new(&cfg);
+        let mut state = PathState::initial();
+        let object = (1usize, vec![PSEUDO_DEREF, 1]);
+
+        let first = state.container_length(&ctx, &object);
+        let again = state.container_length(&ctx, &object);
+        assert_eq!(first, again, "one object, one length symbol");
+        assert_eq!(first.to_string(), "mir_1_deref_1_len");
+        assert_eq!(
+            state
+                .inputs
+                .get("mir_1_deref_1_len")
+                .expect("declared")
+                .domain,
+            Some(ValueDomain::SliceLen),
+            "a length is bounded like one, not like a free integer"
+        );
+
+        // A different field of the same object is a different object's length.
+        assert_ne!(state.container_length(&ctx, &(1, vec![PSEUDO_DEREF, 2])), first);
+
+        // The counterexample: a place whose base local the body reassigns is not
+        // one object, so its length may not be one symbol either.
+        let written = HashSet::from([7usize]);
+        assert!(!key_is_stable(&(7, Vec::new()), &written, &BTreeSet::new()));
+        assert!(key_is_stable(&(7, Vec::new()), &HashSet::new(), &BTreeSet::new()));
+        // …and a deref place needs the *pointer* to be stable, not just the base
+        // local: an unstable pointer withholds the name even for a local the body
+        // never writes.
+        assert!(!key_is_stable(
+            &(1, vec![PSEUDO_DEREF, 1]),
+            &HashSet::new(),
+            &BTreeSet::new()
+        ));
+        assert!(key_is_stable(
+            &(1, vec![PSEUDO_DEREF, 1]),
+            &HashSet::new(),
+            &BTreeSet::from([1usize])
+        ));
     }
 }

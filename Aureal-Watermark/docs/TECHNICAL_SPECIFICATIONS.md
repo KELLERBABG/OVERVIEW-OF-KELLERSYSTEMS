@@ -10,7 +10,7 @@ This document contains low-level digital signal processing (DSP) specifications,
 Frequency (Hz)
 22.05 kHz ─────────────────────────────────────────────────────────────
           ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  <-- High Band DSSS (17.0–19.5 kHz)
-17.00 kHz ─────────────────────────────────────────────────────────────      (Near-ultrasonic, strictly inaudible)
+17.00 kHz ─────────────────────────────────────────────────────────────      (Near-ultrasonic; audibility source-dependent, ABX not measured)
           [ High-frequency air, harmonics, percussion sizzle ]
 13.50 kHz ─────────────────────────────────────────────────────────────
           ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  <-- Mid Band DSSS (4.5–13.5 kHz)
@@ -23,17 +23,17 @@ Frequency (Hz)
 
 | Parameter | Value / Implementation | Description |
 | :--- | :--- | :--- |
-| **Modulation Scheme** | Direct-Sequence Spread Spectrum (DSSS) | 48 BPSK symbols per repetition |
-| **Codeword Structure** | 32 data bits + 16-bit CRC-16/CCITT-FALSE | $2^{32} = 4,294,967,296$ unique IDs |
+| **Modulation Scheme** | Direct-Sequence Spread Spectrum (DSSS) | 80 BPSK symbols per frame (v2; v1's 48 symbols are still decoded) |
+| **Frame Structure** | 8-bit version + 16-bit key ID + 8-bit namespace + 32-bit payload + 16-bit CRC-16/CCITT-FALSE | $2^{32} = 4,294,967,296$ unique IDs |
 | **Carrier Bands** | `High` (17.0–19.5 kHz, Ultrasonic)<br>`Mid` (4.5–13.5 kHz, centre 9.0 kHz)<br>`Dual` (Both simultaneously) | Configurable frequency bands for lossy compression survival |
 | **Window Shaping** | Continuous periodic Hann window | Zero DC offset, continuous phase transitions across chip boundaries |
 | **Dynamic Psychoacoustic Masking** | Continuous proportional RMS tracking | Carrier tracks local energy; nominal embedding target $\ge 32\text{--}36\text{ dB}$ below host audio, subject to source material and `strength` setting; muted on silence ($\le -54\text{ dBFS}$) |
-| **Headroom Protection** | Sample-peak limiter ($\le 0.995$) | Only engages when the mixed output peak exceeds $0.999$, then scales the whole buffer so the sample peak is $\le 0.995$ |
-| **Embedding Level** | $\text{amp} = \text{strength} \times 0.0085$ (dual ×0.85, mid ×0.42) | `amp` is a nominal per-band level, not a peak bound; measured ≈ −41 dBFS peak / −57 dBFS RMS at strength 0.5 dual band on a speech-like fixture |
+| **Headroom Protection** | None — the master is never rescaled | Over-ceiling samples are reported (`peakOut`, `overCeilingSamples`) and integer writers clamp; program level is untouched |
+| **Embedding Level** | $\text{amp} = \text{strength} \times 0.0085 \times \sqrt{80/48}$ (dual ×0.85, mid ×0.42) | `amp` is a nominal per-band level, not a peak bound; measured **−41.44 dBFS peak / −57.63 dBFS RMS** at strength 0.5 dual band on the speech-like fixture (`node scripts/evidence/level-fixture.js`), and −53.21 to −60.62 dBFS RMS across 20 real masters (`node scripts/evidence/perceptual-report.js`) |
 | **Repetition Period** | ~1.0 second per frame | Integrates coherently over time ($S/N \propto \sqrt{N}$) |
 | **Stream Sync Preamble** | In-Phase / Quadrature (IQ) Chirp | Key-derived Linear Frequency Chirp at each frame boundary; fast single-pass lock on arbitrary crop offsets |
 | **Resampling Invariance** | 64-phase, 32-tap Windowed-Sinc Polyphase Resampler | If native detection fails, retries after normalising to 44.1 kHz and 48 kHz (those two rates only) without external dependencies |
-| **Error Correction** | Reliability-ordered 2-bit permutation sweep | Evaluates lowest-confidence soft-decision candidate pairs on CRC mismatch (repairs up to 2 flipped bits) |
+| **Error Correction** | Reliability-ordered 2-bit permutation sweep, verify mode only | Evaluates lowest-confidence soft-decision candidate pairs on CRC mismatch (repairs up to 2 flipped bits). Blind mode never runs it: the sweep widens the accept set to 1,177 of 65,536 codewords per hypothesis |
 
 ---
 
@@ -55,20 +55,30 @@ Verdict ◄── Z-Score ◄── Eb/N0 Metric ◄── Frame Folding (Modulo
 6. **Physical Signal-to-Noise Ratio ($E_b/N_0$ & SQNR):**
    $$\frac{E_b}{N_0}\ (\text{dB}) = 10 \log_{10}\left(\max\left(10^{-4},\ \left(\frac{\mu}{\sigma}\right)^2\right)\right) = 20 \log_{10}\left(\frac{\mu}{\sigma}\right)$$
    $$\text{SQNR}\ (\text{dB}) = 10 \log_{10}\left(\max\left(10^{-4},\ \left(\frac{\mu}{\sigma}\right)^2 \times R\right)\right)$$
-7. **Statistical Confidence Verdict:**
-   $$\text{confidence} = \text{clamp}\left(\frac{z - 3.0}{27.0}, 0.0, 1.0\right) \quad \text{where} \quad z = \frac{\mu}{\sigma / \sqrt{48} + 10^{-3} \cdot \max(|s_i|)}$$
+7. **Statistical Verdict:** the matched-filter $z$ is the statistic in both modes, but the gate is mode-specific:
+   $$\text{confidence} = \text{clamp}\left(\frac{z - 3.0}{27.0}, 0.0, 1.0\right) \quad \text{where} \quad z = \frac{\mu}{\sigma / \sqrt{n} + 10^{-3} \cdot \max(|s_i|)}$$
+   Verify mode (expected codeword known) accepts at $\text{confidence} \ge 0.35$. Blind mode has no expected codeword, so $z$ has no Gaussian null; its gate is the extreme quantile of the null measured on 10,000 unmarked detection units (`docs/evidence/FALSE-ACCEPT.md`), and the report carries that fit's p-value and alpha. Blind mode reports no BER and never runs the CRC repair sweep.
 
 ---
 
 ### Lossy Codec Survival Benchmarks (Local Fixture Matrix)
 
-Measured by running the documented commands manually on local synthetic and speech-like fixtures including `ffmpeg` compression round-trips (20s, 44.1 kHz, strength 0.5). The shipped `node --test` suite covers correctness but not these fixtures, so these are fixture results rather than a regression-tested guarantee; they do not establish survival for all content, bitrates, encoders, or platforms:
+Measured by running the documented commands manually on local synthetic and speech-like fixtures including `ffmpeg` compression round-trips (10 marked masters, first 30 s, verify mode). The shipped `node --test` suite covers correctness but not these fixtures, so the table below is the measured 10-master matrix, not a regression-tested guarantee; it does not establish survival for all content, bitrates, encoders, or platforms:
 
-| Carrier Band | MP3 128 kbps | MP3 320 kbps | AAC 128 kbps | Additive Noise (−30 dBFS) | Gain Shift (0.5× / 2.0×) | Digital Silence |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Dual Band** | ✔ Pass | ✔ Pass | ✔ Pass | ✔ Pass | ✔ Pass | ✔ Pure Silence Preserved |
-| **Mid Band** | ✔ Pass | ✔ Pass | ✔ Pass | ✔ Pass | ✔ Pass | ✔ Pure Silence Preserved |
-| **High Band** | ✔ Pass | ✔ Pass | ✔ Pass | ✔ Pass | ✔ Pass | ✔ Pure Silence Preserved |
+| codec | pass | mean confidence |
+| :--- | ---: | ---: |
+| MP3 128 kbps | 7/10 | 0.60 |
+| MP3 192 kbps | 9/10 | 0.90 |
+| MP3 320 kbps | 9/10 | 0.90 |
+| AAC 96 kbps | 4/10 | 0.45 |
+| AAC 128 kbps | 9/10 | 0.87 |
+| AAC 256 kbps | 9/10 | 0.90 |
+| Opus 64 kbps | 9/10 | 0.89 |
+| Opus 96 kbps | 9/10 | 0.90 |
+| Opus 128 kbps | 9/10 | 0.90 |
+| Vorbis q4 | 9/10 | 0.90 |
+
+The quietest fixture, get lost ending 137 synt.wav, failed every row. AAC 96 is the measured floor.
 
 ---
 
@@ -76,10 +86,10 @@ Measured by running the documented commands manually on local synthetic and spee
 
 ### Tested Locally (Named Fixtures Only):
 * **Multi-Generational Transcode Chains:** Chained lossy transcodes (e.g. WAV &rarr; MP3 128k &rarr; AAC 96k &rarr; MP4 &rarr; MP3 64k &rarr; Opus 96k &rarr; WAV) passed in the current local fixture run via Dual-Band; outcomes vary by source material and encoder settings.
-* **Mid/Side Subtraction ($L - R$) & Phase Inversion:** Orthogonal Mid/Side channel decorrelation ($W_L = \frac{M+S}{\sqrt{2}}, W_R = \frac{M-S}{\sqrt{2}}$) leaves the watermark in the Mid component; single-channel phase flips and vocal-remover subtraction passed in local fixtures.
+* **Mid/Side Subtraction ($L - R$) & Phase Inversion:** Orthogonal Mid/Side channel decorrelation ($W_L = \frac{M+S}{\sqrt{2}}, W_R = \frac{M-S}{\sqrt{2}}$) leaves the watermark in the Side component; single-channel phase flips and vocal-remover subtraction passed in local fixtures.
 * **Linear Playback Speed & Pitch Drift ($\pm1.0\%$):** Frequency rake receiver sweeps micro-drift factors ($\pm0.2\%, \pm0.5\%, \pm1.0\%$) to lock carrier phase coherence after analog playback speed changes.
-* **Arbitrary Unaligned Crops down to 1.0s:** Circular modulo frame folding reconstructs complete 48-bit codewords from fragmented segments without discarding audio before the preamble.
-* **Lossy Codec Transcoding:** MP3 (64k–320k), AAC (64k–256k), Opus, WebM, Ogg Vorbis.
+* **Unaligned Crops (Offset-Dependent):** Circular modulo frame folding assembles a complete 80-bit frame from sub-2-second crops. On the named 12 s fixture, 1.8 s excerpts recovered at 42/93 start offsets; shorter clips are not reliable.
+* **Lossy Codec Transcoding:** The 10-master matrix covers MP3 128/192/320, AAC 96/128/256, Opus 64/96/128 and Vorbis q4; MP3 128 passed 7/10 and AAC 96 4/10, while the other rows passed 9/10. MP3 64, AAC 64 and WebM are not in that matrix; test them before claiming support.
 * **Air-Gap Acoustic Transmission:** Passed speaker-to-phone-mic playback in the local reverberant-room fixture; real rooms and devices vary.
 * **Extreme Harmonic Overdrive:** Tolerated $+12\text{ dB}$ hard clipping in fixtures without symbol sign corruption.
 * **Acoustic Background Noise:** Additive noise down to $-30\text{ dBFS}$.

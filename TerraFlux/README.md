@@ -13,7 +13,7 @@ Small-to-midscale European vineyards and orchards (20–100ha in Germany, Austri
 1. **Low-Cost Hardware BOM (€89 retail / €55 BOM)**: Solar-powered LoRaWAN soil moisture & temperature probe.
 2. **Open Satellite & Weather Model**: Live reference evapotranspiration ($ET_0$) from Open-Meteo Agro API + Copernicus/ECMWF forecasts.
 3. **FAO-56 Soil Water Balance Engine**: Scientific calculation of Readily Available Water (RAW), root-zone depletion, and crop coefficients ($K_c$).
-4. **Zero-App Message Interface (Telegram first)**: Farmers receive a single actionable message every evening with the exact depth to run (gross mm), the start time and the drip runtime. The message names the irrigation zone and valve, and the inline buttons carry the block, so a grower managing several blocks confirms the right one. Replies (`DONE`, `STATUS`, `WATER 15mm`, `DELAY 1D`) update the soil model in real time. WhatsApp (Twilio / Meta) is supported as a fallback channel with the same commands.
+4. **Zero-App Message Interface (Telegram first)**: Farmers receive a single actionable message every evening with the exact depth to run (gross mm), the start time and the drip runtime. The message names the irrigation zone and valve, and the inline buttons carry the block, so a grower managing several blocks confirms the right one. Replies (`DONE`, `STATUS`, `WATER 15mm`, `DELAY 1D`) update the soil model in real time. WhatsApp is supported as a fallback channel with the same commands: Twilio for outbound delivery, and the webhook accepts both Twilio form posts (HMAC-SHA1 signature) and Meta Cloud API JSON payloads (HMAC-SHA256 `X-Hub-Signature-256` via `META_APP_SECRET`).
 
 ---
 
@@ -23,6 +23,12 @@ Small-to-midscale European vineyards and orchards (20–100ha in Germany, Austri
 ```bash
 # Clone and install dependencies
 pip install -r requirements.txt
+
+# Configure the environment (no credentials ship in the repository or the UI)
+cp .env.example .env
+# Set ADMIN_PASSWORD (production requires at least 12 characters). In development,
+# leaving it empty generates a one-time administrator password printed once in the
+# startup log.
 ```
 
 ### 2. Launch the Application Server
@@ -59,11 +65,18 @@ alembic check                            # fail if the models drifted from the m
 
 ## 📡 API Endpoints (Production & Ingestion)
 
+> **Deployment model:** the pilot is single-operator per account. Password change and
+> administrator reset are built in; email verification and organisation/team sharing
+> are not, so a farm that needs several logins needs several accounts (or an
+> administrator-managed reset) until the team layer lands.
+>
 > **Authentication:** every field-scoped endpoint requires a bearer token
 > (`Authorization: Bearer <token>`) obtained from `/api/v1/auth/login`. Growers only
 > see the fields they own; administrators see all of them. Webhook endpoints use their
 > own shared secrets (`TTN_WEBHOOK_SECRET`, `X-Twilio-Signature`,
-> `X-Telegram-Bot-Api-Secret-Token`) and fail closed in production.
+> `X-Telegram-Bot-Api-Secret-Token`) and fail closed in production. Production also
+> refuses to boot without `ADMIN_PASSWORD`, `TTN_WEBHOOK_SECRET` and a delivery
+> channel (Telegram or Twilio). No default administrator password exists.
 
 | Method | Endpoint | Auth | Description |
 | :--- | :--- | :--- | :--- |
@@ -74,7 +87,10 @@ alembic check                            # fail if the models drifted from the m
 | `POST` | `/api/v1/auth/login` | – | Exchange credentials for a bearer token |
 | `POST` | `/api/v1/auth/logout` | token | Revoke every token issued to the caller |
 | `GET` | `/api/v1/auth/me` | token | Profile, owned fields and Telegram invite links |
+| `POST` | `/api/v1/auth/password` | token | Change password; revokes every existing token |
+| `GET` | `/metrics` | optional token | Prometheus counters/gauges (`METRICS_TOKEN`) |
 | `POST` | `/api/v1/admin/users/{id}/role` | admin | Promote / demote a user account |
+| `GET` | `/api/v1/admin/audit-logs` | admin | Security audit trail (bindings, password changes) |
 | `GET` | `/api/v1/fields` | token | List owned fields, soil profiles & live soil status |
 | `POST` | `/api/v1/fields` | token | Create a new farm block |
 | `GET` | `/api/v1/fields/{id}` | token | Block detail incl. probes and per-zone status |
@@ -83,7 +99,7 @@ alembic check                            # fail if the models drifted from the m
 | `GET` | `/api/v1/fields/{id}/sensors` | token | Probes of a block incl. irrigation zones |
 | `POST` | `/api/v1/fields/{id}/sensors` | token | Register a probe (DevEUI) against a block |
 | `PATCH` | `/api/v1/sensors/{id}` | token | Update a probe or move it to another block |
-| `POST` | `/api/v1/sensors/{id}/bind` | token | Bind an orphaned probe to a block |
+| `POST` | `/api/v1/sensors/{id}/bind` | admin | Bind an orphaned probe to a block |
 | `DELETE` | `/api/v1/sensors/{id}` | token | Remove a probe and its telemetry history |
 | `POST` | `/api/v1/fields/{id}/invite-token` | token | Regenerate the private Telegram onboarding link |
 | `GET` | `/api/v1/fields/{id}/telemetry` | token | Historical sensor telemetry timeline (VWC %, temp, battery) |
@@ -91,12 +107,15 @@ alembic check                            # fail if the models drifted from the m
 | `GET` | `/api/v1/fields/{id}/irrigations` | token | Irrigation event history |
 | `GET` | `/api/v1/fields/{id}/dispatches` | token | Delivery audit trail (per channel, per attempt) |
 | `GET` | `/api/v1/fields/{id}/history` | token | Combined operational history + summary counters |
+| `GET` | `/api/v1/privacy/export` | token | GDPR export of the caller's account and data |
+| `DELETE` | `/api/v1/privacy/account` | token | GDPR erasure of the caller's account and data |
+| `POST` | `/api/v1/dev/simulator/message` | token | Authenticated virtual-phone simulator |
 | `GET` | `/api/v1/fields/{id}/actuation` | token | Valve plans and valve commands (audit trail) |
 | `POST` | `/api/v1/fields/{id}/actuation/plan` | token | Compute the valve plan for the current advice (no hardware) |
 | `POST` | `/api/v1/fields/{id}/actuation/execute` | token | Hand the valve plan to the controller (simulated by default) |
 | `POST` | `/api/v1/advisory/evaluate/{id}` | token | Run FAO-56 decision engine & dispatch the advisory |
 | `POST` | `/api/v1/telemetry/ttn` | secret | Production webhook for **The Things Network (TTN v3) / ChirpStack** |
-| `POST` | `/api/v1/whatsapp/webhook` | signature | Production webhook for **Twilio / Meta WhatsApp API** |
+| `POST` | `/api/v1/whatsapp/webhook` | signature | Inbound webhook for **Twilio** form posts and **Meta Cloud API** JSON |
 | `POST` | `/api/v1/telegram/webhook` | secret | Production webhook for **Telegram Bot API** (messages + inline buttons) |
 | `POST` | `/api/v1/simulation/run` | token | Fast-forward multi-day physical drying curve simulation |
 | `POST` | `/api/v1/economics/evaluate` | – | Compute BOM cost, water bill savings, and payback period |

@@ -1,5 +1,5 @@
-export const MBO_SETBACK = { factor: 0.5, minM: 3 };
-export const BW_SETBACK = { factor: 0.5, minM: 5 };
+export const MBO_SETBACK = { factor: 0.4, minM: 3 };
+export const BW_SETBACK = { factor: 0.4, minM: 2.5 };
 
 function mboAehnlich(name, citationBase, notes = []) {
   return {
@@ -29,54 +29,56 @@ export const PROFILES = {
   BW: {
     name: "Baden-Württemberg",
     citationBase: "LBO BW",
-    regimeSummary: "Abstandsflächen mit erhöhtem Mindestmaß (5 m)",
+    regimeSummary: "Abstandsflächen nach § 5 LBO BW (0,4 H, mind. 2,5 m)",
     ruleOverrides: {
-      abstandsflaeche: { params: BW_SETBACK, para: "§6 LBO BW", pruefen: true },
-      raumhoehen: { para: "§46 LBO BW" },
-      rettungswege: { para: "§11 LBO BW" },
-      gebaeudeklasse: { para: "§2 LBO BW" },
-      tageslicht: { para: "§49 LBO BW" },
-      vollgeschosse: { para: "§16 BauNVO i.V.m. LBO BW" },
+      abstandsflaeche: { params: BW_SETBACK, para: "§ 5 Abs. 7 LBO BW" },
+      raumhoehen: { para: "§ 34 Abs. 1 LBO BW", params: { minHoehe: 2.3 } },
+      rettungswege: { para: "§ 15 LBO BW" },
+      gebaeudeklasse: { para: "§ 2 Abs. 3 LBO BW" },
+      tageslicht: { para: "§ 34 Abs. 2 LBO BW" },
+      vollgeschosse: { para: "§ 2 Abs. 6 MBO i.V.m. § 20 Abs. 1 BauNVO" },
     },
     extraRules: [],
     notes: [
-      "Mindestabstandsfläche von 5 m ist die häufig zitierte Auslegung des §6 LBO BW [prüfen].",
+      "Tiefe der Abstandsfläche 0,4 H, mindestens 2,5 m (bei Wänden bis 5 m Breite 2,0 m) nach § 5 Abs. 7 LBO BW.",
+      "Aufenthaltsräume: lichte Höhe mindestens 2,30 m (§ 34 Abs. 1 LBO BW).",
     ],
-    confidence: "pruefen",
+    confidence: "hoch",
   },
   BY: {
     name: "Bayern",
     citationBase: "BayBO",
-    regimeSummary: "Keine Abstandsflächen – stattdessen Grenzbebauung nach §22 BayBO",
+    regimeSummary: "Abstandsflächen nach Art. 6 BayBO (0,4 H, mind. 3,0 m); Grenzbebauung nur unter dessen Voraussetzungen",
     ruleOverrides: {
-      abstandsflaeche: { enabled: false },
-      gebaeudeklasse: { para: "§2 BayBO" },
-      raumhoehen: { para: "§46 BayBO" },
-      rettungswege: { para: "§11 BayBO" },
-      tageslicht: { para: "§49 BayBO" },
-      vollgeschosse: { para: "§16 BauNVO i.V.m. BayBO" },
+      abstandsflaeche: { params: { factor: 0.4, minM: 3.0 }, para: "Art. 6 Abs. 5 BayBO" },
+      gebaeudeklasse: { para: "Art. 2 Abs. 3 BayBO" },
+      raumhoehen: { para: "Art. 45 BayBO" },
+      rettungswege: { para: "Art. 31 BayBO" },
+      tageslicht: { para: "Art. 45 Abs. 2 BayBO" },
+      vollgeschosse: { para: "Art. 2 Abs. 6 BayBO i.V.m. § 20 Abs. 1 BauNVO" },
     },
     extraRules: ["grenzbebauung"],
     notes: [
-      "Die BayBO kennt kein Abstandsflächenregime nach §6 MBO; maßgeblich ist die Grenzbebauung nach §22 BayBO.",
-      "Ob bis an die Grenze gebaut werden darf, hängt von Bebauungsplan, Innenbereichslage und Grenzwand-Anforderungen ab – im MVP nur Hinweis, keine Prüfung.",
+      "Bayern regelt die Abstandsflächen in Art. 6 BayBO (0,4 H, mindestens 3,0 m); 1 H gilt nur, wo eine gemeindliche Satzung dies nach Art. 6 Abs. 5a BayBO aufrechterhält.",
+      "Die bayerischen Vorschriften werden mit Art. zitiert, nicht mit §. Grenzbebauung bleibt eine Hinweisprüfung.",
     ],
     confidence: "hoch",
   },
   BE: {
     name: "Berlin",
     citationBase: "BauO Bln",
-    regimeSummary: "Abstandsflächen wie MBO, zusätzlich großzügige Grenzbebauung möglich",
+    regimeSummary: "Abstandsflächen nach § 6 BauO Bln (0,4 H, mind. 3,0 m)",
     ruleOverrides: {
-      gebaeudeklasse: { para: "§2 BauO Bln" },
-      raumhoehen: { para: "§46 BauO Bln" },
-      rettungswege: { para: "§11 BauO Bln" },
-      tageslicht: { para: "§49 BauO Bln" },
-      vollgeschosse: { para: "§16 BauNVO i.V.m. BauO Bln" },
+      abstandsflaeche: { params: { factor: 0.4, minM: 3.0 }, para: "§ 6 Abs. 5 BauO Bln" },
+      gebaeudeklasse: { para: "§ 2 Abs. 3 BauO Bln" },
+      raumhoehen: { para: "§ 47 BauO Bln" },
+      rettungswege: { para: "§ 33 BauO Bln" },
+      tageslicht: { para: "§ 47 Abs. 2 BauO Bln" },
+      vollgeschosse: { para: "§ 2 Abs. 6 MBO i.V.m. § 20 Abs. 1 BauNVO" },
     },
     extraRules: ["grenzbebauung"],
     notes: [
-      "Berlin erlaubt unter Bedingungen das Bauen an/bis zur Grundstücksgrenze; die Abstandsflächen-Defaults folgen der MBO [prüfen].",
+      "Tiefe der Abstandsfläche 0,4 H, mindestens 3,0 m (§ 6 Abs. 5 BauO Bln).",
     ],
     confidence: "hoch",
   },
@@ -103,9 +105,9 @@ export const PROFILES = {
   HE: {
     name: "Hessen",
     citationBase: "HBO",
-    regimeSummary: "Abstandsflächen mit 0,4 H (mind. 3 m) nach §6 HBO",
+    regimeSummary: "Abstandsflächen mit 0,4 H (mind. 2,5 m) nach § 6 Abs. 5 HBO",
     ruleOverrides: {
-      abstandsflaeche: { params: { factor: 0.4, minM: 3 }, para: "§6 Abs. 5 HBO" },
+      abstandsflaeche: { params: { factor: 0.4, minM: 2.5 }, para: "§ 6 Abs. 5 HBO" },
       gebaeudeklasse: { para: "§2 Abs. 3 HBO" },
       raumhoehen: { para: "§46 HBO" },
       rettungswege: { para: "§33 HBO" },
@@ -115,7 +117,7 @@ export const PROFILES = {
     },
     extraRules: [],
     notes: [
-      "Hessen wendet 0,4 H (mind. 3 m) für allgemeine Baugebiete an (§6 Abs. 5 HBO).",
+      "Hessen wendet 0,4 H an, mindestens 2,50 m (§ 6 Abs. 5 HBO).",
     ],
     confidence: "hoch",
   },
@@ -160,9 +162,9 @@ export const PROFILES = {
   HH: {
     name: "Hamburg",
     citationBase: "HBauO",
-    regimeSummary: "Abstandsflächen mit 0,4 H (mind. 3 m) nach §6 HBauO",
+    regimeSummary: "Abstandsflächen mit 0,4 H (mind. 2,5 m) nach § 6 Abs. 5 HBauO",
     ruleOverrides: {
-      abstandsflaeche: { params: { factor: 0.4, minM: 3 }, para: "§6 Abs. 5 HBauO" },
+      abstandsflaeche: { params: { factor: 0.4, minM: 2.5 }, para: "§ 6 Abs. 5 HBauO" },
       gebaeudeklasse: { para: "§2 Abs. 3 HBauO" },
       raumhoehen: { para: "§46 HBauO" },
       rettungswege: { para: "§33 HBauO" },
@@ -172,16 +174,16 @@ export const PROFILES = {
     },
     extraRules: [],
     notes: [
-      "Hamburg verwendet den Faktor 0,4 H (mind. 3 m) nach §6 Abs. 5 HBauO.",
+      "Hamburg verwendet den Faktor 0,4 H, mindestens 2,50 m (§ 6 Abs. 5 HBauO).",
     ],
     confidence: "hoch",
   },
   NI: {
     name: "Niedersachsen",
     citationBase: "NBauO",
-    regimeSummary: "Abstandsflächen mit 0,5 H (mind. 3 m) nach §5 NBauO",
+    regimeSummary: "Abstandsflächen mit 0,4 H (mind. 3 m) nach §5 NBauO, seit 01.07.2024",
     ruleOverrides: {
-      abstandsflaeche: { params: { factor: 0.5, minM: 3 }, para: "§5 Abs. 2 NBauO" },
+      abstandsflaeche: { params: { factor: 0.4, minM: 3 }, para: "§5 Abs. 2 NBauO" },
       gebaeudeklasse: { para: "§2 Abs. 3 NBauO" },
       raumhoehen: { para: "§43 NBauO" },
       rettungswege: { para: "§33 NBauO" },
@@ -191,13 +193,30 @@ export const PROFILES = {
     },
     extraRules: [],
     notes: [
-      "Niedersachsen bemisst Abstandsflächen nach §5 NBauO (Grundregel 0,5 H, mind. 3 m).",
+      "Niedersachsen bemisst Abstandsflächen nach §5 Abs. 2 NBauO mit 0,4 H, mindestens 3 m; der Faktor wurde zum 01.07.2024 von 0,5 H gesenkt.",
     ],
     confidence: "hoch",
   },
   BB: mboAehnlich("Brandenburg", "BbgBauO"),
   HB: mboAehnlich("Bremen", "BremLBO"),
-  MV: mboAehnlich("Mecklenburg-Vorpommern", "LBauO MV"),
+  MV: {
+    name: "Mecklenburg-Vorpommern",
+    citationBase: "LBauO MV",
+    regimeSummary:
+      "Abstandsflächen nach § 6 LBauO MV: feste Mindesttiefen nach Gebäudeklasse (3/4/5 m), im Übrigen 0,4 H",
+    ruleOverrides: {
+      abstandsflaeche: {
+        params: { factor: 0.4, minM: 3, minByGk: { 1: 3, 2: 3, 3: 3, 4: 4, 5: 5 } },
+        para: "§ 6 Abs. 5 LBauO MV",
+      },
+    },
+    extraRules: [],
+    notes: [
+      "Seit 12.06.2026 gelten vor Gebäuden der Gebäudeklassen 1 bis 3 mindestens 3 m, der Gebäudeklasse 4 mindestens 4 m und der Gebäudeklasse 5 mindestens 5 m; im Übrigen 0,4 H (§ 6 Abs. 5 LBauO MV).",
+      "Die Gebäudeklasse wird hier nach MBO-Kriterien aus Höhe und Nutzungseinheiten bestimmt; die Landesdefinition kann davon abweichen.",
+    ],
+    confidence: "pruefen",
+  },
   RP: mboAehnlich("Rheinland-Pfalz", "LBauO RP"),
   SL: mboAehnlich("Saarland", "LBO-Saar"),
   ST: mboAehnlich("Sachsen-Anhalt", "BauO LSA"),
@@ -220,20 +239,20 @@ for (const [code, reg] of Object.entries(DACH_REGIONS)) {
     ruleOverrides: {
       abstandsflaeche: {
         params: { factor: reg.setbackFactor, minM: reg.minSetbackM },
-        para: isAT ? "§79 BO / OIB RL" : "IVHB / PBG",
+        para: isAT ? `${reg.citationBase} (Abstandsflächen)` : `IVHB / ${reg.citationBase}`,
         pruefen: true,
       },
       gebaeudeklasse: {
-        para: isAT ? "OIB-Richtlinie 2 (Tabelle 1)" : "IVHB / PBG",
+        para: isAT ? `${reg.citationBase} / OIB-RL 2` : `${reg.citationBase} / IVHB`,
       },
       raumhoehen: {
-        para: isAT ? "OIB-Richtlinie 3 (Pkt. 7)" : "PBG / IVHB",
+        para: isAT ? `${reg.citationBase} / OIB-RL 3` : `${reg.citationBase}`,
       },
       rettungswege: {
         para: isAT ? "OIB-Richtlinie 2.2" : "VKF Brandschutznorm (CH)",
       },
       tageslicht: {
-        para: isAT ? "OIB-Richtlinie 3 (Pkt. 8.1)" : "SIA 500 / PBG",
+        para: isAT ? `${reg.citationBase} / OIB-RL 3` : `${reg.citationBase} / SIA 500`,
       },
       vollgeschosse: {
         para: isAT ? "ROG / Landesbauordnung" : "IVHB Art. 4.1",

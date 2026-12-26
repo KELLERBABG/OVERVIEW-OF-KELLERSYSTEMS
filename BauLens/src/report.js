@@ -31,7 +31,7 @@ export function generateMarkdownReport(runResult, meta = {}) {
   const profilName = profile ? `${profile.name} (${profile.citationBase})` : "MBO (Referenz)";
 
   const lines = [];
-  lines.push("# BauLens – Vorprüfungsbericht");
+  lines.push("# BauVisier – Vorprüfungsbericht");
   lines.push("");
   lines.push(`> **Haftungsausschluss:** ${DISCLAIMER}`);
   lines.push("");

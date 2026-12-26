@@ -95,7 +95,8 @@ test("evidence QA harness: finding data model strictly adheres to schema contrac
   const content = readFileSync(dirtyPath, "utf-8");
   const result = analyzeContract(content);
 
-  assert.equal(result.schemaVersion, "1.0.0");
+  // 1.1.0 adds the mandatory RDG disclaimer as a required field.
+  assert.equal(result.schemaVersion, "1.1.0");
   for (const f of result.findings) {
     assert.ok(f.id.startsWith("cl-"), "Finding ID must follow cl-<type>-<start>-<end> pattern");
     assert.ok(typeof f.confidence === "number" && f.confidence > 0 && f.confidence <= 1.0);

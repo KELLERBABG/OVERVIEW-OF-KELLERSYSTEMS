@@ -1,8 +1,8 @@
-# BauLens
+# BauVisier
 
 **Deterministische Bauordnungs-Vorprüfung für Deutschland, Österreich und die Schweiz.**
 
-BauLens prüft ein Bauvorhaben gegen die tatsächlich geltenden Regelwerke — Musterbauordnung,
+BauVisier prüft ein Bauvorhaben gegen die tatsächlich geltenden Regelwerke — Musterbauordnung,
 Landesbauordnungen, OIB-Richtlinien, IVHB-Kantonsrecht, BauNVO und kommunale Satzungen — und
 liefert einen Befund mit Paragraphennachweis, bevor der Antrag beim Bauamt liegt.
 
@@ -22,7 +22,7 @@ des Bauamts — eine übersehene Abstandsfläche, ein falsch gezähltes Vollgesc
 GRZ-Überschreitung — kostet Wochen Stillstand und Nacharbeit im Planungsbüro. Gefunden wird der
 Fehler heute meist erst nach Einreichung, aus dem Bescheid.
 
-BauLens zieht diese Prüfung in das Büro vor: Entwurfsdaten hinein, Befund mit Paragraphennachweis
+BauVisier zieht diese Prüfung in das Büro vor: Entwurfsdaten hinein, Befund mit Paragraphennachweis
 heraus, in Sekunden statt Wochen.
 
 ## Was das Werkzeug prüft
@@ -82,7 +82,7 @@ aktivieren. Jeder Wert, der aus Sekundärliteratur stammt oder vereinfacht wurde
 
 ## Datenübernahme
 
-BauLens liest vorhandene Planungsunterlagen, statt Parameter manuell abzufragen:
+BauVisier liest vorhandene Planungsunterlagen, statt Parameter manuell abzufragen:
 
 - **IFC (2x3 / IFC4)** — Raumbuch, Geschossigkeit, Brutto-Grundfläche, Wandstärken
 - **DXF** — Layer, Grenzkoordinaten und Gebäudeumriss aus 2D-Lageplänen
@@ -93,7 +93,7 @@ BauLens liest vorhandene Planungsunterlagen, statt Parameter manuell abzufragen:
 
 ## Oberfläche: Web und Desktop
 
-BauLens hat zwei Säulen, und sie tun unterschiedliche Dinge.
+BauVisier hat zwei Säulen, und sie tun unterschiedliche Dinge.
 
 **Die Website** ([lens.kellersystems.dev](https://lens.kellersystems.dev/)) erklärt das Verfahren, zeigt eine
 interaktive Showcase-Simulation im Hero-Bereich und führt auf den **Download-Hub**
@@ -216,7 +216,7 @@ node bin/baucheck.js check spec.json --rules tageslicht,raumhoehen
 node bin/baucheck.js check spec.json --bplan bplan.gml
 node bin/baucheck.js check spec.json --repair
 node bin/baucheck.js check spec.json --xbau antrag.xml
-node bin/baucheck.js check spec.json --bcf issues.bcfjson
+node bin/baucheck.js check spec.json --bcf issues.bcfzip
 node bin/baucheck.js check spec.json --server 3000
 ```
 
@@ -303,13 +303,16 @@ Einschränkung der Laufzeitumgebung, kein Testfehler.
 
 ## Preise und Lizenzen
 
-Starter 49 € einmalig (ein Vorhaben, 30 Tage), Pro Architekt 89 € pro Monat (890 € / Jahr),
-Büro / Kanzlei 199 € pro Monat für drei Arbeitsplätze (1.990 € / Jahr), Enterprise ab 1.490 € pro
+Starter 49 € einmalig (ein Vorhaben, 30 Tage), Professional 89 € pro Monat (890 € / Jahr),
+Team 199 € pro Monat für drei Arbeitsplätze (1.990 € / Jahr), Enterprise ab 1.490 € pro
 Monat. Alle Preise in Euro; die Desktop-Anwendung läuft 14 Tage ohne Schlüssel.
 
 Die Preisübersicht liegt unter [pricing/](pricing/) und ist im Browser erreichbar. Die Zahlen stehen
 in [`site.config.json`](site.config.json) — daraus werden die Produktseite, die Preisseite, die
 Kaufbestätigung und die Rechtstexte erzeugt, damit keine Oberfläche eine andere Zahl zeigt.
+Weitere Team-Arbeitsplätze liegen als Tarif `team-seat` mit `hidden: true` in derselben Datei; die
+Benefit-ID des Polar-Produkts gehört dort hinein, und der Eintrag erscheint nie als eigene Karte
+(siehe [Zahlungen und Rechtstexte](docs/PAYMENTS_AND_LEGAL.md)).
 
 Der Verkauf läuft über **Polar** als Merchant of Record. Polar ist Vertragspartner des Erwerbs,
 stellt die Rechnung aus und führt die Umsatzsteuer ab; Kartendaten erreichen diese Anwendung nicht.

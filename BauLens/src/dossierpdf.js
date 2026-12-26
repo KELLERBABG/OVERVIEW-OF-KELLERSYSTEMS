@@ -1,5 +1,5 @@
 /**
- * BauLens - the DIN-A4 "Bauaufsichtlicher Vorprüfungsbefund" as a real PDF.
+ * BauVisier - the DIN-A4 "Bauaufsichtlicher Vorprüfungsbefund" as a real PDF.
  *
  * The desktop app used to hand this document to the OS print dialog, which
  * produced a printout with a filename nobody could choose and no file at all on
@@ -64,8 +64,8 @@ const PASS = { color: "#059669", bg: "#ecfdf5", row: "#047857" };
 const LAPSED = { color: "#b45309", bg: "#fffbeb", row: "#b45309" };
 const FAIL = { color: "#dc2626", bg: "#fef2f2", row: "#b91c1c" };
 
-/** The setback the HTML dossier compares each side against. */
-const COMPARE_SETBACK_M = 3.5;
+/** Das Mindestmaß des § 6 Abs. 5 MBO, gegen das die Legende vergleicht. */
+const COMPARE_SETBACK_M = 3.0;
 
 const TEXT = {
   authority: { font: "helvetica-bold", size: 7.5 },
@@ -185,7 +185,8 @@ const ROW_STATUS = {
  * `runResult` keep exactly the shape src/dossier.js documents; `options` may
  * override what is *printed* (a caller re-rendering an archived report sets the
  * date and the Aktenzeichen), but it is not part of the Prüfziffer - see
- * `computeReportHash(projectData, verdict)` below and the note in buildDossierPdf.
+ * `computeReportHash(projectData, verdict, results)` below and the note in
+ * buildDossierPdf.
  */
 function buildModel(projectData, runResult, options) {
   const project = projectData && typeof projectData === "object" ? projectData : {};
@@ -214,13 +215,23 @@ function buildModel(projectData, runResult, options) {
 
   const setbacks = project.grundstueck?.grenzabstaende ?? {};
 
+  /* Fehlende Angaben bleiben leer; leere Zeilen werden im Kopf weggelassen.
+     Die früheren Platzhalter ("Musterhausen", "Flurstück 108/2") standen in
+     einem Dokument, das bei der Behörde eingereicht wird, und lasen sich dort
+     wie Fakten. */
+  const measure = (value) => {
+    if (value === null || value === undefined || value === "") return null;
+    const number = Number(value);
+    return Number.isFinite(number) ? number : null;
+  };
+
   return {
     projekt: text(pick("projekt"), "Bauvorhaben Neubau"),
     aktenzeichen: text(pick("aktenzeichen"), DEFAULT_AKTENZEICHEN),
-    flurstueck: text(pick("flurstueck"), "Flur 4, Flurstück 108/2"),
-    gemarkung: text(pick("gemarkung"), "Musterhausen"),
-    entwurfsverfasser: text(pick("entwurfsverfasser"), "Architekturbüro Dipl.-Ing. Muster"),
-    bauherr: text(pick("bauherr"), "Projektentwicklung GmbH & Co. KG"),
+    flurstueck: text(pick("flurstueck"), ""),
+    gemarkung: text(pick("gemarkung"), ""),
+    entwurfsverfasser: text(pick("entwurfsverfasser"), ""),
+    bauherr: text(pick("bauherr"), ""),
     datum: dateString(opts.datum ?? project.datum),
     country,
     authority: text(profile?.authorityTitle, defaultAuthority(country)),
@@ -240,16 +251,17 @@ function buildModel(projectData, runResult, options) {
     statusTitle,
     results: Array.isArray(run.results) ? run.results : [],
     setbacks: {
-      norden: Number(setbacks.norden ?? 4.0),
-      sueden: Number(setbacks.sueden ?? 4.0),
-      osten: Number(setbacks.osten ?? 4.0),
-      westen: Number(setbacks.westen ?? 4.0),
+      norden: measure(setbacks.norden),
+      sueden: measure(setbacks.sueden),
+      osten: measure(setbacks.osten),
+      westen: measure(setbacks.westen),
     },
     /* Die Grundfläche, aus der der Lageplan seinen Hauskörper zeichnet. */
     footprint: footprintEstimate(project),
-    /* Computed on the raw argument, exactly as generateDossierHtml does it, so
-       the HTML dossier and this PDF carry the same Prüfziffer. */
-    hash: computeReportHash(project, verdict),
+    /* Same arguments as generateDossierHtml: the seal covers the spec, the
+       verdict *and* the per-module findings. Hashing only the first two gave the
+       PDF a different Prüfziffer than the HTML for the very same check. */
+    hash: computeReportHash(project, verdict, run.results),
   };
 }
 
@@ -332,21 +344,25 @@ function drawHeader(layout, model) {
 }
 
 function metaPairs(model) {
-  return [
-    { label: "Bauvorhaben / Projekt", value: model.projekt },
-    { label: "Lage / Parzelle", value: `${model.flurstueck}, Gem. ${model.gemarkung}` },
-    { label: "Rechtsbereich", value: `${model.country} · ${model.profileName} (${model.citationBase})` },
-    { label: "Entwurfsverfasser", value: model.entwurfsverfasser },
-    { label: "Bauherrschaft", value: model.bauherr },
-    { label: "Kommune / Satzungen", value: model.kommune },
-  ];
+  const pairs = [{ label: "Bauvorhaben / Projekt", value: model.projekt }];
+
+  const lage = [model.flurstueck, model.gemarkung ? `Gem. ${model.gemarkung}` : ""].filter(Boolean).join(", ");
+  if (lage) pairs.push({ label: "Lage / Parzelle", value: lage });
+
+  pairs.push({ label: "Rechtsbereich", value: `${model.country} · ${model.profileName} (${model.citationBase})` });
+  if (model.entwurfsverfasser) pairs.push({ label: "Entwurfsverfasser", value: model.entwurfsverfasser });
+  if (model.bauherr) pairs.push({ label: "Bauherrschaft", value: model.bauherr });
+  pairs.push({ label: "Kommune / Satzungen", value: model.kommune });
+
+  return pairs;
 }
 
 function drawMetaBox(layout, model) {
   const pdf = layout.pdf;
   const pairs = metaPairs(model);
   const columnWidth = CONTENT_WIDTH / 2 - 16;
-  const columns = [pairs.slice(0, 3), pairs.slice(3, 6)];
+  const half = Math.ceil(pairs.length / 2);
+  const columns = [pairs.slice(0, half), pairs.slice(half)];
 
   const cellHeight = (pair) =>
     9 + wrapText(pair.value, columnWidth, TEXT.metaValue).length * 12.4;
@@ -982,6 +998,16 @@ function planGeometry(model) {
     osten: metres(model.setbacks.osten),
     westen: metres(model.setbacks.westen),
   };
+  /* Seiten ohne Angabe werden gezeichnet, aber nicht bewertet: 0 m heißt hier
+     "nicht angegeben", nicht "auf der Grenze". Eine rote Linie wäre ein
+     Mangel, den der Befund nie festgestellt hat. */
+  const missing = {
+    norden: model.setbacks.norden === null || model.setbacks.norden === undefined,
+    sueden: model.setbacks.sueden === null || model.setbacks.sueden === undefined,
+    osten: model.setbacks.osten === null || model.setbacks.osten === undefined,
+    westen: model.setbacks.westen === null || model.setbacks.westen === undefined,
+  };
+
   const footprint = planFootprint(model, setbacks);
   const widthM = footprint.parcelWidthM;
   const depthM = footprint.parcelDepthM;
@@ -1013,6 +1039,7 @@ function planGeometry(model) {
     bottom: centreY + depth / 2,
     footprint,
     setbacks,
+    missing,
   };
 }
 
@@ -1164,7 +1191,10 @@ function planLegendRows(geometry) {
         ? `Grundfläche ${areal(geometry.footprint.areaM2)} m² · ${geometry.footprint.derivation}`
         : "Grundfläche schematisch (keine Angabe in der Planung)",
     },
-    { sample: "solid", color: MUTED, text: `Vergleichswert ${meters(COMPARE_SETBACK_M)} (§6 MBO / LBO)` },
+    { sample: "solid", color: MUTED, text: `Vergleichswert ${meters(COMPARE_SETBACK_M)} (§ 6 Abs. 5 MBO: mind. 3 m)` },
+    ...(geometry.missing && Object.values(geometry.missing).some(Boolean)
+      ? [{ sample: "dashed", color: MUTED, text: "n. a. – Abstand nicht angegeben, nicht bewertet" }]
+      : []),
   ];
 }
 
@@ -1288,7 +1318,7 @@ function titleBlockRows(model, geometry, blatt) {
     { label: "Grundstück", value: `${model.flurstueck}, Gem. ${model.gemarkung}` },
     { label: "Blattbezeichnung", value: `Blatt ${blatt} – Lageplan (Abstandsflächen)` },
     { label: "Maßstab", value: `${geometry.label} · Maße in Metern` },
-    { label: "Stand", value: `${model.datum} · BauLens ${VERSION}` },
+    { label: "Stand", value: `${model.datum} · BauVisier ${VERSION}` },
   ];
 }
 
@@ -1343,28 +1373,30 @@ function drawPlanFigure(pdf, geometry) {
      einem Einreichungsordner schlimmer als gar keine Farbe. Ein Abstand genau
      auf dem Vergleichswert ist gewahrt, so wie die Regel `>=` prüft. */
   const setbackInk = (value) => (value >= COMPARE_SETBACK_M ? PASS.row : FAIL.color);
+  const inkFor = (side) => (geometry.missing[side] ? MUTED : setbackInk(setbacks[side]));
+  const labelFor = (side) => (geometry.missing[side] ? "n. a." : masszahl(setbacks[side]));
   const dashed = { width: 0.9, dash: [3.2, 2.6] };
 
   pdf.rect(left, top, right - left, bottom - top, { stroke: ACCENT, lineWidth: 1.3, layer: "GRENZE" });
 
   pdf.line(left, footprint.top, right, footprint.top, {
     ...dashed,
-    color: setbackInk(setbacks.norden),
+    color: inkFor("norden"),
     layer: "ABSTANDSFLAECHE",
   });
   pdf.line(left, footprint.bottom, right, footprint.bottom, {
     ...dashed,
-    color: setbackInk(setbacks.sueden),
+    color: inkFor("sueden"),
     layer: "ABSTANDSFLAECHE",
   });
   pdf.line(footprint.left, top, footprint.left, bottom, {
     ...dashed,
-    color: setbackInk(setbacks.westen),
+    color: inkFor("westen"),
     layer: "ABSTANDSFLAECHE",
   });
   pdf.line(footprint.right, top, footprint.right, bottom, {
     ...dashed,
-    color: setbackInk(setbacks.osten),
+    color: inkFor("osten"),
     layer: "ABSTANDSFLAECHE",
   });
 
@@ -1390,8 +1422,8 @@ function drawPlanFigure(pdf, geometry) {
   /* Waagerechte Ketten oben und unten: die Abstände West und Ost. */
   const horizontal = {
     stations: [left, footprint.left, footprint.right, right],
-    labels: [masszahl(setbacks.westen), masszahl(geometry.footprintWidthM), masszahl(setbacks.osten)],
-    colors: [setbackInk(setbacks.westen), massColour, setbackInk(setbacks.osten)],
+    labels: [labelFor("westen"), masszahl(geometry.footprintWidthM), labelFor("osten")],
+    colors: [inkFor("westen"), massColour, inkFor("osten")],
   };
   drawHorizontalChain(pdf, { ...horizontal, line: top - 14, extend: top });
   drawHorizontalChain(pdf, { ...horizontal, line: bottom + 14, extend: bottom });
@@ -1406,8 +1438,8 @@ function drawPlanFigure(pdf, geometry) {
   /* Senkrechte Ketten links und rechts: die Abstände Nord und Süd. */
   const vertical = {
     stations: [top, footprint.top, footprint.bottom, bottom],
-    labels: [masszahl(setbacks.norden), masszahl(geometry.footprintDepthM), masszahl(setbacks.sueden)],
-    colors: [setbackInk(setbacks.norden), massColour, setbackInk(setbacks.sueden)],
+    labels: [labelFor("norden"), masszahl(geometry.footprintDepthM), labelFor("sueden")],
+    colors: [inkFor("norden"), massColour, inkFor("sueden")],
   };
   drawVerticalChain(pdf, { ...vertical, line: left - 14, extend: left });
   drawVerticalChain(pdf, { ...vertical, line: right + 14, extend: right });
@@ -1656,7 +1688,7 @@ function sealLines(model) {
     { text: `Prüfziffer (SHA-256): ${model.hash}`, ...TEXT.seal, color: SOFT_INK },
     /* ENGINE_LABEL keeps the PDF and the HTML dossier consistent: both name the
        same engine build. */
-    { text: `Erzeugt von BauLens ${VERSION} · Profil ${model.profileCode} (${model.citationBase}) · ${model.datum}`, ...TEXT.seal, color: MUTED },
+    { text: `Erzeugt von BauVisier ${VERSION} · Profil ${model.profileCode} (${model.citationBase}) · ${model.datum}`, ...TEXT.seal, color: MUTED },
     { text: `Prüfungsstand: DACH ${ENGINE_LABEL} · Berechnet deterministisch ohne externe Cloud-Dienste.`, ...TEXT.seal, color: MUTED },
     { text: "Deterministisch: gleicher Input ergibt dieselbe Prüfziffer.", ...TEXT.seal, color: MUTED },
     { text: DISCLAIMER, ...TEXT.sealNote, color: MUTED },
@@ -1740,7 +1772,7 @@ function stampFooters(pdf, pages, model, sheets) {
         : `Seite ${index + 1} von ${total}`;
 
       pdf.line(left, footerTop, right, footerTop, { color: HAIRLINE, width: 0.5 });
-      pdf.drawText(`BauLens – Vorprüfungsbefund · AZ ${model.aktenzeichen}`, left, footerTop + 6, {
+      pdf.drawText(`BauVisier – Vorprüfungsbefund · AZ ${model.aktenzeichen}`, left, footerTop + 6, {
         ...TEXT.footer,
         color: MUTED,
         maxWidth: right - left - FOOTER_LABEL_WIDTH - 10,
@@ -1768,7 +1800,7 @@ export function buildDossierPdf(projectData = {}, runResult = {}, options = {}) 
 
   const pdf = createPdf({
     title: `Bauvorhaben ${model.projekt} – Bauaufsichtlicher Vorprüfungsbefund`,
-    author: "BauLens",
+    author: "BauVisier",
     subject: `Befund ${model.aktenzeichen} (${model.verdict})`,
   });
 
@@ -1868,7 +1900,7 @@ export function planDocument(projectData, runResult, options, format = "svg") {
         unitPtPerMetre: geometry.unit,
         comment: [
           planDocumentTitle(model, geometry),
-          `BauLens ${VERSION} · ${model.aktenzeichen} · ${model.datum}`,
+          `BauVisier ${VERSION} · ${model.aktenzeichen} · ${model.datum}`,
           "Zeichnungseinheit: 1 Einheit = 1 m (Metrisch)",
           `Maßstab des Blattes: 1:${geometry.denominator} · Blattkopf, Legende und Maßstabsbalken liegen auf den Ebenen BLATTRAHMEN, BLATTKOPF, LEGENDE, MASSSTAB und SCHRIFTFELD und lassen sich einfrieren`,
           "Gezeichnet aus den Angaben der Planung; wer diese Zeichnung wieder einliest, erhält die gezeichneten Maße, kein amtlicher Lageplan.",
@@ -1883,7 +1915,7 @@ export function planDocument(projectData, runResult, options, format = "svg") {
       ...common,
       title: planDocumentTitle(model, geometry),
       description:
-        `BauLens ${VERSION} · ${model.aktenzeichen} · ${model.datum} · 1:${geometry.denominator} · ` +
+        `BauVisier ${VERSION} · ${model.aktenzeichen} · ${model.datum} · 1:${geometry.denominator} · ` +
         `Abstände in Metern · kein amtlicher Lageplan`,
     }),
   };

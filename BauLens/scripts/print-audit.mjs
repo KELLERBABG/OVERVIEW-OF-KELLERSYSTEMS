@@ -71,7 +71,7 @@ const probe = `
 })();
 </script>`;
 
-const dir = mkdtempSync(join(tmpdir(), "baulens-print-"));
+const dir = mkdtempSync(join(tmpdir(), "bauvisier-print-"));
 const file = join(dir, "studio-print.html");
 writeFileSync(file, forced + probe, "utf8");
 

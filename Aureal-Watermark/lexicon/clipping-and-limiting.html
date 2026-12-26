@@ -6,7 +6,7 @@
   <title>Clipping and limiting · Aureal Watermark Lexicon</title>
   <meta name="description" content="Hard clipping at +12 dB passed a local fixture, as did one heavy limiter. Both are nonlinear; test the final master at its release loudness.">
   <meta name="robots" content="index,follow">
-  <meta name="theme-color" content="#08040d">
+  <meta name="theme-color" content="#1c1d18">
   <link rel="canonical" href="https://aureal.kellersystems.dev/lexicon/clipping-and-limiting">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Clipping and limiting · Aureal Watermark Lexicon">
@@ -17,20 +17,20 @@
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <style>
 :root {
-  --bg: #08040d;
-  --surface: #12091f;
-  --surface-raised: #1a0f2b;
-  --border: #301a52;
-  --border-bright: #4b2a78;
-  --text: #f0f6fc;
-  --soft: #d8d2e6;
-  --muted: #a8a2b8;
-  --dim: #7c7490;
-  --purple: #8b5cf6;
-  --cyan: #38bdf8;
-  --emerald: #10b981;
-  --rose: #f43f5e;
-  --amber: #f59e0b;
+  --bg: #1c1d18;
+  --surface: #23241e;
+  --surface-raised: #2b2c25;
+  --border: rgba(243, 239, 230, 0.11);
+  --border-bright: rgba(243, 239, 230, 0.22);
+  --text: #f3efe6;
+  --soft: #e2ddd2;
+  --muted: #bdb7a9;
+  --dim: #969082;
+  --purple: #d8a556;
+  --cyan: #d8a556;
+  --emerald: #8fb888;
+  --rose: #c9826c;
+  --amber: #d8a556;
   --font: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
@@ -40,7 +40,7 @@ body {
   margin: 0;
   min-height: 100vh;
   background:
-    radial-gradient(ellipse at 50% -10%, rgba(139, 92, 246, 0.22), transparent 55%),
+    radial-gradient(ellipse at 50% -10%, rgba(216, 165, 86, 0.08), transparent 55%),
     var(--bg);
   color: var(--text);
   font-family: var(--font);
@@ -208,7 +208,7 @@ footer.site { border-top: 1px solid var(--border); padding: 28px 0 40px; color: 
 .entry h2 a { color: var(--text); text-decoration: none; }
 .entry h2 a:hover { color: var(--cyan); }
 .entry p { margin: 8px 0 0; color: var(--muted); font-size: 0.9rem; }
-.badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(139, 92, 246, 0.14); color: #c4b5fd; font-family: var(--mono); font-size: 0.66rem; vertical-align: middle; text-transform: uppercase; letter-spacing: 0.06em; }
+.badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(216, 165, 86, 0.12); color: var(--amber); font-family: var(--mono); font-size: 0.66rem; vertical-align: middle; text-transform: uppercase; letter-spacing: 0.06em; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 :focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
 @media (max-width: 720px) {
@@ -221,7 +221,7 @@ footer.site { border-top: 1px solid var(--border); padding: 28px 0 40px; color: 
 }
 </style>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Does clipping or limiting destroy the watermark?","description":"Hard clipping at +12 dB passed a local fixture, as did one heavy limiter. Both are nonlinear; test the final master at its release loudness.","dateModified":"2026-11-02","author":{"@type":"Organization","name":"Keller Systems"},"publisher":{"@type":"Organization","name":"Keller Systems"},"mainEntityOfPage":{"@type":"WebPage","@id":"https://aureal.kellersystems.dev/lexicon/clipping-and-limiting"}}</script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does the embedder clip the audio?","acceptedAnswer":{"@type":"Answer","text":"It includes a sample-peak limiter that engages only above 0.999 and scales the whole buffer to a peak of at most 0.995. It does not replace a mastering limiter, and it does not protect the mark from later clipping."}},{"@type":"Question","name":"Is clipping safer than limiting, or the reverse?","acceptedAnswer":{"@type":"Answer","text":"There is no general ordering. Both are nonlinear and programme-dependent; the only useful answer is a test on the final master at its release settings."}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does the embedder clip the audio?","acceptedAnswer":{"@type":"Answer","text":"No. The embedder adds the watermark and reports the delivered peak; it never rescales the programme. On integer output the encoder clamps samples above full scale at 0 dBFS, and a 32-bit float export keeps the overshoot. It does not replace a mastering limiter, and it does not protect the mark from later clipping."}},{"@type":"Question","name":"Is clipping safer than limiting, or the reverse?","acceptedAnswer":{"@type":"Answer","text":"There is no general ordering. Both are nonlinear and programme-dependent; the only useful answer is a test on the final master at its release settings."}}]}</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://aureal.kellersystems.dev/"},{"@type":"ListItem","position":2,"name":"Audio Watermarking Lexicon","item":"https://aureal.kellersystems.dev/lexicon/"},{"@type":"ListItem","position":3,"name":"Clipping and limiting","item":"https://aureal.kellersystems.dev/lexicon/clipping-and-limiting"}]}</script>
 </head>
 <body>
@@ -236,7 +236,6 @@ footer.site { border-top: 1px solid var(--border); padding: 28px 0 40px; color: 
       <a href="/studio">Studio</a>
       <a href="/docs">Docs</a>
       <a href="/pricing">Pricing</a>
-      <a href="/verifier">Verifier</a>
       <a href="/lexicon/">Lexicon</a>
       <a class="nav-cta" href="/studio">Open Studio →</a>
     </nav>
@@ -255,12 +254,12 @@ footer.site { border-top: 1px solid var(--border); padding: 28px 0 40px; color: 
     <h1>Does clipping or limiting destroy the watermark?</h1>
     <p class="lead">In a local synthetic fixture, +12 dB of hard clipping did not corrupt the symbol signs, and one heavy compressor and limiter fixture still decoded. That is not a guarantee. Clipping is nonlinear, aggressive limiting changes gain over time, and a low-strength watermark has less margin; test the master after the loudness stage, not before it.</p>
     <div class="meta">
-      <span><strong>Technical basis:</strong> +12 dB hard-clip fixture; one heavy limiter fixture; embed limiter ≤0.995</span>
+      <span><strong>Technical basis:</strong> +12 dB hard-clip fixture; one heavy limiter fixture; no global limiter (the embedder reports peakOut)</span>
       <span><strong>Reviewed:</strong> 2026-11-02</span>
     </div>
 
     <h2>How Aureal handles it</h2>
-    <p>The embedder has its own sample-peak limiter, but it is not a mastering limiter: it engages only when the mixed output exceeds 0.999 and then scales the whole buffer so the peak is at most 0.995. That keeps the embedding step from introducing clipping. What happens later is a different problem. Hard clipping flattens peaks and adds broadband harmonics; a look-ahead limiter applies time-varying gain that can pump a low-level watermark. The +12 dB fixture is evidence that the symbol polarity can survive severe distortion, not evidence that every limiter preserves the code.</p>
+    <p>The embedder does not rescale the programme. It adds the code and reports the delivered peak (`peakOut`) and any samples above full scale (`overCeilingSamples`); on integer output the encoder clamps those samples at 0 dBFS, and a 32-bit float export keeps the overshoot. That is deliberately different from a mastering limiter. What happens later is a different problem. Hard clipping flattens peaks and adds broadband harmonics; a look-ahead limiter applies time-varying gain that can pump a low-level watermark. The +12 dB fixture is evidence that the symbol polarity can survive severe distortion, not evidence that every limiter preserves the code.</p>
 
     <h2>Common failure mode</h2>
     <div class="card trap">
@@ -291,7 +290,7 @@ If the result is marginal, lower the limiter gain reduction or raise the embeddi
     </div>
 
     <h2>Frequently asked questions</h2>
-    <details><summary>Does the embedder clip the audio?</summary><p>It includes a sample-peak limiter that engages only above 0.999 and scales the whole buffer to a peak of at most 0.995. It does not replace a mastering limiter, and it does not protect the mark from later clipping.</p></details>
+    <details><summary>Does the embedder clip the audio?</summary><p>No. The embedder adds the watermark and reports the delivered peak; it never rescales the programme. On integer output the encoder clamps samples above full scale at 0 dBFS, and a 32-bit float export keeps the overshoot. It does not replace a mastering limiter, and it does not protect the mark from later clipping.</p></details>
     <details><summary>Is clipping safer than limiting, or the reverse?</summary><p>There is no general ordering. Both are nonlinear and programme-dependent; the only useful answer is a test on the final master at its release settings.</p></details>
 
     <section aria-labelledby="related">
@@ -317,13 +316,12 @@ If the result is marginal, lower the limiter gain reduction or raise the embeddi
       <a href="/studio">Studio</a>
       <a href="/pricing">Pricing</a>
       <a href="/docs">Docs</a>
-      <a href="/verifier">Verifier</a>
       <a href="/lexicon/">Lexicon</a>
-      <a href="https://kellersystems.dev/legal/" target="_blank" rel="noopener noreferrer">Terms</a>
-      <a href="https://kellersystems.dev/privacy/" target="_blank" rel="noopener noreferrer">Privacy</a>
+      <a href="/legal/terms">Terms</a>
+      <a href="/legal/privacy">Privacy</a>
       <a href="https://kellersystems.dev/impressum/" target="_blank" rel="noopener noreferrer">Imprint</a>
     </div>
-    <p class="disclaimer">A watermark match is not proof of authorship or ownership. Detection depends on source audio, codec and processing. © 2026 Keller Systems.</p>
+    <p class="disclaimer">A watermark match is not proof of authorship or ownership. Detection depends on source audio, codec and processing. © 2026 Aureal Watermark Software Development.</p>
   </div>
 </footer>
 

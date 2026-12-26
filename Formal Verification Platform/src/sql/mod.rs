@@ -600,4 +600,96 @@ mod tests {
             0
         );
     }
+
+    #[test]
+    fn test_sql_standard_backslash_string_greatest_and_cte_constants() {
+        let schema = verifier::SchemaContext::new();
+
+        // Standard SQL '...' treats backslash as literal, not an escape for the closing quote.
+        let v_str = verify_sql(
+            "INSERT INTO t VALUES ('\\');\nINSERT INTO t VALUES ('/\\Slash/\\Beast/\\');",
+            &schema,
+        );
+        assert!(
+            !v_str
+                .findings
+                .iter()
+                .any(|f| f.class == "sql-division-by-zero"),
+            "literal backslash in '...' must not unbalance quotes: {:?}",
+            v_str.findings
+        );
+
+        // GREATEST(x, 1) is bounded >= 1, so division is proved safe.
+        let v_greatest = verify_sql("SELECT x / GREATEST(y, 1) FROM t;", &schema);
+        assert!(v_greatest.findings.is_empty(), "{:?}", v_greatest.findings);
+        assert!(v_greatest.obligations_proved_safe >= 1);
+
+        // Constant CTE projection aliases propagate into sibling CTEs and the outer SELECT.
+        let v_cte = verify_sql(
+            "WITH constants AS (SELECT 8 AS chunk_size), cols AS (SELECT typlen % chunk_size FROM pg_type JOIN constants ON true) SELECT * FROM cols;",
+            &schema,
+        );
+        assert!(v_cte.findings.is_empty(), "{:?}", v_cte.findings);
+        assert!(v_cte.obligations_proved_safe >= 1);
+    }
+
+    #[test]
+    fn test_sql_greatest_zero_and_cte_zero_stay_flagged() {
+        let schema = verifier::SchemaContext::new();
+
+        // GREATEST(y, 0) has lower bound 0, so 0 is still reachable -> must NOT prove safe.
+        let v_g0 = verify_sql("SELECT x / GREATEST(y, 0) FROM t;", &schema);
+        assert!(
+            v_g0.findings.iter().any(|f| f.class == "sql-division-by-zero"),
+            "GREATEST(y, 0) can still be 0: {:?}",
+            v_g0.findings
+        );
+
+        // CTE constant 0 must be proved-defect when used as divisor.
+        let v_cte_zero = verify_sql(
+            "WITH z AS (SELECT 0 AS d) SELECT x / d FROM t JOIN z ON true;",
+            &schema,
+        );
+        assert!(
+            v_cte_zero
+                .findings
+                .iter()
+                .any(|f| f.class == "sql-division-by-zero" && f.verdict == "proved-defect"),
+            "constant 0 from CTE must report proved-defect: {:?}",
+            v_cte_zero.findings
+        );
+    }
+
+    #[test]
+    fn test_sql_mysql_backslash_escape_and_jinja_tags() {
+        let schema = verifier::SchemaContext::new();
+
+        // MySQL DDL with backslash-escaped quotes inside a string literal containing %Y-%m-%d.
+        let v_mysql = verify_sql(
+            "CREATE TABLE t (id INT) ENGINE = InnoDB;\nINSERT INTO t VALUES ('SELECT DATE_FORMAT(created_at, \\'%Y-%m-%d\\') FROM logs');",
+            &schema,
+        );
+        assert!(
+            !v_mysql
+                .findings
+                .iter()
+                .any(|f| f.class == "sql-division-by-zero"),
+            "MySQL escaped quotes must not turn %Y/%m into modulo: {:?}",
+            v_mysql.findings
+        );
+
+        // dbt/Jinja template tags {% ... %} and {# ... #} must not be lexed as SQL modulo.
+        let v_jinja = verify_sql(
+            "SELECT * {% if var(\"x\", \"none\") != \"none\" %} {# comment % #} {% endif %} FROM events;",
+            &schema,
+        );
+        assert!(
+            !v_jinja
+                .findings
+                .iter()
+                .any(|f| f.class == "sql-division-by-zero"),
+            "Jinja template tags must not trigger sql-division-by-zero: {:?}",
+            v_jinja.findings
+        );
+    }
 }

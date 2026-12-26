@@ -1,0 +1,15 @@
+apiVersion: v2
+name: clauselens
+description: ClauseLens Enterprise — air-gapped contract review with optional local LLM
+type: application
+version: 0.1.0
+appVersion: "3.0.0"
+kubeVersion: ">=1.25.0-0"
+home: https://clause.kellersystems.dev
+sources:
+  - https://github.com/kellerbabg/clauselens
+keywords:
+  - legaltech
+  - contract-review
+  - air-gapped
+  - dora

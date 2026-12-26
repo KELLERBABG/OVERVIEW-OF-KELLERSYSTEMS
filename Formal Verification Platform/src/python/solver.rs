@@ -1,7 +1,6 @@
 use std::collections::{HashMap, HashSet};
-use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Command;
 
 use serde::{Deserialize, Deserializer, Serialize};
 
@@ -327,16 +326,47 @@ impl PyExpr {
     }
 }
 
+fn stable_suffix(text: &str) -> String {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in text.as_bytes() {
+        hash ^= u64::from(*byte);
+        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    format!("{:08x}", (hash ^ (hash >> 32)) as u32)
+}
+
 pub fn sanitize_ident(name: &str) -> String {
-    let s = name.replace('.', "_").replace('-', "_");
+    // An SMT-LIB symbol is letters, digits and `_` here (the emitter only ever
+    // needs that subset). Names built from a rendered expression can contain
+    // spaces, parentheses and commas, e.g. `v_0 (- 1)` for `a[-1]`, and the
+    // declaration loop then declared each whitespace token separately, which
+    // is how a bare `_` reached Z3 and made every such obligation undecided.
+    // Uniqueness matters, so a name that had to be rewritten keeps a hash of
+    // its original text: `a[-1]` and `a[+1]` must not become the same symbol.
+    let rewritten = name.chars().any(|c| !(c.is_ascii_alphanumeric() || c == '_'));
+    let mut s: String = name
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() || c == '_' { c } else { '_' })
+        .collect();
+    if rewritten {
+        s.push('_');
+        s.push_str(&stable_suffix(name));
+    }
     if s.is_empty() {
         "x".to_string()
     } else if s.chars().next().map_or(false, |c| c.is_ascii_digit()) {
-        if s.chars().all(|c| c.is_ascii_digit()) {
-            s
-        } else {
-            format!("v_{s}")
-        }
+        // An SMT-LIB symbol may not start with a digit, and not only mixed
+        // names are affected: a subscript of an expression the emitter cannot
+        // lower renders its base and index as `0`, which produced the symbol
+        // `0_0`, and Z3 then rejected the whole obligation with "invalid
+        // constant declaration, symbol expected". Every such site came back
+        // undecided instead of proved or refuted.
+        format!("v_{s}")
+    } else if s.chars().all(|c| c == '_') {
+        // `_` is a reserved SMT-LIB symbol (it introduces indexed identifiers),
+        // and it is the sanitized name of Python's throwaway variable `_`, so
+        // every obligation touching one came back as an invalid declaration.
+        format!("v_{s}")
     } else {
         s
     }
@@ -680,55 +710,42 @@ impl PythonObligation {
     }
 }
 
-pub fn solve_smt_content(smt_content: &str, z3_bin: &Path, timeout_ms: u64) -> SolverVerdict {
-    let mut cmd = Command::new(z3_bin);
-    cmd.arg("-in").arg("-smt2");
-    let timeout_sec = (timeout_ms / 1000).max(1);
-    cmd.arg(format!("-T:{timeout_sec}"));
-    cmd.stdin(Stdio::piped());
-    cmd.stdout(Stdio::piped());
-    cmd.stderr(Stdio::piped());
-
-    let mut child = match cmd.spawn() {
-        Ok(c) => c,
-        Err(e) => {
-            return SolverVerdict::Warn {
-                reason: format!("Failed to spawn Z3 solver: {e}"),
-            };
-        }
-    };
-
-    if let Some(mut stdin) = child.stdin.take() {
-        let input = format!("{}\n(get-model)\n", smt_content);
-        let _ = stdin.write_all(input.as_bytes());
+pub fn solve_smt_content(smt_content: &str, _z3_bin: &Path, timeout_ms: u64) -> SolverVerdict {
+    thread_local! {
+        static PY_Z3_CTX: z3::Context = z3::Context::new(&z3::Config::new());
     }
+    let cleaned: String = smt_content
+        .lines()
+        .filter(|l| !matches!(l.trim(), "(check-sat)" | "(exit)"))
+        .collect::<Vec<_>>()
+        .join("\n");
 
-    let output = match child.wait_with_output() {
-        Ok(out) => out,
-        Err(e) => {
-            return SolverVerdict::Warn {
-                reason: format!("Z3 process failed: {e}"),
-            };
+    PY_Z3_CTX.with(|ctx| {
+        let solver = z3::Solver::new(ctx);
+        let timeout_ms_u32 = timeout_ms.min(u32::MAX as u64) as u32;
+        if timeout_ms_u32 > 0 {
+            let mut params = z3::Params::new(ctx);
+            params.set_u32("timeout", timeout_ms_u32);
+            solver.set_params(&params);
         }
-    };
+        solver.from_string(cleaned);
 
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let trimmed = stdout.trim();
-
-    if trimmed.starts_with("unsat") {
-        SolverVerdict::Pass
-    } else if trimmed.starts_with("sat") {
-        let model = parse_z3_model(&stdout);
-        SolverVerdict::Fail { model }
-    } else {
-        SolverVerdict::Warn {
-            reason: if trimmed.is_empty() {
-                "Solver returned no output (timeout)".to_string()
-            } else {
-                trimmed.lines().next().unwrap_or("unknown").to_string()
+        match solver.check() {
+            z3::SatResult::Unsat => SolverVerdict::Pass,
+            z3::SatResult::Sat => {
+                let model = solver
+                    .get_model()
+                    .map(|m| parse_z3_model(&m.to_string()))
+                    .unwrap_or_default();
+                SolverVerdict::Fail { model }
+            }
+            z3::SatResult::Unknown => SolverVerdict::Warn {
+                reason: solver
+                    .get_reason_unknown()
+                    .unwrap_or_else(|| "Solver returned unknown".to_string()),
             },
         }
-    }
+    })
 }
 
 pub fn check_call_site_precondition(

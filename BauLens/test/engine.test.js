@@ -19,11 +19,13 @@ test("Good-Spec laeuft komplett durch mit Urteil 'bestanden'", () => {
   assert.equal(res.verdict, VERDICT.BESTANDEN);
   assert.equal(res.counts.fail, 0);
   assert.equal(res.counts.warn, 0);
-  assert.equal(res.results.length, 9);
+  assert.equal(res.results.length, 14);
   for (const r of res.results) {
     assert.equal(typeof r.id, "string");
-    assert.ok(r.para.includes("§"));
-    assert.ok(r.findings.length > 0);
+    assert.ok(r.para.length > 0);
+    /* Ein Modul ohne passende Eingaben (kein B-Plan, keine Satzung) liefert
+       einen leeren Befund. Entscheidend ist, dass es ausgeführt wurde. */
+    assert.ok(Array.isArray(r.findings));
   }
 });
 

@@ -4,7 +4,7 @@ export const DEFAULT_PARAMS = { ratio: 1 / 8 };
 
 export default {
   id: "tageslicht",
-  para: "§49 MBO",
+  para: "§ 47 Abs. 2 MBO",
   title: "Belichtung von Aufenthaltsräumen: Lichtfläche >= 1/8 der Raumgrundfläche",
   evaluate(spec, ctx = {}) {
     const { ratio = DEFAULT_PARAMS.ratio } = ctx.params ?? {};

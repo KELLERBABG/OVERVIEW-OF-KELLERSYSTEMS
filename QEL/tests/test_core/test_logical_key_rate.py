@@ -31,16 +31,17 @@ stim = pytest.importorskip("stim")
 # The composition -- the corrected part
 # ---------------------------------------------------------------------------
 
-def test_no_logical_error_returns_the_werner_product():
-    """With no flip the answer is the product of two Werner pairs, not ``F_phys``.
-
-    ``F_phys * F_log + (1-F_phys)(1-F_log)/3`` is the value every other module in this
-    package assumes, so the composition must reduce to it at ``q = 0``.
-    """
+def test_no_logical_error_returns_physical_fidelity():
+    """With no flip (q = 0) the pair keeps its physical fidelity."""
     for f_phys in (1.0, 0.99, 0.9, 0.5):
         for f_log in (1.0, 0.996, 0.9):
-            expected = f_phys * f_log + (1 - f_phys) * (1 - f_log) / 3
-            assert compose_pair_fidelity(f_phys, f_log, 0.0) == pytest.approx(expected)
+            assert compose_pair_fidelity(f_phys, f_log, 0.0) == pytest.approx(f_phys)
+
+
+def test_maximally_mixed_state_is_invariant_under_bit_flip():
+    """I/4 is invariant under any Pauli bit flip."""
+    for q in (0.0, 0.25, 0.5, 1.0):
+        assert compose_pair_fidelity(0.25, 1.0, q) == pytest.approx(0.25)
 
 
 def test_a_certain_flip_on_perfect_pairs_annihilates_the_entanglement():
@@ -49,38 +50,14 @@ def test_a_certain_flip_on_perfect_pairs_annihilates_the_entanglement():
 
 
 def test_two_perfect_pairs_with_a_rare_flip_give_one_minus_q():
-    """With both pairs perfect the flip is the only error source, so ``F = 1 - q``.
-
-    Recording why this is **not** ``1 - 2q/3``: my first version of this test asserted
-    that, reasoning that a flip removes two of the three triplet components. That is
-    wrong at F_log = 1 -- when both pairs are perfect there is no triplet weight to
-    remove, so the whole 1/3 correction vanishes. The ``(1-F_log)/3`` term in
-    :func:`compose_pair_fidelity` is exactly what carries that dependence, and it is
-    zero here.
-    """
     for q in (0.001, 0.004, 0.05):
         assert compose_pair_fidelity(1.0, 1.0, q) == pytest.approx(1 - q)
 
 
-def test_the_composition_is_not_a_weighted_average_of_fidelities():
-    """The specific error the previous version made, pinned so it cannot return.
-
-    ``F_phys(1-q) + (1-F_phys)q`` treats a bit-flip probability as a fidelity. It
-    disagrees with the Werner product by more than 0.08 at F_phys = 0.95, q = 0.05 --
-    and the sign of the disagreement is not even consistent across inputs.
-    """
-    f_phys, f_log, q = 0.95, 0.9, 0.05
-    wrong = f_phys * (1 - q) + (1 - f_phys) * q
-    right = compose_pair_fidelity(f_phys, f_log, q)
-    assert abs(right - wrong) > 0.08, (
-        f"the two forms have converged ({right} vs {wrong}); this test is now vacuous")
-
-
-def test_composition_is_monotone_in_each_argument():
-    """More error, or a worse pair, must never give a better fidelity."""
+def test_composition_is_monotone_in_f_phys_and_flip_probability():
+    """More error, or a worse physical pair, must never give a better fidelity."""
     assert compose_pair_fidelity(0.9, 0.9, 0.1) < compose_pair_fidelity(0.9, 0.9, 0.0)
     assert compose_pair_fidelity(0.9, 0.9, 0.1) < compose_pair_fidelity(0.99, 0.9, 0.1)
-    assert compose_pair_fidelity(0.9, 0.9, 0.1) < compose_pair_fidelity(0.9, 0.99, 0.1)
 
 
 def test_composition_stays_a_valid_fidelity():
@@ -189,3 +166,14 @@ def test_the_dataset_is_well_formed():
     assert rate.rounds == 3
     assert rate.distance == 3
     assert 0.0 <= rate.logical_error_per_pair <= 1.0
+
+
+def test_coupled_key_rate_matches_werner_composition():
+    """coupled_key_rate uses compose_pair_fidelity identically to logical_key_rate."""
+    from quantumnet.core.coupled import coupled_key_rate
+
+    coupled = coupled_key_rate(0.95, 3, 0.003, shots=2000, seed=1)
+    logical = logical_key_rate(0.95, 3, 0.003, shots=2000, seed=1)
+    assert coupled.logical_fidelity == pytest.approx(logical.logical_fidelity)
+    assert coupled.logical_key_fraction == pytest.approx(logical.key_fraction)
+    assert coupled.logical_fidelity <= 0.95 + 1e-12

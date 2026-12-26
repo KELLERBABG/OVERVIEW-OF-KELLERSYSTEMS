@@ -1,82 +1,85 @@
-﻿import { isNum } from "../util.js";
+import { isNum } from "../util.js";
+
+const FALLBACK_SATZUNG = {
+  title: "kommunale Gründachpflicht",
+  para: "Örtliche Bauvorschrift gem. LBO",
+  maxGrad: 15,
+  minSubstratStaerkeCm: 10,
+};
 
 export default {
   id: "gruendach",
-  para: "§89 LBO / Gründachsatzung",
+  para: "Örtliche Bauvorschrift (Gründach)",
   title: "Dachbegrünung & Freiflächengestaltung",
   evaluate(spec, ctx = {}) {
     const muni = ctx.municipality;
-    const gruendachSatzung = muni?.satzungen?.gruendach;
+    const satzung = muni?.satzungen?.gruendach ?? null;
+    const pflicht = spec?.einstellungen?.gruendach_pflicht === true;
 
-    // Nur prüfen, wenn entweder explizit eine Gründachprüfung verlangt ist oder Dachdaten vorhanden sind
-    const dachneigung = spec?.gebaeude?.dachneigung_grad ?? spec?.gebaeude?.dach?.dachneigung_grad;
-    const dachform = (spec?.gebaeude?.dachform ?? spec?.gebaeude?.dach?.form ?? "").toLowerCase();
-    const gruendachVorhanden = spec?.gebaeude?.gruendach_vorhanden ?? spec?.gebaeude?.dach?.gruendach_vorhanden;
-    const substratStaerkeCm = spec?.gebaeude?.gruendach_substrat_cm ?? spec?.gebaeude?.dach?.substrat_cm;
+    /* Ohne kommunale Satzung und ohne ausdrückliche Pflicht gibt es nichts zu
+       prüfen. Eine erzwungene Pflicht ohne Satzung darf die Regel nicht mit
+       einem TypeError quittieren – sie arbeitet dann mit den Fallbackwerten. */
+    if (!satzung && !pflicht) return [];
 
-    if (!gruendachSatzung && !spec?.einstellungen?.gruendach_pflicht) {
+    const regeln = satzung ?? FALLBACK_SATZUNG;
+    const maxGrad = isNum(regeln.maxGrad) ? regeln.maxGrad : FALLBACK_SATZUNG.maxGrad;
+    const minSubstrat = isNum(regeln.minSubstratStaerkeCm)
+      ? regeln.minSubstratStaerkeCm
+      : FALLBACK_SATZUNG.minSubstratStaerkeCm;
+    const para = regeln.para ?? FALLBACK_SATZUNG.para;
+    const titel = regeln.title ?? FALLBACK_SATZUNG.title;
+    const cityName = muni?.name ?? "der Kommune";
+
+    const b = spec?.gebaeude ?? {};
+    const dachneigung = b.dachneigung_grad ?? b.dach?.dachneigung_grad;
+    const dachform = (b.dachform ?? b.dach?.form ?? "").toLowerCase();
+    const gruendachVorhanden = b.gruendach_vorhanden ?? b.dach?.gruendach_vorhanden;
+    const substratStaerkeCm = b.gruendach_substrat_cm ?? b.dach?.substrat_cm;
+
+    /* Fehlende Dachangaben sind kein Verstoß. Eine Warnung auf jedem Projekt,
+       das die Satzung nicht erwähnt, war der Grund, warum kein Befund mehr
+       "bestanden" lauten konnte. */
+    if (dachneigung === undefined && !dachform && gruendachVorhanden === undefined) {
       return [];
     }
 
-    // Wenn keine Dachangaben vorliegen und keine explizite Pflicht forciert ist: keine störende Warnung generieren
-    if (dachneigung === undefined && !dachform && gruendachVorhanden === undefined && !spec?.einstellungen?.gruendach_pflicht) {
-      return [];
-    }
+    const isFlach =
+      (isNum(dachneigung) && dachneigung <= maxGrad) ||
+      dachform.includes("flach") ||
+      dachform.includes("pult");
 
-    const findings = [];
-    const para = gruendachSatzung?.para ?? "Örtliche Bauvorschrift gem. LBO";
-    const cityName = muni?.name ?? "Kommune";
-
-    // Prüfen, ob es sich um ein Flachdach oder flach geneigtes Dach handelt
-    const isFlach = (isNum(dachneigung) && dachneigung <= (gruendachSatzung?.maxGrad ?? 15)) ||
-                    dachform.includes("flach") ||
-                    dachform.includes("pult");
-
-    if (!isFlach && isNum(dachneigung) && dachneigung > (gruendachSatzung?.maxGrad ?? 15)) {
-      // Steildach – Gründachpflicht greift in der Regel nicht
+    if (!isFlach && isNum(dachneigung) && dachneigung > maxGrad) {
       return [{
         status: "ok",
-        message: `Steildach (${dachneigung}°): Befreit von der kommunalen Gründachpflicht nach ${para}.`,
+        message: `Befreit von der kommunalen Gründachpflicht: Steildach (${dachneigung}°) fällt nicht unter ${titel} (${para}).`,
       }];
     }
 
-    if (dachneigung === undefined && !dachform) {
-      findings.push({
-        status: "warn",
-        message: `In ${cityName} gilt die ${gruendachSatzung.title}. Dachneigung und Dachform im Bauantrag spezifizieren zur Überprüfung der Begrünungspflicht.`,
-      });
-      return findings;
+    if (!isFlach) return [];
+
+    if (gruendachVorhanden === false) {
+      return [{
+        status: "fail",
+        message: `Verstoß gegen ${titel} (${para}): Flachdächer bis ${maxGrad}° müssen in ${cityName} begrünt werden. Begrünungsnachweis fehlt.`,
+      }];
     }
 
-    if (isFlach) {
-      if (gruendachVorhanden === false) {
-        findings.push({
-          status: "fail",
-          message: `Verstoß gegen ${gruendachSatzung.title} (${para}): Flachdächer bis ${gruendachSatzung.maxGrad}° müssen im Stadtgebiet ${cityName} extensiv oder intensiv begrünt werden. Begrünungsnachweis fehlt im Entwurf.`,
-        });
-      } else if (gruendachVorhanden === true) {
-        // Substratstärke prüfen falls vorhanden
-        const minCm = gruendachSatzung.minSubstratStaerkeCm ?? 10;
-        if (isNum(substratStaerkeCm) && substratStaerkeCm < minCm) {
-          findings.push({
-            status: "warn",
-            message: `Gründach deklariert, jedoch Substrataufbau (${substratStaerkeCm} cm) unter kommunalem Mindestmaß von ${minCm} cm (${gruendachSatzung.title}).`,
-          });
-        } else {
-          findings.push({
-            status: "ok",
-            message: `Kommunale Dachbegrünungspflicht erfüllt gem. ${gruendachSatzung.title} (${para}).`,
-          });
-        }
-      } else {
-        // Nicht deklariert
-        findings.push({
+    if (gruendachVorhanden === true) {
+      if (isNum(substratStaerkeCm) && substratStaerkeCm < minSubstrat) {
+        return [{
           status: "warn",
-          message: `Flachdach ohne Begrünungsdeklaration in ${cityName}. Gem. ${gruendachSatzung.title} (${para}) ist eine Dachbegrünung im Bauantrag nachzuweisen.`,
-        });
+          message: `Gründach deklariert, aber Substrataufbau (${substratStaerkeCm} cm) unter dem Mindestmaß von ${minSubstrat} cm (${titel}).`,
+        }];
       }
+      return [{
+        status: "ok",
+        message: `Dachbegrünungspflicht erfüllt gem. ${titel} (${para}).`,
+      }];
     }
 
-    return findings;
+    return [{
+      status: "warn",
+      message: `Flachdach ohne Begrünungsdeklaration in ${cityName}. Gem. ${titel} (${para}) ist die Dachbegrünung im Bauantrag nachzuweisen.`,
+    }];
   },
 };

@@ -59,7 +59,7 @@ The automated test suite runs via `pytest` and verifies all components:
 ```bash
 $ python -m pytest -q
 ........................................................................ [100%]
-136 passed
+187 passed
 ```
 
 The suite runs against a throwaway SQLite database and blocks all outbound network
@@ -83,8 +83,15 @@ scheduler (`test_scheduler.py`), actuation (`test_actuation.py`) and the audit t
 2. **Open the Web Dashboard**:
    Navigate to `http://localhost:8000` in your web browser.
 3. **Try the Key Flows**:
-   * Sign in first (demo account `admin@terraflux.ag` / `kaiserstuhl2026`) - field data, telemetry and dispatch are tenant scoped.
-   * Click **"Dispatch Advisory"** to trigger a real-time FAO-56 decision and watch the message appear in the virtual phone.
+   * Sign in with the administrator account from `ADMIN_EMAIL` / `ADMIN_PASSWORD`. On a
+     development boot without `ADMIN_PASSWORD`, the one-time password is printed once in
+     the terminal (`[BOOTSTRAP] ... one-time administrator password`). Field data,
+     telemetry and dispatch are tenant scoped.
+   * Click **"Farm Setup"** to create an empty block and register a probe. Without a
+     probe the dashboard shows *No Probe Data* and the dispatcher refuses to advise -
+     that is the intended fail-closed behaviour, not a bug.
+   * Click **"Dispatch Advisory"** to trigger a real-time FAO-56 decision and watch the message appear in the virtual phone. The virtual phone uses the authenticated
+     `/api/v1/dev/simulator/message` endpoint, never the public Telegram webhook.
    * Click **"Confirm Done"** in the phone to simulate a grower confirming the watering of that zone, and watch the soil moisture graph replenish.
    * Adjust the sliders in the **BOM & ROI Calculator** (and toggle the COTS kit or the gateway) to see the payback for a 20 ha block.
    * Click **"14-Day Drought Spell"** under the simulation playground to observe multi-day soil depletion.

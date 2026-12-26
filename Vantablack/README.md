@@ -15,7 +15,7 @@
 
 <br>
 
-[**Technical Specifications**](docs/SPECIFICATIONS.md) &bull; [**SOTA Benchmark**](docs/SOTA.md) &bull; [**Cryptography Deep Dive**](docs/CRYPTOGRAPHY_DEEP_DIVE.md) &bull; [**Onion Routing Architecture**](docs/ONION_ARCHITECTURE.md) &bull; [**LAN over WAN**](docs/LAN_OVER_WAN.md) &bull; [**Configuration Reference**](docs/config.env.example)
+[**Technical Specifications**](docs/SPECIFICATIONS.md) &bull; [**SOTA Benchmark**](docs/SOTA.md) &bull; [**Onion Routing Architecture**](docs/ONION_ARCHITECTURE.md) &bull; [**LAN over WAN**](docs/LAN_OVER_WAN.md) &bull; [**Configuration Reference**](docs/config.env.example)
 
 </div>
 
@@ -33,10 +33,10 @@ Instead of funneling traffic through a central VPN provider where it can be moni
 
 * **Quantum-Resilient Privacy:** Uses hybrid ML-KEM-768 (Kyber / FIPS 203) and ephemeral X25519 ECDH, falling back to ML-KEM-512 for peers that only speak the legacy construction. Data captured by state surveillance today cannot be decrypted when cryptographically relevant quantum computers arrive.
 * **Per-Shard Authentication (ShardSec, default-on):** Every Reed-Solomon shard is sealed under its own HKDF-derived key, so a corrupted or maliciously altered shard fails its own Poly1305 tag and is discarded *before* reconstruction — tampering is rejected rather than propagated. Receivers accept legacy frames too, so mixed fleets interoperate.
-* **Asymmetric Shard Routing & Coalescing:** Outbound streams coalesce into optimal 984-byte blocks ($2 \times 492$ B data shards) with a 200 µs timer and `FLAG_IMMEDIATE` preemption. Erasure coding generates an in-place parity shard via SIMD Reed-Solomon RS(2,1), allowing any 2 shards to reconstruct payload at **20.4 GiB/s** fast-path throughput with zero packet retransmission.
+* **Asymmetric Shard Routing & Coalescing:** Outbound streams coalesce into 984-byte blocks ($2 \times 492$ B data shards) with a 200 µs timer and `FLAG_IMMEDIATE` preemption. Erasure coding generates an in-place parity shard via SIMD Reed-Solomon RS(2,1), so any 2 of the 3 shards rebuild the payload with zero packet retransmission. Measured on `x86_64-pc-windows-msvc` (`DEV/VERIFICATION_AND_BENCHMARKS.md` §1.1, `v3.8.23`): RS(2,1) encode **1,793.73 MiB/s** at a 900 B payload and **2,311.74 MiB/s** at 1400 B, erasure recovery **1,646.46 MiB/s**, and the end-to-end pipeline (AEAD + RS + GTFv2) **140.12 MiB/s** single-threaded. The same table's `v0.8.0` baseline column reads 141–351 MiB/s for the RS stages and 204 MiB/s end to end. The earlier "20.4 GiB/s" reassembly headline is withdrawn: the only reassembly rows in that table time at `0.00 µs` per batch, which is below the timer's resolution and is not a throughput measurement.
 * **Zero Infrastructure Costs & 3-Tier Zero-Knowledge Discovery:** Connect devices without central servers using local authenticated disk cache (`peers.bin`), compact out-of-band URIs (`vb://<hex>`), and epoch-keyed blind rendezvous over Cloudflare Workers or DHTs that reveals zero node graphs or routing topology to third parties.
 * **Anti-Traffic Fingerprinting & PRF Slack Masking:** Privacy frames maintain a strictly uniform 576 bytes on the wire with $\ge 7.92$ bits/byte Shannon entropy. Keyed PRF slack padding and a fixed 64-byte authenticated jitter tail prevent deep packet inspection (DPI) classification, with 100% rejection against wire tampering.
-* **Port-Multiplexed SOCKS5 Ingress (`:1080`–`:1083`):** Built-in proxies provide instant integration without client-side plugins:
+* **Port-Multiplexed SOCKS5 Ingress (`:1080`–`:1083`, when enabled):** Built-in proxies provide instant integration without client-side plugins. The listener does not start on its own: `src/daemon/node.rs` starts it only when `GHOST_SOCKS5` is set or a regime is saved, and with a saved regime it binds **one** listener on that regime's port (`:1081`/`:1082`/`:1083`) instead of all four. The four fixed ports below are the no-regime layout:
   - `127.0.0.1:1080` (**Auto Mode**): Adapts hop count dynamically based on active swarm size.
   - `127.0.0.1:1081` (**1-Hop Fast Path**): Direct low-latency path for high-throughput trusted streams.
   - `127.0.0.1:1082` (**2-Hop Circuit**): `Client -> Relay -> Exit`.
@@ -108,8 +108,8 @@ The Level 2 WAN simulation autonomously evaluates 4 resilience invariants. These
 
 ### Scenario 3: Layer 5 Traffic Shaping & Analysis Resistance (Randomized Jitter)
 * **Mechanics:** DPI and timing-correlation attacks analyze packet size patterns and interval histograms to infer traffic types.
-* **Defense:** Every outbound frame is wrapped with a 2-byte big-endian original length prefix, followed by the ciphertext and $16..64$ cryptographically randomized padding bytes (`apply_l5_jitter_padding`).
-* **Outcome:** Packet lengths vary continuously on the wire, masking MTU signatures and frustating deep packet inspection.
+* **Defense (simulation binary):** In the Level 2 `wan_mesh` simulation, every outbound frame is wrapped with a 2-byte big-endian original length prefix, followed by the ciphertext and $16..64$ cryptographically randomized padding bytes (`apply_l5_jitter_padding`). The shipped daemon uses the other variant: every privacy frame is a constant **576 bytes** (a 512-byte authenticated body plus a fixed, keyed, authenticated 64-byte jitter tail), which removes the length channel instead of randomizing it (`docs/SPECIFICATIONS.md` §2.3).
+* **Outcome (simulation):** Wire lengths vary continuously between 528 and 576 bytes, masking MTU signatures and frustrating deep packet inspection. In the daemon the frame length never varies; size analysis learns nothing, and Poisson cover traffic removes the silence channel.
 
 ### Scenario 4: Real-time Convergence Latency Measurement (Autonomous Chaos Monkey)
 * **Mechanics:** An integrated Chaos Monkey routine severs the link to `mesh-carrier-3` on alternating cycles (5 out of every 10 cycles).
@@ -127,10 +127,10 @@ The Level 2 WAN simulation autonomously evaluates 4 resilience invariants. These
 ### Step 1: Start the 7-Node Carrier Mesh
 ```bash
 # Build and start all 7 nodes in detached mode
-docker compose -f docker-compose.wan.yml up --build -d
+docker compose -f docker/docker-compose.wan.yml up --build -d
 
 # View live container logs
-docker compose -f docker-compose.wan.yml logs -f mesh-client
+docker compose -f docker/docker-compose.wan.yml logs -f mesh-client
 ```
 
 ### Step 2: Access the Live Telemetry Dashboard
@@ -157,7 +157,7 @@ curl --socks5 127.0.0.1:1080 http://httpbin.org/ip
 
 ### Step 4: Stop the Simulation
 ```bash
-docker compose -f docker-compose.wan.yml down
+docker compose -f docker/docker-compose.wan.yml down
 ```
 
 ---
@@ -194,7 +194,7 @@ the data.
 
 ```powershell
 # Silent install
-.\ggn-0.4.1-windows-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+.\ggn-<version>-windows-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
 
 # Silent uninstall (keeps your data)
 "$env:LOCALAPPDATA\Programs\GlobalGhostNet\unins000.exe" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
@@ -220,10 +220,10 @@ Vantablack is a desktop application. A plain `cargo build --release` produces it
    cargo run --release
    # Or run the built binary directly: target/release/ggn (same program as target/release/vantablack)
    ```
-   - Binds its mesh data socket per `GHOST_BIND` (default: ephemeral port). Port `2270/UDP` is used for discovery beacons.
-   - Starts local SOCKS5 proxy on `127.0.0.1:1080`.
+   - Binds its mesh data socket per `GHOST_BIND` (default: `0.0.0.0:55225`, that is every interface on port 55225; set `GHOST_BIND` to narrow it). Port `2270/UDP` is used for discovery beacons.
+   - Starts the local SOCKS5 listener on `127.0.0.1:1080` only when `GHOST_SOCKS5` is set or a regime is saved; a saved regime moves it to `:1081`/`:1082`/`:1083`.
    - Opens its **own window** (frameless, with a tray icon) hosting the full control center. Closing the window hides it to the tray; use the tray menu to quit.
-   - Starts the HTTP control center on `http://localhost:2270` (`GHOST_WEB_PORT` / `GHOST_METRICS_PORT`) at the same time, so the same UI is reachable from a browser or a phone on your network.
+   - Starts the HTTP control center on `http://localhost:2270` (`GHOST_WEB_PORT` / `GHOST_METRICS_PORT`) at the same time. It listens on `127.0.0.1` only; set `GHOST_CONTROL_BIND=0.0.0.0` to reach the same UI from another machine on your network.
    - Mirrors logs to `ghost.log` (`GHOST_LOG=off` disables, `GHOST_LOG=<path>` moves it), because the Windows build is a GUI process with no console.
    - Automatically queries DNS seeds and connects to active mesh peers.
 
@@ -251,7 +251,7 @@ Vantablack is a desktop application. A plain `cargo build --release` produces it
    ```
 
 2. **The control center (also available in a browser at `http://localhost:2270`):**
-   - **Dashboard UI (`GET /` or `GET /dashboard`):** A single-column, dark-mode interface in the same visual language as the landing page — Space Grotesk for text, JetBrains Mono only for values. One card connects or disconnects and picks who may join ("Open mesh" vs "Only my devices"), the next shows this device and how to pair it, then the device list with friendly names, platform icons, presence and rename-in-place. Measured figures (paths in use, per-packet overhead, bytes sent/received) stay behind a collapsed **Mesh details** disclosure instead of four shouting tiles, so the default screen is just the connection state. Tabs: **Connect**, **Settings** (egress mode, split-tunnel bypass list, speed test, console PIN) and **Simulation** (the seven-node WAN viewer). The pairing modal shows a real ISO/IEC 18004 QR symbol (versions 1–10, error correction level M) encoding a `ggn://pair` link. Appending `?native=1` turns the top row into the drag strip and adds Hide/Quit, which is what the desktop window loads; it is a normal page, so the browser remains a complete way in.
+   - **Dashboard UI (`GET /` or `GET /dashboard`):** A single-column, dark-mode interface in the same visual language as the landing page — Space Grotesk for text, JetBrains Mono only for values. One card connects or disconnects and picks who may join ("Open mesh" vs "Only my devices"), the next shows this device and how to pair it, then the device list with friendly names, platform icons, presence and rename-in-place. Measured figures (paths in use, per-packet overhead, bytes sent/received) stay behind a collapsed **Mesh details** disclosure instead of four shouting tiles, so the default screen is just the connection state. Tabs: **Connect**, **Settings** (egress mode, split-tunnel bypass list, speed test, console PIN) and **Simulation** (the seven-node WAN viewer). The pairing modal shows a real ISO/IEC 18004 QR symbol — error correction level L, versions 1–22, byte mode, so the largest invite is 1003 bytes — encoding the `vb://` `PeerDescriptorV2` invite URI (`src/ghost/v2/fleet.rs`, `render_qr_svg`). The `ggn://pair` string returned as `pair_uri` is a separate text field for dialling; the QR does not carry it. Appending `?native=1` turns the top row into the drag strip and adds Hide/Quit, which is what the desktop window loads; it is a normal page, so the browser remains a complete way in.
    - **`GET /api/status`:** Returns live node status JSON. Every field is either measured or explicitly `null` — nothing is a placeholder constant:
      ```json
      {
@@ -290,7 +290,7 @@ Vantablack is a desktop application. A plain `cargo build --release` produces it
    - **`GET /api/telemetry`:** Returns full Level 2 WAN carrier simulation metrics.
    - **`GET /healthz` & `GET /metrics`:** Health check and Prometheus metrics exposition.
 
-   Setting `GHOST_PIN=<pin>` *enforces* the console PIN: every `POST` endpoint rejects a request without a matching `X-Pin` header with HTTP 401, and the read endpoints that carry identity (`GET /api/peers`, `GET /api/wan_telemetry`) are refused outright. `GET /api/status` still answers 200 without a PIN, because health polling needs it, but `network_id`, `device_name`, `pair_uri` and `peers` come back `null`, and `pin_required` tells the caller why. The dashboard prompts for the PIN once per browser session and resends the header. The control center binds `0.0.0.0`, so set a PIN if the machine is on a shared network.
+   Setting `GHOST_PIN=<pin>` *enforces* the console PIN: every `POST` endpoint rejects a request without a matching `X-Pin` header with HTTP 401, and the read endpoints that carry identity (`GET /api/peers`, `GET /api/wan_telemetry`) are refused outright. `GET /api/status` still answers 200 without a PIN, because health polling needs it, but `network_id`, `device_name`, `pair_uri` and `peers` come back `null`, and `pin_required` tells the caller why. The dashboard prompts for the PIN once per browser session and resends the header. The control center binds `127.0.0.1` by default (`GHOST_CONTROL_BIND` overrides the address), so it is not reachable from the network unless you set `GHOST_CONTROL_BIND=0.0.0.0`; if you do, set a PIN as well.
 
    Split tunneling is enforced in the SOCKS5 initiator: destinations matching a bypass rule are dialed directly over the local ISP instead of being tunnelled through the mesh. Set the egress mode with `GHOST_EGRESS_MODE=system_vpn|app_socks` for the first run, then the saved choice wins.
 
@@ -351,6 +351,54 @@ CHAT 9a4f7e2c hello-mesh   # one token only - the console splits on spaces
 
 ---
 
+## v2 — The Everyday Layer
+
+v1 was a strong transport with a cold start: one device was not useful until a
+second one joined, and the privacy claims lived in a README rather than in the
+running node. v2 adds the part a single user can use on day one, and makes the
+privacy claims checkable. Everything below is in the default build — there is no
+entitlement gate.
+
+| Command | What it does |
+| :--- | :--- |
+| `ggn hpeb --paths <addrA,addrB>` | HPEB multipath: AONT + RS(2,1) shards, one UDP socket bound to each path address. `--client --file F` sends each shard from its own source; the server reassembles from any two and reports the distinct source addresses and SHA-256. Live proof used loopback aliases `127.0.0.2`/`127.0.0.3`; this host has no second physical uplink, so no three-radio handover was measured. |
+| `ggn masque --token <label>` | Real HTTP/3 (RFC 9114) MASQUE endpoint (feature `quic`): SETTINGS/control streams, QPACK, extended CONNECT `:protocol=connect-udp`, `capsule-protocol: ?1`, RFC 9297 capsules and RFC 9221 bidirectional datagrams. Proven with aioquic 1.9.0 and SPKI-pinned Chrome 157. `--cert-out` writes the certificate for pinning; `--client` runs a probe. Build with `pq-tls` for the hybrid `X25519MLKEM768` group. |
+| `ggn reality --token <label>` | Real TLS 1.3 front (feature `reality-front`). A ClientHello whose SNI is `<label>.<origin>` is terminated locally and tunnelled; every other probe is copied byte-for-byte to `--origin`, which keeps the real certificate and hybrid `X25519MLKEM768` handshake in front of a prober. |
+| `ggn drop <file>` | Serves one file to any browser. The key lives in the URL fragment (`#k=…`), which browsers never transmit, so the sender's server cannot read what it serves. Each 4 MiB chunk is sealed with AES-256-GCM and decrypted by the page with `crypto.subtle`; large files stream to disk through the File System Access API. The page is also a WebRTC DataChannel sender: open `<link>` and `/f/<id>/recv` in two browsers and the file moves peer-to-peer, with only SDP passing through the drop server (no payload relay). `--once` makes it single-use. |
+| `ggn expose <host:port>` | Token-gated relay to exactly one local server (`localhost:3000`, an AI endpoint, …) with no port forwarding and no third-party tunnel. WebSocket and streaming pass through; a wrong token gets the same `404` as a wrong path. |
+| `ggn party [--peer ADDR]` | UDP bridge for LAN games: sequences datagrams, drops duplicates with a 1024-sequence window, re-orders through a configurable jitter buffer, and can send each datagram twice so one loss cannot end a frame. Each side binds a printed `--peer-listen` address (game port + 1 by default) that the other side points `--peer` at, so a two-machine bridge has a real address to connect to. |
+| `ggn mode [name]` | Switches between the four regimes — `fast` (1 hop), `shielded` (2), `ghost` (3 strict), `vantablack` (3 strict + network diversity + cover traffic) — and prints the exact hop policy and SOCKS5 port each implies. A saved regime is applied by the daemon at its next start: it binds one listener on that regime's port (`:1081`/`:1082`/`:1083`) instead of the four fixed ports. |
+| `ggn fleet [--init\|--issue PK\|--admit URI\|--revoke PK]` | Offline fleet root, per-device certificates and 85-byte revocations. `--issue` prints a `vb-fleet://` onboarding payload for a QR code; `--admit` verifies it and refuses revoked or tampered devices. |
+| `ggn vb-dns [--map name=NODEID]` | Loopback DNS stub answering `<name>.vb` with the deterministic ULA `fd7b::<NodeID>`. Self-certifying (the address is a function of the node id), local only, and `REFUSED` outside the zone so normal browsing falls through. |
+| `ggn xray [--json]` | The Adversary Goggles view: what your ISP, the guard relay and the website can each see, plus live invariant checks. It refuses to print "anonymous" below 200 public relays, and a failing check changes the headline. |
+| `ggn btcr [--demo\|--wallet]` | Relay credits as Ristretto255 VOPRF blind-signed tickets. The issuer proves its key with a Chaum–Pedersen DLEQ, tickets verify as `N == k·M`, and a spent ticket's nullifier cannot be spent twice. Issuance requires a beneficiary-signed work receipt. `--demo` runs issue → verify → spend → replay-refused. |
+| `ggn ladder [--demo\|--json]` | The Continuum Ladder: fixed 180-byte `GhostCell-Nano` frames across six rungs. IP and mesh rungs send over UDP, the mule rung is a content-addressed DTN store with Merkle roots and CRDT union sync, and the hardware/web rungs (`stealth_web`, `lora_kiss`, `abos_hf` without `--features sdr`) refuse with their reason instead of pretending. |
+| `ggn racs [--bench]` | Cover that yields: a four-state burst shaper, a scavenger that gives real traffic priority, and a LEDBAT++ controller. `--bench` measures the real preemption decision (mean 0.028 µs, p99 0.1 µs here). With `GHOST_RACS=1` the daemon's cover task pauses for 25 ms after SOCKS traffic. |
+
+Home exits are live: start a node with `GHOST_EXIT=1 GHOST_EXIT_ALLOWLIST=any
+GHOST_HOME_EXIT=1`, add its `vb://2.` invite on the client, then
+`POST /api/v2/home-exit/select`. SOCKS5 traffic is pinned to that exit and
+**refuses** rather than silently using another one if it is unreachable. With at
+least three peers the proxy assembles a real guard → middle → home onion, and
+`GET /api/v2/home-exit` reports the route it actually built
+(`planned_circuit.state = "live"`). Several nodes on one host can be told to
+bind and advertise distinct addresses with `GHOST_BIND` and
+`GHOST_ADVERTISE_ADDR` (for example `127.0.0.2:19771`), which is how the
+four-node loopback test ran.
+
+The **X-Ray** tab in the control center (`6`) reads `GET /api/v2/xray`, alongside
+`GET /api/v2/regime` and `POST /api/v2/regime`. The **Continuum** tab (`5`) shows
+home-exit advertisement/candidates with pin and clear actions, the last observed
+onion circuit, BTCr credits and wallet, all six ladder rungs (including each
+refusal reason), and live RACS counters from
+`GET /api/v2/{home-exit,btcr,ladder,racs}`. Pinning a home exit makes SOCKS5
+assemble a real guard → middle → home circuit when the swarm has at least three
+peers; `GET /api/v2/home-exit` reports the route it actually built, and
+`GET /api/v2/capabilities` lists capabilities that remain deferred, and reports the
+reason for each.
+
+---
+
 ## Operational Capabilities & Boundaries
 
 | Threat / Scenario | Defense Mechanism | Protection Level |
@@ -392,13 +440,14 @@ Interactive documentation portal is live at [**vantablack.kellersystems.dev/docs
 
 For engineers, cryptographers, and contributors wishing to inspect the mathematics, security models, and implementation details:
 
+* [**Project Whitepaper & Claim Ledger**](WHITEPAPER.md) — The whole system in one document: architecture, wire format, every delivery surface, and a ledger marking each published claim verified, partial, simulated, absent or deferred.
 * [**Operator & Configuration Guide**](docs/OPERATOR_GUIDE.md) — Complete installation, Cloudflare DNS seed setup, `GHOST_PSK` private meshes, SOCKS5/Exit nodes, and `GHOST_*` reference.
 * [**Technical Specifications**](docs/SPECIFICATIONS.md) — Low-level frame layouts, Level 2 multi-hop headers, L5 jitter wire structures, and SessionGuard bitmasks.
 * [**SOTA Architectural Benchmark**](docs/SOTA.md) — Architectural and cryptographic benchmark matrix comparing Vantablack against WireGuard, Tailscale, and Tor.
-* [**Verification & Benchmarks**](docs/VERIFICATION_AND_BENCHMARKS.md) — Real release-mode A/B throughput benchmarks, DPI Shannon entropy data, RFC 4787 NAT matrix, and ProVerif symbolic models.
+* [**Verification & Benchmarks**](DEV/VERIFICATION_AND_BENCHMARKS.md) — Real release-mode A/B throughput benchmarks, DPI Shannon entropy data, RFC 4787 NAT matrix, and ProVerif symbolic models.
 * [**Clean-Room Onion Routing**](docs/ONION_ARCHITECTURE.md) — In-depth breakdown of the multi-hop onion peeling protocol, `RLY!` headers, and zero-legacy design.
 * [**LAN over WAN (VPN Layer)**](docs/LAN_OVER_WAN.md) — Road-warrior userspace VPN architecture, TUN drivers, and mobile network roaming.
-* [**Cryptographic Deep Dive**](docs/CRYPTOGRAPHY_DEEP_DIVE.md) — Formal analysis of ML-KEM-768, X25519 hybrid key exchange, directional nonces, and memory security.
+* [**Cryptographic Deep Dive**](docs/SPECIFICATIONS.md#appendix-a--cryptographic-deep-dive) — Formal analysis of ML-KEM-768, X25519 hybrid key exchange, directional nonces, and memory security (Appendix A).
 * [**Configuration Reference**](docs/config.env.example) — Parameter reference for network ports, transit rate limits, and egress allowlists.
 
 ---
@@ -427,6 +476,10 @@ cargo build --release --no-default-features
 cargo test --lib
 cargo test --test simulation
 
+# Full verification gate: formatting, clippy, and the lib + daemon test suites
+# both with and without the `quic` feature
+./scripts/verify.sh
+
 # Build and run the Level 2 Multi-Hop WAN binary (headless)
 cargo run --bin wan_mesh --no-default-features
 ```
@@ -439,14 +492,14 @@ cargo run --bin wan_mesh --no-default-features
 
 Two research subsystems are fully wired into the daemon's live fallback ladder and session ratchet, but remain **strictly opt-in** so default IP deployments carry zero extra active surface:
 
-* **ABOS (Atmospheric Broadcast OS — Skywave Carrier):** Shipped in `abos/` and bridged via `src/ghost/net/sdr_bridge.rs`. When armed (`--skywave` / `GHOST_SKYWAVE=1`), it activates rung 4 of the connectivity fallback ladder (Direct UDP $\rightarrow$ Mesh Relay $\rightarrow$ TURN $\rightarrow$ **Skywave NVIS HF**), routing sealed GTF shards through the 2–10 MHz NVIS OFDM/DSSS/LDPC DSP pipeline (`--features sdr`) or a virtual UDP carrier (`GHOST_SKYWAVE_UDP`).
-* **QEL (Quantum Entanglement Link — L10 Entropy Anchor):** Shipped in `Quantum Entanglement Link/` and `src/ghost/layers/l10_qel.rs` (`l10_qel_etsi.rs`). When armed (`--quantum` / `GHOST_QUANTUM=1`), live sessions mix out-of-band quantum key material into the hybrid session ratchet (`HKDF-SHA256(root_key, qkd_key, "GHOST-L10-QUANTUM-ENTROPY-MIX-V1")`) using either the local BB84 fiber/decoherence simulator (`quantumnet`) or a hardware QKD appliance speaking **ETSI GS QKD 014** (`GHOST_QEL_BACKEND=etsi014` with mTLS).
+* **ABOS (Atmospheric Broadcast OS — Skywave Carrier):** Shipped in `abos/` and bridged via `src/ghost/net/sdr_bridge.rs`. When armed (`--skywave` / `GHOST_SKYWAVE=1`), it activates rung 4 of the connectivity fallback ladder (Direct UDP $\rightarrow$ Mesh Relay $\rightarrow$ TURN $\rightarrow$ **Skywave NVIS HF**), routing sealed GTF shards through the 2–10 MHz NVIS OFDM/DSSS/LDPC DSP pipeline (`--features sdr`) or a virtual UDP carrier (`GHOST_SKYWAVE_UDP`). **Simulation only:** the ABOS SDR drivers are stubs, no radio hardware was used, and every figure here is simulated (`WHITEPAPER.md` §13 G14).
+* **QEL (Quantum Entanglement Link — L10 Entropy Anchor):** Shipped in `Quantum Entanglement Link/` and `src/ghost/layers/l10_qel.rs` (`l10_qel_etsi.rs`). When armed (`--quantum` / `GHOST_QUANTUM=1`), live sessions mix out-of-band quantum key material into the hybrid session ratchet (`HKDF-SHA256(root_key, qkd_key, "GHOST-L10-QUANTUM-ENTROPY-MIX-V1")`) using either the local BB84 fiber/decoherence simulator (`quantumnet`) or a hardware QKD appliance speaking **ETSI GS QKD 014** (`GHOST_QEL_BACKEND=etsi014` with mTLS). **Bound:** the ABOS SDR drivers are stubs, QEL's default backend is a constant-seed simulator, and no antenna or optical hardware was used for any figure in this README. Every physical-layer statement here is simulation-bounded (`WHITEPAPER.md` §13 G14).
 
 ### Dormant Research Primitives (gated behind `--features research`)
 
-The `src/ghost/net/` tree also ships 15 unit-tested research modules that are **not invoked by the node's data path** and are excluded from default builds behind the opt-in `research` Cargo feature (`cargo test --lib --features research`):
+The `src/ghost/net/` tree also ships unit-tested research modules that are **not invoked by the node's data path** and are excluded from default builds behind the opt-in `research` Cargo feature (`cargo test --lib --features research`):
 
-`bandwidth_voucher`, `collective_defense` (k-anonymous regional threat aggregation), `dead_drop` (blind commitment-addressed storage with Poisson decay), `diffusion` (epidemic emergency shard dispersal), `dtn_reconcile` (Merkle anti-entropy after partitions), `energy_currency` (signed erasure-repair credit proofs), `entropy_beacon` (threshold public randomness), `mesh_archive` (content-hashed public RS(2,1) archives), `model_gossip` (federated cover-traffic parameter learning), `pow` (Equihash-style bandwidth Sybil filter), `rendezvous` (blinded introduction points), `sharded_compute` (RS-sharded inference with ASN diversity), `sovereign_cloud` (jurisdiction-tagged storage placement), `stego_physics` (physical side-channel shard carriage: acoustic/thermal/optical — modulation math only, no device I/O), `universal_tunnel` (multi-protocol censorship encapsulation).
+`bandwidth_voucher`, `braid_identity` (handshake-braided key rotation with self-authenticating clone-suicide proofs), `collective_defense` (k-anonymous regional threat aggregation), `dead_drop` (blind commitment-addressed storage with Poisson decay), `diffusion` (epidemic emergency shard dispersal), `dtn_reconcile` (Merkle anti-entropy after partitions), `energy_currency` (signed erasure-repair credit proofs), `entropy_beacon` (threshold public randomness), `landauer` (exact Landauer erasure accounting for finite-memory observers), `mesh_archive` (content-hashed public RS(2,1) archives), `metabolic` (per-domain half-life authority with a Sybil-proof starvation deadline), `model_gossip` (federated cover-traffic parameter learning), `photonic_orbit` (XOR key shares phased around a continental fiber loop so no two are ever in silicon), `pow` (Equihash-style bandwidth Sybil filter), `rendezvous` (blinded introduction points), `polysemy` (causal-polysemy world collapse), `sharded_compute` (RS-sharded inference with ASN diversity, plus `lagrange` private Byzantine LC-Vantablack decoding), `sheaf` (H¹ split-world censorship detection), `sovereign_cloud` (jurisdiction-tagged storage placement), `erosion` (threshold ephemerizer / chrono-erosion), `stego_physics` (physical side-channel shard carriage: acoustic/thermal/optical — modulation math only, no device I/O), `universal_tunnel` (multi-protocol censorship encapsulation).
 
 ## License
 

@@ -6,8 +6,8 @@
  * The decision comes from src/licensing.js — this file only reads and writes
  * the persisted state and draws what the decision says. One rule
  * implementation, because a second one here would be a second thing to keep
- * correct. It runs on window.BauLensLicensing against
- * window.BauLensLicensingConfig, both inlined at stage time by
+ * correct. It runs on window.BauVisierLicensing against
+ * window.BauVisierLicensingConfig, both inlined at stage time by
  * scripts/build-desktop-assets.mjs; neither exists in the plain browser
  * build, and enableLicensing() degrades to a no-op without them.
  *
@@ -48,8 +48,8 @@
    * else reads.
    * ------------------------------------------------------------------ */
 
-  var licensing = window.BauLensLicensing || null;
-  var licensingConfig = window.BauLensLicensingConfig || {};
+  var licensing = window.BauVisierLicensing || null;
+  var licensingConfig = window.BauVisierLicensingConfig || {};
   var licenseState = null;
   var licenseDecision = null;
 
@@ -62,6 +62,12 @@
    * in-memory trial when storage is unreadable.
    */
   function setLicenseState(next, persist) {
+    /* Jede Installation bekommt eine Gerätekennung. Polar zählt damit die
+       Arbeitsplätze (limit_activations); ohne sie gab es keine Sitzplatz-
+       zählung, obwohl die Preisseite 1 gegen 3 Arbeitsplätze verkauft. */
+    if (next && typeof next === "object" && typeof next.deviceId !== "string") {
+      next = Object.assign({}, next, { deviceId: licenseDeviceId() });
+    }
     licenseState = next;
     if (persist) {
       invoke("license_state_write", { state: next }).catch(function (error) {
@@ -89,11 +95,130 @@
    * through it; mid-flow steps (drop routing, print, the hotkeys) call the
    * predicate directly.
    */
-  function gated(fn) {
+  function licenseDeviceId() {
+    var suffix;
+    try {
+      suffix =
+        window.crypto && typeof window.crypto.randomUUID === "function"
+          ? window.crypto.randomUUID().slice(0, 8)
+          : Math.random().toString(36).slice(2, 10);
+    } catch (error) {
+      suffix = Math.random().toString(36).slice(2, 10);
+    }
+    return "BauVisier-" + suffix;
+  }
+
+  /** Der Tarif des geprüften Schlüssels, oder null when it is unknown. */
+  function licenseTier() {
+    if (!licensing || typeof licensing.tierForLicense !== "function" || !licenseState) return null;
+    return licensing.tierForLicense(licenseState.license, licensingConfig.tiers || []);
+  }
+
+  /**
+   * Darf der Tarif ein Arbeitsmittel, das die Preisseite als Tarifmerkmal
+   * ausweist? Fehlt die Angabe (alte Konfiguration) oder läuft die Testphase,
+   * bleibt das Merkmal offen - nur ein Tarif, der es ausdrücklich nicht hat,
+   * wird abgewiesen.
+   */
+  function tierAllows(capability) {
+    var tier = licenseTier();
+    if (!tier || !tier.capabilities) return true;
+    return tier.capabilities[capability] !== false;
+  }
+
+  var CAPABILITY_COPY = {
+    matrix: "Der DACH-Quervergleich über alle 34 Profile gehört zum Tarif Team.",
+    repair: "Die Compliance-Repair-Engine gehört zu Professional und Team.",
+  };
+
+  function gated(fn, capability) {
     return function () {
       if (!assertUnlocked()) return;
+      if (capability && !tierAllows(capability)) {
+        announce(CAPABILITY_COPY[capability] || "Dieses Arbeitsmittel ist in deinem Tarif nicht enthalten.", "fail");
+        return;
+      }
+      if (!quotaAllows(arguments[0])) return;
       return fn.apply(this, arguments);
     };
+  }
+
+  /**
+   * Das Vorhaben, gegen das ein Prüflauf zählt - der erste übergebene Pfad.
+   *
+   * Only a check carries `files` as a list of path strings. An export carries
+   * `file` (single) or `files` as objects with `path`, and a statute lookup
+   * carries `ref`; none of them is a re-run, and charging them against the
+   * Starter quota would burn the ten runs before the second draft. The shape is
+   * the discriminator, so this file needs no knowledge of shell event names.
+   */
+  function quotaProjectKey(event) {
+    var detail = event && event.detail;
+    if (!detail) return null;
+    if (Array.isArray(detail.files) && detail.files.length > 0) {
+      var first = detail.files[0];
+      return typeof first === "string" && first ? first : null;
+    }
+    /* A single file opened into the detail view is a check of its own and counts
+       against the same project. Exports carry `file` or `files` objects and a
+       statute lookup carries `ref` - neither is a run. */
+    return typeof detail.path === "string" && detail.path ? detail.path : null;
+  }
+
+  function licenseSetQuotaCopy(quota) {
+    if (!paywallEl) return;
+    if (quota.reason === "project-limit") {
+      licenseSetStatus(
+        "Starter umfasst ein Vorhaben. Für ein zweites Vorhaben bitte Professional oder Team w\u00e4hlen.",
+        "fail"
+      );
+      return;
+    }
+    if (quota.reason === "rerun-limit") {
+      licenseSetStatus(
+        "Die " + quota.limits.reruns + " Pr\u00fcfl\u00e4ufe des Starter-Passes sind f\u00fcr dieses " +
+          "Vorhaben aufgebraucht. Professional pr\u00fcft unbegrenzt.",
+        "fail"
+      );
+      return;
+    }
+    licenseSetStatus("F\u00fcr diesen Schritt ist eine Lizenz erforderlich.", "fail");
+  }
+
+  /**
+   * Tarif- und Mengenpr\u00fcfung f\u00fcr einen Pr\u00fcflauf.
+   *
+   * Die Grenzen stehen in site.config.json und werden von src/licensing.js
+   * angewandt; hier wird nur der Zustand fortgeschrieben. Ein Tarif ohne
+   * benannten benefit_id gilt als unbekannt und wird nicht geraten - dann
+   * l\u00e4uft die Pr\u00fcfung wie bisher.
+   */
+  function quotaAllows(event) {
+    var key = quotaProjectKey(event);
+    if (!key || !licensing || typeof licensing.projectQuota !== "function") return true;
+
+    var quota = licensing.projectQuota(licenseState, {
+      now: Date.now(),
+      projectId: key,
+      tiers: licensingConfig.tiers || [],
+    });
+
+    if (quota.allowed) {
+      /* Only a tier with a real run or project cap needs a usage ledger. Writing
+         every project path for Professional and Team would grow
+         license-state.json without bound until it exceeded the 4 KiB the shell
+         reads and writes. */
+      var caps = quota.limits || null;
+      if (quota.reason === "tier" && caps && (caps.projects !== null || caps.reruns !== null)) {
+        setLicenseState(licensing.recordRun(licenseState, key, Date.now()), true);
+      }
+      return true;
+    }
+
+    licenseBuildPaywall();
+    licenseShowPaywall(false);
+    licenseSetQuotaCopy(quota);
+    return false;
   }
 
   /**
@@ -231,7 +356,11 @@
 
   function licenseChipTone(decision) {
     if (decision.unlocked && decision.reason === "license") {
-      return { text: "Lizenz aktiv", cls: "wh-chip wh-chip--accent lic-chip" };
+      var tier = licenseTier();
+      return {
+        text: tier && tier.name ? "Lizenz · " + tier.name : "Lizenz aktiv",
+        cls: "wh-chip wh-chip--accent lic-chip",
+      };
     }
     if (decision.unlocked) {
       var soon = decision.trial.daysLeft <= 3;
@@ -301,7 +430,7 @@
     }
     return {
       eyebrow: "Testphase abgelaufen",
-      title: "BauLens ist jetzt lizenzpflichtig",
+      title: "BauVisier ist jetzt lizenzpflichtig",
       body: "Die 14-t\u00e4gige Testphase ist am " +
         new Date(decision.trial.expiresAt).toLocaleDateString("de-DE") +
         " abgelaufen. Mit einer Lizenz arbeiten Sie weiter \u2014 ohne Installationsverlust, ohne Datenverlust. " +
@@ -319,7 +448,18 @@
           eyebrow: decision.reason === "license" ? "Lizenz" : "Testphase",
           title: decision.reason === "license" ? "Lizenzschl\u00fcssel verwalten" : "Lizenzschl\u00fcssel aktivieren",
           body: decision.reason === "license"
-            ? "Der hinterlegte Schl\u00fcssel ist aktiv. Erneutes Aktivieren ersetzt ihn."
+            ? "Der hinterlegte Schl\u00fcssel ist aktiv. Erneutes Aktivieren ersetzt ihn." +
+              (function () {
+                var tier = licenseTier();
+                if (!tier) return " Der Tarif ist diesem Schl\u00fcssel nicht zugeordnet.";
+                var seats = tier.limits && tier.limits.seats;
+                var runs = tier.limits && tier.limits.reruns;
+                return (
+                  " Tarif: " + tier.name +
+                  (seats ? " \u00b7 " + seats + " Arbeitsplatz/Arbeitspl\u00e4tze" : "") +
+                  (runs ? " \u00b7 " + runs + " Pr\u00fcfl\u00e4ufe je Vorhaben" : " \u00b7 unbegrenzte Pr\u00fcfl\u00e4ufe")
+                );
+              })()
             : "Die Testphase l\u00e4uft noch " + decision.trial.daysLeft +
               " Tag(e). Ein Schl\u00fcssel schaltet die Anwendung dauerhaft frei \u2014 der Rest der Testphase verf\u00e4llt dabei nicht.",
         };
@@ -380,11 +520,12 @@
     var key = input.value;
     button.disabled = true;
     input.removeAttribute("aria-invalid");
-    licenseSetStatus("Schl\u00fcssel wird bei Polar gepr\u00fcft \u2026");
+    licenseSetStatus("Schl\u00fcssel wird bei Polar aktiviert \u2026");
 
     licensing
-      .validateLicenseKey(key, {
+      .activateLicenseKey(key, {
         organizationId: licensingConfig.organizationId || undefined,
+        label: licenseState && licenseState.deviceId ? licenseState.deviceId : "BauVisier Desktop",
       })
       .then(function (result) {
         button.disabled = false;
@@ -407,7 +548,9 @@
           licenseSetStatus(
             result.reason === "empty"
               ? "Bitte einen Schl\u00fcssel eingeben."
-              : "Schl\u00fcssel unbekannt, widerrufen oder abgelaufen.",
+              : result.reason === "seat-limit"
+                ? "Alle Arbeitspl\u00e4tze dieses Schl\u00fcssels sind belegt. Bitte einen Platz freigeben oder einen weiteren erwerben."
+                : "Schl\u00fcssel unbekannt, widerrufen oder abgelaufen.",
             "fail"
           );
           return;

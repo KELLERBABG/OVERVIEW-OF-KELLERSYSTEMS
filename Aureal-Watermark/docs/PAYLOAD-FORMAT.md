@@ -1,7 +1,12 @@
 # Aural Watermark — Payload & Signal Format
 
 Normative reference for everything a second implementation must reproduce
-bit-exactly. Version 0.2.7.
+bit-exactly. Version 0.2.8.
+
+> **Superseded for emission by [`docs/FRAME-V2.md`](FRAME-V2.md).** The current
+> working tree writes the 80-symbol v2 frame and never this one. This document is
+> still the normative *decode* reference for v1 frames, which the current engine
+> continues to detect forever (§8).
 
 ## 1. Payload codeword
 
@@ -14,6 +19,9 @@ bit layout (MSB first):  [ payloadId: 32 bits ][ CRC-16: 16 bits ] = 48 bits
   refout false, xorout `0x0000` — computed over the 4 ID bytes, big-endian.
 - The 48 bits map to 48 BPSK symbols: bit `1 → +1`, bit `0 → −1`
   (`packCodeword` / `unpackCodeword` in `src/payload.js`).
+
+The emitter no longer produces this codeword; `packCodeword` remains because the
+v1 detector and the frozen regression fixture use it.
 
 Error correction at detection: if the CRC of the hard-decided codeword fails,
 it first flips bits one at a time in ascending |soft amplitude| order until the
@@ -39,8 +47,9 @@ Given sample rate `R`, per-channel length `N`:
 
 | Quantity | Formula |
 |---|---|
+| symbols per frame | 48 (v1) |
 | target slot length | `round(1.0 s × R / 48)` |
-| chip length `C` | `max(4, ⌊slotLen/24⌋)` |
+| chip length `C` | `max(4, ⌊slotLen/24⌋)` (v1 floor; the v2 pass uses 8) |
 | slot length `S` | `24 × C` (snapped) |
 | frame length `F` | `48 × S` (~1 s) |
 | repetitions | `⌊N/F⌋`, must be ≥ 1 |
@@ -74,23 +83,28 @@ decorrelation. Adaptive proportional masking tracks slot RMS, burying the signal
 factor: `amp = max(0.001, strength) × 0.0085`, ×0.85 when
 both bands are used, and the mid-band copy is additionally ×0.42. `amp` is a
 nominal per-band level, not a peak bound: at strength 0.5 dual band the measured
-output was ≈ −41 dBFS peak / −57 dBFS RMS on a speech-like fixture.
+output was −41.44 dBFS peak / −57.63 dBFS RMS on the speech-like fixture (`node scripts/evidence/level-fixture.js`).
 
 ## 6. Detection statistics
 
 - Fold all frames (summed over channels) starting at resync offset
   `s ∈ {0, ±F/16, ±F/8, ±F/4}` clamped to `[0, F/4]`.
 - Soft symbol: `soft[b] = ⟨folded_b, template_b⟩ / (reps · channels · ‖template_b‖²)`.
-- Confidence: `clamp((z − 3)/27, 0, 1)` with z from mean/spread of
-  `soft[b]·ref[b]`. `detected` requires a valid CRC, an ID match (in verify
-  mode) and `mu > 0`; the confidence threshold applied is 0.35 when the CRC is
-  valid (0.5 is the fallback when it is not, which can never yield `detected`).
+- Verify confidence: `clamp((z − 3)/27, 0, 1)` with z from mean/spread of
+  `soft[b]·ref[b]`. `detected` requires a valid CRC, an ID match, and
+  `confidence ≥ 0.35`.
+- Blind score: the same z, but `ref` is the detector's own hard decision, so the z
+  has no Gaussian null. Its null is measured on the unmarked corpus
+  (`docs/evidence/FALSE-ACCEPT.md`) and `BLIND_Z_THRESHOLD` is that null's extreme
+  quantile. `detected` requires a valid CRC and `z >= BLIND_Z_THRESHOLD`. Blind
+  mode never runs the CRC repair sweep, and reports `ber: null`.
 - Winner across bands/keys = the CRC-valid hypothesis if one exists, otherwise
   the highest-confidence one (a CRC-failing hypothesis with a higher confidence
   never beats a CRC-valid one).
 
-A compatible implementation reproduces `detected`, `confidence`, `ber`,
-and `recoveredPayloadId` exactly for any given WAV and key.
+A compatible implementation reproduces `detected`, `decision`, `confidence`,
+`ber` (null in blind mode) and `recoveredPayloadId` exactly for any given WAV
+and key.
 
 ## 7. Worked example
 
@@ -104,3 +118,23 @@ node bin/auralwatermark.js detect wm.wav --id 1234567 --key geheim --json
 See [ARCHITECTURE.md](ARCHITECTURE.md) for pipeline context and
 [WHITEPAPER.md](WHITEPAPER.md) §6 for what this format does *not* guarantee
 (no cryptographic forgery resistance yet).
+
+## 8. Frame v2 (current emission format)
+
+The current engine emits an 80-symbol frame and keeps the v1 decoder above only
+for files written by earlier versions:
+
+`[ version: 8 ][ keyId: 16 ][ namespace: 8 ][ payloadId: 32 ][ CRC-16: 16 ] = 80 bits`
+
+The normative description — bit order, key-ID derivation, detection order and the
+committed golden vector — is [`docs/FRAME-V2.md`](FRAME-V2.md). Three geometry
+details are version-dependent:
+
+| Quantity | v1 | v2 |
+|---|---|---|
+| symbols per frame | 48 | 80 |
+| chip length floor | 4 samples | 8 samples |
+| level scale | 1 | `sqrt(80/48) ≈ 1.291` |
+
+The chip floor keeps the carrier meaningful at 8 kHz; the level scale holds
+per-symbol SNR constant when 67 % more symbols share the same one-second frame.

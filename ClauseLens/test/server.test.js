@@ -38,7 +38,7 @@ test("server: serves intact index.html at root and API endpoints", async () => {
     const rulesRes = await fetch(`${baseUrl}/api/v1/rules`);
     assert.equal(rulesRes.status, 200);
     const rulesData = await rulesRes.json();
-    assert.equal(rulesData.count, 47);
+    assert.equal(rulesData.count, 128);
     assert.ok(rulesData.profiles.includes("b2b_saas"));
 
     // 4. Verify POST /api/v1/analyze

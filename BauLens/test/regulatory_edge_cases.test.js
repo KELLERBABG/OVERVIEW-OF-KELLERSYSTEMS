@@ -52,20 +52,21 @@ test('Regulatory Edge Case: State Setback Rules Comparison (BW vs BY vs MBO)', (
     }
   };
 
-  // In Bavaria (BayBO: no §6 MBO setback; handled via Grenzbebauung) -> 0 fails
+  // Bayern: Art. 6 BayBO verlangt 0,4 H = 3,2 m, mindestens 3,0 m -> 4,0 m passt
   const evalBY = runChecks(spec, { land: 'BY' });
   assert.equal(evalBY.counts.fail, 0);
+  assert.equal(evalBY.results.find(r => r.id === 'abstandsflaeche').para, 'Art. 6 Abs. 5 BayBO');
 
-  // In MBO (0.5 H = 4.0m, min 3.0m) -> 4.0m PASSES
+  // MBO: 0,4 H = 3,2 m, mindestens 3,0 m -> 4,0 m passt
   const evalMBO = runChecks(spec, { land: 'MBO' });
   const fMBO = evalMBO.results.find(r => r.id === 'abstandsflaeche');
   assert.ok(fMBO.findings.every(f => f.status === 'ok'));
 
-  // In Baden-Württemberg (0.5 H = 4.0m, BUT min is 5.0m!) -> 4.0m FAILS!
+  // Baden-Württemberg: 0,4 H = 3,2 m, mindestens 2,5 m -> 4,0 m passt ebenfalls
   const evalBW = runChecks(spec, { land: 'BW' });
   const fBW = evalBW.results.find(r => r.id === 'abstandsflaeche');
-  assert.ok(fBW.findings.some(f => f.status === 'fail'));
-  assert.ok(fBW.findings.find(f => f.status === 'fail').message.includes('5 m'));
+  assert.ok(fBW.findings.every(f => f.status === 'ok'));
+  assert.equal(fBW.para, '§ 5 Abs. 7 LBO BW');
 });
 
 test('Regulatory Edge Case: Gebäudeklasse Transition Thresholds', () => {
@@ -75,14 +76,17 @@ test('Regulatory Edge Case: Gebäudeklasse Transition Thresholds', () => {
   // Height 6.5m, 2 units -> GK 2
   assert.equal(berechneGebaeudeklasse({ gebaeude: { hoehe_m: 6.5, wohnungen_anzahl: 2 } }), 2);
 
-  // Height 7.5m, 3 units -> GK 3 (units >= 3)
-  assert.equal(berechneGebaeudeklasse({ gebaeude: { hoehe_m: 7.5, wohnungen_anzahl: 3 } }), 3);
+  // Height 7.5m -> GK 4: GK 3 endet bei 7 m (§ 2 Abs. 3 MBO)
+  assert.equal(berechneGebaeudeklasse({ gebaeude: { hoehe_m: 7.5, wohnungen_anzahl: 3 } }), 4);
 
-  // Height 13.5m -> GK 4 (height > 13m)
-  assert.equal(berechneGebaeudeklasse({ gebaeude: { hoehe_m: 13.5, wohnungen_anzahl: 8 } }), 4);
+  // Height 13.5m -> GK 5: GK 4 endet bei 13 m
+  assert.equal(berechneGebaeudeklasse({ gebaeude: { hoehe_m: 13.5, wohnungen_anzahl: 8 } }), 5);
 
-  // Height 22.5m -> GK 5 (height > 22m)
+  // Height 22.5m -> GK 5 (Hochhaus ist Sonderbau, keine eigene Klasse)
   assert.equal(berechneGebaeudeklasse({ gebaeude: { hoehe_m: 22.5, wohnungen_anzahl: 20 } }), 5);
+
+  // Nutzungseinheit über 400 m² -> GK 5 trotz Höhe unter 13 m
+  assert.equal(berechneGebaeudeklasse({ gebaeude: { hoehe_m: 9, nutzungseinheit_flaeche_m2: 450 } }), 5);
 });
 
 test('Regulatory Edge Case: Daylighting 1/8 Boundary Check (DIN 5034)', () => {

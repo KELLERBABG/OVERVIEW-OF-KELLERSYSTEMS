@@ -1,0 +1,71 @@
+[
+  {
+    "crate": "param_length",
+    "function": "calls_stamp",
+    "block": "bb2",
+    "status": "WARN",
+    "kind": "overflow",
+    "file": "src/main.rs",
+    "line": 51,
+    "details": "Arithmetic Overflow Detection (Add) -> Undecided: the result of the call to `stamp` is not modelled"
+  },
+  {
+    "crate": "param_length",
+    "function": "calls_stamp_bad",
+    "block": "bb2",
+    "status": "WARN",
+    "kind": "overflow",
+    "file": "src/main.rs",
+    "line": 58,
+    "details": "Arithmetic Overflow Detection (Add) -> Undecided: the result of the call to `stamp_bad` is not modelled"
+  },
+  {
+    "crate": "param_length",
+    "function": "calls_stamp_refused",
+    "block": "bb2",
+    "status": "WARN",
+    "kind": "overflow",
+    "file": "src/main.rs",
+    "line": 65,
+    "details": "Arithmetic Overflow Detection (Add) -> Undecided: the result of the call to `stamp_refused` is not modelled"
+  },
+  {
+    "crate": "param_length",
+    "function": "stamp_bad",
+    "block": "bb0",
+    "status": "FAIL",
+    "kind": "bounds",
+    "defect_class": "guard-limited",
+    "file": "src/main.rs",
+    "line": 38,
+    "details": "Slice Boundary Analysis -> Exploit path found! [_3 = 4, _5 = 4, out (_1).len = 4]",
+    "witness": [
+      {
+        "input": "_3",
+        "symbol": "idx",
+        "value": "4"
+      },
+      {
+        "input": "_5",
+        "symbol": "len",
+        "value": "4"
+      },
+      {
+        "input": "out (_1).len",
+        "symbol": "len_1",
+        "value": "4"
+      }
+    ],
+    "witness_kind": "pinned"
+  },
+  {
+    "crate": "param_length",
+    "function": "stamp_refused",
+    "block": "bb0",
+    "status": "WARN",
+    "kind": "bounds",
+    "file": "src/main.rs",
+    "line": 45,
+    "details": "Slice Boundary Analysis -> Undecided: `_5` is the length behind `_4`, which this analysis cannot name as one object"
+  }
+]

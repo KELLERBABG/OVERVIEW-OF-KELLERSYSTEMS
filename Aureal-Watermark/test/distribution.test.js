@@ -47,12 +47,13 @@ async function distribute(dir) {
   return join(dir, "promos", "recipients.json");
 }
 
-test("batch_distribute writes a manifest with the key and no phantom Tardos data", { timeout: 120000 }, async () => {
+test("batch_distribute writes a manifest with a key fingerprint and no phantom Tardos data", { timeout: 120000 }, async () => {
   const { dir, cleanup } = tempDir();
   try {
     const manifestPath = await distribute(dir);
     const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
-    assert.equal(manifest.key, "promo-key");
+    assert.equal(manifest.key, undefined, "the manifest must never contain the watermark key");
+    assert.match(manifest.keyId, /^[0-9a-f]{16}$/, "manifest records a key fingerprint");
     assert.equal(manifest.keyDefault, false);
     assert.equal(manifest.recipients.length, 3);
     assert.equal(manifest.tardos, undefined, "no Tardos metadata is written");
@@ -67,17 +68,17 @@ test("batch_distribute writes a manifest with the key and no phantom Tardos data
   }
 });
 
-test("audit_leak identifies the recipient without needing --key (manifest carries it)", { timeout: 120000 }, async () => {
+test("audit_leak identifies the recipient when given the key that matches the fingerprint", { timeout: 120000 }, async () => {
   const { dir, cleanup } = tempDir();
   try {
     await distribute(dir);
-    const audit = await runScript("audit_leak.js", ["promos/master_[Bob].wav", "--manifest", "promos/recipients.json"], dir);
+    const audit = await runScript("audit_leak.js", ["promos/master_[Bob].wav", "--manifest", "promos/recipients.json", "--key", "promo-key"], dir);
     assert.equal(audit.code, 0, audit.stdout + audit.stderr);
     assert.match(audit.stdout, /Recovered ID/);
     assert.match(audit.stdout, /Recipient Name:\s+Bob/);
     assert.match(audit.stdout, /VERDICT: Recovered ID matches recipient "Bob"/);
 
-    const json = await runScript("audit_leak.js", ["promos/master_[Carol].wav", "--manifest", "promos/recipients.json", "--json"], dir);
+    const json = await runScript("audit_leak.js", ["promos/master_[Carol].wav", "--manifest", "promos/recipients.json", "--key", "promo-key", "--json"], dir);
     const parsed = JSON.parse(json.stdout);
     assert.equal(parsed.leakMatch.name, "Carol");
   } finally {
@@ -89,9 +90,41 @@ test("a plain copy that was never distributed is not attributed", { timeout: 120
   const { dir, cleanup } = tempDir();
   try {
     await distribute(dir);
-    const audit = await runScript("audit_leak.js", ["master.wav", "--manifest", "promos/recipients.json"], dir);
+    const audit = await runScript("audit_leak.js", ["master.wav", "--manifest", "promos/recipients.json", "--key", "promo-key"], dir);
     assert.equal(audit.code, 1);
     assert.match(audit.stdout, /NO WATERMARK DETECTED/);
+  } finally {
+    cleanup();
+  }
+});
+
+// M0 exit criterion 2: a 200-recipient batch produces 200 distinct IDs and a manifest
+// with no key material. The 3-recipient test above proves the shape; this one proves the
+// scale a real promo pool reaches, and that the ID space does not collide at it.
+test("a 200-recipient batch produces 200 distinct IDs and no key material", { timeout: 180000 }, async () => {
+  const { dir, cleanup } = tempDir();
+  try {
+    await runCli(["gen", "master.wav", "--seconds", "1", "--channels", "1"], { cwd: dir });
+    const names = Array.from({ length: 200 }, (_, i) => `recipient-${i + 1}`).join(",");
+    const batch = await runScript(
+      "batch_distribute.js",
+      ["master.wav", "--recipients", names, "--out-dir", "promos", "--key", "promo-key"],
+      dir,
+      150000
+    );
+    assert.equal(batch.code, 0, batch.stderr);
+
+    const manifest = JSON.parse(readFileSync(join(dir, "promos", "recipients.json"), "utf8"));
+    const ids = manifest.recipients.map((r) => r.id);
+    assert.equal(ids.length, 200, "every recipient must have an entry");
+    assert.equal(new Set(ids).size, 200, "all 200 IDs must be distinct");
+    assert.equal(manifest.key, undefined, "the manifest must never contain the watermark key");
+    assert.match(manifest.keyId, /^[0-9a-f]{16}$/, "the manifest records only the key fingerprint");
+    assert.equal(
+      readdirSync(join(dir, "promos")).filter((f) => f.endsWith(".wav")).length,
+      200,
+      "one tagged copy per recipient"
+    );
   } finally {
     cleanup();
   }

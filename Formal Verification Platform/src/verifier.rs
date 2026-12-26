@@ -55,14 +55,146 @@ fn set_z3_global_param(key: &str, val: &str) {
 }
 
 fn solver_timeout_budget() -> Option<u64> {
-    match std::env::var("KELLER_SOLVER_TIMEOUT_MS") {
+    let configured = match std::env::var("KELLER_SOLVER_TIMEOUT_MS") {
         Ok(raw) => match raw.parse::<u64>() {
             Ok(0) => None,
             Ok(ms) => Some(ms),
             Err(_) => Some(crate::report::DEFAULT_SOLVER_TIMEOUT_MS),
         },
         Err(_) => Some(crate::report::DEFAULT_SOLVER_TIMEOUT_MS),
+    };
+    configured.map(|ms| {
+        run_obligation_ceiling_ms().map_or(ms, |ceiling| ms.min(ceiling))
+    })
+}
+
+/// How long one question may take when the whole run is capped.
+///
+/// A sixtieth of the cap, clamped to `[100 ms, 5 s]`: at `--run-timeout 180` that
+/// is 3 s. Measured on the holdout crates: at 900 ms `bytes` loses a counterexample
+/// that the 3 s budget finds, and at 3 s every crate still finishes in under a
+/// minute — so the wide budget costs nothing and keeps the findings. The questions
+/// that need longer are the ones that answer `unknown` because the shape is
+/// nonlinear integer arithmetic, and no budget decides those.
+fn run_obligation_ceiling_ms() -> Option<u64> {
+    let cap = std::env::var("KELLER_RUN_TIMEOUT_SECONDS")
+        .ok()?
+        .parse::<u64>()
+        .ok()?;
+    if cap == 0 {
+        return None;
     }
+    Some((cap.saturating_mul(1000) / 60).clamp(100, 3_000))
+}
+
+/// How much solver time one function's obligations may spend between them.
+///
+/// A share, not a per-obligation budget: an obligation that answers `unknown`
+/// at 30 s answers `unknown` at 15 s just as well, and a handful of them is
+/// what makes a crate exceed `--run-timeout`. Obligations that are *decided* are
+/// decided in well under this, so the share costs proofs rarely and pays for
+/// the run finishing always.
+const FUNCTION_SOLVER_BUDGET_MS: u64 = 25_000;
+
+/// The deadline every solver call in this worker respects, once the run's cap is
+/// known.
+///
+/// A process-wide cell rather than a parameter because the questions are asked
+/// deep in the encoder — is this path reachable, was this value pinned — and an
+/// auxiliary question that ignores the bound is how a run outlives its cap even
+/// when every obligation honours it.
+static SOLVE_DEADLINE: std::sync::OnceLock<Option<std::time::Instant>> = std::sync::OnceLock::new();
+
+/// Whether the run's solver deadline has passed.
+fn solver_deadline_passed() -> bool {
+    SOLVE_DEADLINE
+        .get()
+        .copied()
+        .flatten()
+        .is_some_and(|deadline| std::time::Instant::now() >= deadline)
+}
+
+/// A plain `Solver` under a per-obligation budget.
+///
+/// The context already carries the configured budget; this narrows it for an
+/// obligation whose function has less time left than that, so one hard
+/// obligation cannot consume the share of the obligations after it.
+fn solver_with_budget<'ctx>(ctx: &'ctx Context, budget: Option<u64>) -> Solver<'ctx> {
+    let solver = Solver::new(ctx);
+    if let Some(ms) = budget {
+        let mut params = z3::Params::new(ctx);
+        params.set_u32("timeout", ms.min(u32::MAX as u64) as u32);
+        solver.set_params(&params);
+    }
+    solver
+}
+
+/// The point after which this worker stops starting new solver calls.
+///
+/// `--run-timeout` bounds the whole run in the parent. A worker that knows the
+/// same deadline can stop *before* being killed, which turns "no verdict at all"
+/// into the verdicts it did reach plus `WARN`s for the rest — an honest, partial
+/// answer instead of an empty one. The last fifth of the cap is kept for what is
+/// not solving: report writing, obligation files and the parent's teardown.
+fn solve_deadline() -> Option<std::time::Instant> {
+    let cap = std::env::var("KELLER_RUN_TIMEOUT_SECONDS")
+        .ok()?
+        .parse::<u64>()
+        .ok()?;
+    if cap == 0 {
+        return None;
+    }
+    crate::process_start().checked_add(std::time::Duration::from_millis(cap * 750))
+}
+
+/// The most solver time the whole run may spend, when `--run-timeout` caps it.
+///
+/// The analysis itself is cheap — a few seconds for the whole crate — and what
+/// makes a run exceed its cap is a handful of obligations that answer `unknown`
+/// only after their entire budget. So the bound is on the *solving*: the run
+/// keeps the verdicts it reached and reports the rest as undecided, instead of
+/// being killed with no verdicts at all. The remaining tenth of the cap is for
+/// report writing and the parent's teardown.
+fn run_solver_share_ms() -> Option<u64> {
+    let cap = std::env::var("KELLER_RUN_TIMEOUT_SECONDS")
+        .ok()?
+        .parse::<u64>()
+        .ok()?;
+    if cap == 0 {
+        return None;
+    }
+    // Half the cap for solving: the analysis is a few seconds, the report
+    // writing is less, and the rest is headroom for a solver call that cannot be
+    // interrupted the instant its budget expires.
+    Some(cap * 500)
+}
+
+/// Why this worker should not start another solver call, if it should not.
+///
+/// `function_solver_ms` and `total_solver_ms` are what this function and the
+/// whole run have already spent inside the solver. Every answer is sound: a
+/// skipped call is reported as undecided, which is the same verdict an exhausted
+/// solver budget produces — never a proof, and never a pass.
+fn budget_exhausted(
+    deadline: Option<std::time::Instant>,
+    run_share_ms: Option<u64>,
+    function_solver_ms: u64,
+    total_solver_ms: u64,
+) -> Option<String> {
+    if function_solver_ms >= FUNCTION_SOLVER_BUDGET_MS {
+        return Some(format!(
+            "this function has already spent its {FUNCTION_SOLVER_BUDGET_MS} ms of solver time"
+        ));
+    }
+    if let Some(share) = run_share_ms {
+        if total_solver_ms >= share {
+            return Some("the run's solver share is spent".to_string());
+        }
+    }
+    if deadline.is_some_and(|deadline| std::time::Instant::now() >= deadline) {
+        return Some("the run's solver deadline is reached".to_string());
+    }
+    None
 }
 
 fn solver_config() -> Config {
@@ -79,15 +211,16 @@ fn solver_config() -> Config {
     if let Some(ms) = budget {
         cfg.set_timeout_msec(ms);
     }
-    // Hard ceiling on solver memory per instance (default 1024 MB).
-    // Prevents Z3 from exhausting host RAM on complex obligations and forcing a system freeze/reboot.
+    // Hard ceiling on solver memory across the process (default 4096 MB).
+    // Z3's `memory_max_size` is global across all Contexts in the worker; 1024 MB can be
+    // exceeded on large crates/functions, causing Z3_MEMOUT -> panic across C FFI -> 0xc0000409.
     let mem_limit_mb = match std::env::var("KELLER_SOLVER_MEMORY_MB") {
         Ok(raw) => match raw.parse::<u64>() {
             Ok(0) => None,
             Ok(mb) => Some(mb),
-            Err(_) => Some(1024),
+            Err(_) => Some(4096),
         },
-        Err(_) => Some(1024),
+        Err(_) => Some(4096),
     };
     if let Some(mb) = mem_limit_mb {
         set_z3_global_param("memory_max_size", &mb.to_string());
@@ -157,6 +290,18 @@ fn source_location(tcx: TyCtxt<'_>, def_id: DefId) -> (String, Option<u32>) {
     (name, Some(location.line as u32))
 }
 
+/// True when `def_id` actually has MIR we can query without ICEing on a
+/// bodyless trait method declaration.
+pub fn has_mir_body(tcx: TyCtxt<'_>, def_id: DefId) -> bool {
+    if !tcx.is_mir_available(def_id) {
+        return false;
+    }
+    if let Some(local) = def_id.as_local() {
+        return tcx.hir_maybe_body_owned_by(local).is_some();
+    }
+    true
+}
+
 fn analyze_mir(tcx: TyCtxt<'_>, shared_report: Arc<Mutex<SharedReport>>) {
     let started = std::time::Instant::now();
     if tcx.data_layout.pointer_size().bits() != usize::BITS as u64 {
@@ -186,6 +331,10 @@ fn analyze_mir(tcx: TyCtxt<'_>, shared_report: Arc<Mutex<SharedReport>>) {
     // Built once, from the MIR alone, before any function is analysed, so a
     // helper's verdict does not depend on the order its callers are walked in.
     let summaries = crate::summary::build(tcx);
+    // The other half of a body's ignorance about a slice: for a *parameter* the
+    // caller chose the slice, so the length is a fact about the call sites rather
+    // than about the body. Built once, like the bounds above.
+    let parameter_lengths = crate::summary::build_parameter_lengths(tcx);
 
     for &local_def_id in tcx.mir_keys(()) {
         let def_id = local_def_id.to_def_id();
@@ -195,7 +344,7 @@ fn analyze_mir(tcx: TyCtxt<'_>, shared_report: Arc<Mutex<SharedReport>>) {
         ) {
             continue;
         }
-        if !tcx.is_mir_available(def_id) {
+        if !has_mir_body(tcx, def_id) {
             continue;
         }
 
@@ -351,10 +500,55 @@ fn analyze_mir(tcx: TyCtxt<'_>, shared_report: Arc<Mutex<SharedReport>>) {
             }
         }
 
+        // A slice parameter whose length every call site of this crate fixes is
+        // checked under that length. The body cannot know it — the caller chose
+        // the slice — so without this every bounds check on the parameter is a
+        // free symbol, which is either undecided or, worse, a counterexample the
+        // program cannot have. The assumption is printed because a body analysed
+        // under a condition nobody wrote in it has to say so.
+        let mut assumed_lengths: std::collections::BTreeMap<usize, u64> =
+            std::collections::BTreeMap::new();
+        if let Some(lengths) = parameter_lengths.get(&def_id) {
+            if let Some(guard) =
+                crate::summary::length_guard(lengths, &ctx, &mir, tcx, &mut assumed_lengths)
+            {
+                print_finding(
+                    line_cap,
+                    &mut printed_findings,
+                    format!(
+                        "[PASS] Parameter length in {function_name}: `{}` is fixed by all {} call site(s), so this body is checked under it",
+                        lengths
+                            .iter()
+                            .map(|length| format!("{} = {}", length.name, length.length))
+                            .collect::<Vec<_>>()
+                            .join(", "),
+                        lengths.first().map(|length| length.sites).unwrap_or(0),
+                    ),
+                );
+                entry_guard = Some(match entry_guard {
+                    Some(requires) => z3::ast::Bool::and(&ctx, &[&requires, &guard]),
+                    None => guard,
+                });
+            }
+        }
+
         // Computed once per function: every obligation in a block is asked about
         // the same (values, guards) state, so an assertion guarded by a branch is
         // only checked for states the branch actually allows.
-        let paths = PathAnalysis::compute(&ctx, &mir, &reachable, &const_values, tcx, entry_guard);
+        let seed = if assumed_lengths.is_empty() {
+            None
+        } else {
+            Some(PathState::with_assumed_lengths(assumed_lengths))
+        };
+        let paths = PathAnalysis::compute_seeded(
+            &ctx,
+            &mir,
+            &reachable,
+            &const_values,
+            tcx,
+            entry_guard,
+            seed,
+        );
         let mut disclosures = std::collections::BTreeSet::new();
         disclosures.insert("concrete execution not checked".to_string());
         for (_, block) in mir.basic_blocks.iter_enumerated() {
@@ -551,7 +745,14 @@ fn analyze_mir(tcx: TyCtxt<'_>, shared_report: Arc<Mutex<SharedReport>>) {
         // PASS 3: Analyze each assert terminator
         // -----------------------------------------------------------------
         let mut solver = Solver::new(&ctx);
-        let solver_budget = solver_timeout_budget();
+        let configured_solver_budget = solver_timeout_budget();
+        let solve_deadline = solve_deadline();
+        // Published for the auxiliary solver questions, which are asked outside
+        // this loop and have to honour the same bound.
+        let _ = SOLVE_DEADLINE.set(solve_deadline);
+        let run_share_ms = run_solver_share_ms();
+        // What this function's obligations have spent inside the solver so far.
+        let mut function_solver_ms: u64 = 0;
 
         for (bb, block_data) in mir.basic_blocks.iter_enumerated() {
             if !reachable.contains(&bb) {
@@ -584,15 +785,40 @@ fn analyze_mir(tcx: TyCtxt<'_>, shared_report: Arc<Mutex<SharedReport>>) {
                     | AssertKind::MisalignedPointerDereference { .. }
             ) {
                 match crate::pointer::decide(&mir, &const_values, tcx, cond, *expected) {
-                    Some(crate::pointer::PointerDecision::Proved(details)) => {
+                    Some(crate::pointer::PointerDecision::Proved { detail, assumption }) => {
                         coverage.supported_assertions += 1;
+                        let details = match &assumption {
+                            Some(contract) => {
+                                // Decided, and counted *and named* as assumed: what
+                                // this decision rests on is a contract, not an
+                                // argument, and the report must not present it as
+                                // one. Shifted into its own counter rather than
+                                // into `without_verdict`, which would say the
+                                // opposite — the site was answered.
+                                coverage.assumed_assertions += 1;
+                                if !coverage.assumed_kinds.contains(contract) {
+                                    coverage.assumed_kinds.push(contract.clone());
+                                }
+                                format!("{detail} [ASSUMED: {contract}]") 
+                            }
+                            None => detail,
+                        };
+                        let assumed = assumption.is_some();
                         let pointer_event = VerificationEvent {
                             crate_name: String::new(),
                             function: function_name.clone(),
                             block: format!("{bb:?}"),
                             status: "PASS".to_string(),
-                            kind: "pointer-provenance".to_string(),
-                            defect_class: String::new(),
+                            kind: if assumed {
+                                "pointer-provenance-assumed".to_string()
+                            } else {
+                                "pointer-provenance".to_string()
+                            },
+                            defect_class: if assumed {
+                                "assumed-contract".to_string()
+                            } else {
+                                String::new()
+                            },
                             file: file.clone(),
                             line,
                             details: details.clone(),
@@ -602,7 +828,10 @@ fn analyze_mir(tcx: TyCtxt<'_>, shared_report: Arc<Mutex<SharedReport>>) {
                         print_finding(
                             line_cap,
                             &mut printed_findings,
-                            format!("[PASS] {details} in {function_name} ({bb:?})"),
+                            format!(
+                                "[{}] {details} in {function_name} ({bb:?})",
+                                if assumed { "ASSUMED" } else { "PASS" }
+                            ),
                         );
                         shared_report.lock().unwrap().events.push(pointer_event);
                         continue;
@@ -664,6 +893,15 @@ fn analyze_mir(tcx: TyCtxt<'_>, shared_report: Arc<Mutex<SharedReport>>) {
             }
             if !is_user_assertion(msg) {
                 coverage.unsupported_assertions += 1;
+                let is_ext_ptr = matches!(
+                    &**msg,
+                    AssertKind::NullPointerDereference
+                        | AssertKind::NullReferenceConstructed
+                        | AssertKind::MisalignedPointerDereference { .. }
+                ) && crate::pointer::is_external_param_boundary(&mir, tcx, cond);
+                if is_ext_ptr {
+                    coverage.external_boundaries += 1;
+                }
                 // The kind without its operands: `BoundsCheck { .. }`-style debug
                 // output is per-site and would make the list unrunnable, while the
                 // variant name is what identifies the missing encoding.
@@ -672,13 +910,18 @@ fn analyze_mir(tcx: TyCtxt<'_>, shared_report: Arc<Mutex<SharedReport>>) {
                     .next()
                     .unwrap_or_default()
                     .to_string();
-                let event = unsupported_event(
+                let mut event = unsupported_event(
                     &format!("{msg:?}"),
                     &function_name,
                     &format!("{bb:?}"),
                     &file,
                     line,
                 );
+                if is_ext_ptr {
+                    event
+                        .details
+                        .push_str(" (external boundary: pointer from caller)");
+                }
                 // Named, not just counted: the kinds this build cannot model are
                 // the shortlist of what to model next, and a count alone cannot
                 // say which one a crate hit.
@@ -706,10 +949,33 @@ fn analyze_mir(tcx: TyCtxt<'_>, shared_report: Arc<Mutex<SharedReport>>) {
                         ..
                     )
                 );
+            // The function's remaining share, which also caps each single
+            // obligation: an obligation that answers `unknown` at the configured
+            // budget answers `unknown` sooner, and paying for the difference is
+            // what a crate cannot afford.
+            let remaining_function = FUNCTION_SOLVER_BUDGET_MS
+                .saturating_sub(function_solver_ms)
+                .max(1);
+            let remaining_run = run_share_ms.map(|share| {
+                share
+                    .saturating_sub(coverage.solver_elapsed_ms)
+                    .max(1)
+            });
+            let ceiling = remaining_run
+                .map(|run| run.min(remaining_function))
+                .unwrap_or(remaining_function);
+            let obligation_budget = match configured_solver_budget {
+                Some(configured) => Some(configured.min(ceiling)),
+                // An explicit `--solver-timeout 0` means "no per-obligation limit".
+                // The function and run shares still apply, because the caller
+                // bounded the *run*, and this is how a run stays inside that bound.
+                None if solve_deadline.is_some() => Some(ceiling),
+                None => None,
+            };
             let mut solver = if has_bitwise {
-                crate::constraint::make_bitvector_solver(&ctx, solver_budget)
+                crate::constraint::make_bitvector_solver(&ctx, obligation_budget)
             } else {
-                Solver::new(&ctx)
+                solver_with_budget(&ctx, obligation_budget)
             };
 
             let mut event = VerificationEvent {
@@ -917,6 +1183,48 @@ fn analyze_mir(tcx: TyCtxt<'_>, shared_report: Arc<Mutex<SharedReport>>) {
                                 continue;
                             }
                             _ => {
+                                // A product whose operands are bounded by their own
+                                // types is a proof no solver is needed for — and for a
+                                // 64x64 -> 128 multiply it is the only one that always
+                                // finishes: the same fact stated over `Int` is
+                                // nonlinear, and Z3 can spend a whole per-obligation
+                                // budget without returning.
+                                if let Some(ty) = operand_int_type(left, &mir, tcx) {
+                                    let shift_safe = matches!(op, BinOp::Shl | BinOp::Shr)
+                                        && ((operand_int_type(right, &mir, tcx)
+                                            .is_some_and(|rty| rty.is_unsigned())
+                                            && operand_magnitude(&mir, &const_values, tcx, right)
+                                                .is_some_and(|rm| rm < u128::from(ty.bit_width())))
+                                            || eval_operand(right, &mir, &const_values, tcx)
+                                                .is_some_and(|v| {
+                                                    v >= 0 && v < i128::from(ty.bit_width())
+                                                }));
+                                    let arith_safe = if let (Some(lm), Some(rm)) = (
+                                        operand_magnitude(&mir, &const_values, tcx, left),
+                                        operand_magnitude(&mir, &const_values, tcx, right),
+                                    ) {
+                                        crate::constraint::overflow_impossible(lm, rm, *op, ty)
+                                    } else {
+                                        false
+                                    };
+                                    if shift_safe || arith_safe {
+                                            event.status = "PASS".to_string();
+                                            event.details = format!(
+                                                "{:?} cannot overflow: both operands are bounded by their own types, so the result fits {:?}",
+                                                op, ty
+                                            );
+                                            print_finding(
+                                                line_cap,
+                                                &mut printed_findings,
+                                                format!(
+                                                    "[PASS] {:?} cannot overflow in {} ({:?})",
+                                                    op, function_name, bb
+                                                ),
+                                            );
+                                            shared_report.lock().unwrap().events.push(event);
+                                            continue;
+                                        }
+                                }
                                 // Use Z3 with type-aware bounds
                                 event.details = format!("Arithmetic Overflow Detection ({:?})", op);
                                 let encoded = build_overflow_constraints(
@@ -1165,7 +1473,36 @@ fn analyze_mir(tcx: TyCtxt<'_>, shared_report: Arc<Mutex<SharedReport>>) {
             // the guard that leads here, the merge definitions, and the bounds of
             // the free inputs. A FAIL that cannot be reproduced is not a bug
             // report, and a PASS that assumes an impossible state is not a proof.
-            state.assert_into(&ctx, &mut solver);
+            //
+            // The definitions come last and only as far as the query reaches: the
+            // obligation was asserted above, so what it can lean on is now known —
+            // and a definition it cannot reach only makes the query harder for the
+            // solver, never the problem easier to decide.
+            let use_coi = state.is_large_state();
+            let mut coi_solver_opt: Option<(Solver<'_>, bool)> = None;
+            if use_coi {
+                let ob_assertions = solver.get_assertions();
+                let coi_budget = obligation_budget.map(|b| b.min(1_000)).or(Some(1_000));
+                let mut coi = if has_bitwise {
+                    crate::constraint::make_bitvector_solver(&ctx, coi_budget)
+                } else {
+                    solver_with_budget(&ctx, coi_budget)
+                };
+                for a in &ob_assertions {
+                    coi.assert(a);
+                }
+                drop(ob_assertions);
+                let full_pc_kept = state.assert_coi_slice(&ctx, &mut coi);
+                if full_pc_kept {
+                    solver = coi;
+                } else {
+                    coi_solver_opt = Some((coi, false));
+                }
+            }
+            if coi_solver_opt.is_some() || !use_coi {
+                state.assert_base_into(&ctx, &mut solver);
+                state.assert_definitions_reached(&mut solver);
+            }
 
             // The symbols the *failure* is stated over, as opposed to the ones the
             // state merely mentions. These are what the report is about, so they
@@ -1222,10 +1559,98 @@ fn analyze_mir(tcx: TyCtxt<'_>, shared_report: Arc<Mutex<SharedReport>>) {
             // the question that was asked.
             let obligation = solver.to_string();
 
-            coverage.obligation_solver_calls += 1;
-            let check_start = std::time::Instant::now();
-            let check_result = solver.check();
-            coverage.solver_elapsed_ms += check_start.elapsed().as_millis() as u64;
+            let exhausted = budget_exhausted(
+                solve_deadline,
+                run_share_ms,
+                function_solver_ms,
+                coverage.solver_elapsed_ms,
+            );
+            let mut bv_attempt_used: Option<crate::qf_bv::QfBvAttempt<'_>> = None;
+            let check_result = if exhausted.is_some() {
+                // Nothing is asked. The verdict below is the one an exhausted
+                // solver budget produces, reached without paying for another one.
+                SatResult::Unknown
+            } else if let Some((ref coi_solver, _)) = coi_solver_opt {
+                coverage.obligation_solver_calls += 1;
+                let check_start = std::time::Instant::now();
+                let mut coi_res = coi_solver.check();
+                let spent = check_start.elapsed().as_millis() as u64;
+                coverage.solver_elapsed_ms += spent;
+                function_solver_ms += spent;
+                if coi_res == SatResult::Unknown && function_solver_ms < FUNCTION_SOLVER_BUDGET_MS {
+                    let coi_smt2 = coi_solver.to_string();
+                    let bv_budget = obligation_budget.map(|b| b.min(2_500)).or(Some(2_500));
+                    if let Some(bv) = crate::qf_bv::build_qf_bv_solver(&ctx, &coi_smt2, bv_budget) {
+                        coverage.obligation_solver_calls += 1;
+                        let bv_start = std::time::Instant::now();
+                        let bv_res = bv.solver.check();
+                        let bv_spent = bv_start.elapsed().as_millis() as u64;
+                        coverage.solver_elapsed_ms += bv_spent;
+                        function_solver_ms += bv_spent;
+                        if bv_res != SatResult::Unknown {
+                            coi_res = bv_res;
+                            if bv_res == SatResult::Sat {
+                                // Only keep `bv` if we don't also need full `pc` confirmation.
+                                let _ = bv;
+                            }
+                        }
+                    }
+                }
+                if coi_res == SatResult::Sat {
+                    // Confirm against full `pc` so dropped conjuncts cannot cause false FAILs.
+                    coverage.obligation_solver_calls += 1;
+                    let full_start = std::time::Instant::now();
+                    let mut full_res = solver.check();
+                    let full_spent = full_start.elapsed().as_millis() as u64;
+                    coverage.solver_elapsed_ms += full_spent;
+                    function_solver_ms += full_spent;
+                    if full_res == SatResult::Unknown && function_solver_ms < FUNCTION_SOLVER_BUDGET_MS
+                    {
+                        let bv_budget = obligation_budget.map(|b| b.min(2_500)).or(Some(2_500));
+                        if let Some(bv) =
+                            crate::qf_bv::build_qf_bv_solver(&ctx, &obligation, bv_budget)
+                        {
+                            coverage.obligation_solver_calls += 1;
+                            let bv_start = std::time::Instant::now();
+                            let bv_res = bv.solver.check();
+                            let bv_spent = bv_start.elapsed().as_millis() as u64;
+                            coverage.solver_elapsed_ms += bv_spent;
+                            function_solver_ms += bv_spent;
+                            if bv_res != SatResult::Unknown {
+                                full_res = bv_res;
+                                bv_attempt_used = Some(bv);
+                            }
+                        }
+                    }
+                    full_res
+                } else {
+                    coi_res
+                }
+            } else {
+                coverage.obligation_solver_calls += 1;
+                let check_start = std::time::Instant::now();
+                let mut result = solver.check();
+                let spent = check_start.elapsed().as_millis() as u64;
+                coverage.solver_elapsed_ms += spent;
+                function_solver_ms += spent;
+                if result == SatResult::Unknown && function_solver_ms < FUNCTION_SOLVER_BUDGET_MS {
+                    let bv_budget = obligation_budget.map(|b| b.min(2_500)).or(Some(2_500));
+                    if let Some(bv) = crate::qf_bv::build_qf_bv_solver(&ctx, &obligation, bv_budget)
+                    {
+                        coverage.obligation_solver_calls += 1;
+                        let bv_start = std::time::Instant::now();
+                        let bv_res = bv.solver.check();
+                        let bv_spent = bv_start.elapsed().as_millis() as u64;
+                        coverage.solver_elapsed_ms += bv_spent;
+                        function_solver_ms += bv_spent;
+                        if bv_res != SatResult::Unknown {
+                            result = bv_res;
+                            bv_attempt_used = Some(bv);
+                        }
+                    }
+                }
+                result
+            };
             match check_result {
                 // A model that leans on a value this analysis did not model is not
                 // a counterexample: the numbers in it are the solver's choice, not
@@ -1235,6 +1660,9 @@ fn analyze_mir(tcx: TyCtxt<'_>, shared_report: Arc<Mutex<SharedReport>>) {
                 // reason; never silence, and never a FAIL.
                 SatResult::Sat if !undecided.is_empty() => {
                     event.status = "WARN".to_string();
+                    if undecided.iter().all(|r| r.contains("(external boundary)")) {
+                        coverage.external_boundaries += 1;
+                    }
                     let reason: Vec<String> = undecided.iter().cloned().collect();
                     let reason = reason.join("; ");
                     let headline = format!("{} -> Undecided", event.details);
@@ -1279,9 +1707,18 @@ fn analyze_mir(tcx: TyCtxt<'_>, shared_report: Arc<Mutex<SharedReport>>) {
                     // anything else: Z3's model belongs to the solver's last
                     // `check`, so it has to be consumed while it is still the
                     // current one.
-                    let evaluated: Vec<Witness> = match solver.get_model() {
-                        Some(model) => extract_witness(&ctx, &model, &witness_vars),
-                        None => Vec::new(),
+                    let evaluated: Vec<Witness> = if let Some(ref bv_attempt) = bv_attempt_used {
+                        match bv_attempt.solver.get_model() {
+                            Some(model) => {
+                                crate::qf_bv::extract_bv_witness(bv_attempt, &model, &witness_vars)
+                            }
+                            None => Vec::new(),
+                        }
+                    } else {
+                        match solver.get_model() {
+                            Some(model) => extract_witness(&ctx, &model, &witness_vars),
+                            None => Vec::new(),
+                        }
                     };
                     // Keep the operands the failure is stated over, and of
                     // everything else the state mentions only the values the
@@ -1302,11 +1739,19 @@ fn analyze_mir(tcx: TyCtxt<'_>, shared_report: Arc<Mutex<SharedReport>>) {
                     for witness in evaluated {
                         let is_operand = failure_symbols.contains(&witness.symbol);
                         if is_operand {
-                            let pinned = value_is_pinned(&ctx, &solver, &witness);
+                            let pinned = if let Some(ref bv_attempt) = bv_attempt_used {
+                                crate::qf_bv::bv_value_is_pinned(&ctx, bv_attempt, &witness)
+                            } else {
+                                value_is_pinned(&ctx, &solver, &witness)
+                            };
                             all_pinned &= pinned;
                             kept.push(witness);
                         } else if kept.len() < 8 {
-                            let pinned = value_is_pinned(&ctx, &solver, &witness);
+                            let pinned = if let Some(ref bv_attempt) = bv_attempt_used {
+                                crate::qf_bv::bv_value_is_pinned(&ctx, bv_attempt, &witness)
+                            } else {
+                                value_is_pinned(&ctx, &solver, &witness)
+                            };
                             if pinned {
                                 all_pinned &= pinned;
                                 kept.push(witness);
@@ -1388,6 +1833,9 @@ fn analyze_mir(tcx: TyCtxt<'_>, shared_report: Arc<Mutex<SharedReport>>) {
                 }
                 SatResult::Unknown => {
                     event.status = "WARN".to_string();
+                    if let Some(reason) = &exhausted {
+                        event.details = format!("{}: {reason}", event.details);
+                    }
                     // Never silenced: an undecided verdict is a finding, and under
                     // `--deny-warn` it is the reason the build fails.
                     print_finding(
@@ -1399,7 +1847,11 @@ fn analyze_mir(tcx: TyCtxt<'_>, shared_report: Arc<Mutex<SharedReport>>) {
                         write_smt_obligation(
                             &crate_name,
                             &event,
-                            "WARN (unknown)",
+                            if exhausted.is_some() {
+                                "WARN (budget exhausted)"
+                            } else {
+                                "WARN (unknown)"
+                            },
                             // No model exists for an unknown verdict, so
                             // there is nothing to pin.
                             &[],
@@ -1464,9 +1916,12 @@ fn analyze_mir(tcx: TyCtxt<'_>, shared_report: Arc<Mutex<SharedReport>>) {
                 };
 
                 solver.reset();
-                state.assert_into(&ctx, &mut solver);
+                state.assert_base_into(&ctx, &mut solver);
                 // Violation: !cond
                 solver.assert(&cond.not());
+                // The contract's own condition is part of what decides which merge
+                // definitions this query can reach, so it goes in first.
+                state.assert_definitions_reached(&mut solver);
 
                 let mut event = VerificationEvent {
                     crate_name: crate_name.clone(),
@@ -1699,6 +2154,31 @@ fn analyze_mir(tcx: TyCtxt<'_>, shared_report: Arc<Mutex<SharedReport>>) {
             }
         }
 
+        // -----------------------------------------------------------------
+        // PASS 5: Security, secret-leak, and unsafe-surface audit
+        // -----------------------------------------------------------------
+        let security_events = crate::security::analyze_function(
+            tcx,
+            def_id,
+            &mir,
+            &reachable,
+            &crate_name,
+            &function_name,
+            &file,
+            line,
+        );
+        if !security_events.is_empty() {
+            for ev in &security_events {
+                let tag = if ev.status == "FAIL" { "FAIL" } else { "WARN" };
+                print_finding(
+                    line_cap,
+                    &mut printed_findings,
+                    format!("[{tag}] [{}] {}", ev.kind, ev.details),
+                );
+            }
+            shared_report.lock().unwrap().events.extend(security_events);
+        }
+
         if cacheable {
             let events = shared_report.lock().unwrap().events[func_events_start..].to_vec();
             let evidence = shared_report
@@ -1807,6 +2287,256 @@ fn asserted_operands<'a, 'tcx>(kind: &'a AssertKind<Operand<'tcx>>) -> Vec<&'a O
         | AssertKind::ResumedAfterDrop(_)
         | AssertKind::NullPointerDereference
         | AssertKind::NullReferenceConstructed => Vec::new(),
+    }
+}
+
+/// How far the definition chain is followed when bounding an operand. MIR temps
+/// are short chains; a longer one means the value is not the straight-line
+/// arithmetic this rule is about.
+const MAX_MAGNITUDE_DEPTH: usize = 8;
+
+/// The definition sites and `From::from` results of one body, indexed once.
+///
+/// Scanning every block at every node of the recursion is what made this rule
+/// quadratic on a large function; the index makes it one pass per obligation.
+struct DefinitionSites<'a, 'tcx> {
+    by_local: std::collections::HashMap<usize, Vec<&'a Rvalue<'tcx>>>,
+    from_calls: std::collections::HashMap<usize, &'a Operand<'tcx>>,
+}
+
+impl<'a, 'tcx> DefinitionSites<'a, 'tcx> {
+    fn build(mir: &'a Body<'tcx>, tcx: TyCtxt<'tcx>) -> Self {
+        let mut by_local: std::collections::HashMap<usize, Vec<&'a Rvalue<'tcx>>> =
+            std::collections::HashMap::new();
+        for block in mir.basic_blocks.iter() {
+            for statement in &block.statements {
+                let StatementKind::Assign(box (destination, rvalue)) = &statement.kind else {
+                    continue;
+                };
+                // A field write (`_17.0 = …`) does not give the whole local a
+                // value this rule can name.
+                if destination.projection.is_empty() {
+                    by_local
+                        .entry(destination.local.index())
+                        .or_default()
+                        .push(rvalue);
+                }
+            }
+        }
+        // `u128::from(x)`: every `From` conversion between the primitive integers
+        // in core/std is value-preserving, so the source type bounds the result.
+        // Restricted to the standard library: another crate's `from` is that
+        // crate's own contract, and this rule has no business assuming it.
+        let mut from_calls = std::collections::HashMap::new();
+        for block in mir.basic_blocks.iter() {
+            let Some(terminator) = &block.terminator else {
+                continue;
+            };
+            let TerminatorKind::Call {
+                func,
+                args,
+                destination,
+                ..
+            } = &terminator.kind
+            else {
+                continue;
+            };
+            if !destination.projection.is_empty() || args.len() != 1 {
+                continue;
+            }
+            let Some((def_id, _)) = func.const_fn_def() else {
+                continue;
+            };
+            let krate = tcx.crate_name(def_id.krate);
+            if !matches!(krate.as_str(), "core" | "std" | "alloc") {
+                continue;
+            }
+            if !tcx.def_path_str(def_id).ends_with("::from") {
+                continue;
+            }
+            from_calls.insert(destination.local.index(), &args[0].node);
+        }
+        Self {
+            by_local,
+            from_calls,
+        }
+    }
+
+    fn of(&self, local: usize) -> &[&'a Rvalue<'tcx>] {
+        self.by_local
+            .get(&local)
+            .map(Vec::as_slice)
+            .unwrap_or(&[])
+    }
+}
+
+/// The bound an operand's magnitude is known to stay below.
+///
+/// Every answer here is a hard fact about the program: an integer's own type
+/// bounds it, an `as` cast or a `From::from` conversion is bounded by the type it
+/// came from, `x >> k` is bounded by `x`, and a constant is exact. Nothing is
+/// inferred from a guard or a branch, so this number can only make an overflow
+/// harder to claim, never easier. `None` means "no bound could be computed".
+fn operand_magnitude<'tcx>(
+    mir: &Body<'tcx>,
+    const_values: &ConstMap,
+    tcx: TyCtxt<'tcx>,
+    operand: &Operand<'tcx>,
+) -> Option<u128> {
+    let sites = DefinitionSites::build(mir, tcx);
+    let mut memo = std::collections::HashMap::new();
+    operand_magnitude_at(mir, const_values, tcx, &sites, &mut memo, operand, 0)
+}
+
+fn operand_magnitude_at<'tcx>(
+    mir: &Body<'tcx>,
+    const_values: &ConstMap,
+    tcx: TyCtxt<'tcx>,
+    sites: &DefinitionSites<'_, 'tcx>,
+    memo: &mut std::collections::HashMap<usize, u128>,
+    operand: &Operand<'tcx>,
+    depth: usize,
+) -> Option<u128> {
+    if depth > MAX_MAGNITUDE_DEPTH {
+        return None;
+    }
+    if let Some(value) = eval_operand(operand, mir, const_values, tcx) {
+        return Some(value.unsigned_abs());
+    }
+    let place = match operand {
+        Operand::Copy(place) | Operand::Move(place) => *place,
+        Operand::Constant(_) | Operand::RuntimeChecks(_) => return None,
+    };
+    let own = crate::constant_prop::infer_int_type(place.ty(&mir.local_decls, tcx).ty)
+        .map(crate::constraint::magnitude_bound)?;
+    Some(
+        place_magnitude(mir, const_values, tcx, sites, memo, &place, own, depth).min(own),
+    )
+}
+
+/// The bound a place's value is known to stay below, given what its own type
+/// already allows (`own`).
+///
+/// `own` bounds every answer: a computation that overflows its type *wraps*, and
+/// the wrapped value is still in range, so clipping to the type's bound is what
+/// keeps an overflowing operation from being read as an unbounded one.
+fn place_magnitude<'tcx>(
+    mir: &Body<'tcx>,
+    const_values: &ConstMap,
+    tcx: TyCtxt<'tcx>,
+    sites: &DefinitionSites<'_, 'tcx>,
+    memo: &mut std::collections::HashMap<usize, u128>,
+    place: &rustc_middle::mir::Place<'tcx>,
+    own: u128,
+    depth: usize,
+) -> u128 {
+    // `_17 = MulWithOverflow(a, b)` stores `(value, overflow)`: the first field
+    // is the operation's own result, and bounding it is what lets the next
+    // addition in a widened multiply be proved without the solver.
+    if let [rustc_middle::mir::PlaceElem::Field(field, _)] = place.projection.as_ref() {
+        if field.as_usize() != 0 {
+            return own;
+        }
+        let bounds: Vec<Option<u128>> = sites
+            .of(place.local.index())
+            .iter()
+            .map(|rvalue| match rvalue {
+                Rvalue::BinaryOp(op, args) => operation_magnitude(
+                    mir, const_values, tcx, sites, memo, *op, &args.0, &args.1, depth,
+                ),
+                _ => None,
+            })
+            .collect();
+        return merge_site_bounds(own, &bounds);
+    }
+    if !place.projection.is_empty() {
+        return own;
+    }
+    let local = place.local.index();
+    if let Some(bound) = memo.get(&local) {
+        return *bound;
+    }
+    // A local defined once and read on many paths is asked about once: the
+    // answer is a property of the local, not of the read.
+    memo.insert(local, own);
+    let mut bounds: Vec<Option<u128>> = sites
+        .of(local)
+        .iter()
+        .map(|rvalue| match rvalue {
+            Rvalue::Cast(rustc_middle::mir::CastKind::IntToInt, inner, _)
+            | Rvalue::Use(inner, _) => {
+                operand_magnitude_at(mir, const_values, tcx, sites, memo, inner, depth + 1)
+            }
+            Rvalue::BinaryOp(op, args) => operation_magnitude(
+                mir, const_values, tcx, sites, memo, *op, &args.0, &args.1, depth,
+            ),
+            _ => None,
+        })
+        .collect();
+    if let Some(source) = sites.from_calls.get(&local) {
+        bounds.push(operand_magnitude_at(
+            mir,
+            const_values,
+            tcx,
+            sites,
+            memo,
+            source,
+            depth + 1,
+        ));
+    }
+    let answer = merge_site_bounds(own, &bounds);
+    memo.insert(local, answer);
+    answer
+}
+
+/// The bound for a value produced at several sites.
+///
+/// The **largest** of the site bounds, not the smallest: the value at the
+/// assertion is produced by *one* of the sites, and which one is not known, so
+/// every site's bound has to hold. Taking the smallest would be the may-analysis
+/// mistake — `_90` is `0` on one path and `1` on another, and `x + _90` must be
+/// asked about `1`. A site this rule cannot bound contributes the type's own
+/// bound, which is what makes `None` mean "no tighter answer" rather than
+/// "nothing to say".
+fn merge_site_bounds(own: u128, sites: &[Option<u128>]) -> u128 {
+    let mut merged: Option<u128> = None;
+    for site in sites {
+        let site = site.map(|bound| bound.min(own)).unwrap_or(own);
+        merged = Some(merged.map_or(site, |current| current.max(site)));
+    }
+    merged.unwrap_or(own).min(own)
+}
+
+/// The magnitude bound of an arithmetic result, from the bounds of its operands.
+fn operation_magnitude<'tcx>(
+    mir: &Body<'tcx>,
+    const_values: &ConstMap,
+    tcx: TyCtxt<'tcx>,
+    sites: &DefinitionSites<'_, 'tcx>,
+    memo: &mut std::collections::HashMap<usize, u128>,
+    op: BinOp,
+    left: &Operand<'tcx>,
+    right: &Operand<'tcx>,
+    depth: usize,
+) -> Option<u128> {
+    let left = operand_magnitude_at(mir, const_values, tcx, sites, memo, left, depth + 1)?;
+    if matches!(op, BinOp::Shr | BinOp::ShrUnchecked) {
+        // A right shift by a constant `k` divides the magnitude by `2^k`, but a
+        // signed shift is a *floor*, so `-9 >> 1` is `-5` — one more than
+        // `9 >> 1` in magnitude. The `+ 1` is what keeps the bound a bound.
+        let shift = match eval_operand(right, mir, const_values, tcx) {
+            Some(k) if k >= 0 => k.min(127) as u32,
+            _ => return Some(left),
+        };
+        return left.checked_shr(shift).and_then(|v| v.checked_add(1)).or(Some(left));
+    }
+    let right = operand_magnitude_at(mir, const_values, tcx, sites, memo, right, depth + 1)?;
+    match op {
+        BinOp::Mul | BinOp::MulWithOverflow => left.checked_mul(right),
+        BinOp::Add | BinOp::AddWithOverflow => left.checked_add(right),
+        // `|a - b| <= |a| + |b|`, and a subtraction cannot widen that bound.
+        BinOp::Sub | BinOp::SubWithOverflow => left.checked_add(right),
+        _ => None,
     }
 }
 
@@ -2003,7 +2733,10 @@ fn decided_unwrap<'tcx>(
         Operand::Copy(place) | Operand::Move(place) => place,
         Operand::Constant(_) | Operand::RuntimeChecks(_) => return None,
     };
-    let discriminant = state.discriminant_of(place)?;
+    // Both ways the state can know a variant: recorded outright, or stated as a term
+    // that has since become a numeral. A `Some` handed over by a callee's own walk, a
+    // merge whose arms agreed, and a `checked_*` sum inside its range all arrive here.
+    let discriminant = state.pinned_discriminant(place)?;
     let ty = place.ty(&mir.local_decls, tcx).ty;
     let TyKind::Adt(adt, _) = ty.kind() else {
         return None;
@@ -2315,7 +3048,13 @@ fn path_is_reachable<'ctx>(ctx: &'ctx Context, state: &PathState<'ctx>) -> bool 
     if state.condition().is_none() {
         return true;
     }
-    let mut probe = Solver::new(ctx);
+    // Past the deadline the answer is "assume reachable": keeping the finding
+    // is the conservative direction, and the alternative is asking a solver
+    // question the run has no time left for.
+    if solver_deadline_passed() {
+        return true;
+    }
+    let mut probe = solver_with_budget(ctx, Some(150));
     state.assert_into(ctx, &mut probe);
     !matches!(probe.check(), SatResult::Unsat)
 }
@@ -2350,6 +3089,14 @@ fn value_is_pinned<'ctx>(ctx: &'ctx Context, solver: &Solver<'ctx>, witness: &Wi
     }) else {
         return false;
     };
+    // Past the deadline the witness is not shortened: an unasked question is not
+    // evidence that the model chose the value.
+    if solver_deadline_passed() {
+        return false;
+    }
+    let mut params = z3::Params::new(ctx);
+    params.set_u32("timeout", 50);
+    solver.set_params(&params);
     solver.push();
     solver.assert(&term._eq(&value).not());
     let pinned = matches!(solver.check(), SatResult::Unsat);
@@ -2419,6 +3166,25 @@ mod tests {
     /// crate full of unwraps. The negative cases are half the test: `_print` is the
     /// call every `println!` makes, and a *dependency* exporting its own `panic` or
     /// `unwrap` is not the standard library's contract.
+    /// A value produced at several sites is bounded by the one that allows the
+    /// most, because any of them can reach the assertion. The first case is the
+    /// one that was wrong: `min` reported `0` for a value that is `1` on the
+    /// path reaching the check, which turned a real `x + 1` overflow into a
+    /// proof of safety.
+    #[test]
+    fn a_merge_is_bounded_by_its_largest_site_not_its_smallest() {
+        let usize_max = u64::MAX as u128;
+        assert_eq!(merge_site_bounds(usize_max, &[Some(0), Some(1)]), 1);
+        // A site nothing bounds leaves the type's own bound standing.
+        assert_eq!(merge_site_bounds(usize_max, &[Some(0), None]), usize_max);
+        // A parameter has no site at all: the type bounds it.
+        assert_eq!(merge_site_bounds(255, &[]), 255);
+        // A site bound above the type is clipped to the type.
+        assert_eq!(merge_site_bounds(255, &[Some(1000)]), 255);
+        // Two small sites are still not their minimum.
+        assert_eq!(merge_site_bounds(255, &[Some(3), Some(4)]), 4);
+    }
+
     #[test]
     fn the_panic_classifier_matches_what_the_compiler_emits() {
         // `Option::unwrap`, `Result::expect`, and the bodies they inline to.

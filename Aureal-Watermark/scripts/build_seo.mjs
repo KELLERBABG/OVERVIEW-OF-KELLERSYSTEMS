@@ -84,6 +84,9 @@ const jsonLd = (value) =>
     .replace(/&/g, "\\u0026");
 
 function emit(file, content) {
+  // Generated surfaces are LF-only. Content can carry CRLF from older data strings; a mixed
+  // file would differ from a clean checkout, where `.gitattributes` pins eol=lf.
+  content = content.replace(/\r\n/g, "\n");
   if (!CHECK) {
     writeFileSync(file, content, "utf8");
     return;
@@ -100,20 +103,20 @@ function emit(file, content) {
 // ─────────────────────────────────────────────────────────────────────────────
 const CSS = `
 :root {
-  --bg: #08040d;
-  --surface: #12091f;
-  --surface-raised: #1a0f2b;
-  --border: #301a52;
-  --border-bright: #4b2a78;
-  --text: #f0f6fc;
-  --soft: #d8d2e6;
-  --muted: #a8a2b8;
-  --dim: #7c7490;
-  --purple: #8b5cf6;
-  --cyan: #38bdf8;
-  --emerald: #10b981;
-  --rose: #f43f5e;
-  --amber: #f59e0b;
+  --bg: #1c1d18;
+  --surface: #23241e;
+  --surface-raised: #2b2c25;
+  --border: rgba(243, 239, 230, 0.11);
+  --border-bright: rgba(243, 239, 230, 0.22);
+  --text: #f3efe6;
+  --soft: #e2ddd2;
+  --muted: #bdb7a9;
+  --dim: #969082;
+  --purple: #d8a556;
+  --cyan: #d8a556;
+  --emerald: #8fb888;
+  --rose: #c9826c;
+  --amber: #d8a556;
   --font: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
@@ -123,7 +126,7 @@ body {
   margin: 0;
   min-height: 100vh;
   background:
-    radial-gradient(ellipse at 50% -10%, rgba(139, 92, 246, 0.22), transparent 55%),
+    radial-gradient(ellipse at 50% -10%, rgba(216, 165, 86, 0.08), transparent 55%),
     var(--bg);
   color: var(--text);
   font-family: var(--font);
@@ -291,7 +294,7 @@ footer.site { border-top: 1px solid var(--border); padding: 28px 0 40px; color: 
 .entry h2 a { color: var(--text); text-decoration: none; }
 .entry h2 a:hover { color: var(--cyan); }
 .entry p { margin: 8px 0 0; color: var(--muted); font-size: 0.9rem; }
-.badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(139, 92, 246, 0.14); color: #c4b5fd; font-family: var(--mono); font-size: 0.66rem; vertical-align: middle; text-transform: uppercase; letter-spacing: 0.06em; }
+.badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(216, 165, 86, 0.12); color: var(--amber); font-family: var(--mono); font-size: 0.66rem; vertical-align: middle; text-transform: uppercase; letter-spacing: 0.06em; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 :focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
 @media (max-width: 720px) {
@@ -308,6 +311,7 @@ const GLOBAL_LIMITS = [
   "Detection depends on source audio, codec and processing.",
   "Sub-1 s excerpts never decode; ~1.8 s crops recover about half the time in local fixtures.",
   "8 kHz and broadband-noise hosts are weak.",
+  "10-master codec matrix: MP3 128 7/10, AAC 96 4/10; other tested MP3/AAC/Opus/Vorbis rows 9/10.",
   "Collusion/averaging defeats recovery; no collusion-resistant fingerprinting is implemented.",
   "A match is not authorship, ownership, creation time or chain of custody.",
   "The product detects its own watermark; it is not AI detection or deepfake detection."
@@ -327,7 +331,6 @@ function headerHtml(current = "") {
       ${link("/studio", "Studio")}
       ${link("/docs", "Docs")}
       ${link("/pricing", "Pricing")}
-      ${link("/verifier", "Verifier")}
       ${link("/lexicon/", "Lexicon")}
       <a class="nav-cta" href="/studio">Open Studio →</a>
     </nav>
@@ -343,13 +346,12 @@ function footerHtml() {
       <a href="/studio">Studio</a>
       <a href="/pricing">Pricing</a>
       <a href="/docs">Docs</a>
-      <a href="/verifier">Verifier</a>
       <a href="/lexicon/">Lexicon</a>
-      <a href="https://kellersystems.dev/legal/" target="_blank" rel="noopener noreferrer">Terms</a>
-      <a href="https://kellersystems.dev/privacy/" target="_blank" rel="noopener noreferrer">Privacy</a>
+      <a href="/legal/terms">Terms</a>
+      <a href="/legal/privacy">Privacy</a>
       <a href="https://kellersystems.dev/impressum/" target="_blank" rel="noopener noreferrer">Imprint</a>
     </div>
-    <p class="disclaimer">A watermark match is not proof of authorship or ownership. Detection depends on source audio, codec and processing. © 2026 Keller Systems.</p>
+    <p class="disclaimer">A watermark match is not proof of authorship or ownership. Detection depends on source audio, codec and processing. © 2026 Aureal Watermark Software Development.</p>
   </div>
 </footer>`;
 }
@@ -367,7 +369,7 @@ function renderHead({ title, description, canonical, ogType = "article", robots 
   <title>${esc(title)}</title>
   <meta name="description" content="${esc(description)}">
   <meta name="robots" content="${esc(robots)}">
-  <meta name="theme-color" content="#08040d">${canonicalTag}
+  <meta name="theme-color" content="#1c1d18">${canonicalTag}
   <meta property="og:type" content="${esc(ogType)}">
   <meta property="og:title" content="${esc(title)}">
   <meta property="og:description" content="${esc(description)}">${canonical ? `\n  <meta property="og:url" content="${esc(canonical)}">` : ""}

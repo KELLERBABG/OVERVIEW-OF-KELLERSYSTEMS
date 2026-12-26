@@ -22,7 +22,9 @@ test('IFC BIM Ingestion: parses real-world ISO 16739 IFC2X3 model fixture', () =
   assert.equal(res.heightM, 11.4);
   assert.equal(res.grossFloorAreaBGF, 880);
   assert.equal(res.parkingSpaces, 6);
-  assert.ok(res.estimatedGfz > 0.9 && res.estimatedGfz < 1.2);
+  assert.equal(res.wohnungen, 6, "six spaces are named as apartments in the model");
+  /* Ohne Grundstücksfläche gibt es keine GFZ - 850 m² anzunehmen wäre erfunden. */
+  assert.equal(res.estimatedGfz, null);
 });
 
 test('IFC BIM Ingestion: detects state from address strings across Germany', () => {
@@ -36,7 +38,7 @@ test('IFC BIM Ingestion: detects state from address strings across Germany', () 
   assert.equal(parseIfc(ifcNW).bundesland, 'NW');
 });
 
-test('IFC BIM Ingestion: fallback height calculation when property sets are absent', () => {
+test('IFC BIM Ingestion: without a height property the height stays unknown', () => {
   const minimalIfc = `
 ISO-10303-21;
 DATA;
@@ -47,6 +49,9 @@ ENDSEC;
 `;
   const res = parseIfc(minimalIfc);
   assert.equal(res.storeys, 3);
-  // Default estimate is 3 * 2.85 = 8.55m -> rounded to 8.6m
-  assert.ok(res.heightM >= 8.5 && res.heightM <= 8.6);
+  assert.equal(res.estimatedGfz, null);
+  assert.ok(Array.isArray(res.warnings) && res.warnings.length > 0);
+  /* Geschosslagen sind Messwerte, aber keine Gebäudehöhe. */
+  assert.deepEqual(res.storeyElevations, [0, 2.85, 5.7]);
+  assert.equal(res.heightM, null);
 });

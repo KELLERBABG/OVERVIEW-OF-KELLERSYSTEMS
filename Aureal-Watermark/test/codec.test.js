@@ -2,8 +2,9 @@
 
 // codec.test.js — REAL lossy-codec survival tests via ffmpeg.
 // Pipeline: synthesize → embed (per band spec) → ffmpeg encode (mp3/aac)
-//           → decode back to WAV → detect. Skipped entirely when ffmpeg
-//           or the needed encoder is missing.
+//           → decode back to WAV → detect. The shared resolver chooses the
+//           binary; the suite skips only when none resolves. Each encoder
+//           group runs only when that encoder is present.
 
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -16,25 +17,18 @@ import { readWavFile, writeWavFile } from "../src/wav.js";
 import { synthesizeSpeechLike } from "../src/synth.js";
 import { embedWatermark } from "../src/embed.js";
 import { detectWatermark } from "../src/detect.js";
+import { FFMPEG_SKIP_REASON, resolveFfmpeg } from "./ffmpeg-bin.js";
 
 let dir;
 const ID = 1234567;
 const KEY = "codec-test-key";
 const SECONDS = 20;
 const RATE = 44100;
-
-function haveFfmpeg() {
-  try {
-    execFileSync("ffmpeg", ["-version"], { stdio: "pipe" });
-    return true;
-  } catch {
-    return false;
-  }
-}
+const FFMPEG = resolveFfmpeg();
 
 function encoderAvailable(name) {
   try {
-    const out = execFileSync("ffmpeg", ["-hide_banner", "-encoders"], {
+    const out = execFileSync(FFMPEG, ["-hide_banner", "-encoders"], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
     });
@@ -46,7 +40,7 @@ function encoderAvailable(name) {
 
 function transcode(srcWav, dstWav, codecArgs) {
   execFileSync(
-    "ffmpeg",
+    FFMPEG,
     ["-hide_banner", "-loglevel", "error", "-y", "-i", srcWav, ...codecArgs, dstWav],
     { stdio: ["ignore", "pipe", "pipe"] }
   );
@@ -74,8 +68,8 @@ async function detect(path, bandSpec = "auto") {
   });
 }
 
-if (!haveFfmpeg()) {
-  test("ffmpeg not available – codec tests skipped", { skip: true }, () => {});
+if (!FFMPEG) {
+  test("ffmpeg not available – codec tests skipped", { skip: FFMPEG_SKIP_REASON }, () => {});
 } else {
   const hasMp3 = encoderAvailable("libmp3lame");
   const hasAac = encoderAvailable("aac");

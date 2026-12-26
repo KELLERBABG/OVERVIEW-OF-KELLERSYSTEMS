@@ -16,15 +16,32 @@
  *
  * Konfiguration (siehe .env.example):
  *   ARCHIL_API_KEY  API-Key vom Typ "key-…" (Konto-Ebene, region-gebunden)
- *   ARCHIL_REGION   Region des Keys, Standard aws-us-east-1
+ *   ARCHIL_REGION   Region des Keys (Pflicht, z. B. eine EU-Region)
  *   ARCHIL_DISK_ID  ID des verwendeten Disks ("dsk-…")
  */
 
-import * as archil from "disk";
+// `disk` (Archil SDK) is an optional dependency. Nothing on the runtime path
+// imports this module, so the SDK is loaded only when Archil is actually used —
+// a plain install no longer pulls the AWS-defaulting SDK.
+let sdkPromise = null;
+function sdk() {
+  if (!sdkPromise) {
+    sdkPromise = import("disk").catch((err) => {
+      sdkPromise = null;
+      throw new Error(
+        `Optionale Abhängigkeit "disk" fehlt (${err.message}). Installation: npm install disk@^1.15.1`
+      );
+    });
+  }
+  return sdkPromise;
+}
 
-export const DEFAULT_ARCHIL_REGION = "aws-us-east-1";
+// No default region on purpose: the SDK's former default (aws-us-east-1) put
+// contract artefacts under US jurisdiction. An EU deployment has to name its
+// region explicitly instead of inheriting a US one silently.
+export const DEFAULT_ARCHIL_REGION = null;
 
-/** Aktive Region: `ARCHIL_REGION` oder der Standard. */
+/** Aktive Region: ausschließlich `ARCHIL_REGION`. */
 export function archilRegion() {
   return process.env.ARCHIL_REGION || DEFAULT_ARCHIL_REGION;
 }
@@ -46,9 +63,9 @@ export function archilDiskId() {
  * Konfiguriert den SDK-Client aus der Umgebung. Faellt auf die von `disk` selbst
  * gelesenen Variablen ARCHIL_API_KEY / ARCHIL_REGION zurueck.
  *
- * @returns {{ region: string }} die aktive Region
+ * @returns {Promise<{ region: string }>} die aktive Region
  */
-export function configureArchil({
+export async function configureArchil({
   apiKey = process.env.ARCHIL_API_KEY,
   region = archilRegion(),
 } = {}) {
@@ -59,7 +76,14 @@ export function configureArchil({
         "anlegen und serverseitig als ARCHIL_API_KEY bereitstellen."
     );
   }
-  archil.configure({ apiKey, region });
+  if (!region) {
+    throw new Error(
+      "ARCHIL_REGION ist nicht gesetzt. Die Region muss explizit genannt werden " +
+        "(z. B. eine EU-Region), damit Vertragsartefakte nicht stillschweigend in " +
+        "einer US-Region landen."
+    );
+  }
+  (await sdk()).configure({ apiKey, region });
   return { region };
 }
 
@@ -69,8 +93,8 @@ export function configureArchil({
  * @param {string} [id] Disk-ID; ohne Angabe ARCHIL_DISK_ID
  */
 export async function getDisk(id = archilDiskId()) {
-  configureArchil();
-  return archil.getDisk(id);
+  await configureArchil();
+  return (await sdk()).getDisk(id);
 }
 
 /**
@@ -104,10 +128,11 @@ export async function readDiskFile(key, id = archilDiskId()) {
  * @returns {Promise<{ disk: object, created: boolean }>}
  */
 export async function resolveDisk({ id = process.env.ARCHIL_DISK_ID, name = "clauselens" } = {}) {
-  configureArchil();
+  await configureArchil();
+  const s = await sdk();
   if (id) {
-    return { disk: await archil.getDisk(id), created: false };
+    return { disk: await s.getDisk(id), created: false };
   }
-  const { disk } = await archil.createDisk({ name });
+  const { disk } = await s.createDisk({ name });
   return { disk, created: true };
 }

@@ -96,17 +96,33 @@ impl Parser {
     }
 
     fn skip_attributes(&mut self) {
-        while self.peek() == &TokenKind::Attribute {
-            self.advance();
-            if self.match_token(&TokenKind::LParen) {
-                let mut depth = 1;
+        loop {
+            if self.peek() == &TokenKind::Attribute {
+                self.advance();
+                if self.match_token(&TokenKind::LParen) {
+                    let mut depth = 1;
+                    while depth > 0 && self.peek() != &TokenKind::Eof {
+                        match self.advance().kind {
+                            TokenKind::LParen => depth += 1,
+                            TokenKind::RParen => depth -= 1,
+                            _ => {}
+                        }
+                    }
+                }
+            } else if self.peek() == &TokenKind::LBracket && self.peek_next() == &TokenKind::LBracket {
+                // C23 / C++11 attribute syntax: [[maybe_unused]], [[noreturn]], etc.
+                self.advance();
+                self.advance();
+                let mut depth = 2;
                 while depth > 0 && self.peek() != &TokenKind::Eof {
                     match self.advance().kind {
-                        TokenKind::LParen => depth += 1,
-                        TokenKind::RParen => depth -= 1,
+                        TokenKind::LBracket => depth += 1,
+                        TokenKind::RBracket => depth -= 1,
                         _ => {}
                     }
                 }
+            } else {
+                break;
             }
         }
     }
@@ -116,9 +132,47 @@ impl Parser {
 
         while self.peek() != &TokenKind::Eof {
             self.skip_attributes();
-            if self.peek() == &TokenKind::Semicolon {
+            if self.peek() == &TokenKind::Semicolon || self.peek() == &TokenKind::RBrace {
                 self.advance();
                 continue;
+            }
+
+            // Skip C++ linkage/namespace wrappers left in C files under `#ifdef __cplusplus`
+            // (e.g. `extern "C" {`, `namespace foo {`, `using namespace foo;`).
+            if self.peek() == &TokenKind::Extern
+                && matches!(self.peek_next(), TokenKind::StringLit(_))
+            {
+                self.advance();
+                self.advance();
+                let _ = self.match_token(&TokenKind::LBrace);
+                continue;
+            }
+            if let TokenKind::Ident(id) = self.peek().clone() {
+                if id == "namespace" {
+                    self.advance();
+                    while self.peek() != &TokenKind::LBrace
+                        && self.peek() != &TokenKind::Semicolon
+                        && self.peek() != &TokenKind::Eof
+                    {
+                        self.advance();
+                    }
+                    let _ = self.match_token(&TokenKind::LBrace);
+                    let _ = self.match_token(&TokenKind::Semicolon);
+                    continue;
+                }
+                if id == "using" {
+                    if let TokenKind::Ident(next) = self.peek_next().clone() {
+                        if next == "namespace" {
+                            while self.peek() != &TokenKind::Semicolon
+                                && self.peek() != &TokenKind::Eof
+                            {
+                                self.advance();
+                            }
+                            let _ = self.match_token(&TokenKind::Semicolon);
+                            continue;
+                        }
+                    }
+                }
             }
 
             // Check for typedef
@@ -299,6 +353,159 @@ impl Parser {
         let _ = self.match_token(&TokenKind::Inline);
         self.skip_attributes();
 
+        // `MACRO(args)` at top level: either a function whose header is a macro invocation
+        // (`TEST_IMPL(name) { ... }`) or an attribute macro placed before a declaration
+        // (`REDIS_NO_SANITIZE("bounds") void f() { ... }`). Only ALL_CAPS names with an
+        // underscore qualify, so `static_assert(...)` and ordinary calls are left alone.
+        loop {
+            let id = match self.peek().clone() {
+                TokenKind::Ident(id) => id,
+                _ => break,
+            };
+            let looks_like_macro = id.len() >= 3
+                && id.chars().any(|c| c.is_ascii_uppercase())
+                && id
+                    .chars()
+                    .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_');
+            if !looks_like_macro || self.peek_next() != &TokenKind::LParen {
+                break;
+            }
+            // Find the matching closing parenthesis.
+            let mut depth = 0usize;
+            let mut close = None;
+            for idx in (self.pos + 1)..self.tokens.len() {
+                match self.tokens[idx].kind {
+                    TokenKind::LParen => depth += 1,
+                    TokenKind::RParen => {
+                        depth -= 1;
+                        if depth == 0 {
+                            close = Some(idx);
+                            break;
+                        }
+                    }
+                    TokenKind::Eof => break,
+                    _ => {}
+                }
+            }
+            let Some(close_idx) = close else { break };
+            let after = self
+                .tokens
+                .get(close_idx + 1)
+                .map(|t| t.kind.clone())
+                .unwrap_or(TokenKind::Eof);
+            if after == TokenKind::LBrace {
+                let line = self.current_line();
+                self.pos = close_idx + 1;
+                let body = self.parse_block()?;
+                if let Stmt::Block(stmts, _) = body {
+                    return Ok(TopLevelItem::Func(Function {
+                        name: id,
+                        ret_ty: Type::Base(BaseType::Int, false),
+                        params: Vec::new(),
+                        body: Some(stmts),
+                        is_static,
+                        line,
+                    }));
+                }
+                break;
+            }
+            let followed_by_decl = matches!(
+                after,
+                TokenKind::Void
+                    | TokenKind::Char
+                    | TokenKind::Short
+                    | TokenKind::Int
+                    | TokenKind::Long
+                    | TokenKind::Float
+                    | TokenKind::Double
+                    | TokenKind::Signed
+                    | TokenKind::Unsigned
+                    | TokenKind::Struct
+                    | TokenKind::Union
+                    | TokenKind::Enum
+                    | TokenKind::Const
+                    | TokenKind::Volatile
+                    | TokenKind::Static
+                    | TokenKind::Extern
+                    | TokenKind::Inline
+                    | TokenKind::Ident(_)
+            );
+            if followed_by_decl {
+                // `GLOBAL(void) foo(params) { ... }` / `METHODDEF(int) bar(...) { ... }`:
+                // when followed directly by `Ident (`, the macro itself stands for the return type.
+                if matches!(after, TokenKind::Ident(_))
+                    && self.tokens.get(close_idx + 2).map(|t| &t.kind) == Some(&TokenKind::LParen)
+                {
+                    let line = self.current_line();
+                    let name = match &after {
+                        TokenKind::Ident(n) => n.clone(),
+                        _ => unreachable!(),
+                    };
+                    self.pos = close_idx + 3; // past `(`
+                    let params = self.parse_params().unwrap_or_default();
+                    let _ = self.match_token(&TokenKind::RParen);
+                    self.skip_attributes();
+                    if self.peek() == &TokenKind::LBrace {
+                        let body = self.parse_block()?;
+                        if let Stmt::Block(stmts, _) = body {
+                            return Ok(TopLevelItem::Func(Function {
+                                name,
+                                ret_ty: Type::Base(BaseType::Void, false),
+                                params,
+                                body: Some(stmts),
+                                is_static,
+                                line,
+                            }));
+                        }
+                    }
+                    let _ = self.match_token(&TokenKind::Semicolon);
+                    return Ok(TopLevelItem::Global(Vec::new()));
+                }
+                self.pos = close_idx + 1;
+                self.skip_attributes();
+                continue;
+            }
+            break;
+        }
+
+        // Unexpanded ALL_CAPS attribute macros in front of the return type, e.g.
+        // `static ZSTD_ALLOW_POINTER_OVERFLOW_ATTR void f(...)`. Only an identifier made of
+        // upper-case letters, digits and underscores, with an underscore, and directly followed
+        // by a type keyword is treated as such a macro (a typedef name is never followed by one).
+        while let TokenKind::Ident(id) = self.peek().clone() {
+            let looks_like_macro = id.len() >= 4
+                && id.contains('_')
+                && id
+                    .chars()
+                    .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_');
+            let next_continues = matches!(
+                self.peek_next(),
+                TokenKind::Void
+                    | TokenKind::Char
+                    | TokenKind::Short
+                    | TokenKind::Int
+                    | TokenKind::Long
+                    | TokenKind::Float
+                    | TokenKind::Double
+                    | TokenKind::Signed
+                    | TokenKind::Unsigned
+                    | TokenKind::Struct
+                    | TokenKind::Union
+                    | TokenKind::Enum
+                    | TokenKind::Const
+                    | TokenKind::Volatile
+                    | TokenKind::Static
+                    | TokenKind::Extern
+                    | TokenKind::Inline
+            );
+            if looks_like_macro && next_continues {
+                self.advance();
+            } else {
+                break;
+            }
+        }
+        self.skip_attributes();
+
         let base_ty = self.parse_type()?;
         let mut ty = base_ty.clone();
 
@@ -309,16 +516,72 @@ impl Parser {
 
         self.skip_attributes();
 
-        let name = match self.advance().kind {
+        let mut name = match self.advance().kind {
             TokenKind::Ident(n) => n,
             TokenKind::Semicolon => return Ok(TopLevelItem::None),
             other => return Err(format!("expected identifier at top level, got {:?}", other)),
         };
 
+        // Handle unpreprocessed calling-convention / visibility macros such as
+        // `uLong ZEXPORT adler32_z(...)` or `local uLong fn(...)`.
+        while let TokenKind::Ident(next_name) = self.peek().clone() {
+            self.advance();
+            name = next_name;
+            while self.match_token(&TokenKind::Star) {
+                ty = Type::Pointer(Box::new(ty));
+                while self.match_token(&TokenKind::Const)
+                    || self.match_token(&TokenKind::Volatile)
+                    || self.match_token(&TokenKind::Restrict)
+                {}
+            }
+        }
+
         // Check if function
         if self.match_token(&TokenKind::LParen) {
             let line = self.current_line();
-            let params = self.parse_params()?;
+            let looks_like_fn_macro = name.len() >= 4
+                && name.contains('_')
+                && name
+                    .chars()
+                    .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_');
+            let params = if looks_like_fn_macro {
+                // e.g. `int BPF_URETPROBE(printret, const void *ret) { ... }`
+                if let TokenKind::Ident(real_name) = self.peek().clone() {
+                    if matches!(self.peek_next(), TokenKind::Comma | TokenKind::RParen) {
+                        name = real_name;
+                        self.advance();
+                        let _ = self.match_token(&TokenKind::Comma);
+                    }
+                }
+                let saved = self.pos;
+                match self.parse_params() {
+                    Ok(p) if self.peek() == &TokenKind::RParen => p,
+                    _ => {
+                        self.pos = saved;
+                        let mut depth = 1usize;
+                        while depth > 0 && self.peek() != &TokenKind::Eof {
+                            match self.peek() {
+                                TokenKind::LParen => {
+                                    depth += 1;
+                                    self.advance();
+                                }
+                                TokenKind::RParen => {
+                                    depth -= 1;
+                                    if depth > 0 {
+                                        self.advance();
+                                    }
+                                }
+                                _ => {
+                                    self.advance();
+                                }
+                            }
+                        }
+                        Vec::new()
+                    }
+                }
+            } else {
+                self.parse_params()?
+            };
             self.expect(&TokenKind::RParen)?;
             self.skip_attributes();
 
@@ -425,6 +688,7 @@ impl Parser {
         }
 
         loop {
+            self.skip_attributes();
             let _ = self.match_token(&TokenKind::Const);
             let _ = self.match_token(&TokenKind::Volatile);
             let _ = self.match_token(&TokenKind::Restrict);
@@ -432,9 +696,36 @@ impl Parser {
             let mut ty = self.parse_type()?;
             while self.match_token(&TokenKind::Star) {
                 ty = Type::Pointer(Box::new(ty));
+                while self.match_token(&TokenKind::Const)
+                    || self.match_token(&TokenKind::Volatile)
+                    || self.match_token(&TokenKind::Restrict)
+                {}
             }
 
-            let name = if let TokenKind::Ident(n) = self.peek().clone() {
+            // Function-pointer parameter: `bool (*cb)(const char *s, int n)`
+            let name = if self.peek() == &TokenKind::LParen && self.peek_next() == &TokenKind::Star {
+                self.advance(); // `(`
+                while self.match_token(&TokenKind::Star) {}
+                let fn_name = if let TokenKind::Ident(n) = self.peek().clone() {
+                    self.advance();
+                    n
+                } else {
+                    format!("arg{}", params.len())
+                };
+                let _ = self.match_token(&TokenKind::RParen);
+                if self.match_token(&TokenKind::LParen) {
+                    let mut depth = 1;
+                    while depth > 0 && self.peek() != &TokenKind::Eof {
+                        match self.advance().kind {
+                            TokenKind::LParen => depth += 1,
+                            TokenKind::RParen => depth -= 1,
+                            _ => {}
+                        }
+                    }
+                }
+                ty = Type::Pointer(Box::new(ty));
+                fn_name
+            } else if let TokenKind::Ident(n) = self.peek().clone() {
                 self.advance();
                 n
             } else {
@@ -673,6 +964,10 @@ impl Parser {
             let mut ty = base_ty.clone();
             while self.match_token(&TokenKind::Star) {
                 ty = Type::Pointer(Box::new(ty));
+                while self.match_token(&TokenKind::Const)
+                    || self.match_token(&TokenKind::Volatile)
+                    || self.match_token(&TokenKind::Restrict)
+                {}
             }
             let name = match self.advance().kind {
                 TokenKind::Ident(n) => n,

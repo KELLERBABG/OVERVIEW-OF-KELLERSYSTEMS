@@ -30,7 +30,7 @@ class WeatherService:
         if cache_key in cls._cache:
             cached_time, cached_summary = cls._cache[cache_key]
             if (now_ts - cached_time) < settings.WEATHER_CACHE_TTL_SECONDS:
-                logger.debug(f"[WEATHER CACHE HIT] Coordinates: {latitude}, {longitude}")
+                logger.debug("[WEATHER CACHE HIT] Returning the cached forecast for this block.")
                 return cached_summary
 
         params = {
@@ -83,7 +83,10 @@ class WeatherService:
 
                     # Update cache
                     cls._cache[cache_key] = (now_ts, summary)
-                    logger.info(f"[WEATHER SYNC SUCCESS] Lat: {latitude}, Lon: {longitude} | ET0 Tomorrow: {summary.et0_tomorrow_mm}mm, Rain: {summary.rain_next_48h_mm}mm")
+                    logger.info(
+                        f"[WEATHER SYNC SUCCESS] ET0 Tomorrow: {summary.et0_tomorrow_mm}mm, "
+                        f"Rain: {summary.rain_next_48h_mm}mm"
+                    )
                     return summary
                 else:
                     logger.error(f"[WEATHER API ERROR] HTTP {resp.status_code}: {resp.text}")
@@ -93,11 +96,11 @@ class WeatherService:
         # Fallback to stale cache if available
         if cache_key in cls._cache:
             _, stale_summary = cls._cache[cache_key]
-            logger.warning(f"[WEATHER SERVING STALE CACHE] Coordinates: {latitude}, {longitude}")
+            logger.warning("[WEATHER SERVING STALE CACHE]")
             return stale_summary
 
         # Conservative fallback if network is down and zero cache exists
-        logger.error(f"[WEATHER UNAVAILABLE] No cache for {latitude}, {longitude}. Using conservative safe baseline.")
+        logger.error("[WEATHER UNAVAILABLE] No cache for this block. Using conservative safe baseline.")
         return WeatherForecastSummary(
             et0_today_mm=3.5,
             et0_tomorrow_mm=3.5,

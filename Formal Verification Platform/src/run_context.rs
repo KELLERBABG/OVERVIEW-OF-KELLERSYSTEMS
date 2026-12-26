@@ -142,7 +142,6 @@ impl RunContext {
             crate::report::RUN_FILE,
             crate::report::REPORT_FILE,
             crate::report::ENV_FILE,
-            "report.html",
         ] {
             let path = project.join(name);
             match std::fs::remove_file(&path) {
@@ -166,10 +165,6 @@ impl RunContext {
         for name in [crate::report::REPORT_FILE, crate::report::ENV_FILE] {
             atomic_copy(&self.root.join(name), &project.join(name))?;
         }
-        let html_source = self.root.join("report.html");
-        if html_source.exists() {
-            let _ = atomic_copy(&html_source, &project.join("report.html"));
-        }
         // Completion record is the publication marker and is always copied last.
         atomic_copy(
             &self.root.join(crate::report::RUN_FILE),
@@ -186,9 +181,6 @@ impl RunContext {
         } else {
             for name in [crate::report::REPORT_FILE, crate::report::ENV_FILE] {
                 let _ = atomic_copy(&self.root.join(name), &bundle_dir.join(name));
-            }
-            if html_source.exists() {
-                let _ = atomic_copy(&html_source, &bundle_dir.join("report.html"));
             }
             let _ = atomic_copy(
                 &self.root.join(crate::report::RUN_FILE),

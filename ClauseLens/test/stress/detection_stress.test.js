@@ -30,6 +30,7 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { RULES } from "../../src/analyze.js";
 import {
   EXPECTED_DETECTORS,
   validateCorpus,
@@ -90,7 +91,7 @@ async function loadSlices() {
 let runResult = null;
 let caseCount = 0;
 
-test("stress corpus: schema, Detektor-Abdeckung und Engine-Integration", async () => {
+test("stress corpus: schema, Detektor-Abdeckung und Engine-Integration", async (t) => {
   const slices = await loadSlices();
   const { errors, cases } = validateCorpus(slices);
   caseCount = cases.length;
@@ -107,16 +108,35 @@ test("stress corpus: schema, Detektor-Abdeckung und Engine-Integration", async (
   const uncovered = EXPECTED_DETECTORS.filter((d) => !covered.has(d));
   assert.deepEqual(uncovered, [], `Detektoren ohne Testfall: ${uncovered.join(", ")}`);
 
-  const t0 = Date.now();
+  // V8 optimiert den Regel-Hotpath erst nach einigen tausend Mustertreffern.
+  // Der identische Korpus wird daher einmal als Warmlauf ausgefuehrt und
+  // verworfen; gemessen wird derselbe Korpus danach.
+  //
+  // Messgroesse ist die **CPU-Zeit** der Engine, nicht die Wanduhrzeit: auf
+  // dieser Maschine kostet der 380-Fall-Korpus ~1,5 s CPU, aber 5,3–6,3 s
+  // Wanduhr selbst ohne parallele Testdateien (der Prozess bekommt nur ~30 %
+  // eines Kerns). Unter `node --test` stieg die Wanduhr auf 13,3 s, obwohl
+  // der Rechenaufwand unveraendert blieb. Das Budget bleibt inhaltlich gleich
+  // (5000 ms); zusaetzlich bleibt eine grosszuegige Wanduhr-Obergrenze als
+  // Schutz gegen echtes Haengen.
+  runCorpus(cases);
+  const cpuStart = process.cpuUsage();
+  const wallStart = Date.now();
   runResult = runCorpus(cases);
-  const runtimeMs = Date.now() - t0;
+  const cpuUsed = process.cpuUsage(cpuStart);
+  const runtimeMs = (cpuUsed.user + cpuUsed.system) / 1000;
+  const wallMs = Date.now() - wallStart;
+  t.diagnostic(
+    `Stress-Laufzeit nach Warmlauf: ${runtimeMs.toFixed(0)} ms CPU / ${wallMs} ms Wanduhr (Budget ${FENCES.maxRuntimeMs} ms CPU)`
+  );
   const stats = runResult.stats;
 
   assert.equal(stats.errors, 0, "Die Engine darf auf keinem Korpus-Fall eine Exception werfen");
   assert.ok(
     runtimeMs < FENCES.maxRuntimeMs,
-    `Korpus-Lauf zu langsam: ${runtimeMs}ms >= ${FENCES.maxRuntimeMs}ms (ReDoS-/Performance-Regression?)`
+    `Korpus-Lauf zu langsam: ${runtimeMs.toFixed(0)}ms CPU >= ${FENCES.maxRuntimeMs}ms (ReDoS-/Performance-Regression?)`
   );
+  assert.ok(wallMs < 60000, `Korpus-Lauf haengt: ${wallMs}ms Wanduhrzeit`);
 
   assert.ok(
     stats.deceptive.detectionRate >= FENCES.deceptiveDetectionRate,
@@ -152,8 +172,8 @@ test("stress corpus: schema, Detektor-Abdeckung und Engine-Integration", async (
   );
 
   // Artefakte deterministisch neu schreiben
-  writeFileSync(reportMdPath, formatReport(runResult), "utf8");
-  writeFileSync(reportJsonPath, `${JSON.stringify(serializeReport(runResult), null, 2)}\n`, "utf8");
+  writeFileSync(reportMdPath, formatReport(runResult, { detectorCount: RULES.length }), "utf8");
+  writeFileSync(reportJsonPath, `${JSON.stringify(serializeReport(runResult, { detectorCount: RULES.length }), null, 2)}\n`, "utf8");
 
   // Konsolenbefund fuer den Testlauf
   console.log("");

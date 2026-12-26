@@ -11,6 +11,11 @@ import {
   verifyLicense,
   verifyLicenseToken,
 } from "../src/licensing.js";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { LICENSE_SERVER } from "../src/polar.js";
 
 const BASE = "https://license.test";
 const LICENSE_SECRET = "worker-test-secret";
@@ -18,7 +23,9 @@ const LICENSE_SECRET = "worker-test-secret";
 const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const SIGNING_KEY = privateKey.export({ type: "pkcs8", format: "der" }).toString("base64");
 const PUBLIC_PEM = publicKey.export({ type: "spki", format: "pem" }).toString();
-const ENV = { LICENSE_SECRET, LICENSE_SIGNING_KEY: SIGNING_KEY };
+// These tests exercise signing and routing, not the seat ledger; the stateless
+// path must now be requested explicitly (production fails closed without SEATS).
+const ENV = { LICENSE_SECRET, LICENSE_SIGNING_KEY: SIGNING_KEY, ALLOW_STATELESS_TEST: "1" };
 
 function seatRequest(body, extraEnv = {}) {
   return worker.fetch(
@@ -128,7 +135,7 @@ test("worker: worker-issued keys verify with the node verifier", async () => {
 test("worker: worker keys with a dash in the base64url payload verify", async () => {
   const licensee = "€Lct~<GXo5#B";
   const key = await generateLicense({ tier: "pro", licensee, expiresAt: "2099-12-31", secret: LICENSE_SECRET });
-  assert.ok(key.slice("CL-PRO-".length, -17).includes("-"), "Testschlüssel muss einen Bindestrich in der Nutzlast haben");
+  assert.ok(key.slice("CL-PRO-".length, -33).includes("-"), "Testschlüssel muss einen Bindestrich in der Nutzlast haben");
 
   const verified = await verifyClLicense(key, LICENSE_SECRET);
   assert.equal(verified.valid, true, verified.error);
@@ -330,4 +337,61 @@ test("worker: webhook signature check rejects stale timestamps", async () => {
   const stale = Math.floor(Date.now() / 1000) - 3600;
   const headers = new Headers(signedHeaders(SECRET, "msg_7", stale, raw));
   assert.equal(await verifyWebhookSignature(headers, raw, SECRET), false);
+});
+
+// The deploy target must not be implicit. Dropping the personal *.workers.dev
+// fallback is only safe while the worker has a real route and every consumer
+// (CLI, browser, CSP) speaks to exactly that one host.
+test("deploy target: wrangler route, CLI/browser origin and CSP agree on one host", () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const toml = readFileSync(path.join(root, "worker/wrangler.toml"), "utf8");
+  const headers = readFileSync(path.join(root, "_headers"), "utf8");
+  const accountSrc = readFileSync(path.join(root, "src/account.js"), "utf8");
+
+  const route = toml.match(/routes\s*=\s*\[\s*\{\s*pattern\s*=\s*"([^"]+)"\s*,\s*custom_domain\s*=\s*true\s*\}\s*\]/);
+  assert.ok(route, "worker/wrangler.toml muss eine Custom-Domain-Route nennen, sonst ist der Worker unerreichbar");
+  const host = route[1];
+  assert.match(host, /^(?:[a-z0-9-]+\.)+[a-z]{2,}$/, `Route ist kein vollqualifizierter Hostname: ${host}`);
+  assert.equal(
+    /^\s*workers_dev\s*=\s*false\s*$/m.test(toml),
+    true,
+    "workers_dev muss aus bleiben, damit es keine zweite Adresse gibt"
+  );
+
+  const expected = `https://${host}`;
+  assert.equal(LICENSE_SERVER, expected, "Browser-Origin weicht von der Route ab");
+  const cliDefault = accountSrc.match(/process\.env\.CLAUSELENS_AUTH_SERVER\s*\|\|\s*"([^"]+)"/);
+  assert.ok(cliDefault, "src/account.js muss einen Default fuer CLAUSELENS_AUTH_SERVER nennen");
+  assert.equal(cliDefault[1], expected, "CLI-Origin weicht von der Route ab");
+
+  const connect = headers.split("\n").find((line) => line.includes("connect-src"));
+  assert.ok(connect, "_headers muss eine connect-src-Regel setzen");
+  const external = [...new Set(connect.match(/https:\/\/[^;\s'"]+/g) || [])];
+  assert.deepEqual(external, [expected], "CSP darf genau einen externen Lizenz-Origin erlauben");
+
+  // The runtime CSP in src/server.js must also name exactly that origin; a
+  // header file alone is not what a `npm start` user sees.
+  const serverSrc = readFileSync(path.join(root, "src/server.js"), "utf8");
+  const serverDefault = serverSrc.match(/new Set\(\["(https:\/\/[^"]+)"\]\)/);
+  assert.ok(serverDefault, "src/server.js muss einen Default-Lizenz-Origin nennen");
+  assert.equal(serverDefault[1], expected, "Server-CSP-Origin weicht von der Route ab");
+
+  // D2: no external image source may stay whitelisted, in either header path.
+  const imgSrc = headers.split("\n").find((line) => line.includes("img-src"));
+  assert.ok(imgSrc, "_headers muss eine img-src-Regel setzen");
+  assert.equal(/img-src[^;]*https:/.test(imgSrc), false, "img-src darf keine externe Bildquelle erlauben");
+
+  // Comments may name the retired pattern, but no shipped file may carry a URL
+  // for it again: exactly one origin stays contactable.
+  const codeFiles = [
+    ...readdirSync(path.join(root, "src")).filter((f) => /\.m?js$/.test(f)).map((f) => `src/${f}`),
+    ...readdirSync(path.join(root, "bin")).filter((f) => /\.m?js$/.test(f)).map((f) => `bin/${f}`),
+    ...readdirSync(path.join(root, "worker")).filter((f) => /\.m?js$/.test(f)).map((f) => `worker/${f}`),
+    "worker/wrangler.toml",
+    "_headers",
+  ];
+  for (const rel of codeFiles) {
+    const text = readFileSync(path.join(root, rel), "utf8");
+    assert.doesNotMatch(text, /https?:\/\/[a-z0-9.-]*workers\.dev/i, `${rel} darf keine workers.dev-Adresse nennen`);
+  }
 });

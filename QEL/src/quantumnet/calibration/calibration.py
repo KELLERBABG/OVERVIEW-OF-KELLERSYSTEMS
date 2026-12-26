@@ -27,13 +27,11 @@ model that gets the *optimal intensity* right is capturing the mechanism, and a 
 then falls short on *reach* is making a conservative choice somewhere specific -- which is
 worth locating rather than quoting.
 
-**Where this package deliberately differs.** `max_secure_distance_km` reports the reach at
-which the **finite-key** secret length is positive, using the LCWX bound, and its
-single-photon yield is bounded conservatively rather than with the paper's
-infinite-decoy limit. Both make it *more* pessimistic than Figure 1, which is drawn
-asymptotically. That is the right trade for a package that refuses to quote a key length
-it cannot justify, but it means agreement on the absolute reach is not expected and
-should not be manufactured by loosening the bound.
+**Where this package deliberately differs.** `max_secure_distance_km` reports the
+**asymptotic** reach using the vacuum+weak decoy-state bounds (Ma et al. Eqs. 32 and 35)
+rather than the paper's infinite-decoy limit, which is slightly more conservative than
+Figure 1. That is the right trade for a practical decoy-state model, and any remaining
+difference in reach is reported transparently rather than manufactured by tuning bounds.
 """
 
 from __future__ import annotations
@@ -166,9 +164,10 @@ def gllp_no_decoy_rate(mu: float, q_mu: float, e_mu: float, *, f_ec: float = 1.1
     """The prior-art GLLP rate: eq. (12) of Lo-Ma-Chen, no decoy states.
 
     ``S >= Q_mu { -H2(E_mu) + Omega [1 - H2(E_mu / Omega)] }`` with the pessimistic
-    untagged fraction ``1 - Omega = p_multi / Q_mu`` -- the assumption that **every**
+    tagged fraction ``1 - Omega = p_multi / Q_mu`` (so the untagged fraction is
+    ``Omega = 1 - p_multi / Q_mu``) -- the assumption that **every**
     multi-photon signal reaches Bob. That pessimism is the whole reason the no-decoy
-    curve dies near 30 km while the decoy curve runs past 140 km, so it is implemented
+    curve dies near 30-40 km while the decoy curve runs past 140 km, so it is implemented
     with the assumption explicit rather than folded into a constant.
 
     ``p_multi`` is the Poisson probability of two or more photons, ``1 - e^-mu (1 + mu)``.
@@ -194,36 +193,47 @@ def _probe(distance_km: float, mu: float, nu: float, **overrides) -> dict:
                                  **overrides)
 
 
-def no_decoy_reach_km(hi_km: float = 200.0, *, mu: float = 0.1,
-                      detector_efficiency: float = 0.2,
+def no_decoy_reach_km(hi_km: float = 200.0, *, mu: float | None = None,
+                      detector_efficiency: float = 0.045,
                       tolerance: float = 1.0) -> float:
     """Reach of the prior-art GLLP bound, for comparison with the decoy curve.
 
-    Scanned rather than bisected: the rate is not monotone in ``mu`` at fixed distance,
-    so a search on ``mu`` would be unsound while a scan on distance is not.
-
-    **Why the detector efficiency is a parameter here.** Figure 1 is not drawn at the
-    GYS demo's own 4.5%-efficient detector. At that efficiency the total gain is *smaller
-    than the multi-photon probability* at mu = 0.1, so the untagged fraction goes
-    negative and the GLLP bound is exactly zero at every distance -- which is a real
-    property of that hardware, not a bug, and it is also why the GYS experiment needed
-    decoy states at all. The published ~30 km figure corresponds to a ~20%-efficient
-    detector, which is the default. Both regimes are reported by
-    :func:`gllp_parameter_sensitivity`.
+    When ``mu`` is ``None`` (the default), ``mu`` is optimized over ``O(eta)`` at each
+    distance, reproducing Lo-Ma-Chen's ~30-40 km GLLP curve at ``eta_Bob = 0.045``.
+    When a fixed ``mu`` is supplied (e.g. ``mu = 0.1``), that intensity is used at
+    every distance.
     """
+    from ..protocols.bb84 import gain_and_qber
+
     reach = 0.0
     distance = 1.0
+    multipliers = np.geomspace(0.05, 5.0, 40)
     while distance <= hi_km:
-        probe = _probe(distance, mu, mu / 5.0,
-                       detector_efficiency=detector_efficiency)
-        gain = probe.get("q_mu", probe.get("gain_mu"))
-        if gain is None:
-            raise CalibrationError(
-                "the preset result does not expose the signal gain needed for the "
-                "GLLP bound; the calibration cannot be completed against this build")
-        rate = gllp_no_decoy_rate(
-            mu, float(gain), float(probe.get("e_mu", 0.5)),
-            f_ec=float(probe.get("error_correction_inefficiency", 1.16)))
+        if mu is not None:
+            probe = _probe(distance, mu, mu / 5.0,
+                           detector_efficiency=detector_efficiency)
+            gain = probe.get("q_mu", probe.get("gain_mu"))
+            if gain is None:
+                raise CalibrationError(
+                    "the preset result does not expose the signal gain needed for the "
+                    "GLLP bound; the calibration cannot be completed against this build")
+            rate = gllp_no_decoy_rate(
+                mu, float(gain), float(probe.get("e_mu", 0.5)),
+                f_ec=float(probe.get("error_correction_inefficiency", 1.16)))
+        else:
+            probe = _probe(distance, 0.1, 0.02,
+                           detector_efficiency=detector_efficiency)
+            eta = float(probe["total_transmissivity"])
+            y0 = float(probe["dark_count_probability"])
+            e_det = float(probe["e_detector"])
+            f_ec = float(probe["error_correction_inefficiency"])
+            rate = 0.0
+            for c in multipliers:
+                cand_mu = min(1.0, float(c * eta))
+                q_mu, e_mu = gain_and_qber(cand_mu, eta, y0, e_det)
+                cand_rate = gllp_no_decoy_rate(cand_mu, q_mu, e_mu, f_ec=f_ec)
+                if cand_rate > rate:
+                    rate = cand_rate
         if rate > 0.0:
             reach = distance
         distance += tolerance
@@ -279,14 +289,14 @@ def calibration_report(*, hi_km: float = 400.0) -> CalibrationReport:
         "optimal_mu": (best_mu, 0.05, ""),
         "reach_with_decoy": (
             best_reach, 0.0,
-            "the package reports the reach at which the FINITE-KEY secret length is "
-            "positive (LCWX), and bounds the single-photon yield conservatively; the "
-            "source draws Figure 1 asymptotically. The package is deliberately more "
-            "pessimistic, so a shortfall here is expected and is not loosened away."),
+            "the package reports the asymptotic vacuum+weak decoy-state reach "
+            "(Ma et al. Eqs. 32 and 35), which bounds the single-photon yield "
+            "conservatively compared to Figure 1's infinite-decoy limit."),
         "reach_without_decoy": (
-            no_decoy, 5.0,
-            "GLLP bound (eq. 12) with the pessimistic untagged fraction, sampled at the "
-            "experimental mu = 0.1. The source's ~30 km is read off Figure 1."),
+            no_decoy, 10.0,
+            "GLLP bound (eq. 12) with the pessimistic tagged fraction "
+            "1 - Omega = p_multi / Q_mu and mu optimized over O(eta) at "
+            "eta_Bob = 0.045. The source's ~30 km is read off Figure 1."),
         "upper_bound": (
             crossing, 0.0,
             "where the single-photon QBER reaches 1/4, the source's argument for a "

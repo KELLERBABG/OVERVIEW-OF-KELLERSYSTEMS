@@ -68,12 +68,13 @@ jobs:
         run: |
           cargo check --features quic --all-targets --verbose
           cargo test --features quic --verbose
+          # Named separately because these are the end-to-end transport tests and
+          # they live in the `ggn` binary target, which only exists with the
+          # feature: the MASQUE endpoint/client loopback exchange and the HPEB
+          # bond over two loopback paths. A failing one must name itself.
+          cargo test --bin ggn --features quic daemon::masque --verbose
+          cargo test --bin ggn --features quic daemon::bonding --verbose
           cargo check --features "quic vpn" --all-targets --verbose
-
-      - name: Verify Skywave SDR & QKD-TLS Anchors (sdr + qkd-tls)
-        run: |
-          cargo check --features sdr,qkd-tls --all-targets --verbose
-          cargo test --features sdr,qkd-tls --verbose
 
       - name: Verify Research Primitives Feature Gate (research)
         run: |
@@ -106,7 +107,7 @@ jobs:
       - name: Run Clippy (Default + All Optional Feature Gates)
         run: |
           cargo clippy --all-targets -- -D warnings
-          cargo clippy --all-targets --features "hardware-tpm,pkcs11,quic,sdr,qkd-tls,research" -- -D warnings
+          cargo clippy --all-targets --features "hardware-tpm,pkcs11,quic,reality-front,research" -- -D warnings
 
   windows-installer:
     name: Windows Installer (build, install, verify, uninstall)
@@ -293,7 +294,7 @@ jobs:
 
           built=0
           for attempt in 1 2 3; do
-            if docker compose -f docker-compose.wan.yml up -d --build; then
+            if docker compose -f docker/docker-compose.wan.yml up -d --build; then
               built=1
               break
             fi
@@ -304,7 +305,7 @@ jobs:
             echo "::error::docker compose up failed after 3 attempts"
             exit 1
           fi
-          docker compose -f docker-compose.wan.yml ps
+          docker compose -f docker/docker-compose.wan.yml ps
 
           sleep 15
           docker ps
@@ -384,14 +385,67 @@ jobs:
       - name: Install ProVerif
         run: |
           sudo apt-get update
-          sudo apt-get install -y ocaml
-          curl -sSL https://proverif.inria.fr/proverif2.05.tar.gz | tar -xz
-          (cd proverif2.05 && ./build -nointeract)
-          sudo cp proverif2.05/proverif /usr/local/bin/
+          if curl -fsSL --retry 3 https://proverif.inria.fr/proverif2.05.tar.gz -o /tmp/proverif.tar.gz && tar -xzf /tmp/proverif.tar.gz; then
+            sudo apt-get install -y ocaml
+            (cd proverif2.05 && ./build -nointeract)
+            sudo cp proverif2.05/proverif /usr/local/bin/
+          else
+            sudo apt-get install -y proverif
+          fi
 
-      - name: Verify Handshake, Ratchet & Replay Protection
-        run: proverif formal/ghost_session.pv
+      # Each model below ends with a positive reachability witness. ProVerif
+      # reports a *reachable* event as `... is false` (it failed to prove
+      # unreachability). If the summary instead says `not event(...) is true`,
+      # the branch never executed and every secrecy query in that file is
+      # vacuous — a green build that proves nothing. Fail on that summary.
+      - name: Verify Handshake Agreement, Secrecy & Replay Protection
+        run: |
+          set -o pipefail
+          proverif formal/ghost_session.pv | tee ghost_session.out
+          if grep -qE "RESULT not event\(agreement.*is true" ghost_session.out; then
+            echo "::error::the agreement witness is unreachable; the session model is vacuous"
+            exit 1
+          fi
+          if grep -qE "RESULT (not attacker|inj-event).*is false" ghost_session.out; then
+            echo "::error::a secrecy or agreement property in ghost_session.pv failed"
+            exit 1
+          fi
+
+      - name: Verify SessionRatchet Forward Secrecy & Post-Compromise Security
+        run: |
+          set -o pipefail
+          proverif formal/session_ratchet.pv | tee session_ratchet.out
+          if grep -qE "RESULT not event\(epoch2_complete.*is true" session_ratchet.out; then
+            echo "::error::the epoch-2 witness is unreachable; the ratchet model is vacuous"
+            exit 1
+          fi
+          if grep -qE "RESULT not attacker.*is false" session_ratchet.out; then
+            echo "::error::a secrecy property in session_ratchet.pv failed"
+            exit 1
+          fi
 
       - name: Verify ShardSec 3-Shard Space-Time Secrecy
         run: proverif formal/shardsec_space_time.pv
+
+      - name: Verify Multi-Hop Circuit Unlinkability & Origin Blindness
+        run: |
+          set -o pipefail
+          proverif formal/ghost_circuit_unlinkability.pv | tee ghost_circuit_unlinkability.out
+          if grep -qE "RESULT not event\(exit_matched_origin.*is true" ghost_circuit_unlinkability.out; then
+            echo "::error::the exit witness is unreachable; the circuit model is vacuous"
+            exit 1
+          fi
+          if grep -qE "RESULT not attacker.*is false" ghost_circuit_unlinkability.out; then
+            echo "::error::a secrecy property in ghost_circuit_unlinkability.pv failed"
+            exit 1
+          fi
+
+      - name: Verify Multi-Hop Circuit Wire-Shape Observational Equivalence
+        run: |
+          set -o pipefail
+          proverif formal/ghost_circuit_equiv.pv | tee ghost_circuit_equiv.out
+          if ! grep -qE "RESULT Observational equivalence is true" ghost_circuit_equiv.out; then
+            echo "::error::observational equivalence in ghost_circuit_equiv.pv failed"
+            exit 1
+          fi
 
